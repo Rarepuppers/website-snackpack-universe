@@ -868,12 +868,12 @@
     return {
       v: 3, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
       lures: { plain: 1 }, lure: "plain", water: "lily", weather: "clear",
-      guide: {}, relics: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
+      guide: {}, relics: {}, furniture: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
       cleanup:{seed:0,wait:0,letters:[],history:{},count:0},
       journal:{visitors:{},depths:{},returns:0,invited:false,memories:{}},
-      casts: 0, settings: { sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
+      casts: 0, settings: { evening: false, sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
     };
   }
   function migrateSave(s) {

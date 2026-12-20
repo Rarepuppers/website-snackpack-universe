@@ -1,4 +1,4 @@
-// Wired only by the separate --bowl-review build. The game never loads this module.
+// Historical Round Bowl prototype. Current game and review builds share aquarium.js.
 import * as T from "../vendor/three.module.min.js";
 
 export function study(images) {

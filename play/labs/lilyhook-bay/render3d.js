@@ -1,3 +1,4 @@
+import {aquarium} from "./aquarium.js";
 import {findMesh} from "./finds.js";
 import {landscape,shoreKit} from "./shoreline.js";
 import {cove,scenery as waterShader} from "./cove.js";
@@ -441,16 +442,26 @@ export function createRenderer(canvas, opts = {}) {
     ()=>new THREE.Mesh(bubbleShell,waterInMat),
     ()=>new THREE.Mesh(bubbleShell,waterTopMat),
     ()=>new THREE.Mesh(bubbleShell,glassMat),
+    ()=>rooms.backdrop,
+    ...(low?[]:[()=>focusScene,()=>glassScene]),
   ] : [];
-  let compiling=false;
+  let compiling=false, warmStep=0;
   function prepareProgram(){
     if(compiling||!preheat.length)return;
     const mesh=preheat.shift()();
+    const tank=warmStep++>=3;
+    const screen=mesh===focusScene || mesh===glassScene;
+    // Match the output colour space of the offscreen aquarium pass.
+    // Restore the dock target immediately, before polling the program.
+    const previous=renderer.getRenderTarget();
     compiling=true;
-    const tank=preheat.length<3;
-    renderer.compileAsync(mesh,tank?tankCam:camera,tank?room:pond)
-      .catch(()=>{preheat.length=0;})
-      .finally(()=>{if(mesh.isInstancedMesh)mesh.dispose();compiling=false;});
+    try {
+      if(tank&&!screen&&!economy)renderer.setRenderTarget(focusTarget);
+      renderer.compileAsync(mesh,mesh===focusScene?focusCam:tank?tankCam:camera,
+        screen?mesh:tank?room:pond)
+        .catch(()=>{preheat.length=0;})
+        .finally(()=>{if(mesh.isInstancedMesh)mesh.dispose();compiling=false;});
+    } finally {renderer.setRenderTarget(previous);}
   }
   let warmIndex=0;
   function setWater(id, wx) {
@@ -915,7 +926,20 @@ export function createRenderer(canvas, opts = {}) {
     return g;
   }
 
-  function setTank(id, fishList, decoList) {
+  function arrange(decoList){
+    shape.decorations.clear();
+    const spots = shape.spots(shape.capacity);
+    const sets = {};
+    (decoList || []).forEach((did, i) => {
+      if (!did || !BB.DECO_BY_ID[did] || !spots[i]) return;
+      const m = decoModel(did); m.position.set(spots[i][0], shape.floorY, spots[i][1]); m.rotation.y = ((i * 1.3) % 1) - 0.5;
+      shape.decorations.add(m);
+      const set = BB.DECO_BY_ID[did].set; sets[set] = (sets[set] || 0) + 1;
+    });
+    harmony = Object.values(sets).some((n) => n >= 3);
+  }
+  const rooms=aquarium(low);
+  function setTank(id, fishList, decoList, evening=false, furniture={}) {
     // Food belongs to this tank. Never lure the next tank into the previous meal.
     for(let i=0;i<FLAKES;i++)flakePos[i*3+1]=-99;
     if(shape?.gravel){
@@ -959,15 +983,10 @@ export function createRenderer(canvas, opts = {}) {
     waterInMat.color.set(id === "abyss" ? "#2a2a6a" : id === "zen" ? "#a8d8c8" : "#6cc3c0");
     room.background.set(id === "abyss" ? "#2a2440" : "#f3dcb8");
     wallMat.color.set(id === "abyss" ? "#3a3456" : "#efd6b0");
-    const spots = shape.spots(BB.TANK_BY_ID[id].spots);
-    const sets = {};
-    (decoList || []).forEach((did, i) => {
-      if (!did || !BB.DECO_BY_ID[did] || !spots[i]) return;
-      const m = decoModel(did); m.position.set(spots[i][0], shape.floorY, spots[i][1]); m.rotation.y = ((i * 1.3) % 1) - 0.5;
-      shape.group.add(m);
-      const set = BB.DECO_BY_ID[did].set; sets[set] = (sets[set] || 0) + 1;
-    });
-    harmony = Object.values(sets).some((n) => n >= 3);
+    shape.capacity=BB.TANK_BY_ID[id].spots;
+    shape.decorations=new THREE.Group();
+    shape.group.add(shape.decorations);
+    arrange(decoList);
     (fishList || []).forEach((f, i) => {
       const sp = BB.BY_ID[f.sp];
       if (!sp) return;
@@ -993,11 +1012,18 @@ export function createRenderer(canvas, opts = {}) {
       tankFish.push({ m, blinkDelay:3.1+rand()*4.8, pos, vel: new THREE.Vector3(0.3, 0, 0), target: pos.clone(), speed: 0.35 * pers.speed + 0.15, pers, len, t: rand() * 4, loop: 2 + rand() * 6, spin: 0 });
       shape.group.add(m);
     });
-    if(id==='bowl')opts.study?.setup({room,shape,old:[wall,win,winFrames,desk,scenery],sun:rsun,water:waterInMat,top:waterTopMat});
+    rooms.setup({id,room,shape,old:[wall,win,winFrames,desk,scenery],sun:rsun,water:waterInMat,top:waterTopMat},evening,furniture);
     return { harmony };
   }
   // Every fish darts from the tap. Returns whether the glass was hit and
   // which fish (index) was under the finger, or -1.
+  // Project the same placement coordinates used to arrange decorations.
+  const anchor3=new THREE.Vector3();
+  function placement(slot,count){
+    const [x,z]=shape.spots(count)[slot];
+    anchor3.set(x,shape.floorY+.18,z).applyMatrix4(shape.group.matrixWorld).project(tankCam);
+    return [50+anchor3.x*50,50-anchor3.y*50];
+  }
   function tankTap(ndcX, ndcY) {
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(ndcX, ndcY), tankCam);
     let hitFish = -1, best = 1e9;
@@ -1393,7 +1419,7 @@ export function createRenderer(canvas, opts = {}) {
     const camY = Math.max(2.2, shape.group.position.y + shape.waterY + fit*.155);
     tankCam.position.set(Math.sin(tankYaw) * fit, camY, Math.cos(tankYaw) * fit);
     tankCam.lookAt(0, -0.2, 0);
-    opts.study?.frame(tankCam);
+    rooms.frame(tankCam);
     if (shape.neon) shape.neon.forEach((r, i) => r.material.color.setHSL((t * 0.05 + i * 0.5) % 1, 1, 0.55));
     for (let i = 0; i < FLAKES; i++) { if (flakePos[i * 3 + 1] > -50) { flakePos[i * 3 + 1] -= flakeVel[i] * dt; if (flakePos[i * 3 + 1] < shape.floorY + 0.1) flakePos[i * 3 + 1] = -99; } }
     flakeGeo.attributes.position.needsUpdate = true;
@@ -1464,7 +1490,10 @@ export function createRenderer(canvas, opts = {}) {
       rsun.intensity=relax?1:2.2;
       renderer.render(room,tankCam);return;
     }
-    focusTarget.setSize(canvas.width,canvas.height);
+    // Refraction samples normalised UVs. Bound its source independently of the
+    // output viewport to avoid a multisampled full-resolution copy on tall phones.
+    const scale=Math.min(1,Math.sqrt(1152000/(canvas.width*canvas.height)));
+    focusTarget.setSize(Math.round(canvas.width*scale),Math.round(canvas.height*scale));
     focusMat.uniforms.pixel.value.set(1/canvas.width,1/canvas.height);
     focusMat.uniforms.dim.value=relax?.68:1;
     shape.glass.visible=false;
@@ -1491,6 +1520,7 @@ export function createRenderer(canvas, opts = {}) {
   let thumbR = null, thumbScene = null, thumbCam = null, thumbMat = null;
   function thumb(sp, rare, angle, target) {
     const k = speciesKey(sp, rare);
+    if(!target && window.LilyhookDecor?.[k])return window.LilyhookDecor[k];
     if(!target && window.LilyhookIcons?.[k])return window.LilyhookIcons[k];
     if (!target && thumbs.has(k)) return thumbs.get(k);
     if (!thumbR) {
@@ -1503,7 +1533,7 @@ export function createRenderer(canvas, opts = {}) {
       thumbCam = new THREE.PerspectiveCamera(30, 220 / 150, 0.1, 10); thumbCam.position.set(0, 0.05, 2.1); thumbCam.lookAt(-0.04, 0, 0);
     }
     const portrait=sp.startsWith("host-");
-    const prop=opts.study && BB.DECO_BY_ID[sp];
+    const prop=BB.DECO_BY_ID[sp];
     const m = prop?decoModel(sp):portrait ? art.model(sp) : new THREE.Mesh(geoFor(sp, rare), thumbMat);
     if(!m)return "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
     if(thumbR.domElement.width!==(portrait?512:256))thumbR.setSize(portrait?512:256,portrait?512:176,false);
@@ -1537,9 +1567,9 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   setWater("lily", "clear");
-  setTank("bowl", [], []);
+
   return {
-    renderer, resize, pxPerMetre, previewSchool, setCast, setWater, setBobber, setTank, burst, thumb, feed, tankTap, ripple, photo,
+    renderer, resize, pxPerMetre, previewSchool, setCast, setWater, setBobber, setTank, primeTank:rooms.prime, setLighting:rooms.light, furnish:rooms.decorate, arrange, burst, thumb, feed, placement, tankTap, ripple, photo,
     dip(){dip=1;},
     thanks(){gratitude=1;},
     celebrate(x,y){hero=1;burst(x,y,28,3.7,1.5);},

@@ -15,6 +15,7 @@ import {tip} from "./locals.mjs";
  *   motion(x, y, z)     gravity for optional tilt steering
  * and receives posts: ready, painted, save, haptic, store, privacy,
  * picture, motion (on/off), exit. */
+import { furnishings } from "./aquarium.js";
 import { createRenderer } from "./render3d.js";
 
 const BB = window.LilyhookBay;
@@ -754,11 +755,22 @@ function openOrders() {
 }
 
 /* ---------- tanks ---------- */
+function lightingLabel(){
+  const night=!!save.settings.evening;
+  $("#tank-light").textContent=night?"☾ Book nook":"☀ Sunroom";
+  $("#tank-light").setAttribute("aria-pressed",String(night));
+}
+$("#tank-light").onclick=()=>{
+  save.settings.evening=!save.settings.evening;
+  R.setLighting(save.settings.evening);
+  lightingLabel();store();sfx.tap();
+};
 function openTank(id) {
   if (id) save.tank = id;
   setMode("tank");
   const t = save.tanks[save.tank];
-  const { harmony } = R.setTank(save.tank, t.fish, t.deco);
+  const { harmony } = R.setTank(save.tank, t.fish, t.deco,!!save.settings.evening,t.display);
+  lightingLabel();
   if(harmony){sfx.harmony();save.journal.memories.harmony??=dayKey();}
   $("#tank-name").textContent = BB.TANK_BY_ID[save.tank].name;
   const today = dayKey();
@@ -798,24 +810,151 @@ function openTankFish() {
   const t = save.tanks[save.tank];
   const others = BB.TANKS.filter((x) => x.id !== save.tank && BB.tankOpen(save, x.id, full));
   const rows = t.fish.map((f, i) => `<div class="card"><img alt="" src="${R.thumb(f.sp, f.rare)}"><div><div class="name">${esc(BB.BY_ID[f.sp].name)}</div><div class="tags">${sizeTag(f)}${persTag(f)}${f.rare ? '<span class="tag rare">✦</span>' : ""}</div></div>
-    <div class="choice">${others.map((o) => `<button data-move="${i}" data-to="${o.id}" ${tankRoom(o.id) <= 0 ? "disabled" : ""}>To ${esc(o.name)}</button>`).join("")}<button data-rel="${i}">Release +${BB.fishValue(f).toLocaleString()} ${pearl}</button></div></div>`).join("");
+    <div class="choice">${others.map((o) => `<button data-move="${i}" data-to="${o.id}" ${tankRoom(o.id) <= 0 ? "disabled" : ""}>To ${esc(o.name)}</button>`).join("")}<button data-favourite="${i}" aria-pressed="${!!f.favourite}">${f.favourite?"★ Protected":"☆ Favourite"}</button><button data-rel="${i}" ${f.favourite?"disabled":""}>Release +${BB.fishValue(f).toLocaleString()} ${pearl}</button></div></div>`).join("");
   openSheet(`<h2>${esc(BB.TANK_BY_ID[save.tank].name)}</h2><p class="sub">${t.fish.length}/${BB.TANK_BY_ID[save.tank].size} fish. Fish here never go hungry and never get ill.</p>${tip("professor-pip","At the harbour aquarium, I match three decorations from one set for Harmony.")}<div class="cards">${rows || '<p class="sub">No fish yet.</p>'}</div>${closeRow}`, () => openTank());
-  sheet.querySelectorAll("[data-rel]").forEach((b) => b.onclick = () => {
-    const f = t.fish.splice(+b.dataset.rel, 1)[0]; save.pearls += BB.fishValue(f); store(); sfx.coin(); openTankFish();
+  sheet.querySelectorAll("[data-favourite]").forEach(b=>b.onclick=()=>{
+    const fish=t.fish[+b.dataset.favourite];
+    fish.favourite=!fish.favourite;
+    store();sfx.tap();openTankFish();
+  });
+  sheet.querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.rel, fish=t.fish[i];
+    if(!fish || fish.favourite)return;
+    const value=BB.fishValue(fish);
+    openSheet(`<h2>Release ${esc(BB.BY_ID[fish.sp].name)}?</h2>
+      <p class="sub">This fish will leave the tank. Its Fish Book record stays.</p>
+      <div class="row"><button class="ghost" data-close>Undo</button>
+      <button class="primary" id="confirm-release">Release for ${value} ${pearl}</button></div>`,openTankFish);
+    $("#confirm-release").onclick=()=>{
+      if(t!==save.tanks[save.tank] || t.fish[i]!==fish || fish.favourite)return;
+      t.fish.splice(i,1);save.pearls+=value;store();sfx.coin();openTankFish();
+    };
   });
   sheet.querySelectorAll("[data-move]").forEach((b) => b.onclick = () => {
     const to = b.dataset.to; if (tankRoom(to) <= 0) return;
     save.tanks[to].fish.push(t.fish.splice(+b.dataset.move, 1)[0]); store(); sfx.tap(); openTankFish();
   });
 }
-function openDecorate() {
-  const t = save.tanks[save.tank];
-  const owned = BB.DECOS.filter((d) => save.decos[d.id]);
-  const total = BB.DECOS.length;
-  const spots = t.deco.map((cur, i) => `<label class="decospot">Spot ${i + 1}<select data-spot="${i}"><option value="">Empty</option>${owned.map((d) => `<option value="${d.id}" ${cur === d.id ? "selected" : ""} ${cur !== d.id && t.deco.includes(d.id) ? "disabled" : ""}>${esc(d.name)} (${d.set})</option>`).join("")}</select></label>`).join("");
-  openSheet(`<h2>Decorate</h2><p class="sub">${owned.length} of ${total} decorations. Orders, relics, Guide pages and Daily Spot stamps give more. Three from one set make a Harmony.</p>
-    <div class="decospots">${spots}</div>${closeRow}`, () => openTank());
-  sheet.querySelectorAll("[data-spot]").forEach((s) => s.onchange = () => { t.deco[+s.dataset.spot] = s.value || null; store(); sfx.tap(); openDecorate(); });
+function sourceLabel(d){
+  const [type,water,n]=d.from.split(":");
+  if(type==="daily")return water+" daily stamps";
+  const name=BB.WATER_BY_ID[water].name;
+  if(type==="order")return name+" order "+(+n+1);
+  return name+(type==="guide"?" Fish Book":" relics");
+}
+let editing=null;
+function openDecorate(){
+  if(editing)return;
+  const tank=save.tanks[save.tank];
+  const tray=document.createElement("section"),actions=$(".tank-actions");
+  const marker=document.createElement("span");
+  const history=[];
+  let tab="tank",slot=0,draft=tank.deco.slice(),display={...tank.display};
+  document.body.classList.add("editing");
+  tray.id="tray";
+  marker.id="placement";
+  marker.setAttribute("aria-hidden","true");
+  document.body.append(tray,marker);
+  actions.hidden=true;
+  // Refit the camera to the exposed area instead of sliding the tray over
+  // the gravel and the selected placement on short portrait phones.
+  function fitEditor(){
+    const portrait=innerWidth<=innerHeight;
+    const visible=portrait?innerHeight-tray.offsetHeight+16:innerHeight;
+    canvas.style.height=visible+"px";
+    R.resize();
+  }
+  const observer=new ResizeObserver(fitEditor);
+  observer.observe(tray);
+  window.addEventListener("resize",fitEditor);
+  editing=()=>{
+    if(tab!=="tank")return;
+    const [x,y]=R.placement(slot,draft.length);
+    marker.style.left=x+"%";
+    marker.style.top=(y*canvas.clientHeight/100)+"px";
+  };
+  function price(){
+    return furnishings.reduce((n,item)=>n+(display[item.id]&&!save.furniture[item.id]?item.price:0),0);
+  }
+  function canSpend(){
+    return price()===0 || (save.pearls>=price() && (save.up.line>0||save.up.hook>0||save.up.lantern>0));
+  }
+  function end(commit){
+    if(!editing || !tray.isConnected)return;
+    if(commit){
+      if(!canSpend()||tank!==save.tanks[save.tank])return;
+      const cost=price();
+      save.pearls-=cost;
+      for(const item of furnishings)if(display[item.id])save.furniture[item.id]=true;
+      if(cost)sfx.coin();
+      tank.display=display;
+      tank.deco=draft;
+    }
+    R.arrange(tank.deco);
+    R.furnish(tank.display);
+    observer.disconnect();
+    window.removeEventListener("resize",fitEditor);
+    canvas.style.removeProperty("height");
+    R.resize();
+    editing=null;
+    document.body.classList.remove("editing");
+    actions.hidden=false;tray.remove();marker.remove();
+    if(commit){
+      if(R.harmony){sfx.harmony();save.journal.memories.harmony??=dayKey();}
+      store();refreshHud();
+    }
+    $("#tank-hint").textContent=R.harmony?"Harmony! Three matching decorations make the fish dance.":"Tap a fish to say hello";
+    show($("#tank-hint"),!!tank.fish.length);
+    $("#tank-decorate").focus({preventScroll:true});
+  }
+  function preview(){
+    R.arrange(draft);R.furnish(display);draw();
+  }
+  function snapshot(){history.push({tab,slot,draft:draft.slice(),display:{...display}});}
+  function draw(reset=false){
+    const scroll=reset?0:tray.querySelector(".shelf")?.scrollLeft||0;
+    const water=tab==="tank",cost=price();
+    marker.hidden=!water;
+    marker.textContent=String(slot+1);
+    const places=draft.map((_,i)=>`<button data-anchor="${i}" aria-pressed="${i===slot}">${save.tank==="bowl"?["Left","Right","Back"][i]:i+1}</button>`).join("");
+    const owned=d=>!!save.decos[d.id];
+    const tiles=water?`<button data-item="" aria-pressed="${!draft[slot]}">Empty</button>`+
+      [...BB.DECOS].sort((a,b)=>Number(owned(b))-Number(owned(a))).map(d=>
+        `<button data-item="${d.id}" ${owned(d)?"":"disabled"} aria-pressed="${draft[slot]===d.id}">
+          <img alt="" src="${R.thumb(d.id,false)}">${esc(d.name)}${owned(d)?"":`<small>${sourceLabel(d)}</small>`}</button>`).join(""):
+      furnishings.map(d=>`<button data-room="${d.id}" aria-pressed="${!!display[d.id]}">
+        ${d.image?`<img alt="" src="${d.image}">`:`<i class="sample-${d.id}"></i>`}
+        ${d.name}<small>${save.furniture[d.id]?"Owned":d.price+" pearls"}</small></button>`).join("");
+    const note=cost?(save.pearls<cost?`Earn ${cost-save.pearls} more pearls`:!canSpend()?"Upgrade your gear first":`${save.pearls-cost} pearls left after purchase`):
+      water?`${BB.DECO_BY_ID[draft[slot]]?.name||"Empty"} · Match 3 from one set for Harmony`:"Preview freely · Buy once for all tanks";
+    tray.innerHTML=`<div><button data-tab="tank" aria-pressed="${water}">In the tank</button>
+      <button data-tab="room" aria-pressed="${!water}">Room shop</button></div>
+      ${water?`<div class="places-row">${places}</div>`:""}
+      <p aria-live="polite">${note}</p><div class="shelf">${tiles}</div>
+      <div><button id="cancel-edit">Cancel</button><button id="undo-edit" ${history.length?"":"disabled"}>Undo</button>
+      <button id="save-edit" ${canSpend()?"":"disabled"}>${cost?"Buy · "+cost+" pearls":"Save"}</button></div>`;
+    tray.querySelector(".shelf").scrollLeft=scroll;
+    const row=tray.querySelector(".places-row");
+    if(row)row.scrollLeft=Math.max(0,row.children[slot].offsetLeft-row.clientWidth/2);
+    tray.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw(true)});
+    tray.querySelectorAll("[data-anchor]").forEach(b=>b.onclick=()=>{slot=+b.dataset.anchor;draw()});
+    tray.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{
+      const item=b.dataset.item||null;
+      if(item===draft[slot] || (item&&!save.decos[item]))return;
+      snapshot();
+      const other=item?draft.indexOf(item):-1;
+      if(other>=0)draft[other]=draft[slot];
+      draft[slot]=item;
+      preview();
+    });
+    tray.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>{
+      snapshot();const key=b.dataset.room;display[key]=!display[key];preview();
+    });
+    $("#undo-edit").onclick=()=>{({tab,slot,draft,display}=history.pop());preview()};
+    $("#save-edit").onclick=()=>end(true);
+    $("#cancel-edit").onclick=()=>end(false);
+  }
+  draw();fitEditor();
 }
 /* Photo mode: pick a frame, then take the picture. Frames come with each
  * finished Guide. They are drawn in code; Codex's art replaces the motifs. */
@@ -825,8 +964,9 @@ function openPhoto() {
     return `<button class="frame ${save.frame === f.id ? "on" : ""}" data-f="${f.id}" ${have ? "" : "disabled"} aria-label="${esc(f.name)} frame${have ? "" : ", locked"}"><i style="background:${f.colours[0]};border-color:${f.colours[1]}"></i><b>${esc(f.name)}</b><span>${have ? (save.frame === f.id ? "Chosen" : "Tap to use") : `Finish the ${esc(w.name)} Guide`}</span></button>`;
   }).join("");
   openSheet(`<h2>Photo</h2><p class="sub">Choose a frame for your ${esc(BB.TANK_BY_ID[save.tank].name)} picture.</p><div class="frames">${btns}</div>
-    <div class="row"><button class="ghost" data-close>Cancel</button><button class="primary" id="snap">Take photo</button></div>`);
+    <div class="row"><button class="ghost" data-close>Cancel</button><button class="ghost" id="plain-photo">No frame</button><button class="primary" id="snap">Framed photo</button></div>`);
   sheet.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { save.frame = b.dataset.f; store(); sfx.tap(); openPhoto(); });
+  $("#plain-photo").onclick=()=>{closeSheet();requestAnimationFrame(()=>takePhoto(true));};
   $("#snap").onclick = () => { closeSheet(); requestAnimationFrame(() => takePhoto()); };
 }
 function drawFrame(x, W2, H2, pad, foot, f) {
@@ -867,8 +1007,9 @@ function drawFrame(x, W2, H2, pad, foot, f) {
   }
   x.strokeStyle = ink; x.globalAlpha = 0.25; x.lineWidth = 2; x.strokeRect(pad - 4, pad - 4, W2 - pad * 2 + 8, H2 - pad - foot + 8); x.globalAlpha = 1;
 }
-function takePhoto() {
+function takePhoto(plain=false) {
   const data = R.photo(view, true);
+  if(plain)return sharePhoto(data);
   const f = BB.FRAME_BY_ID[save.frame] || BB.FRAMES[0];
   const img = new Image();
   img.onload = () => {
@@ -880,11 +1021,15 @@ function takePhoto() {
     x.fillStyle = f.colours[1]; x.font = "700 26px Fraunces, Georgia, serif"; x.textAlign = "center";
     x.fillText(`${BB.TANK_BY_ID[save.tank].name} · Lilyhook Bay`, c.width / 2, c.height - 20);
     const png = c.toDataURL("image/png");
+    sharePhoto(png);
+  };
+  img.src = data;
+}
+
+function sharePhoto(png){
     if (NATIVE) post("picture", png);
     else { const a = document.createElement("a"); a.href = png; a.download = "lilyhook-bay.png"; a.click(); }
     sfx.chime(); toast("Photo taken", "", 900);
-  };
-  img.src = data;
 }
 
 /* ---------- settings ---------- */
@@ -956,7 +1101,7 @@ $("#btn-gear").onclick = () => { sfx.tap(); openGear(); };
 $("#btn-orders").onclick = () => { sfx.tap(); openOrders(); };
 $("#btn-tank").onclick = () => { sfx.tap(); openTank(); };
 $("#btn-settings").onclick = () => { sfx.tap(); openSettings(); };
-$("#tank-back").onclick = () => { sfx.tap(); toDock(); };
+$("#tank-back").onclick = () => { sfx.tap(); back(); };
 $("#tank-switch").onclick = () => { sfx.tap(); openTanks(); };
 $("#tank-feed").onclick = () => { R.feed(); sfx.feed(); buzz(8); };
 $("#tank-fish").onclick = () => { sfx.tap(); openTankFish(); };
@@ -966,6 +1111,7 @@ $("#tank-relax").onclick = () => { const on = !document.body.classList.contains(
 document.addEventListener("pointerdown", () => { if (document.body.classList.contains("relax") && mode === "tank") setTimeout(() => { document.body.classList.remove("relax"); R.setRelax(false); }, 50); }, true);
 
 function back() {
+  if($("#tray")){$("#cancel-edit").click();return;}
   if (sheetOpen()) { if (mode !== "results") closeSheet(); return; }
   if (mode === "tank") { toDock(); return; }
   if (mode === "meter") { setMode("dock"); return; }
@@ -1031,7 +1177,7 @@ function frame(now) {
     if (g.phase === "reel") { show($("#reel-now"), false); tickT -= dt; if (tickT <= 0) { sfx.tick(); tickT = 0.12; } }
     if (g.phase === "done") { doneT += dt; if (doneT > 0.7) { doneT = 0; showResults(); } }
   }
-  if (mode === "tank") R.renderTank(dt); else R.renderPond(view, dt);
+  if (mode === "tank") {R.renderTank(dt);editing?.();} else R.renderPond(view, dt);
   if(mode==="fishing" && g?.sighting && !sheetOpen()){
     const seen=observe(g,dt,view.visitorVisible,dayKey());
     if(seen){remember(save.journal,seen);store();}
@@ -1058,6 +1204,10 @@ function boot(data) {
   R = createRenderer(canvas,{quality});
   applyComfort();
   if (save.settings.tilt) wantTilt(true).then((ok) => { if (!ok) tilt.on = false; });
+  // Decode just the saved room during dock idle time. No upload in mid-cast.
+  const prime=()=>{if(active && mode==="dock")R.primeTank(save.tank,!!save.settings.evening);};
+  if(window.requestIdleCallback)window.requestIdleCallback(prime);
+  else setTimeout(prime,650);
   R.resize(); addEventListener("resize", () => R.resize());
   R.setWater(save.water, save.weather);
   R.setBobber((BB.BOBBERS.find((b) => b.id === save.bobber) || BB.BOBBERS[0]).colours);
@@ -1066,6 +1216,7 @@ function boot(data) {
   requestAnimationFrame(frame);
 }
 function setAccess(unlocked) {
+  if($("#tray") && !unlocked && save.tank!=="bowl")$("#cancel-edit").click();
   full = !!unlocked;
   if(full)dismissInvitation();
   if (!booted) return;
@@ -1082,6 +1233,7 @@ const host = {
   start(saveJson, unlocked, version, isReview) {
     dismissInvitation();confirmed=false;
     pinned=null;review = !!isReview; appVersion = version || "";
+    if($("#tray"))$("#cancel-edit").click();
     full = !!unlocked;
     let data = BB.freshSave();
     if (!review && saveJson) { try { data = BB.migrateSave(typeof saveJson === "string" ? JSON.parse(saveJson) : saveJson); } catch { data = BB.freshSave(); } }
