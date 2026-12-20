@@ -22,7 +22,7 @@ try {
     const base='/play/labs/peg-pop-pinball/';
     const {createRenderer}=await import(base+'render3d.js');
     const {preloadArt}=await import(base+'art.js');
-    const {STAGES}=await import(base+'stages.js');
+    const {STAGES,ENCORES}=await import(base+'stages.js');
     const {createWorld,tracePath,fire,startRush,splitBall}=await import(base+'engine.js');
     const r=createRenderer(document.querySelector('canvas'));
     r.fit(390,844);
@@ -30,7 +30,7 @@ try {
     const info=r.renderer.info;
     info.autoReset=false;
     const out=[];
-    for(const stage of STAGES){
+    for(const stage of [...STAGES,...ENCORES]){
       const w=createWorld(stage,1);
       r.buildStage(w,stage);
       function measure(phase,opts){

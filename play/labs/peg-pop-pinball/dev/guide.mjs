@@ -2,11 +2,11 @@
 // No flippers, powers or input after launch. The guide ends before the flipper zone.
 import assert from 'node:assert/strict';
 import {createWorld, step, fire, tracePath, guidePasses, DT} from '../engine.js';
-import {STAGES} from '../stages.js';
+import {STAGES,ENCORES} from '../stages.js';
 
 const idle={left:false,right:false};
 let paths=0, samples=0, misses=0;
-for (const stage of STAGES.filter(s=>s.movers.length || s.doors.length || s.vents.length || s.pegs.some(p=>p.move))) {
+for (const stage of [...STAGES,...ENCORES].filter(s=>s.encore || s.movers.length || s.doors.length || s.vents.length || s.pegs.some(p=>p.move))) {
   let failed=0;
   for (const start of [0, 317, 913]) {
     for (let i=-10;i<=10;i++) {

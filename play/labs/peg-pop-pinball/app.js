@@ -17,7 +17,8 @@ import { award, cards, reaction } from './cards.js';
 import { accessFor, bosses as BOSSES } from './access.js';
 import { createWorld, advance, drainEvents, tracePath, guidePasses, nudge, popLit, LAUNCH, BALLS, FLIPPERS } from './engine.js';
 import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, COMBO_BONUS } from './rules.js';
-import { STAGES, WORLDS, stageById, worldStages, PRACTICE, dailyStage, dayKey, endlessOrder } from './stages.js';
+import { routePlate, recordEncore } from './encore.js';
+import { STAGES, WORLDS, encoreFor, stageById, worldStages, PRACTICE, dailyStage, dayKey, endlessOrder } from './stages.js';
 import { createRenderer } from './render3d.js';
 import { createAudio, haptic, setHaptics } from './audio.js';
 import { preloadArt, manifest, assetURL } from './art.js';
@@ -104,7 +105,7 @@ const kitHost = (stage) => (save.kit.host && hostOpen(save.kit.host) ? save.kit.
 
 const S = {
   screen: 'home',
-  mode: 'campaign',    // campaign | daily | endless | practice
+  mode: 'campaign',    // campaign | encore | daily | endless | practice
   stage: STAGES[0],
   world: null,
   run: null,
@@ -360,6 +361,14 @@ $('cards-back').onclick = () => {
   else goHome();
 };
 
+function playEncore(world) {
+  const board = encoreFor(world);
+  if (!stageOpen(board)) return;
+  audio.unlock();
+  places.set('map-' + world, { key: board.id, top: 0 });
+  startStage(board, 'encore');
+}
+
 let mapFromBook = false;
 function openWorld(id, fromBook = false) {
   mapFromBook = fromBook;
@@ -370,6 +379,20 @@ function openWorld(id, fromBook = false) {
   const h = HOSTS[w.host];
   const next = worldStages(id).find(st => !starsOf(st.id) && stageOpen(st));
   $('world-sub').textContent = w.place + ' · ' + h.powerName + (next ? ' · Next up, ' + next.name : '');
+  const board = encoreFor(id);
+  const ticket = $('encore');
+  ticket.hidden = !stageOpen(board);
+  if (!ticket.hidden) {
+    const record = save.encores?.[board.id];
+    const status = record?.cleared ? ' · Cleared ✓' : '';
+    const best = record ? 'Best ' + record.best.toLocaleString() : 'Play for a personal best';
+    const tip = save.settings.tips === false ? '' : '<em>Bix · ' + board.hint + '</em>';
+    ticket.dataset.place = board.id;
+    ticket.dataset.finish = id;
+    ticket.innerHTML = routePlate(id) + '<span><small>ENCORE' + status + '</small><strong>' +
+      board.name + '</strong><small>' + best + '</small>' + tip + '</span>';
+    ticket.onclick = () => playEncore(id);
+  }
   const ol = $('stages');
   ol.innerHTML = '';
   for (const st of worldStages(id)) {
@@ -554,6 +577,7 @@ $('next').addEventListener('click', () => {
     startStage(e.order[e.i], 'endless', { balls: S.run.balls + 3, score: S.run.score });
     return;
   }
+  if (S.mode === 'campaign' && S.stage.boss) return playEncore(S.stage.world);
   const list = worldStages(S.stage.world);
   const nxt = list[S.stage.n];
   if (nxt && stageOpen(nxt)) startStage(nxt, 'campaign');
@@ -584,7 +608,7 @@ function clearStageFeedback() {
 }
 function leaveStage() {
   clearStageFeedback();
-  if (S.mode === 'campaign') openWorld(S.stage.world);
+  if (S.mode === 'campaign' || S.mode === 'encore') openWorld(S.stage.world);
   else goHome();
 }
 
@@ -630,7 +654,7 @@ function startStage(stage, mode, options = {}) {
   R.setZoom(0);
   S.screen = 'play';
   show(null);
-  const label = mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
+  const label = mode === 'encore' ? stage.name : mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
   $('stage-name').textContent = label;
   $('balls').classList.remove('earned');
   S.fromBook = mode === 'campaign' && !!options.fromBook;
@@ -641,7 +665,8 @@ function startStage(stage, mode, options = {}) {
   const tip = mode === 'practice' ? practice[Number(dayKey().replaceAll('-', '')) % practice.length]
     : mode === 'daily' && save.daily[stage.daily] ? 'Beat today’s best of ' + save.daily[stage.daily].toLocaleString()
     : mode === 'endless' ? stage.name + ' · ' + stage.hint : stage.hint;
-  hint(S.task ? S.task.text : tip, 4200);
+  if (mode !== 'encore' || save.settings.tips !== false) hint(S.task ? S.task.text : tip, 4200);
+  else $('hint').classList.remove('show');
   audio.playMusic(stage.world || 'bakery');
   updateHud(true);
 }
@@ -671,6 +696,7 @@ function doNudge(dx) {
 
 function recordResult(run) {
   const won = run.outcome === 'won';
+  if (S.mode === 'encore') return recordEncore(save, S.stage.id, run);
   if (S.mode === 'campaign' && won) {
     const prev = save.stages[S.stage.id] || { stars: 0, best: 0 };
     save.stages[S.stage.id] = { stars: Math.max(prev.stars, run.stars), best: Math.max(prev.best, run.score) };
@@ -763,7 +789,7 @@ function finishStage() {
     const rules = $('star-rules');
     $('next').hidden = true;
     $('retry').hidden = false;
-    $('to-menu').textContent = S.mode === 'campaign' ? 'Stages' : 'Home';
+    $('to-menu').textContent = S.mode === 'campaign' || S.mode === 'encore' ? 'Stages' : 'Home';
     $('result-stars').innerHTML = '';
     rules.innerHTML = '';
     if (S.mode === 'endless') {
@@ -773,6 +799,13 @@ function finishStage() {
       $('next').hidden = !won;
       $('next').textContent = 'Next board';
       $('retry').hidden = won;
+    } else if (S.mode === 'encore') {
+      const record = save.encores[S.stage.id];
+      $('result-kicker').textContent = 'Encore · ' + S.stage.name;
+      $('result-title').textContent = won ? (prev.cleared ? 'Encore cleared!' : 'First clear!') : 'Out of balls';
+      $('result-score').textContent = run.score.toLocaleString() + ' points';
+      rules.innerHTML = '<li class="ok">' + (run.score > prev.best ? 'New best' : 'Best') +
+        ' · ' + record.best.toLocaleString() + '</li><li>Gold pegs · ' + run.goldDone + '/' + run.goldTotal + '</li>';
     } else if (S.mode === 'daily') {
       $('result-kicker').textContent = `Daily Board · ${S.stage.daily}`;
       $('result-title').textContent = won ? 'Daily board cleared!' : 'Out of balls';
@@ -802,8 +835,10 @@ function finishStage() {
       } else if (won && !$('result-cards').hidden && !save.stamps?.[S.stage.id]) rules.innerHTML += '<li>Replay for a challenge stamp</li>';
       if (earned.length) rules.innerHTML += `<li class="ok">Unlocked · ${earned.join(', ')}</li>`;
       const nxt = worldStages(S.stage.world)[S.stage.n];
-      $('next').hidden = !won || !nxt;
-      $('next').textContent = 'Next stage';
+      const bonus = S.stage.boss && encoreFor(S.stage.world);
+      $('next').hidden = !won || !(nxt || bonus);
+      $('next').textContent = bonus ? 'Play Encore' : 'Next stage';
+      if (boss) rules.innerHTML += '<li class="ok">Encore unlocked · ' + bonus.name + '</li>';
       if (won && S.stage.boss && S.stage.world !== 'cellar' && !ALL && access().world(worldById('cellar')).open && !save.seen.cellar) {
         save.seen.cellar = true;
         persist();
@@ -1193,7 +1228,7 @@ if (host) {
     }
     // A refund or revoked purchase: leave a paid stage politely.
     if (!fullGame && !ALL && ['play','paused','result'].includes(S.screen) &&
-        (S.mode === 'endless' || (S.mode === 'campaign' && !stageOpen(S.stage)))) {
+        (S.mode === 'endless' || ((S.mode === 'campaign' || S.mode === 'encore') && !stageOpen(S.stage)))) {
       clearStageFeedback();
       goHome();
     }

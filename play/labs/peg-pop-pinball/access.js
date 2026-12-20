@@ -23,6 +23,10 @@ export function accessFor(save, owned, review = false) {
   function board(s) {
     const region = world(worldById(s.world));
     if (!region.open) return region;
+    if (s.encore) {
+      const boss = stageById(s.requires);
+      return stars(boss.id) ? state(false) : state(false, 'Beat ' + boss.name, boss);
+    }
     const prev = worldStages(s.world)[s.n - 2];
     return prev && !stars(prev.id) ? state(false, 'Clear ' + prev.name, prev) : state(false);
   }

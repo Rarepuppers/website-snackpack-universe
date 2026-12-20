@@ -420,3 +420,18 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
   .home-card[data-finish]:not([data-finish=""]) .marquee::before,
   .home-card[data-finish]:not([data-finish=""]) .marquee::after {width:8%}
 }
+
+/* The illustrated ticket appears above the campaign grid after a boss clear. */
+.card #encore {
+  display:grid;grid-template-columns:clamp(64px,20vw,87px) 1fr 16px;align-items:center;
+  width:100%;gap:10px;padding:9px;margin:0 0 14px;text-align:left;
+  border:2px solid #ffca70;border-radius:15px;box-shadow:0 3px 0 #593221;
+  background:linear-gradient(120deg,#171b2a,var(--glaze));color:#fff9ec;
+}
+#encore svg {width:100%;background:#18182680;border-radius:9px;border:1px solid #ffe3a454}
+#encore .trail {stroke:white;stroke-dasharray:3 6;stroke-width:3;fill:none}
+#encore strong,#encore small,#encore em {display:block}
+#encore strong {font:800 clamp(16px,4.7vw,21px)/1.12 var(--serif);margin:3px 0}
+#encore small {font-size:12px;color:#ffdf94;font-weight:800}
+#encore em {font-size:12px;line-height:1.3;font-style:normal;font-weight:500}
+#encore::after {content:'›';font-size:28px;color:#ffdf94}

@@ -34,7 +34,8 @@ Run `node dev/sim.mjs --challenge-audit` for the nine post-Bakery cards. Each bo
 |---|---|
 | `engine.js` | Pure, deterministic 2D physics at 480 Hz: pegs, flippers, movers (bell, cart), honey, tunnels, vents, powers. |
 | `rules.js` | Scoring, balls, flips, nudges, multiplier, free balls, Snack Rush, stars, hosts and powers. |
-| `stages.js` | 42 stages from seeded layout helpers, calibrated star targets, Daily and Endless boards. |
+| `stages.js` | 42 campaign stages, four Encore boards, calibrated star targets, Daily and Endless boards. |
+| `encore.js` | Route illustrations and independent local Encore records. |
 | `render3d.js` | Three.js r170 diorama: per-world theme, placeholder props, gimmick visuals, Codex GLB swaps. |
 | `art.js` | Loads `assets/manifest.json` (or the app's embedded bundle) and GLBs through the vendored GLTFLoader. |
 | `audio.js` | Synth placeholders with a per-cue sample hook and world music loops. |
@@ -56,3 +57,9 @@ The original tables keep their geometry. `murals.js` draws a screen-printed inse
 `honours.js` ranks physical shot contacts and derives cabinet finishes from the twelve existing challenge stamps. Only the optional `kit.finish` selection persists. No extra points, stamp types or paid gates.
 
 From this directory run `node dev/honours.mjs` for ball identity and save checks and `node dev/encore.mjs <output-directory>` for Chromium screenshots, reward flows and isolated Web Audio checks. Set PLAYWRIGHT_HOME to the website checkout containing Playwright if needed. The browser fixture seeds progress and injects result events to exercise presentation. Use `node dev/sim.mjs --cards --seeds 3` for actual simulated challenge play.
+
+## 1.2 development · Encore
+
+Beat each world’s boss to reveal a replay ticket at the top of its stage list. Oven Return is free. Harbour Chimes, Pepper Express and Cellar Matinee also require Full Game and the original world access. Each board tracks a local high score and a permanent clear separately from campaign stars and stamps. Earlier boss wins qualify immediately.
+
+From this folder run `node dev/sim.mjs --encore-audit` for all equipment combinations, `node dev/encore-routes.mjs` for unpowered routes, `node dev/sim.mjs --encores --seeds 3` for a quick balance sample and `node dev/encore-ui.mjs <out>` for unlock, return, score and illustration checks. The existing `dev/encore.mjs` covers 1.1 cabinet finishes. The layout audit includes campaign and Encore by default.

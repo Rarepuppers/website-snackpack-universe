@@ -251,7 +251,7 @@ export function beginRush(run, world) {
 function finish(run, outcome, fx) {
   if (run.outcome) return;
   run.outcome = outcome;
-  if (outcome === 'won') {
+  if (outcome === 'won' && run.target != null) {
     run.stars = 1 + (run.score >= run.target ? 1 : 0) + (run.balls >= 2 ? 1 : 0);
   }
   fx.push({ type: 'finish', outcome, stars: run.stars, score: run.score });

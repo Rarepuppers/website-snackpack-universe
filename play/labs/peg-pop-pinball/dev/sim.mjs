@@ -20,7 +20,7 @@
 import { createWorld, step, drainEvents, tracePath, guidePasses, DT, LAUNCH, FLIPPERS, BALL_R, PEG_R, moverPose } from '../engine.js';
 import { createRun, takeShot, applyEvents, beginRush, HOSTS } from '../rules.js';
 import { cards } from '../cards.js';
-import { STAGES, dailyStage, PRACTICE } from '../stages.js';
+import { STAGES, ENCORES, dailyStage, PRACTICE } from '../stages.js';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -30,7 +30,8 @@ const ONLY = opt('--stage', null);
 const WORLD = opt('--world', null);
 const BALL = opt('--ball', 'marble');
 const HOST = opt('--host', null);
-const chosen = () => STAGES.filter((s) => (!args.includes('--cards') || cards.some(c => c.id === s.id)) && (!ONLY || s.id === ONLY) && (!WORLD || s.world === WORLD));
+const pool = args.includes('--encores') ? ENCORES : args.includes('--audit') ? [...STAGES, ...ENCORES] : STAGES;
+const chosen = () => pool.filter((s) => (!args.includes('--cards') || cards.some(c => c.id === s.id)) && (!ONLY || s.id === ONLY) && (!WORLD || s.world === WORLD));
 
 function chooseAim(world, rand, bot) {
   if (bot === 'random') return LAUNCH.minAngle + rand() * (LAUNCH.maxAngle - LAUNCH.minAngle);
@@ -177,6 +178,12 @@ function audit(stage) {
     for (const t of stage.tunnels) for (const m of [t.a, t.b]) if (Math.hypot(m.x - s.x, m.y - s.y) < 15 + BALL_R * 2 + PEG_R) problems.push(`tunnel mouth crowded by (${s.x},${s.y})`);
   }
   return [...new Set(problems)].slice(0, 5);
+}
+
+if (args.includes('--encore-audit')) {
+  const { auditEncores } = await import('./encore-audit.mjs');
+  auditEncores(playStage, ENCORES.filter(s => !WORLD || s.world === WORLD));
+  process.exit(0);
 }
 
 if (args.includes('--challenge-audit')) {
