@@ -17,7 +17,8 @@ import { createRenderer } from "./render3d.js";
 
 const BB = window.LilyhookBay;
 const $ = (s) => document.querySelector(s);
-const params = new URLSearchParams(location.search);
+const localTest=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const params = new URLSearchParams(localTest?location.search:"");
 const NATIVE = !!window.LilyhookNative;
 const SAVE_KEY = "bobberbay_save_v1";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,39 +40,10 @@ function loadWebSave() {
 }
 const waterOpen = (id) => full || BB.WATER_BY_ID[id].free;
 
-/* ---------- sound (tiny synth, no files) ---------- */
-let ac = null, active = true;
-function audio() { if (!ac && save.settings.sound) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } } return ac; }
-function tone(f0, f1, dur, type = "sine", vol = 0.12, delay = 0) {
-  const a = audio(); if (!a || !save.settings.sound || !active) return;
-  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
-}
-function noise(dur, vol = 0.15, freq = 900) {
-  const a = audio(); if (!a || !save.settings.sound || !active) return;
-  const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq;
-  const g = a.createGain(); g.gain.value = vol;
-  n.buffer = b; n.connect(f).connect(g).connect(a.destination); n.start();
-}
-const sfx = {
-  whoosh: () => noise(0.35, 0.08, 2400),
-  plop: () => { tone(420, 90, 0.18, "sine", 0.2); noise(0.25, 0.12, 700); },
-  catch: (i) => tone(520 + i * 90, 900 + i * 120, 0.12, "triangle", 0.14),
-  snag: () => tone(180, 70, 0.25, "square", 0.08),
-  bonk: () => tone(240, 120, 0.15, "square", 0.07),
-  puff: () => { tone(300, 900, 0.18, "sine", 0.12); noise(0.2, 0.08, 1600); },
-  zap: () => { tone(1200, 200, 0.2, "sawtooth", 0.06); tone(900, 1500, 0.08, "square", 0.04, 0.05); },
-  bubble: () => tone(700, 1500, 0.08, "sine", 0.08),
-  chime: () => [0, 0.08, 0.16, 0.24].forEach((d, i) => tone(660 * [1, 1.25, 1.5, 2][i], 660 * [1, 1.25, 1.5, 2][i], 0.18, "triangle", 0.1, d)),
-  surface: () => { noise(0.4, 0.14, 1200); tone(300, 600, 0.2, "sine", 0.08); },
-  tick: () => tone(1800, 1600, 0.02, "square", 0.015),
-  tap: () => tone(900, 700, 0.05, "sine", 0.05),
-  coin: () => { tone(1320, 1320, 0.06, "triangle", 0.07); tone(1760, 1760, 0.1, "triangle", 0.07, 0.06); }
-};
+import {soundscape} from "./sound.js";
+let active=true;
+const sfx=soundscape(()=>active && save.settings.sound);
+for(const event of ["pointerdown","keydown"])addEventListener(event,sfx.wake,true);
 function buzz(ms) {
   if (!save.settings.buzz) return;
   if (NATIVE) { post("haptic", typeof ms === "number" ? ms : 20); return; }
@@ -86,7 +58,7 @@ function qualityFor(q) {
   const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
   return mem <= 3 || cores <= 4 ? "low" : mem <= 4 ? "standard" : "high";
 }
-let R = null;
+let R = null, autoHigh=false, slowIntervals=0;
 
 /* ---------- state ---------- */
 let mode = "dock";       // dock | meter | flying | fishing | results | tank
@@ -103,7 +75,7 @@ function show(el, on) { el.hidden = !on; }
 /* Tutorial tips: on for the first three casts (or three more after turning
  * them back on in Settings). One line at a time, never blocking play. */
 const tipsOn = () => save.settings.tips && save.casts - (save.settings.tipsFrom || 0) < 3;
-function coach(text) { const el = $("#drag-hint"); if (text && tipsOn()) { el.textContent = text; show(el, true); } else show(el, false); }
+function coach(text) { const el = $("#drag-hint"); if (text && tipsOn()) { el.innerHTML=`<img alt="" src="${R.thumb("host-lily",false)}">${esc(text)}`; show(el, true); } else show(el, false); }
 const STEER_TIP = () => tilt.on ? "Tilt or drag to steer. Miss the fish on the way down!" : "Drag sideways to steer. Miss the fish on the way down!";
 const REEL_TIP = "Reeling up! Now sweep through fish to catch them.";
 
@@ -111,11 +83,22 @@ const REEL_TIP = "Reeling up! Now sweep through fish to catch them.";
  * The app sends gravity through LilyhookHost.motion(x, y, z) (Android's
  * PixelGravity module at about 30 Hz, Core Motion on iOS). The web uses
  * deviceorientation. x is the display-right component: + is tilted right.
- * Each cast calibrates once: the hook stays put and the grip you hold
- * becomes the centre. Ending a drag recentres on the hook too. */
-const TILT_RANGE = 0.42;   // about 25 degrees from the grip to the edge
-const tilt = { on: false, x: null, zero: null, web: false };
-function motion(x) { if (Number.isFinite(x)) tilt.x = x; }
+ * A steady hold calibrates once. The grip survives casts and drag overrides. */
+const TILT_RANGE=.42;
+const tilt={on:false,x:null,zero:null,web:false,at:0,samples:[]};
+function recenter(){
+  tilt.samples.length=0;tilt.zero=null;tilt.x=null;
+}
+function motion(x){
+  if(!active || !tilt.on || !Number.isFinite(x) || Math.abs(x)>1.05)return;
+  tilt.x=x;tilt.at=performance.now();
+  if(tilt.zero==null){
+    const samples=tilt.samples;
+    if(samples.length && Math.abs(x-samples[0])>.035)samples.length=0;
+    samples.push(x);
+    if(samples.length>=5)tilt.zero=samples.reduce((a,b)=>a+b,0)/samples.length;
+  }
+}
 function onOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
   const b = e.beta * Math.PI / 180, gm = e.gamma * Math.PI / 180;
@@ -124,20 +107,21 @@ function onOrientation(e) {
   motion(a === 90 ? -y : a === 270 ? y : a === 180 ? -x : x);
 }
 async function wantTilt(on) {
-  tilt.on = on; tilt.zero = null;
+  tilt.on = on; recenter();
   if (!on) tilt.x = null;
   if (NATIVE) { post("motion", on); return true; }
   if (!on) { removeEventListener("deviceorientation", onOrientation); tilt.web = false; return true; }
   const D = window.DeviceOrientationEvent;
-  if (!D) return false;
-  if (typeof D.requestPermission === "function") { try { if (await D.requestPermission() !== "granted") return false; } catch { return false; } }
+  if (!D) {tilt.on=false;return false;}
+  if (typeof D.requestPermission === "function") { try { if (await D.requestPermission() !== "granted")throw Error(); } catch { tilt.on=false;return false; } }
   if (!tilt.web) { addEventListener("deviceorientation", onOrientation); tilt.web = true; }
   return true;
 }
 function tiltSteer(dt) {
-  if (!tilt.on || tilt.x == null || drag) return;
+  if (!tilt.on || drag || tilt.zero==null || tilt.x==null)return;
+  if(performance.now()-tilt.at>350){input={x:g.hook.x};return;}
   const cur = input ? input.x : g.hook.x;
-  if (tilt.zero == null) tilt.zero = tilt.x - (cur / BB.HALF) * TILT_RANGE;
+
   const target = Math.max(-1, Math.min(1, (tilt.x - tilt.zero) / TILT_RANGE)) * BB.HALF;
   input = { x: cur + (target - cur) * Math.min(1, dt * 12) };
 }
@@ -186,19 +170,19 @@ function setMode(m) {
   show($("#tank-ui"), m === "tank");
   show($("#drag-hint"), false);
   show($("#btn-settings"), m === "dock");
-  if (m !== "tank") document.body.classList.remove("relax");
+  if (m !== "tank") { document.body.classList.remove("relax"); R.setRelax(false); }
   refreshHud();
 }
 
 /* ---------- casting ---------- */
-function beginMeter() { if (sheetOpen() || !booted) return; audio(); setMode("meter"); meterT = 0; }
+function beginMeter() { if (sheetOpen() || !booted) return; sfx.wake(); setMode("meter"); meterT = 0; }
 function releaseCast() {
   const power = meterValue();
   g = BB.createCast({
     seed: debug.seed != null ? debug.seed : (Date.now() ^ (save.casts * 7919)) >>> 0,
     water: save.water, weather: save.weather, lure: save.lure, upgrades: save.up, relics: save.relics, power, x: 0.6
   });
-  R.setCast(g); view.g = g; evIndex = 0; acc = 0; input = { x: g.hook.x }; tilt.zero = null;
+  R.setCast(g); view.g = g; evIndex = 0; acc = 0; input = { x: g.hook.x };
   flyT = 0; plopped = false; setMode("flying"); sfx.whoosh(); buzz(10);
   if (g.perfect) toast("Perfect cast!", "", 900);
   renderSlots();
@@ -217,7 +201,9 @@ function handleEvents() {
     const hx = g.hook.x, hy = -g.hook.d;
     if (ev.type === "catch" || ev.type === "snag") {
       const sp = BB.BY_ID[ev.sp], fresh = !save.guide[ev.sp] && !g.caught.slice(0, -1).some((f) => f.sp === ev.sp);
-      sfx.catch(g.caught.length); buzz(ev.rare ? [20, 40, 30] : 18);
+      R.dip(); sfx.catch(g.caught.length);
+      if(sp.rarity==="legend")sfx.legend();else if(ev.rare)sfx.rare();
+      if(sp.rarity==="legend" || BB.SIZES[ev.size]?.id==="crown")R.celebrate(hx,hy); buzz(ev.rare ? [20, 40, 30] : 18);
       R.burst(hx, hy, ev.rare ? 40 : 18, ev.rare ? 3.5 : 2.4);
       if (ev.type === "snag") { sfx.snag(); R.shake(0.35); toast(`Snagged a ${esc(sp.name)}!<small>Reeling in</small>`, "", 1300); }
       else if (ev.rare) toast(`✦ Rare colour ${esc(sp.name)}!`, "rare", 1600);
@@ -225,7 +211,7 @@ function handleEvents() {
       else if (fresh) toast(`New! ${esc(sp.name)}`, "", 1200);
       renderSlots();
       if (g.caught.length >= g.slots) toast("Line full!", "", 900);
-    } else if (ev.type === "turtle") { sfx.bonk(); buzz(30); R.shake(0.25); toast("Bonk! Slow turtle", "", 800); }
+    } else if (ev.type === "turtle") { sfx.turtle(); buzz(30); R.shake(0.25); toast("Bonk! Slow turtle", "", 800); }
     else if (ev.type === "log" || ev.type === "pillar") { sfx.bonk(); buzz(12); }
     else if (ev.type === "puffer") { sfx.puff(); buzz(30); R.shake(0.3); toast("Puff!", "", 700); }
     else if (ev.type === "shock") {
@@ -253,12 +239,12 @@ canvas.addEventListener("pointerdown", (e) => {
     const r = canvas.getBoundingClientRect();
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = -((e.clientY - r.top) / r.height) * 2 + 1;
     if (R.ripple(nx, ny)) {
-      sfx.bubble(); buzz(6); show($("#tank-hint"), false);
+      sfx.ripple(); buzz(6); show($("#tank-hint"), false);
       drag = { id: e.pointerId, tank: true, ripple: true, t: performance.now() };
       canvas.setPointerCapture(e.pointerId); return;
     }
     const hit = R.tankTap(nx, ny);
-    if (hit.glass || hit.fish >= 0) { sfx.tap(); buzz(8); show($("#tank-hint"), false); }
+    if (hit.glass || hit.fish >= 0) { sfx.glass(); buzz(8); show($("#tank-hint"), false); }
     if (hit.fish >= 0) tapFish();
     drag = { id: e.pointerId, x0: e.clientX, tank: true };
   }
@@ -277,15 +263,17 @@ canvas.addEventListener("pointermove", (e) => {
 });
 const endDrag = (e) => {
   if (mode === "meter") { releaseCast(); return; }
-  if (drag && drag.id === e.pointerId) { drag = null; tilt.zero = null; }
+  if (drag && drag.id === e.pointerId) { drag = null; }
 };
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
 addEventListener("keydown", (e) => {
+  if(sheetOpen())return;
   if (e.key === "ArrowLeft") keys.left = true;
   if (e.key === "ArrowRight") keys.right = true;
+  if (e.target.closest?.("button,select,input"))return;
   if (e.key === " " && mode === "dock" && !e.repeat) beginMeter();
-  if (e.key === "Escape") back();
+
 });
 addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft") keys.left = false;
@@ -297,8 +285,30 @@ $("#reel-now").addEventListener("click", () => { if (g && g.phase === "drop") { 
 /* ---------- sheets ---------- */
 const veil = $("#veil"), sheet = $("#sheet");
 function sheetOpen() { return !veil.hidden; }
-function openSheet(html, onClose) { sheet.innerHTML = html; veil.hidden = false; veil.onclose = onClose || null; sheet.scrollTop = 0; }
-function closeSheet() { veil.hidden = true; const f = veil.onclose; veil.onclose = null; if (f) f(); refreshHud(); }
+let previousFocus;
+function openSheet(html,onClose){
+  if(veil.hidden)previousFocus=document.activeElement;
+  const old=sheet.contains(document.activeElement)?document.activeElement:null;
+  const index=old?[...sheet.querySelectorAll("button,select")].indexOf(old):-1;
+  const scroll=sheet.scrollTop, title=sheet.querySelector("h2")?.textContent;
+  sheet.innerHTML=html;veil.hidden=false;veil.onclose=onClose||null;
+  const heading=sheet.querySelector("h2")?.textContent;
+  sheet.setAttribute("aria-label",heading||"Lilyhook Bay");
+  const target=title===heading && index>=0?sheet.querySelectorAll("button,select")[index]:null;
+  sheet.scrollTop=target?scroll:0;
+  (target&&!target.disabled?target:sheet).focus({preventScroll:true});
+}
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"){back();return;}
+  if(e.key!=="Tab"||veil.hidden)return;
+  const items=[...sheet.querySelectorAll("button:enabled,select:enabled,a[href]")];
+  if(!items.length)return;
+  const i=items.indexOf(document.activeElement);
+  if(i<0 || (e.shiftKey?i===0:i===items.length-1)){
+    e.preventDefault();items[e.shiftKey?items.length-1:0].focus();
+  }
+});
+function closeSheet() { veil.hidden = true; const f = veil.onclose; veil.onclose = null; if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true}); if (f) f(); refreshHud(); }
 veil.addEventListener("pointerdown", (e) => { if (e.target === veil && mode !== "results") closeSheet(); });
 sheet.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) { sfx.tap(); closeSheet(); } });
 const closeRow = '<div class="row"><button class="ghost" data-close>Close</button></div>';
@@ -350,8 +360,8 @@ function showResults() {
       return `<div class="card"><img alt="" src="${R.thumb(f.sp, f.rare)}"><div><div class="name">${esc(sp.name)}</div>
         <div class="tags">${f.isNew ? '<span class="tag new">New</span>' : ""}${sizeTag(f)}${persTag(f)}${f.rare ? '<span class="tag rare">✦ Rare colour</span>' : ""}</div></div>
         <div class="choice">${canGive ? `<button data-c="give" data-i="${i}" class="${c === "give" ? "on order" : ""}">Give to ${esc(water.local.name)}</button>` : ""}
-        <button data-c="keep" data-i="${i}" class="${c === "keep" ? "on" : ""}" ${c !== "keep" && room() <= 0 ? "disabled" : ""}>Keep</button>
-        <button data-c="release" data-i="${i}" class="${c === "release" ? "on" : ""}">+${val.toLocaleString()} ${pearl}</button></div></div>`;
+        <button aria-label="Keep ${esc(sp.name)}" aria-pressed="${c==='keep'}" data-c="keep" data-i="${i}" class="${c === "keep" ? "on" : ""}" ${c !== "keep" && room() <= 0 ? "disabled" : ""}>Keep</button>
+        <button aria-label="Release ${esc(sp.name)} for ${val} pearls" aria-pressed="${c==='release'}" data-c="release" data-i="${i}" class="${c === "release" ? "on" : ""}">Release +${val.toLocaleString()} ${pearl}</button></div></div>`;
     }).join("");
     const relic = g.relic && g.relic.got ? water.relics.find((r) => r.id === g.relic.id) : null;
     const lost = g.lost.length ? ` · ${g.lost.length} wriggled free` : "";
@@ -386,6 +396,7 @@ function finishCast(choice, given, total, relic, ord) {
     if (choice[i] === "keep" && tankRoom(save.tank) > 0) save.tanks[save.tank].fish.push({ sp: f.sp, size: f.size, pers: f.pers, rare: f.rare });
   });
   if (given >= 0 && ord) {
+    R.thanks(); sfx.thanks();
     save.orders[water.id]++; save.pearls += ord.pearls;
     let reward = `+${ord.pearls} pearls`;
     if (ord.deco) { save.decos[ord.deco] = 1; reward += ` · ${BB.DECO_BY_ID[ord.deco].name}`; }
@@ -424,7 +435,7 @@ function finishCast(choice, given, total, relic, ord) {
 }
 
 function toDock() {
-  g = null; view.g = null; setMode("dock");
+  g = null; view.g = null; view.flight=0; setMode("dock");
   view.hookX = R.ROD_TIP.x; view.hookY = 0.6; view.bobberX = R.ROD_TIP.x; view.bobberY = R.ROD_TIP.y - 0.6;
   $("#cast-hint").textContent = save.casts ? "Hold anywhere to cast" : "Hold anywhere, release to cast";
 }
@@ -545,6 +556,7 @@ function openTank(id) {
   setMode("tank");
   const t = save.tanks[save.tank];
   const { harmony } = R.setTank(save.tank, t.fish, t.deco);
+  if(harmony)sfx.harmony();
   $("#tank-name").textContent = BB.TANK_BY_ID[save.tank].name;
   const today = dayKey();
   if (save.day.key !== today) save.day = { key: today, taps: 0, gift: false };
@@ -675,12 +687,13 @@ function takePhoto() {
 /* ---------- settings ---------- */
 function openSettings() {
   const s = save.settings;
-  const q = (v, label) => `<button class="${s.quality === v ? "on" : ""}" data-q="${v}">${label}</button>`;
+  const q = (v, label) => `<button class="${s.quality === v ? "on" : ""}" aria-pressed="${s.quality===v}" data-q="${v}">${label}</button>`;
   const tg = (k, label) => `<button class="${s[k] ? "on" : ""}" data-t="${k}" aria-pressed="${!!s[k]}">${label} ${s[k] ? "on" : "off"}</button>`;
   openSheet(`<h2>Settings</h2>
     <div class="toggles">${tg("sound", "Sound")}${tg("buzz", "Vibration")}</div>
     <h3>Steering</h3><div class="chips"><button class="${s.tilt ? "" : "on"}" data-steer="drag" aria-pressed="${!s.tilt}">Drag</button><button class="${s.tilt ? "on" : ""}" data-steer="tilt" aria-pressed="${!!s.tilt}">Tilt</button></div>
-    <p class="sub small">${s.tilt ? "Tilt your phone left and right to steer. Hold it how you like: each cast starts from your grip. Dragging still works." : "Drag sideways to steer the hook."}</p>
+    <p class="sub small">${s.tilt ? "Tilt your phone left and right to steer. Hold still briefly to set your grip. Drag any time." : "Drag sideways to steer the hook."}</p>
+    ${s.tilt?'<button class="ghost" id="recenter">Recenter tilt</button>':""}
     <h3>Comfort</h3><div class="toggles">${tg("calm", "Reduce motion")}${tg("big", "Larger text")}${tg("tips", "Tips")}</div>
     <h3>Graphics</h3><div class="chips">${q("auto", "Auto")}${q("low", "Low")}${q("standard", "Standard")}${q("high", "High")}</div>
     <p class="sub small">Low saves battery on older phones. Changing this restarts the scene.</p>
@@ -691,9 +704,10 @@ function openSettings() {
     const k = b.dataset.t; s[k] = !s[k];
     if (k === "tips" && s.tips) s.tipsFrom = save.casts;
     store(); applyComfort();
-    if (k === "sound" && !s.sound && ac) { ac.close(); ac = null; }
+    if(k==="sound"){if(s.sound){sfx.wake();sfx.resume();}else sfx.pause();}
     sfx.tap(); openSettings();
   });
+  if(s.tilt)$("#recenter").onclick=()=>{recenter();toast("Hold still to set your grip");};
   sheet.querySelectorAll("[data-steer]").forEach((b) => b.onclick = async () => {
     const on = b.dataset.steer === "tilt";
     if (on === !!s.tilt) return;
@@ -719,7 +733,7 @@ $("#btn-tank").onclick = () => { sfx.tap(); openTank(); };
 $("#btn-settings").onclick = () => { sfx.tap(); openSettings(); };
 $("#tank-back").onclick = () => { sfx.tap(); toDock(); };
 $("#tank-switch").onclick = () => { sfx.tap(); openTanks(); };
-$("#tank-feed").onclick = () => { R.feed(); sfx.bubble(); buzz(8); };
+$("#tank-feed").onclick = () => { R.feed(); sfx.feed(); buzz(8); };
 $("#tank-fish").onclick = () => { sfx.tap(); openTankFish(); };
 $("#tank-decorate").onclick = () => { sfx.tap(); openDecorate(); };
 $("#tank-photo").onclick = () => { sfx.tap(); openPhoto(); };
@@ -740,11 +754,14 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!booted || !active) return;
+  const weather=W().dark?"clear":save.weather;
+  sfx.mix(mode==="tank"?(document.body.classList.contains("relax")?"room":""):save.water+(weather==="clear"?"":" "+weather));
   if (debug.timeScale) dt *= debug.timeScale;
   if (mode === "meter") { meterT += dt; $("#meter-fill").style.width = (meterValue() * 100).toFixed(1) + "%"; }
   if (mode === "flying" && g) {
     flyT += dt;
     const t = Math.min(1, flyT / 0.55);
+    view.flight=t;
     view.bobberX = R.ROD_TIP.x + (g.hook.x - R.ROD_TIP.x) * t;
     view.bobberY = R.ROD_TIP.y * (1 - t) + Math.sin(t * Math.PI) * 2.2;
     view.hookX = view.bobberX; view.hookY = view.bobberY - 0.4 * (1 - t) - g.hook.d * Math.max(0, (flyT - 0.55) / 0.35);
@@ -782,7 +799,12 @@ function frame(now) {
   if (mode === "tank") R.renderTank(dt); else R.renderPond(view, dt);
   if (!painted) { painted = true; post("painted"); }
   fpsN++; fpsT += dt;
-  if (fpsT > 0.5) { if (!fpsEl.hidden) { const s = R.stats(); fpsEl.textContent = `${Math.round(fpsN / fpsT)} fps · ${s.calls} dc · ${(s.tris / 1000).toFixed(0)}k tris`; } fpsN = 0; fpsT = 0; }
+  if (fpsT > 0.5) {
+    if(autoHigh){
+      slowIntervals=!sheetOpen() && fpsN/fpsT<55?slowIntervals+1:0;
+      if(slowIntervals>=6){R.standard();autoHigh=false;}
+    }
+    if (!fpsEl.hidden) { const s = R.stats(); fpsEl.textContent = `${Math.round(fpsN / fpsT)} fps · ${s.calls} dc · ${(s.tris / 1000).toFixed(0)}k tris`; } fpsN = 0; fpsT = 0; }
 }
 
 /* ---------- boot ---------- */
@@ -793,7 +815,9 @@ function boot(data) {
   if (!BB.tankOpen(save, save.tank, full)) save.tank = "bowl";
   if (!save.lures[save.lure]) save.lure = "plain";
   if (!save.savedAt && !save.casts && matchMedia("(prefers-reduced-motion: reduce)").matches) save.settings.calm = true;
-  R = createRenderer(canvas, { quality: qualityFor(save.settings.quality) });
+  const quality=qualityFor(save.settings.quality);
+  autoHigh=save.settings.quality==="auto" && quality==="high" && !params.has("q");
+  R = createRenderer(canvas,{quality});
   applyComfort();
   if (save.settings.tilt) wantTilt(true).then((ok) => { if (!ok) tilt.on = false; });
   R.resize(); addEventListener("resize", () => R.resize());
@@ -811,7 +835,7 @@ function setAccess(unlocked) {
   refreshHud();
   if (sheetOpen() && mode !== "results") closeSheet();
 }
-window.LilyhookHost = {
+const host = {
   start(saveJson, unlocked, version, isReview) {
     review = !!isReview; appVersion = version || "";
     full = !!unlocked;
@@ -825,20 +849,34 @@ window.LilyhookHost = {
   motion,
   lifecycle(on) {
     active = !!on;
-    if (ac) { try { on ? ac.resume() : ac.suspend(); } catch { /* closed */ } }
+    if(on)sfx.resume(); else {sfx.pause();drag=null;tilt.x=null;tilt.samples.length=0;keys.left=keys.right=false;if(g)input={x:g.hook.x};}
     last = performance.now();
   },
   back
 };
-if (NATIVE) post("ready");
+if (NATIVE) {window.LilyhookHost=host;post("ready");}
 else {
   const data = params.has("fresh") ? BB.freshSave() : loadWebSave();
   boot(data);
-  document.addEventListener("visibilitychange", () => window.LilyhookHost.lifecycle(!document.hidden));
+  document.addEventListener("visibilitychange", () => host.lifecycle(!document.hidden));
 }
 
 /* ---------- test hooks (dev/shots.mjs) ---------- */
-window.__bb = {
+if(localTest)window.__bb = {
+  benchmark(w){
+    toDock();
+    const test=BB.createCast({seed:20261217,water:w,weather:save.weather,lure:"plain",upgrades:save.up,power:.95,x:.6});
+    // Hold the camera in the last 10 m. Keep a mixed school visible for the whole sample.
+    const pool=test.fish.filter(f=>f.d>42);
+    for(let i=0;pool.length && i<24;i++){
+      const source=pool[i%pool.length];
+      test.fish.push({...source,id:10000+i,d:44+i*.62,x:(i*3%11)-5});
+    }
+    test.hook.d=54;
+    view.g=test;view.hookD=54;view.hookY=-54;view.hookX=0;view.bobberY=.05;
+    setMode("benchmark");view.mode="fishing";R.setCast(test);
+    return test;
+  },
   get mode() { return mode; }, get g() { return g; }, get save() { return save; }, debug, get R() { return R; },
   cast(p = 0.92) { if (mode !== "dock") return false; beginMeter(); meterT = p * 1.1; releaseCast(); return true; },
   setWater(id, wx) { save.water = id; save.weather = wx || "clear"; R.setWater(save.water, save.weather); refreshHud(); },

@@ -6,7 +6,7 @@ function bytes(str) {
   return Uint8Array.from(atob(str), x => x.charCodeAt(0));
 }
 
-export function decode(str) {
+export function decode(str,low=false) {
   const data = bytes(str);
   const view = new DataView(data.buffer);
   const word = i => view.getUint32(i, true);
@@ -23,7 +23,7 @@ export function decode(str) {
   return gltf.nodes.filter(n=>n.mesh != null).map(node=>{
     const p = gltf.meshes[node.mesh].primitives[0], a = p.attributes;
     const g = new T.BufferGeometry();
-    g.setIndex(attribute(p.indices));
+    g.setIndex(attribute(low && p.extras?.lowIndex!=null?p.extras.lowIndex:p.indices));
     g.setAttribute("position",attribute(a.POSITION));
     g.setAttribute("normal",attribute(a.NORMAL));
     if(p.targets){
@@ -56,7 +56,7 @@ function mask(str, sprite=false) {
 function optional(fn) {
   try { return fn(); } catch (e) { console.warn("Lily Pond fallback",e); return null; }
 }
-export function lilyArt(pack = {}) {
+export function lilyArt(pack = {},low=false) {
   const fish = {}, packs = prefix=>Object.assign({},...Object.keys(pack).filter(k=>k.startsWith(prefix)).map(k=>pack[k]));
   pack.fish=packs("fish_");
   pack.water=pack.water_lily;
@@ -68,7 +68,7 @@ export function lilyArt(pack = {}) {
     return optional(()=>{
       if(!cache.has(id)){
         const group=new T.Group();
-        for(const {name,g,colors} of decode(models[id])){
+        for(const {name,g,colors} of decode(models[id],low)){
           g.setAttribute("color",colors[0]);
           const mesh=new T.Mesh(g,vinyl);
           mesh.name=name;
@@ -82,7 +82,7 @@ export function lilyArt(pack = {}) {
   function geometry(id,rare,animate=false) {
     if (!pack.fish?.[id]) return null;
     return optional(()=>{
-      const {g,colors} = fish[id] ||= decode(pack.fish[id].glb)[0];
+      const {g,colors} = fish[id] ||= decode(pack.fish[id].glb,low)[0];
       const result = new T.BufferGeometry();
       result.setIndex(g.index);
       if(animate){result.morphAttributes=g.morphAttributes;result.morphTargetsRelative=true;}
@@ -109,7 +109,7 @@ export function lilyArt(pack = {}) {
           vColor.rgb=color.rgb*bakeWeight.x+wetBake.rgb*bakeWeight.y+darkBake.rgb*bakeWeight.z;`);
     };
     mat.customProgramCacheKey=()=>"lilyhook-light-bakes";
-    for (const {name,g,colors} of decode(pack["pier_"+id])) {
+    for (const {name,g,colors} of decode(pack["pier_"+id],low)) {
       g.setAttribute("wetBake",colors[1]);
       g.setAttribute("darkBake",colors[2]);
       g.setAttribute("color",colors[0]);

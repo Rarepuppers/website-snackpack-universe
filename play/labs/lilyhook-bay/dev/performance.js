@@ -1,0 +1,44 @@
+// QA only. Attach after the test hooks in a development WebView or localhost.
+async function measureLilyhook(){
+  const b=window.__bb, lib=window.LilyhookBay, rows=[];
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  while(!b.R)await wait(100);
+  document.querySelector("#fps").hidden=false;
+  b.setFull(true);
+  Object.assign(b.save.up,{line:8,hook:5,lantern:5});
+  await b.wantTilt(true);
+  for(let i=0;i<8;i++){
+    let fixture;
+    const t=lib.TANKS[i-4], w=lib.WATERS[i], id=(w||t).id;
+    if(w){
+      b.setWater(id,["clear","rain","night","clear"][i]);
+      fixture=b.benchmark(id);
+    }else{
+      const tank=b.save.tanks[id];
+      tank.fish=Array.from({length:t.size},(_,j)=>({sp:lib.SPECIES[(j*7+3)%40].id,size:j%4,pers:j%6,rare:j%3===0}));
+      tank.deco=lib.DECOS.slice(i*3,i*3+t.spots).map(d=>d.id);
+      b.toDock();b.openTank(id);
+    }
+    await wait(2000);
+    if(i===1)await b.wantTilt(false);
+    const started=Date.now(),start=performance.now();
+    let calls=0,triangles=0,n=0,end=start;
+    while(end-start<6000){
+      end=await new Promise(resolve=>requestAnimationFrame(resolve));n++;
+      if(fixture)for(const fish of fixture.fish)fish.x=4.5*Math.sin(end*.00042+fish.id*1.9);
+      const stats=b.R.stats();
+      calls=Math.max(calls,stats.calls);triangles=Math.max(triangles,stats.tris);
+    }
+    const row={id,started,fps:+(1000*n/(end-start)).toFixed(1),calls,triangles,
+      geometry:b.R.renderer.info.memory.geometries,textures:b.R.renderer.info.memory.textures,
+      ratio:b.R.renderer.getPixelRatio(),sensor:b.tilt.zero!=null};
+    rows.push(row);
+    window.ReactNativeWebView?.postMessage(JSON.stringify({type:"g4",data:rows}));
+  }
+  b.toDock();
+  const output=document.createElement("pre");
+  output.style.cssText="position:fixed;inset:12% 2%;padding:14px;background:#043448;color:white;z-index:999;font-size:14px";
+  output.textContent="G4   fps   calls   triangles\n\n"+rows.map(r=>[r.id,r.fps,r.calls,r.triangles].join("   ")).join("\n\n")+"\n\nTap to return";
+  document.body.append(output);output.onclick=()=>output.remove();
+  return rows;
+}

@@ -113,6 +113,9 @@ if (mode === "free") {
   if (sloppy > 75) fail(`sloppy free water ${sloppy.toFixed(1)} min, over 75`);
 } else if (mode === "career") {
   const rows = report(true);
+  // A completed Guide alone does not establish that every request is reachable.
+  const sample = rows.find(row=>row.label==="learner").rs[0];
+  for(const w of BB.WATERS)if(sample.orders[w.id]!==6)fail("Incomplete orders in learner seed 1: "+w.id);
   for (const r of rows) if (r.rs.some((x) => x.done < x.total)) fail(`${r.label} did not finish the Guide`);
   const h = rows[1].mins / 60;
   if (h < 8 || h > 12) fail(`learner full Guide ${h.toFixed(1)} h, target 8-12`);
@@ -170,6 +173,17 @@ if (mode === "free") {
   if (m.pearls !== 321 || BB.lineDepth(m.up) < 42 || m.up.hook !== 2 || m.tanks.bowl.fish.length !== 1 || !m.guide.minnow || m.settings.sound !== false) fail("v1 migration " + JSON.stringify(m));
   const again = BB.migrateSave(JSON.parse(JSON.stringify(m)));
   if (JSON.stringify(again) !== JSON.stringify(m)) fail("v2 migration is not stable");
-  if (!failed) console.log(`data OK: 40 fish, 24 orders, 30 decorations in ${Object.keys(sets).length} sets, 6 lures, daily spots, v1 save migration`);
+  const old = BB.freshSave();
+  Object.assign(old,{v:2,casts:10,tank:"abyss",pearls:4321});
+  old.done.lily=1; old.settings.sound=false; old.orders.lily=6;
+  old.tanks.abyss.fish.push({sp:"minnow",rare:true,size:2,pers:0});
+  delete old.frames;
+  const upgraded=BB.migrateSave(old);
+  if(!upgraded.frames.lily || upgraded.settings.tips || upgraded.v!==3)fail("Missing v2 rewards");
+  upgraded.frame="lily";
+  const saved=BB.migrateSave(JSON.parse(JSON.stringify(upgraded)));
+  if(saved.tank!=="abyss" || saved.frame!=="lily" || !saved.tanks.abyss.fish[0]?.rare ||
+     saved.orders.lily!==6 || saved.pearls!==4321 || saved.settings.sound)fail("Lost v3 progress");
+  if (!failed) console.log(`data OK: 40 fish, 24 orders, 30 decorations in ${Object.keys(sets).length} sets, 6 lures, daily spots, v1–v3 save migration`);
 }
 if (failed) process.exit(1);

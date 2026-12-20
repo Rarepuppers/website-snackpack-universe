@@ -34,13 +34,17 @@ function measure(id,str) {
     assert(p+v.byteLength<=b.length);
     return b.subarray(p,p+v.byteLength);
   };
-  let tris=0,banks=0;
+  let tris=0,banks=0,lod=0;
   for (const m of doc.meshes) {
     const p=m.primitives[0],a=p.attributes;
     const pos=doc.accessors[a.POSITION],idx=data(p.indices);
     for(let i=0;i<idx.length;i+=2) assert(idx.readUInt16LE(i)<pos.count);
     for(const key of ["NORMAL","COLOR_0"])assert.equal(doc.accessors[a[key]].count,pos.count);
     assert.equal(idx.length%6,0);
+    const small=data(p.extras.lowIndex);
+    for(let i=0;i<small.length;i+=2)assert(small.readUInt16LE(i)<pos.count);
+    for(const target of p.targets||[])assert.equal(doc.accessors[target.POSITION].count,pos.count);
+    lod+=small.length/6;
     tris+=idx.length/6;
     if(m.name.startsWith("Bank_"))banks+=idx.length/6;
     if(id.startsWith("pier-")) {
@@ -75,7 +79,8 @@ function measure(id,str) {
     assert(doc.meshes.length===1 && doc.materials.length===1);
     assert(tris>=800 && tris<=(BB.BY_ID[id].rarity==="legend"?2000:1500));
   }
-  console.log(id,tris,"triangles,",doc.meshes.length,"mesh draws,",b.length,"bytes");
+  assert(lod>0 && lod<=tris,id);
+  console.log(id,lod,"Low,",tris,"triangles,",doc.meshes.length,"mesh draws,",b.length,"bytes");
 }
 for(const w of BB.WATERS){
   const school=art["fish_"+w.id];
@@ -105,3 +110,18 @@ for(const [name,w,h] of [["beam",128,512],["particle",64,64],["caustic",512,512]
 assert(textures<=8*1024*1024);
 assert(size<25*1024*1024);
 console.log("Lilyhook Bay OK:",textures,"texture bytes,",size,"packed bytes");
+const loops = "lily kelp lantern deep room rain night".split(" ");
+const cues = "bonk bubble catch chime coin feed glass harmony legend plop puff rare ripple snag surface tap thanks tick turtle whoosh zap".split(" ");
+let effects = 0;
+for(const ext of ["ogg","m4a"]){
+  const bank = window.LilyAudio[ext];
+  assert.deepEqual(Object.keys(bank).sort(),[...loops,...cues].sort());
+  for(const [name,encoded] of Object.entries(bank)){
+    const bytes=Buffer.from(encoded,"base64");
+    assert.equal(ext==="ogg"?bytes.toString("ascii",0,4):bytes.toString("ascii",4,8),ext==="ogg"?"OggS":"ftyp");
+    assert(bytes.equals(fs.readFileSync(join(dir,"sound",name+"."+ext))),name);
+    if(cues.includes(name))effects+=bytes.length;
+  }
+}
+assert(effects<=1500000);
+console.log("Audio OK:",effects,"effect bytes across both codecs");

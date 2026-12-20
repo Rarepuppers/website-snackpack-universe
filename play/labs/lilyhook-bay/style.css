@@ -180,3 +180,6 @@ body.big .toast, body.big .drag-hint, body.big .cast-hint, body.big .tank-hint {
 .turn { display:block; margin:auto; width:min(100%,256px); }
 .portrait { width:65px; height:65px; vertical-align:middle; margin-right:6px; }
 .tank-hint { background:rgba(22,51,54,.72); width:fit-content; max-width:90%; margin:auto; padding:6px 12px; border-radius:18px; }
+.drag-hint img { width:40px; height:40px; vertical-align:middle; margin:-5px 6px -5px -6px; }
+button:focus-visible,select:focus-visible { outline:3px solid #076b78; outline-offset:2px; box-shadow:0 0 0 5px #fff5de; }
+body.calm *,body.calm *::before,body.calm *::after { animation:none!important; transition:none!important; }

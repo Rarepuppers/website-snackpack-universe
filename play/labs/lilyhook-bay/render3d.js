@@ -30,7 +30,7 @@ export function createRenderer(canvas, opts = {}) {
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
   /* ---------------- fish ---------------- */
-  const art = lilyArt(window.LilyhookArt);
+  const art = lilyArt(window.LilyhookArt,low);
   const fishGeo = {}, fishMat = {}, glowMats = [];
   function speciesKey(sp, rare) { return sp + (rare ? ":rare" : ""); }
   function geoFor(sp, rare, animate=false) {
@@ -291,7 +291,7 @@ export function createRenderer(canvas, opts = {}) {
   const bBot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bBotMat);
   const bStick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 5), bBotMat); bStick.position.y = 0.28;
   bobber.add(bTop, bBot, bStick); pond.add(bobber);
-  const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+  const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(30), 3));
   const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: col("#f4fbff"), transparent: true, opacity: 0.85 }));
   line.frustumCulled = false; line.renderOrder = 960; pond.add(line);
   const hook = new THREE.Group();
@@ -758,7 +758,7 @@ export function createRenderer(canvas, opts = {}) {
       shape.group.add(shell);
     }
     tankG.add(shape.group);
-    const cols = GRAVEL[id].map(col), N = 240;
+    const cols = GRAVEL[id].map(col), N = low?90:240;
     const gravel = new THREE.InstancedMesh(gravelGeo, std("#ffffff", { flatShading: true }), N);
     for (let i = 0; i < N; i++) {
       const a = rand() * Math.PI * 2, r = Math.sqrt(rand());
@@ -804,7 +804,7 @@ export function createRenderer(canvas, opts = {}) {
       );
       if (!shape.inside(pos, 0.3)) pos.set(0, shape.floorY + 1.2, 0);
       const pers = BB.PERSONALITIES[f.pers];
-      tankFish.push({ m, pos, vel: new THREE.Vector3(0.3, 0, 0), target: pos.clone(), speed: 0.35 * pers.speed + 0.15, pers, len, t: rand() * 4, loop: 2 + rand() * 6, spin: 0 });
+      tankFish.push({ m, blinkDelay:3.1+rand()*4.8, pos, vel: new THREE.Vector3(0.3, 0, 0), target: pos.clone(), speed: 0.35 * pers.speed + 0.15, pers, len, t: rand() * 4, loop: 2 + rand() * 6, spin: 0 });
       shape.group.add(m);
     });
     return { harmony };
@@ -837,7 +837,12 @@ export function createRenderer(canvas, opts = {}) {
    * fish rise to look (curious ones first). */
   const rings = [], ringGroup = new THREE.Group();
   for (let i = 0; i < 10; i++) {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40), new THREE.MeshBasicMaterial({ color: col("#ffffff"), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.RingGeometry(.84, 1, low?20:40,3), new THREE.MeshBasicMaterial({ color: col("#ffffff"), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    const positions=m.geometry.attributes.position;
+    for(let j=0;j<positions.count;j++){
+      const r=Math.hypot(positions.getX(j),positions.getY(j));
+      positions.setZ(j,.052*Math.sin((r-.84)*Math.PI/.16));
+    }
     m.rotation.x = -Math.PI / 2; m.visible = false; ringGroup.add(m); rings.push({ m, life: 0 });
   }
   let ringNext = 0;
@@ -860,7 +865,7 @@ export function createRenderer(canvas, opts = {}) {
       if (f.pers.id !== "curious" && f.pers.id !== "showoff" && Math.random() < 0.35) continue;
       f.target.set(px + (Math.random() - 0.5) * 0.6, shape.waterY - 0.45 - Math.random() * 0.3, pz + (Math.random() - 0.5) * 0.4);
       if (!shape.inside(f.target, 0.3)) f.target.set(px * 0.6, shape.waterY - 0.6, pz * 0.6);
-      f.t = 3;
+      f.t = 3; f.peek=1.25;
     }
     return true;
   }
@@ -889,7 +894,17 @@ export function createRenderer(canvas, opts = {}) {
   }
   function pxPerMetre() { return w / viewW; }
 
-  let shake = 0;
+  let shake=0,gratitude=0,hero=0,dip=0;
+  function sample(name,t){
+    const keys=window.LilyhookArt?.gestures?.[name];
+    if(!keys || calm || !(t>0 && t<1))return 0;
+    const i=Math.floor(t*32);
+    return THREE.MathUtils.lerp(keys[i],keys[i+1],t*32-i);
+  }
+  function blink(m,phase){
+    const weights=m.morphTargetInfluences;
+    if(weights)weights[0]=calm?0:Math.max(0,1-Math.abs(phase-.09)/.09);
+  }
   const hookScreen = new THREE.Vector3(), tmpCol = new THREE.Color();
   function renderPond(view, dt) {
     tankStats=null;
@@ -899,6 +914,12 @@ export function createRenderer(canvas, opts = {}) {
     school.visible = !g && !!dock;
     if(dock){
       dock.userData.weights.lerp(dock.userData.target,calm?1:1-Math.exp(-dt*7));
+      const host=dock.getObjectByName("host-"+water.id);
+      if(host){
+        const weights=host.morphTargetInfluences;
+        weights[0]=calm?0:.5-.5*Math.cos(swimTime.value*2.62);
+        weights[1]=sample("thank",1-gratitude);
+      }
       const kelp=dock.getObjectByName("KelpTall");
       if(kelp)kelp.position.x=calm?0:.17*Math.sin(swimTime.value*.83);
     }
@@ -916,7 +937,10 @@ export function createRenderer(canvas, opts = {}) {
       ty = Math.min(ty, 1.2);
       tx = THREE.MathUtils.clamp(view.hookX * 0.55, -(BB.HALF + 1 - viewW / 2), BB.HALF + 1 - viewW / 2);
     }
-    const D = camDistance();
+    hero=Math.max(0,hero-dt*1.48);
+    gratitude=Math.max(0,gratitude-dt*.91);
+    dip=Math.max(0,dip-dt*2.7);
+    const D = camDistance()*(1-.058*sample("push",1-hero));
     const k = 1 - Math.exp(-dt * (view.mode === "dock" ? 2.5 : 6));
     camTarget.lerp(v3.set(tx, ty, 0), dt ? k : 1);
     const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0; shake = Math.max(0, shake - dt * 1.5);
@@ -926,11 +950,20 @@ export function createRenderer(canvas, opts = {}) {
     camera.updateMatrixWorld();
     const depthK = THREE.MathUtils.clamp(-camTarget.y / SLICE, 0, 1);
     hemi.intensity = baseLight.hemi * (1 - 0.44 * depthK); sun.intensity = baseLight.sun * (1 - depthK * 0.85);
-    const bx = view.bobberX, by = view.bobberY;
+    const bx=view.bobberX,by=view.bobberY-.22*sample("dip",1-dip);
+    const bend=sample("cast",view.flight);
+    const rod=dock?.getObjectByName("Rod");
+    if(rod?.morphTargetInfluences)rod.morphTargetInfluences[0]=bend;
+    bobber.rotation.z=calm?0:Math.sin(swimTime.value*2)*.085+bend*.31;
     bobber.position.set(bx, by + Math.sin(swimTime.value * 2.4) * 0.05, 0.2);
     const lp = lineGeo.attributes.position.array;
-    lp[0] = ROD_TIP.x; lp[1] = ROD_TIP.y; lp[2] = ROD_TIP.z; lp[3] = bx; lp[4] = by; lp[5] = 0.2;
-    lp[6] = view.hookX; lp[7] = view.hookY; lp[8] = 0.15;
+    for(let i=0;i<=8;i++){
+      const t=i/8;
+      lp[i*3]=THREE.MathUtils.lerp(ROD_TIP.x+.33*bend,bx,t);
+      lp[i*3+1]=THREE.MathUtils.lerp(ROD_TIP.y-.52*bend,bobber.position.y,t)+bend*1.05*Math.sin(t*Math.PI);
+      lp[i*3+2]=THREE.MathUtils.lerp(ROD_TIP.z,.2,t);
+    }
+    lp[27]=view.hookX;lp[28]=view.hookY;lp[29]=.15;
     lineGeo.attributes.position.needsUpdate = true;
     hook.visible = !!g || school.visible;
     hook.position.set(view.hookX, view.hookY, 0.15);
@@ -948,9 +981,22 @@ export function createRenderer(canvas, opts = {}) {
         m.position.set(fx, -fd, f.caught ? 0.35 : 0);
         if (f.caught) {
           if (m.material !== matFor(f.sp, true)) m.material = matFor(f.sp, true);
-          m.rotation.set(0, 0, Math.PI / 2 + Math.sin(swimTime.value * 9 + f.id) * 0.25);
+          if(m.userData.caughtAt==null){
+            m.userData.caughtAt=swimTime.value;
+            m.geometry=geoFor(f.sp,f.rare,true);
+            m.updateMorphTargets();
+          }
+          const elapsed=swimTime.value-m.userData.caughtAt;
+          const kick=calm?0:Math.sin(elapsed*14)*(.09+.32*Math.exp(-elapsed*2.8));
+          m.rotation.set(0,kick*.53,Math.PI/2+kick);
+          blink(m,elapsed%4.9);
+          if(m.morphTargetInfluences)m.morphTargetInfluences[1]=Math.abs(kick);
         } else {
           if (m.material !== matFor(f.sp, false)) { m.material = matFor(f.sp, false); m.rotation.z = 0; }
+          if(m.userData.caughtAt!=null){
+            m.userData.caughtAt=null;
+            m.geometry=geoFor(f.sp,f.rare);
+          }
           const want = f.dir > 0 ? 0 : Math.PI;
           m.rotation.y += (want - m.rotation.y) * Math.min(1, dt * 8);
           m.rotation.z = Math.sin(f.wob) * 0.06;
@@ -966,6 +1012,7 @@ export function createRenderer(canvas, opts = {}) {
         group.visible = group.count > 0;
         group.instanceMatrix.needsUpdate = true;
       }
+      eelMat.emissive.multiplyScalar(Math.exp(-dt*8));
       for (const o of hazardMeshes) {
         const z = o.userData.z;
         if (z.kind === "turtle") {
@@ -984,6 +1031,8 @@ export function createRenderer(canvas, opts = {}) {
           if(morph)morph[0]=THREE.MathUtils.smoothstep(z.hitT,.34,1.12);
           else o.scale.setScalar(z.hitT>.8?1.6:1);
         } else if (z.kind === "eel") {
+          if(o.children[0].material===eelMat && z.hitT>1.45 && !calm)
+            eelMat.emissive.setRGB(.09,.55,.49);
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 2 + z.d) * 0.1, 0.05);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;
         }
@@ -1150,7 +1199,9 @@ export function createRenderer(canvas, opts = {}) {
       f.loop -= dt;
       if (!calm && harmony && f.loop <= 0 && f.spin <= 0) { f.spin = 1; f.gesture="harmony"; f.loop = 6 + Math.random() * 6; }
       const morph=f.m.morphTargetInfluences;
-      if(morph)morph[0]=0;
+      blink(f.m,(t+f.blinkDelay)%f.blinkDelay);
+      if(morph)morph[1]=0;
+      f.peek=Math.max(0,(f.peek||0)-dt);
       if(f.spin>0 && !calm){
         f.spin=Math.max(0,f.spin-dt*(f.gesture==="feed"?2.6:1.1));
         const curve=window.LilyhookArt?.gestures?.[f.gesture];
@@ -1160,12 +1211,15 @@ export function createRenderer(canvas, opts = {}) {
           v3.copy(f.pos);v3.x+=sample(0);v3.y+=sample(1);
           if(shape.inside(v3,.22))f.m.position.copy(v3);
           f.m.rotation.z=sample(2);
-          if(morph)morph[0]=sample(3);
+          if(morph)morph[1]=sample(3);
         }
       }
-      else f.m.rotation.z = THREE.MathUtils.clamp(f.vel.y * 0.6, -0.5, 0.5);
+      else f.m.rotation.z = THREE.MathUtils.clamp(f.vel.y*.6+(calm?0:f.peek*.27),-.5,.5);
     }
-    if(low){renderer.render(room,tankCam);return;}
+    if(low){
+      rsun.intensity=relax?1:2.2;
+      renderer.render(room,tankCam);return;
+    }
     focusTarget.setSize(canvas.width,canvas.height);
     focusMat.uniforms.pixel.value.set(1/canvas.width,1/canvas.height);
     focusMat.uniforms.dim.value=relax?.68:1;
@@ -1230,6 +1284,13 @@ export function createRenderer(canvas, opts = {}) {
   setTank("bowl", [], []);
   return {
     renderer, resize, pxPerMetre, setCast, setWater, setBobber, setTank, burst, thumb, feed, tankTap, ripple, photo,
+    dip(){dip=1;},
+    thanks(){gratitude=1;},
+    celebrate(x,y){hero=1;burst(x,y,28,3.7,1.5);},
+    standard(){
+      renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));
+      resize();
+    },
     shake(v) { if (!calm) shake = Math.max(shake, v); },
     setCalm(v) { calm = !!v; if (calm) shake = 0; },
     setRelax(v) { relax = v; },
