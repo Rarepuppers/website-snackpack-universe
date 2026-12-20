@@ -916,6 +916,7 @@ export class Renderer {
     this.drips = batch(this.art.drip, 260);
     this.iceMarks = batch(this.art.ice, 260);
     this.thawMarks = batch(this.art.thaw, 260);
+    this.thawDirections = batch(this.enemy.thawDirection, CAPS.arrow + CAPS.shot + CAPS.blob, 3);
     this.sugarMarks = batch(this.art.sugar, MAX_CUBES);
     this.links = Array.from({ length: 18 }, () => ({ left: 0 }));
     this.iceChips = batch(this.art.ice, this.links.length);
@@ -1535,8 +1536,13 @@ export class Renderer {
         mark(this.drips, lx(c) + c.r * 0.8, 0.52, lz(c) + c.r * 0.7, 0.15);
       if (c.frozen > 0) {
         const thaw = Math.min(1, c.frozen * 2);
-        mark(c.frozen <= 0.5 ? this.thawMarks : this.iceMarks,
-          lx(c), 0.5, lz(c), c.r + 0.14 + 0.04 * thaw);
+        const radius = c.r + 0.14 + 0.04 * thaw;
+        mark(c.frozen <= 0.5 ? this.thawMarks : this.iceMarks, lx(c), 0.5, lz(c), radius);
+        // Static even in Reduced Motion. No invented heading for a stopped shot.
+        if (flat && !spawning && c.frozen <= 0.5 && speed > 0.01) {
+          const offset = (radius + 0.095) / speed;
+          mark(this.thawDirections, lx(c)+c.vx*offset, 0.52, lz(c)-c.vy*offset, 0.175, travel);
+        }
       }
 
       if (spawning && rings < 260) {

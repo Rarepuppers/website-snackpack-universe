@@ -1094,6 +1094,18 @@
     }
 
     // ── weapons ───────────────────────────────────────────────────
+    // Skip movement while frozen, but keep the launch vector for threats
+    // that cannot steer. The normal velocity fields survive checkpoints,
+    // repeat freezes and any later stop by a Vortex without a stale backup.
+    function holdInIce(c) {
+      if (c.type === "arrow" || CRUMBS[c.type].proj) return;
+      c.vx = c.vy = 0;
+      if (c.type === "sprinkle" && c.mode === "dash") {
+        c.mode = "wander";
+        c.mt = 1.5; // same recovery as a pulse interruption, starting at thaw
+      }
+    }
+
     function fire(kind, at) {
       if (kind === "glaze" && (!glaze || g.glazeFrames || g.bosses.length || g.overtime)) return;
       const p = g.player, Wp = g.W;
@@ -1131,7 +1143,11 @@
       } else if (kind === "freeze") {
         const F = Wp.freeze;
         let n = 0;
-        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < F.R) { c.frozen = F.life; c.vx = 0; c.vy = 0; n++; }
+        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < F.R) {
+          c.frozen = F.life;
+          holdInIce(c);
+          n++;
+        }
         g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.35, R: F.R, r: 0, dmg: 0, by: "freeze" });
         emit("freeze", { x: p.x, y: p.y, R: F.R, n });
       } else if (kind === "popcorn") {
@@ -1823,7 +1839,7 @@
           if (c.type !== "arrow") continue;
           if (c.state === "spawn") continue;
         }
-        if (c.frozen > 0) { c.frozen -= dt; c.vx = 0; c.vy = 0; continue; }
+        if (c.frozen > 0) { c.frozen -= dt; holdInIce(c); continue; }
         if (c.foam > 0) c.foam -= dt;
         c.slow = c.foam > 0 ? slowTo : 1;
         if (trail.length && c.type !== "arrow" && !CRUMBS[c.type].proj) {

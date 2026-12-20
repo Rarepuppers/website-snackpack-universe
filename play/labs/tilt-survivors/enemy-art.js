@@ -74,6 +74,9 @@ export function enemyArt() {
       shape(c,"M-78 -70L80 0L-78 70L-49 0Z","#ffad26",plum,14);
       shape(c,"M-43 -36L21 0L-43 36L-25 0Z",cream,cream,3);
     }),
+    thawDirection: paint(c => {
+      shape(c,"M-62 -82L79 0L-62 82L-31 0Z","#dbffff","#123c61",21);
+    }),
     launch: paint(c => {
       for (const x of [-68,12]) {
         c.beginPath(); c.moveTo(x,-48); c.lineTo(x+47,0); c.lineTo(x,48);
