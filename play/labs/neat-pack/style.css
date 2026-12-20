@@ -26,6 +26,22 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   padding: calc(var(--head-top) + var(--safe-top)) calc(var(--head-inline) + var(--safe-right))
     9px calc(var(--head-inline) + var(--safe-left));
 }
+/* Overlay the title only, never the grid or Zoom. Keep the header height stable. */
+.head { position:relative; }
+#drag-turn {
+  position:absolute; left:calc(var(--safe-left) + 10px); top:var(--safe-top);
+  width:54px; height:52px; display:grid; place-content:center; text-align:center;
+  background:var(--np-gold); color:#452c12; border:2px solid var(--np-gold-rim);
+  border-radius:15px; font:800 12px/1 var(--np-font-body); pointer-events:none;
+}
+#drag-turn span { font: bold 28px/1 sans-serif; }
+#drag-turn.engaged { background:#30563e; color:white; border-color:#20432c; }
+#drag-turn:not([hidden]) + div { visibility:hidden; }
+#drag-turn::after {
+  content:"Drag here"; position:absolute; top:18px; left:60px; width:76px;
+  text-align:left; font-size:13px; color:var(--np-ink);
+}
+#drag-turn.engaged::after { content:"Turned!"; }
 .head h1 { margin: 0; font: 700 clamp(26px, 6vw, 39px)/1.06 var(--np-font-heading); letter-spacing: -.03em; }
 .series { margin: 0 0 4px; font-size: 12px; font-weight: 750; color: var(--np-muted); }
 .host {

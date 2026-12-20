@@ -34,6 +34,14 @@ const big = [
   ['Ribbon Road','Use the two turns of the ribbon to guide the bent snacks.','wwwccbBBBl/ssoccbtlll/####ebttCC/####eetaCC/Luuuee####/LuuumT####/LLggTTTWWW','wc','bt'],
   ['Night Train','Leave a long strip between the two wheel wells.','bbbwlllBsee/pWrwlccBsee/gWrwtccBLGe/gWRtttLLLGT/SPRuuuCCaTT/S##uuuCC##T','bw','lc'],
   ['Banquet Wings','Make room for Mabel’s final feast on both sides of the table.','#wwwb##rccR#/sBWSbCCrccRa/sBWSbCCtttgg/GBWllLLLtmTp/GeeelLyYEETT/#eeMl##EEET#','wb','lt'],
+  ['Orchard Square','Try the long snacks on opposite edges. Drag through Turn above to rotate.',
+    'ssbbb/ggacc/lllcc/lmwww/rryop','lc','sg','sgwww/sgacc/lllcc/lmbbb/rryop'],
+  ['Market Strip','Save space between the pretzel and the edge for a long snack.',
+    'ssccrr/ggccma/tttbbb/ytwwwp','tw','sg','sgccrr/sgccma/tttwww/ytbbbp'],
+  ['Missing Corners','Use the two notches to line up the cookie box.',
+    '#bbb##/#accss/rrccgg/lllttt/lwwwto/#yApm#','lt','sg','#www##/#accsg/rrccsg/lllttt/lbbbto/#yApm#'],
+  ['Picnic Bridge','Which long piece can bridge the two lunch trays?',
+    'sscc##rr/ggcc##ma/lllbbbGG/lwww##yp/RRSS##oM','lc','sg','sgcc##rr/sgcc##ma/lllwwwGG/lbbb##yp/RRSS##oM'],
 ];
 
 const gear = {
@@ -84,7 +92,7 @@ function blueprint(catalogue,collection,n,[title,line,layout,request,pair]) {
     'Keep the '+itemName(first).toLowerCase()+' along the edge.' :
     'Put the '+itemName(first).toLowerCase()+(type==='inside'?' inside the ':' next to the ')+itemName(second).toLowerCase()+'.'};
   return {id:collection+'-'+String(n).padStart(2,'0'),world:1,host:'mabel',collection,n,title,line,
-    fullGame:collection==='big' && n>2,
+    fullGame:collection==='big' && n>2 && n!==9 && n!==10,
     rules:planes.length>1 ? ['fit','support','fragile'] : ['fit'],
     container:{id:'bento',clipped:blocked.length>0,size:[planes[0][0].length,planes[0].length,planes.length],blocked},
     items,solution,house,group:[...pair].map(prop)};
@@ -94,6 +102,16 @@ export function collections(catalogue) {
   return Object.entries({learn:lessons,away,big,cafe:counter}).flatMap(([key,list])=>
     list.map((row,i)=>{
       const board = blueprint(catalogue,key,i+1,row);
+      if (row[5] && key==='big') {
+        const other = blueprint(catalogue,key,i+1,[row[0],row[1],row[5],row[3],row[4]]);
+        // Match identical copies in encounter order, even when the layout changes the tray order.
+        const ids = board.items.map((_,i)=>i);
+        board.secondSolution = other.solution.map(move=>{
+          const i = ids.findIndex(id=>board.items[id]===other.items[move.id]);
+          if (i<0) throw Error(board.id+' mismatched second layout');
+          return {...move,id:ids.splice(i,1)[0]};
+        });
+      }
       return key==='cafe' ? finishCafe(board) : board;
     }));
 }

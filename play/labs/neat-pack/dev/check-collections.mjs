@@ -10,9 +10,9 @@ import { saveBoard, restoreBoard } from '../save.js';
 
 const props = {...catalogue,...validateCatalogue(travelItems),...validateCatalogue(cafeItems)};
 const levels = collections(props);
-assert.equal(levels.length,34);
-assert.equal(levels.filter(b=>b.fullGame).length,12);
-assert.equal(new Set(levels.map(b=>b.id)).size,34);
+assert.equal(levels.length,38);
+assert.equal(levels.filter(b=>b.fullGame).length,14);
+assert.equal(new Set(levels.map(b=>b.id)).size,38);
 // The full source/parking walks for deliveries run in verify-routes.mjs.
 for (const board of levels.filter(b=>!b.inbound)) {
   const state = createGame(board,props);
@@ -38,7 +38,7 @@ for (const board of levels.filter(b=>!b.inbound)) {
   }
   assert.equal(score(walk).stars,3,board.id);
 }
-console.log('PASS · 32 non-delivery boards, three-star routes, saves, Undo and hint walks');
+console.log('PASS · 36 non-delivery boards, three-star routes, saves, Undo and hint walks');
 
 // Every negative probe must be harmless. Sample ten different legal first
 // moves per puzzle and verify any offered recovery in its actual saved state.

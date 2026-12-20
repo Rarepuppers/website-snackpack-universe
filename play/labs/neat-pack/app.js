@@ -7,7 +7,7 @@ import { levels as worldOne } from './levels.js';
 import { contentLevels } from './content-levels.js';
 import { fridgeExpansion, depotExpansion } from './expansion-levels.js';
 import { dailyLevel, dailyRecipeStart, dateKey, recentDates, secretLevel } from './daily.js';
-import { canLift, canUnpack, complete, drop, lift, liftBlocker, movePlaced, orient, preview,
+import { canLift, canUnpack, complete, dragProbe, drop, lift, liftBlocker, movePlaced, orient, preview,
   previewMove, score, undo, unpack } from './engine.js';
 import { hintAction } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
@@ -131,6 +131,7 @@ async function start() {
   let cell = null;
   let cursor = null;
   let proposalKey = '';
+  const corner = byId('drag-turn');
   let pointer = null;
   let multi = null;
   let peekLatched = false;
@@ -562,7 +563,12 @@ async function start() {
 
   function nextIndex(delta) {
     const next = levels[index+delta];
-    if (collectionOf(state.level)) return next && next.collection===state.level.collection && allowed(next) ? index+delta : null;
+    if (collectionOf(state.level)) {
+      // New free tables follow the original premium tables. Skip locked entries in either direction.
+      for (let i=index+delta;levels[i]?.collection===state.level.collection;i+=delta)
+        if (allowed(levels[i])) return i;
+      return null;
+    }
     if (alternateRequests.includes(state.level)) return alternateRequests.includes(next) ? index+delta : null;
     if (replayBoards.includes(state.level)) return replayBoards.includes(next) ? index+delta : null;
     if (next && allowed(next) && !next.date && next.n && state.level.n && !state.level.date &&
@@ -699,7 +705,8 @@ async function start() {
       const flags = save.requests[level.id] ?? 0;
       const requests = replayBoards.includes(level) && save.stars[level.id] ?
         ` · ${Number(Boolean(flags & 1)) + Number(Boolean(flags & 2))}/2 requests` : '';
-      button.textContent = levelLabel(level) + requests + (allowed(level) ? '' : ' · Full Game');
+      const size = level.collection==='big' ? ' · '+level.container.size.slice(0,2).join('×') : '';
+      button.textContent = levelLabel(level) + size + requests + (allowed(level) ? '' : ' · Full Game');
       item.append(button);
       return item;
     }));
@@ -1041,6 +1048,7 @@ async function start() {
     ui['zoom-board'].setAttribute('aria-pressed','false');
     if (learning) state.history.length = 0;
     cancelAim();
+    hideCorner();
     pointer = null;
     multi = null;
     touches.clear();
@@ -1141,6 +1149,7 @@ async function start() {
     proposalKey = key;
     const probe = moving === null ? preview : previewMove;
     const result = showingInbound || selected === null || !target ? null :
+      !force && pointer?.probe ? pointer.probe(...target,rotation,tipped) :
       probe(state,selected,...target,rotation,tipped);
     view.showGhost(result);
     if (result) {
@@ -1383,6 +1392,7 @@ async function start() {
 
   function cancelGesture() {
     cancelAim();
+    hideCorner();
     pointer = null;
     multi = null;
     touches.clear();
@@ -1403,6 +1413,58 @@ async function start() {
       ? positions[0].map((value, axis) => (value + positions[1][axis]) / 2) : null;
   }
 
+  function hideCorner() {
+    corner.hidden = true;
+    corner.classList.remove('engaged');
+  }
+
+  function startDrag(drag) {
+    if (drag.drag==='ignored' || selected===null || showingInbound) return;
+    drag.probe = dragProbe(state,selected,moving!==null);
+    const item = state.items[selected].item;
+    const pose = orient(item,rotation,tipped);
+    const shape = p => p.cells.map(String).sort().join('|');
+    if (shape(pose)===shape(orient(item,(rotation+3)%4,tipped))) return;
+    corner.hidden = false;
+    const rect = corner.getBoundingClientRect();
+    if (rect.bottom>corner.parentElement.getBoundingClientRect().bottom ||
+        rect.right>document.querySelector('.settings-actions').getBoundingClientRect().left) {
+      hideCorner();
+      return;
+    }
+    drag.corner = rect;
+    const origin = state.placements.get(selected);
+    const hit = origin && view.cellAt(drag.x,drag.y);
+    drag.grab = hit ? pose.cells.findIndex(([x,z])=>x+origin.x===hit[0] && z+origin.z===hit[1]) :
+      pose.cells.findIndex(([x,z])=>!x && !z);
+  }
+
+  function crossCorner(drag,x,y) {
+    const r = drag.corner;
+    if (!r) return;
+    const gap = Math.max(r.left-x,x-r.right,r.top-y,y-r.bottom);
+    if (gap>12) {
+      if (drag.inside) corner.classList.remove('engaged');
+      drag.inside = false;
+    } else if (gap<=0 && !drag.inside) {
+      drag.inside = true;
+      corner.classList.add('engaged');
+      // Positive yaw turns left in the board's X/Z plane.
+      rotation = (rotation+3)%4;
+      const pose = orient(state.items[selected].item,rotation,tipped);
+      drag.offset = pose.cells[Math.max(0,drag.grab)];
+      updatePiecePreview();
+      at(null,true);
+      message('Turned clockwise. Drag back to the box.');
+    }
+  }
+
+  function dragCell(drag,x,y,touch) {
+    const hit = view.cellAt(x,y,drag.drag==='move' && touch);
+    if (!hit || !drag.offset) return hit;
+    return [hit[0]-drag.offset[0],hit[1]-drag.offset[1]];
+  }
+
   function pointerDown(event) {
     if (camera.moving) return;
     if (finished || (event.pointerType === 'mouse' && event.button !== 0)) return;
@@ -1413,6 +1475,7 @@ async function start() {
       touches.set(event.pointerId, [event.clientX,event.clientY]);
       if (touches.size >= 2) {
         if (!multi) multi = { start: centroid(), turned: false };
+        hideCorner();
         pointer = null;
         endSlide();
         if (moving !== null) endMove();
@@ -1448,12 +1511,14 @@ async function start() {
         } else {
           pointer.drag = pointer.placed !== null && beginMove(pointer.placed) ? 'move' : 'ignored';
         }
+        startDrag(pointer);
       }
       if (pointer.drag === 'tray' || pointer.drag === 'move') {
         const drag = pointer;
+        crossCorner(drag,x,y);
         view.aim = ()=>{
           if (pointer===drag && !multi && !camera.moving)
-            slide(view.cellAt(x,y,drag.drag==='move' && event.pointerType==='touch'));
+            slide(dragCell(drag,x,y,event.pointerType==='touch'));
         };
         view.scheduleFrame();
       }
@@ -1473,6 +1538,8 @@ async function start() {
     if (pointer?.id !== event.pointerId) return;
     cancelAim();
     const prior = pointer;
+    if (!canceled) crossCorner(prior,event.clientX,event.clientY);
+    hideCorner();
     pointer = null;
     if (canceled) {
       if (moving !== null) cancelSelection();
@@ -1483,7 +1550,7 @@ async function start() {
     if (prior.drag) {
       muteClickUntil = performance.now() + 350;
       if (prior.drag === 'ignored') return;
-      if (!commit(view.cellAt(x,y,prior.drag==='move' && event.pointerType==='touch')) && prior.drag === 'move') {
+      if (!commit(dragCell(prior,x,y,event.pointerType==='touch')) && prior.drag === 'move') {
         const kind = feedback.dataset.kind;
         const reason = feedback.textContent;
         endMove();
@@ -1510,6 +1577,7 @@ async function start() {
   document.addEventListener('pointerup', pointerEnd);
   document.addEventListener('pointercancel', (event) => pointerEnd(event, true));
   canvas.addEventListener('lostpointercapture', (event) => pointerEnd(event,true));
+  window.addEventListener('resize', () => { if (pointer) cancelGesture(); });
   window.addEventListener('blur', () => {
     cancelGesture();
     endPeekPress();
