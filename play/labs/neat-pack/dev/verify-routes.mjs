@@ -1,3 +1,4 @@
+import { checkStep } from './check-witness.mjs';
 // Replay through the same source, parking and placement rules as the player.
 // stdout is a build artifact, never a runtime network dependency.
 import { createHash } from 'node:crypto';
@@ -47,6 +48,7 @@ const reports = [...boards,...alternateRequests].map(board=>{
     for(let i=0;i<4*board.items.length && !complete(g);i++) {
       const step = hintAction(g);
       if (step.action==='busy') throw Error('budget exceeded');
+      if (board.original || board.collection==='cafe') checkStep(g,step);
       assert.ok(apply(g,step),JSON.stringify(step));
       report.witness.push(step);
       const save = {boards:{}};

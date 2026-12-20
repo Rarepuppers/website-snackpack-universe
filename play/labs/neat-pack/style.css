@@ -443,3 +443,9 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
   .toolbar:has(#peek:not([hidden])) img { display:none; }
   .tray-status { gap:3px; }
 }
+@media (max-height: 690px) and (max-width: 420px) {
+  body:not(.large-text) #unload { grid-template-columns:repeat(auto-fit,minmax(45px,1fr)); }
+  #unload button { display:flex; align-items:center; justify-content:center; }
+  .packing:has(#dispatch:not([hidden])) .tray-head { margin-block:2px; }
+  .game:has(#dispatch:not([hidden])) { grid-template-rows:auto auto minmax(128px,1fr) auto auto; }
+}

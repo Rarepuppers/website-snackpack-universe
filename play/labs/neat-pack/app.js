@@ -150,6 +150,7 @@ async function start() {
     if (event==='active') appActive = value===true;
     if (!nativeReady) return;
     if (event==='access') {
+      if (native.fullGame) trialPending = false;
       updateAccess();
       if (finished && !ui.complete.hidden) resultActions();
       if (!allowed(state.level)) loadLevel(0,false,false);
@@ -252,7 +253,7 @@ async function start() {
       if (state !== closingState || !finished) return;
       play('box_full');
       showResult();
-      if (trialPending) {
+      if (trialPending && !native.fullGame) {
         save.previewSeen = true;
         saveProgress(false);
       }
@@ -980,7 +981,8 @@ async function start() {
     if (group) ui['completion-title'].textContent = native && !native.fullGame && state.level.id==='w2-01' ?
       'Free sample packed' : group.filter(b=>save.stars[b.id]).length+' of '+group.length+' packed';
     if (native && !native.fullGame && state.level.id==='w2-01')
-      ui['completion-message'].textContent = 'Full Game adds café orders, fragile stacks and cargo deliveries.';
+      ui['completion-message'].textContent = (missed.length ? missed[0]+' ' : '')+
+        'Full Game adds café orders, fragile stacks and cargo deliveries.';
     resultActions();
     camera.overview();
     ui.complete.hidden = false;
@@ -1135,7 +1137,6 @@ async function start() {
     if (target) cursor = target;
     const key = `${selected}/${target}/${rotation}/${tipped}`;
     if (key === proposalKey && !force) return null;
-    if (pointer?.drag) for (const motion of ui['piece-grid'].getAnimations?.() ?? []) motion.cancel();
     proposalKey = key;
     const probe = moving === null ? preview : previewMove;
     const result = showingInbound || selected === null || !target ? null :
@@ -1155,7 +1156,7 @@ async function start() {
     rotation = (rotation + 1) % 4;
     updatePiecePreview();
     if (!reduceMotion() && !view.lowMemory && ui['piece-grid'].animate) {
-      ui['piece-grid'].animate([{transform:'rotate(-90deg)'},{transform:'none'}],{duration:120,easing:'ease-out'});
+      ui['piece-grid'].animate([{transform:'rotate(90deg)'},{transform:'none'}],{duration:120,easing:'ease-out'});
     }
     at(cell, true);
   }
@@ -1360,7 +1361,9 @@ async function start() {
     clearTimeout(chimeTimer);
     finished = false;
     ui.complete.hidden = true;
+    trialPending = false;
     if (action.type !== 'move') resetSelection();
+    updateAccess();
     syncBoard(action.type==='unpack');
     message(action.type === 'move' ? 'Move undone.' : 'Placement undone.');
     saveProgress();
@@ -1439,6 +1442,7 @@ async function start() {
     }
     if (pointer?.id === event.pointerId) {
       if (!pointer.drag && Math.hypot(x-pointer.x,y-pointer.y) >= 7) {
+        for (const motion of ui['piece-grid'].getAnimations?.() ?? []) motion.cancel();
         if (pointer.item !== null) {
           choose(pointer.item);
           pointer.drag = 'tray';
