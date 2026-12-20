@@ -432,3 +432,6 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
 #fridge-trial img { width:48px; height:36px; object-fit:cover; border-radius:6px; margin:0; }
 #finale-offer { margin-top:6px; }
 #improve { margin-top:8px; }
+#cafe-postcard { margin: 6px auto; max-width: 260px; text-align: center; font-size: 13px; }
+#cafe-postcard svg { width: 100%; }
+#leave-trial { min-height: 36px; width: 100%; background:var(--np-paper); border:1px solid var(--np-line); border-radius:8px; }

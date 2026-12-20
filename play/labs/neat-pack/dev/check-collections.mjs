@@ -1,22 +1,24 @@
 import assert from 'node:assert/strict';
 import { catalogue } from './solve.mjs';
 import { validateCatalogue } from '../catalogue.js';
+import { cafeItems } from '../cafe.js';
 import { travelItems } from '../travel.js';
 import { collections } from '../collections.js';
 import { createGame, drop, score, undo, preview } from '../engine.js';
 import { hintAction } from '../solver.js';
 import { saveBoard, restoreBoard } from '../save.js';
 
-const props = {...catalogue,...validateCatalogue(travelItems)};
+const props = {...catalogue,...validateCatalogue(travelItems),...validateCatalogue(cafeItems)};
 const levels = collections(props);
-assert.equal(levels.length,26);
-assert.equal(levels.filter(b=>b.fullGame).length,6);
-assert.equal(new Set(levels.map(b=>b.id)).size,26);
-for (const board of levels) {
+assert.equal(levels.length,34);
+assert.equal(levels.filter(b=>b.fullGame).length,12);
+assert.equal(new Set(levels.map(b=>b.id)).size,34);
+// The full source/parking walks for deliveries run in verify-routes.mjs.
+for (const board of levels.filter(b=>!b.inbound)) {
   const state = createGame(board,props);
-  const apply = (g,m) => drop(g,m.id,m.x,m.z,m.rotation);
+  const apply = (g,m) => drop(g,m.id,m.x,m.z,m.rotation,m.tipped);
   for(const m of board.solution) {
-    const p=preview(state,m.id,m.x,m.z,m.rotation);
+    const p=preview(state,m.id,m.x,m.z,m.rotation,m.tipped);
     assert.equal(p.kind,'fit',board.id+' '+JSON.stringify(m)+' '+p.reason);
     assert.equal(p.y,m.y,board.id+' '+m.id);
     assert.ok(apply(state,m));
@@ -36,11 +38,11 @@ for (const board of levels) {
   }
   assert.equal(score(walk).stars,3,board.id);
 }
-console.log('PASS · 26 new boards, three-star routes, saves, Undo and hint walks');
+console.log('PASS · 32 non-delivery boards, three-star routes, saves, Undo and hint walks');
 
 // Every negative probe must be harmless. Sample ten different legal first
 // moves per puzzle and verify any offered recovery in its actual saved state.
-for (const board of levels) {
+for (const board of levels.filter(b=>!b.inbound)) {
   const state=createGame(board,props);
   assert.equal(preview(state,0,-1,0).code,'outside');
   assert.equal(drop(state,0,-1,0),false);
@@ -55,7 +57,7 @@ for (const board of levels) {
       const trial=restoreBoard(board,props,save.boards[board.id]);
       const action=hintAction(trial,25);
       if (action.action==='place') {
-        const fit=preview(trial,action.id,action.x,action.z,action.rotation);
+        const fit=preview(trial,action.id,action.x,action.z,action.rotation,action.tipped);
         assert.equal(fit.kind,'fit');
         assert.equal(fit.y,action.y);
       } else if (action.action==='lift') assert.equal(action.id,id);

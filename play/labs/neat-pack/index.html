@@ -42,6 +42,7 @@
           <button id="favorite-board" type="button" hidden>Save to favourites</button>
           <button id="zoom-board" type="button" aria-pressed="false" hidden>Zoom board</button>
           <button id="defer" type="button">Come back later</button>
+          <small id="game-counts"></small>
           <button id="settings-offer" type="button" hidden>See Full Game price</button>
           <button id="restore-game" type="button" hidden>Restore purchase</button>
           <button id="privacy" type="button" hidden>Privacy policy</button>
@@ -111,6 +112,7 @@
       </section>
     </div>
     <section class="packing" aria-label="Packing tools and tray">
+      <button id="leave-trial" type="button" hidden>‹ Back to Morning Bento</button>
       <div id="dispatch" class="dispatch" hidden>
         <button id="incoming" type="button" aria-pressed="false">Incoming crate</button>
         <span id="parking" aria-live="polite"></span>
@@ -210,6 +212,11 @@
       <p id="big-note"></p>
       <ul id="big-list" class="hub-list"></ul>
     </details>
+    <details class="pack-row">
+      <summary>Bakery Hills Café <small id="cafe-progress"></small></summary>
+      <p id="cafe-note"></p>
+      <ul id="cafe-list" class="hub-list"></ul>
+    </details>
     <details id="lunchbox-club">
       <summary>Lunchbox Club <small id="club-progress"></small></summary>
       <ul id="club-list" class="hub-list"></ul>
@@ -269,6 +276,21 @@
             <img id="picnic-1" src="./assets/webp/launch/home_farmhouse.webp" alt="Farm stop" hidden>
             <img id="picnic-2" src="./assets/webp/launch/home_depot.webp" alt="Picnic delivery" hidden>
             <figcaption id="picnic-caption"></figcaption>
+          </figure>
+          <figure id="cafe-postcard" hidden>
+            <svg viewBox="0 0 260 104" role="img" aria-label="Mabel’s café window with fresh bread and coffee">
+              <rect width="260" height="104" fill="#fae1a9"/>
+              <path fill="#85b9b1" d="M8 8h244v88H8z"/>
+              <path fill="#ffe5bb" d="M8 8h244v19H8zM128 8h4v75h-4z"/>
+              <path stroke="#b64936" stroke-width="19" stroke-dasharray="19 18" d="M9 18h242"/>
+              <path fill="#994d31" d="M8 80h244v16H8z"/>
+              <path fill="#dd9042" d="M23 80a46 36 0 0 1 92 0z"/>
+              <path stroke="#ffda8a" stroke-width="7" stroke-linecap="round" d="M47 56l8 10m13-15 8 11m10-6 7 9"/>
+              <circle cx="213" cy="59" r="13" fill="none" stroke="#fff4d1" stroke-width="6"/>
+              <path fill="#fff4d1" d="M155 45h58q0 35-29 35t-29-35"/>
+              <ellipse fill="#77402b" cx="184" cy="45" rx="28" ry="6"/>
+            </svg>
+            <figcaption>Saturday at Bakery Hills Café · Thank you for helping! — Mabel</figcaption>
           </figure>
           <p id="travel-tag" hidden></p>
           <label id="lining-choice" hidden><input id="lining" type="checkbox"> Seaside suitcase lining</label>

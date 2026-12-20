@@ -1,5 +1,6 @@
 import { tabletop } from './tabletop.js';
 import { travelModel } from './travel-models.js';
+import { cafeProps } from './cafe.js';
 import { travel } from './travel.js';
 import * as THREE from './vendor/three.module.min.js';
 import { readGLB } from './glb.js';
@@ -176,7 +177,7 @@ export class PackingView {
 
   itemFile(id) {
     const { prop } = this.state.items[id];
-    if (Object.hasOwn(travel,prop)) return 'travel:'+prop;
+    if (Object.hasOwn(travel,prop) || Object.hasOwn(cafeProps,prop)) return 'travel:'+prop;
     const definition = this.manifest.models?.[prop];
     if (!definition) return null;
     const variants = definition.variants ?? [];

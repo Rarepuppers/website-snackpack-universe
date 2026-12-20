@@ -1,5 +1,6 @@
 import { cameraControls } from './camera.js';
 import { collections, collectionNames, collectionOf } from './collections.js';
+import { cafeItems } from './cafe.js';
 import { travelItems } from './travel.js';
 import { itemName, loadCatalogue } from './catalogue.js';
 import { levels as worldOne } from './levels.js';
@@ -71,13 +72,15 @@ async function start() {
     loadCatalogue(),
     fetch('./assets/manifest.json').then(response=>response.ok ? response.json() : {}).catch(()=>({})),
   ]);
-  const catalogue = {...base,...travelItems};
+  const catalogue = {...base,...travelItems,...cafeItems};
   const sideBoards = collections(catalogue);
   const packs = Object.entries(collectionNames).map(([key,name])=>({
     key,name,list:byId(key+'-list'),boards:sideBoards.filter(level=>level.collection===key),
   }));
   const packFor = level => packs.find(pack=>pack.key===collectionOf(level));
-  const bigCount = sideBoards.filter(level=>level.fullGame).length;
+  const paidCount = key => sideBoards.filter(b=>b.collection===key && b.fullGame).length;
+  const bigCount = paidCount('big');
+  const cafeCount = paidCount('cafe');
 
   const view = new PackingView(canvas, manifest, ui.bays);
   const camera = cameraControls(canvas,view,()=>at(null,true));
@@ -520,7 +523,7 @@ async function start() {
     }
     const worlds = Object.values(phases).slice(1).map(({name}) => name);
     const count = story.filter(premium).length;
-    native.send(restore ? 'restore' : 'billing',{ worlds,count,bigCount,place });
+    native.send(restore ? 'restore' : 'billing',{ worlds,count,bigCount,cafeCount,place });
   }
 
   const optionAt = (number) => selectLevel.querySelector(`option[value="${number}"]`);
@@ -537,6 +540,12 @@ async function start() {
     ui.privacy.hidden = !native;
     byId('fridge-trial').hidden = !trialPending || !native || native.fullGame || ui.complete.hidden;
     byId('trial-back').hidden = !save.previewOrigin;
+    byId('leave-trial').hidden = !save.previewOrigin || finished;
+    const scored = [...story,...lunchboxClub,...replayBoards,secretLevel,...sideBoards];
+    const paid = scored.filter(premium).length;
+    byId('game-counts').textContent = native ?
+      scored.length+' puzzles · '+(scored.length-paid)+' free · '+paid+' with Full Game' :
+      scored.length+' puzzles · All open for preview';
     ui['finale-offer'].hidden = !native || native.fullGame || state?.level?.id!=='w2-01';
   }
 
@@ -786,8 +795,9 @@ async function start() {
       renderPackList(list,boards);
       const count = boards.filter(b=>save.stars[b.id]).length;
       byId(key+'-progress').textContent = count+' / '+boards.length;
-      if (key==='big') byId('big-note').textContent = native && !native.fullGame ?
-        'Two free puzzles · Six more with Full Game' : 'From a tiny kite to a banquet for 24 pieces';
+      if (paidCount(key)) byId(key+'-note').textContent = native && !native.fullGame ?
+        (boards.length-paidCount(key))+' free puzzles · '+paidCount(key)+' more with Full Game' :
+        key==='big' ? 'From a tiny kite to a banquet for 24 pieces' : 'From the pastry counter to the delivery bay';
     }
     refreshRewards();
     const favorites = levels.filter((level) => save.favorites.includes(level.id) && allowed(level) && canFavorite(level));
@@ -865,7 +875,9 @@ async function start() {
       byId('picnic-'+i).hidden = !done;
       return done;
     });
-    byId('trip-souvenirs').hidden = !cleared && !badges.length;
+    const postcard = packFor({collection:'cafe'}).boards.every(b=>save.stars[b.id]);
+    byId('cafe-postcard').hidden = !postcard;
+    byId('trip-souvenirs').hidden = !cleared && !badges.length && !postcard;
     byId('picnic-print').hidden = !badges.length;
     byId('picnic-caption').textContent = badges.join(' · ');
     byId('travel-tag').hidden = !cleared;
@@ -931,7 +943,8 @@ async function start() {
     if (side) {
       refreshRewards();
       const count = side.boards.filter(b=>save.stars[b.id]).length;
-      const subtitle = side.key==='away' ? (count===6 ? 'The seaside stamp is on your shelf.' :
+      const subtitle = side.key==='cafe' && count===side.boards.length ? 'Mabel’s café postcard is on your shelf.' :
+        side.key==='away' ? (count===6 ? 'The seaside stamp is on your shelf.' :
         count>=3 ? 'Choose a suitcase lining on your shelf.' : 'Your luggage tag is on the shelf.') :
         side.key==='learn' && !byId('picnic-print').hidden ? 'See your picnic on the shelf.' : '';
       ui['completion-title'].textContent = count+' of '+side.boards.length+' packed';
@@ -948,7 +961,7 @@ async function start() {
     if (group) ui['completion-title'].textContent = native && !native.fullGame && state.level.id==='w2-01' ?
       'Free sample packed' : group.filter(b=>save.stars[b.id]).length+' of '+group.length+' packed';
     if (native && !native.fullGame && state.level.id==='w2-01')
-      ui['completion-message'].textContent = 'Full Game adds fragile stacks, cargo deliveries and bigger tables.';
+      ui['completion-message'].textContent = 'Full Game adds café orders, fragile stacks and cargo deliveries.';
     resultActions();
     camera.overview();
     ui.complete.hidden = false;
@@ -1589,6 +1602,7 @@ async function start() {
     save.previewOrigin = state.level.id;
     loadLevel(story.indexOf(storyById.get('w2-01')));
   });
+  byId('leave-trial').addEventListener('click',returnFromTrial);
   byId('trial-back').addEventListener('click',returnFromTrial);
   ui.continue.addEventListener('click', () => {
     if (lessonReturn) exitLesson();

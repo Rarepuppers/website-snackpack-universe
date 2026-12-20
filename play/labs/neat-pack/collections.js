@@ -1,3 +1,4 @@
+import { counter, finishCafe } from './cafe.js';
 import { orient } from './engine.js';
 import { itemName } from './catalogue.js';
 
@@ -48,11 +49,13 @@ const away = [
   ['Home Again','Pack the seaside tag beside the camera for the journey home.',['pcp./pppf/tta./tta#','.g../sssf/.hh./hh.#'],'pc','cg'],
 ];
 
-export const collectionNames = {learn:'Little Lunch Lessons',away:'Weekend Away',big:'Big Table'};
+export const collectionNames = {learn:'Little Lunch Lessons',away:'Weekend Away',big:'Big Table',cafe:'Bakery Hills Café'};
 export const collectionOf = (level) => Object.hasOwn(collectionNames,level?.collection) ? level.collection : null;
 
 function blueprint(catalogue,collection,n,[title,line,layout,request,pair]) {
-  const key = collection==='away' ? gear : snacks;
+  const key = collection==='away' ? gear : collection!=='cafe' ? snacks : n<7 ?
+    {...snacks,q:'cup',v:'server',t:'tart',h:'milk',j:'cereal'} :
+    {k:'c_cheese',b:'c_bread',m:'c_milk',p:n===7?'parcel_111':'parcel_211',h:'c_honey',s:'parcel_211'};
   const prop = letter => key[letter.toLowerCase()];
   const planes = [layout].flat().map(layer=>layer.split('/'));
   const blocked = [], pieces = new Map();
@@ -67,12 +70,13 @@ function blueprint(catalogue,collection,n,[title,line,layout,request,pair]) {
   const solution = [...pieces.values()].map((cells,id)=>{
     const [x,z,y] = [0,1,2].map(axis=>Math.min(...cells.map(cell=>cell[axis])));
     const local = new Set(cells.map(([a,b,c])=>[a-x,b-z,c-y].join()));
+    const tipped = collection==='cafe' && items[id]==='cereal';
     const rotation = [0,1,2,3].find(r=>{
-      const pose = orient(catalogue[items[id]],r);
+      const pose = orient(catalogue[items[id]],r,tipped);
       return pose.cells.length===local.size && pose.cells.every(cell=>local.has(cell.join()));
     });
     if (rotation===undefined) throw new Error(title+' invalid pose for '+items[id]);
-    return {id,x,z,y,rotation};
+    return {id,x,z,y,rotation,...(tipped?{tipped}: {})};
   });
   const [first,second] = [...request].map(prop);
   const type = !second ? 'edge' : second==='doughnut' ? 'inside' : 'touch';
@@ -87,6 +91,9 @@ function blueprint(catalogue,collection,n,[title,line,layout,request,pair]) {
 }
 
 export function collections(catalogue) {
-  return Object.entries({learn:lessons,away,big}).flatMap(([key,list])=>
-    list.map((row,i)=>blueprint(catalogue,key,i+1,row)));
+  return Object.entries({learn:lessons,away,big,cafe:counter}).flatMap(([key,list])=>
+    list.map((row,i)=>{
+      const board = blueprint(catalogue,key,i+1,row);
+      return key==='cafe' ? finishCafe(board) : board;
+    }));
 }

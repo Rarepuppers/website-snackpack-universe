@@ -37,6 +37,27 @@ export function travelModel(id) {
     add(new THREE.SphereGeometry(1,20,12),color,x,y,z).scale.set(w/2,h/2,d/2);
   }
   switch(id) {
+    case 'cup':
+      button(.45,.5,0,.39,.075,cream);
+      button(.45,.5,.075,.32,.48,sea);
+      button(.45,.5,.555,.34,.055,cream);
+      button(.45,.5,.61,.29,.012,leather);
+      cushion(.44,.49,.624,.26,.2,.02,cream);
+      add(new THREE.TorusGeometry(.135,.045,8,18),sea,.795,.34,.5);
+      break;
+    case 'tart':
+      button(.5,.5,0,.455,.27,gold);
+      button(.5,.5,.27,.39,.07,cream);
+      for(let i=0;i<7;i++) cushion(.5+.24*Math.cos(i*2*Math.PI/7),.5+.24*Math.sin(i*2*Math.PI/7),.37,.21,.21,.17,coral);
+      cushion(.5,.5,.4,.28,.28,.23,'#894260');
+      break;
+    case 'server':
+      slab(.5,.73,.56,1.28,0,.25,leather,.2);
+      button(.5,.35,.25,.095,.02,gold);
+      slab(.5,1.12,.32,.65,.08,.1,gold);
+      slab(1,1.5,1.85,.87,0,.16,'#91b6bf',.17);
+      for (const x of [.72,1,1.28]) slab(x,1.5,.08,.54,.16,.015,cream,.03);
+      break;
     case 'pillow':
       slab(1.5,1.5,2.74,.85,0,.67,sea,.36);
       for (const x of [.5,2.5]) {
