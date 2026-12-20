@@ -8,13 +8,13 @@ import { levels } from '../levels.js';
 import { contentLevels } from '../content-levels.js';
 import { fridgeExpansion,depotExpansion } from '../expansion-levels.js';
 import { secretLevel } from '../daily.js';
-import { replayBoards } from '../replay.js';
+import { alternateRequests,replayBoards } from '../replay.js';
 import { lunchboxClub } from '../lunchbox-club.js';
 import { collections } from '../collections.js';
 import { travelItems } from '../travel.js';
 import { cafeItems } from '../cafe.js';
 import { validateCatalogue } from '../catalogue.js';
-import { hintAction } from '../solver.js';
+import { hintAction,solve } from '../solver.js';
 import { createGame,drop,lift,unpack,complete,score,undo } from '../engine.js';
 import { saveBoard,restoreBoard } from '../save.js';
 
@@ -30,13 +30,19 @@ function apply(game,{action,id,x,z,rotation,tipped}) {
   if (action==='unpack') return unpack(game,id);
   return action==='place' && drop(game,id,x,z,rotation,tipped);
 }
-const reports = boards.map(board=>{
+const reports = [...boards,...alternateRequests].map(board=>{
   const started = performance.now();
   const {id} = board;
   const paid = board.fullGame || board===secretLevel || (story.includes(board) && board.world>1 && id!=='w2-01');
   const report = {id,access:paid?'paid':'free',hash:hash(JSON.stringify([engine,props,board])),
     witness:[],nodes:null,uniqueness:'untested',clear:false,threeStars:false};
   try {
+    if (board.original) {
+      const original = replayBoards.find(b=>b.id===board.original);
+      const usual = createGame(board,props);
+      for (const move of original.solution) assert.ok(apply(usual,{...move,action:'place'}));
+      assert.equal(score(usual).house,false,'Original route already meets the new request');
+    }
     const g = createGame(board,props);
     for(let i=0;i<4*board.items.length && !complete(g);i++) {
       const step = hintAction(g);
@@ -54,6 +60,13 @@ const reports = boards.map(board=>{
     report.threeStars = score(g).stars===3;
     assert.ok(report.threeStars);
     report.status='verified';
+    if (board.collection==='cafe' || board.original || ['w2-19','w2-20','w2-23'].includes(id)) {
+      // Separate destination-only search from the playable witness above.
+      report.search = [1,3].map(minStars=>{
+        const {solutions,nodes,timedOut} = solve(createGame(board,props),{minStars,maxNodes:24000});
+        return {minStars,nodes,status:solutions.length?'verified':timedOut?'budget exceeded':'exhausted without solution'};
+      });
+    }
   } catch (error) {
     report.status = error.message==='budget exceeded' ? error.message : 'invalid route';
     report.failureStep = report.witness.length+1;
@@ -63,6 +76,6 @@ const reports = boards.map(board=>{
   report.ms = performance.now()-started;
   return report;
 });
-const free = reports.filter(r=>r.access==='free').length;
-console.log(JSON.stringify({engine,free,paid:boards.length-free,reports}));
-console.error(reports.filter(r=>r.status==='verified').length+'/'+boards.length+' three-star routes, '+free+' free');
+const free = reports.slice(0,boards.length).filter(r=>r.access==='free').length;
+console.log(JSON.stringify({engine,free,paid:boards.length-free,alternates:alternateRequests.length,reports}));
+console.error(reports.filter(r=>r.status==='verified').length+'/'+reports.length+' three-star routes including alternates, '+free+' free scored boards');

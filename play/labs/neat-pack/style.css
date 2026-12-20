@@ -435,3 +435,11 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
 #cafe-postcard { margin: 6px auto; max-width: 260px; text-align: center; font-size: 13px; }
 #cafe-postcard svg { width: 100%; }
 #leave-trial { min-height: 36px; width: 100%; background:var(--np-paper); border:1px solid var(--np-line); border-radius:8px; }
+.game { grid-template-columns:minmax(0,1fr); }
+@media (max-width: 420px) {
+  .piece-tools button { min-width:48px; padding-inline:4px; }
+  .piece-tools:has(#tip-item:not([hidden])) img { display:none; }
+  .piece-preview { gap:4px; padding-inline:4px; }
+  .toolbar:has(#peek:not([hidden])) img { display:none; }
+  .tray-status { gap:3px; }
+}

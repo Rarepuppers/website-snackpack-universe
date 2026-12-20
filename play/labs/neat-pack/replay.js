@@ -102,3 +102,20 @@ export const sharedSideTable = {
     {id:2,x:0,z:2,y:0,rotation:0},{id:3,x:3,z:2,y:0,rotation:0},
   ]},
 };
+
+// Alternate requests reuse a bonus board's rules and geometry. Each has its
+// own save key, witness and stars, outside the scored catalogue totals.
+export const alternateRequests = [
+  ['one-more-snack','Carrot Border','Find a new edge for the carrots.',
+    {type:'edge',prop:'carrots',text:'Keep both carrot cells on the rim.'},
+    [[0,0,0],[3,0,1],[1,0,2],[2,2,1,0,1],[4,1,1]]],
+  ['cupcake-cushion','Low Shelf','Leave the icing clear on the bottom shelf.',
+    {type:'layer',prop:'cupcakes',layer:0,text:'Set the cupcakes on the floor.'},
+    [[0,0,0],[1,2,0],[3,0,0,1],[2,0,2,0,0,true]]],
+  ['two-delivery-notes','Across the Aisle','Make a pair across the bay divider.',
+    {type:'touch',prop:'parcel_111',with:'c_icecream',text:'Let the small parcel and ice cream touch.'},
+    [[2,2,0],[3,2,1],[4,2,2],[0,0,0],[1,1,1,1]]],
+].map(([original,title,line,house,route])=>({
+  ...replayBoards.find(b=>b.id===original),original,id:'request-'+original,title,line,house,
+  solution:route.map(([id,x,z,y=0,rotation=0,tipped=false])=>({id,x,z,y,rotation,tipped})),
+}));

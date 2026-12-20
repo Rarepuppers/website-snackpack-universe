@@ -11,7 +11,7 @@ import { canLift, canUnpack, complete, drop, lift, liftBlocker, movePlaced, orie
   previewMove, score, undo, unpack } from './engine.js';
 import { hintAction } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
-import { freePackBoards, replayBoards, sharedSideTable } from './replay.js';
+import { alternateRequests, freePackBoards, replayBoards, sharedSideTable } from './replay.js';
 import { lunchboxClub } from './lunchbox-club.js';
 import { nativeSession } from './native.js';
 import { PackingView } from './render3d.js';
@@ -98,15 +98,15 @@ async function start() {
   const levels = [...story,dailyLevel(dates[0],catalogue),secretLevel,
     ...dates.slice(1).map((date) => dailyLevel(date,catalogue))];
   const bonusIndex = levels.indexOf(secretLevel);
-  const extras = [...lunchboxClub,...replayBoards,...freePackBoards,...sideBoards,...(labs ? [sharedSideTable] : [])];
+  const extras = [...lunchboxClub,...replayBoards,...freePackBoards,...sideBoards,...alternateRequests,...(labs ? [sharedSideTable] : [])];
   levels.push(...extras,stackingLesson);
   const lessonIndex = levels.indexOf(stackingLesson);
-  const themeLoad = Promise.all(Object.values(manifest.themes ?? {}).map(async (path) => {
+  async function loadTheme(path) {
     try {
       const response = await fetch(new URL(`./assets/${path}`,location.href));
       return response.ok ? await response.json() : null;
     } catch { return null; }
-  }));
+  }
   const secrets = ['secret_pick','secret_feather','secret_button'];
   const milestones = [
     { id:'milestone_picnic',name:'Picnic egg',file:'glb/fried_egg.glb',
@@ -184,7 +184,10 @@ async function start() {
   });
   if (native) storage = native.progress;
   const save = readSave(storage, levels);
-  const themes = (await themeLoad).filter(Boolean);
+  const themeFiles = Object.entries(manifest.themes ?? {});
+  const selectedFile = themeFiles.find(([id])=>id===save.theme);
+  const currentTheme = selectedFile && await loadTheme(selectedFile[1]);
+  const themes = currentTheme ? [currentTheme] : [];
   let trialPending = false;
   save.dailyRecipeStart ??= dailyRecipeStart(save,dates[0]);
   for (const [i,level] of levels.entries()) {
@@ -279,7 +282,7 @@ async function start() {
 
   function updatePiecePreview() {
     const grid = ui['piece-grid'];
-    for (const motion of grid.getAnimations()) motion.cancel();
+    for (const motion of grid.getAnimations?.() ?? []) motion.cancel();
     const entry = state.items[selected];
     if (!entry) {
       ui['piece-name'].textContent = showingInbound ? 'Lift exposed cargo' : 'Choose a piece';
@@ -528,10 +531,18 @@ async function start() {
 
   const optionAt = (number) => selectLevel.querySelector(`option[value="${number}"]`);
 
+  const scored = [...story,...lunchboxClub,...replayBoards,secretLevel,...sideBoards];
+  const paid = scored.filter(premium).length;
+  let lastAccess;
   function updateAccess() {
-    for (const [i,level] of levels.entries()) {
-      const option = optionAt(i);
-      if (option) option.textContent = `${levelLabel(level)}${allowed(level) ? '' : ' · Full Game'}`;
+    // saveProgress updates the active option. Only an entitlement change
+    // can change every lock label at once.
+    if (lastAccess!==native?.fullGame) {
+      lastAccess = native?.fullGame;
+      for (const [i,level] of levels.entries()) {
+        const option = optionAt(i);
+        if (option) option.textContent = `${levelLabel(level)}${allowed(level) ? '' : ' · Full Game'}`;
+      }
     }
     ui['full-game'].hidden = !native || native.fullGame;
     ui['settings-offer'].hidden = !native || native.fullGame;
@@ -541,8 +552,6 @@ async function start() {
     byId('fridge-trial').hidden = !trialPending || !native || native.fullGame || ui.complete.hidden;
     byId('trial-back').hidden = !save.previewOrigin;
     byId('leave-trial').hidden = !save.previewOrigin || finished;
-    const scored = [...story,...lunchboxClub,...replayBoards,secretLevel,...sideBoards];
-    const paid = scored.filter(premium).length;
     byId('game-counts').textContent = native ?
       scored.length+' puzzles · '+(scored.length-paid)+' free · '+paid+' with Full Game' :
       scored.length+' puzzles · All open for preview';
@@ -552,6 +561,7 @@ async function start() {
   function nextIndex(delta) {
     const next = levels[index+delta];
     if (collectionOf(state.level)) return next && next.collection===state.level.collection && allowed(next) ? index+delta : null;
+    if (alternateRequests.includes(state.level)) return alternateRequests.includes(next) ? index+delta : null;
     if (replayBoards.includes(state.level)) return replayBoards.includes(next) ? index+delta : null;
     if (next && allowed(next) && !next.date && next.n && state.level.n && !state.level.date &&
         next.world===state.level.world && next.collection===state.level.collection &&
@@ -639,7 +649,7 @@ async function start() {
   }
 
   function canFavorite(level) {
-    return Boolean(collectionOf(level)) || story.includes(level) || lunchboxClub.includes(level) || replayBoards.includes(level) ||
+    return Boolean(collectionOf(level)) || story.includes(level) || lunchboxClub.includes(level) || alternateRequests.includes(level) || replayBoards.includes(level) ||
       freePackBoards.includes(level);
   }
 
@@ -726,7 +736,7 @@ async function start() {
     const club = lunchboxClub.includes(target);
     const side = packFor(target);
     ui['home-world'].textContent = side ? side.name : club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' :
-      target.freePack ? 'Free Pack' : replayBoards.includes(target) ? 'Bonus boards' : phases[target.world].name;
+      target.freePack ? 'Free Pack' : target.original ? 'Alternate requests' : replayBoards.includes(target) ? 'Bonus boards' : phases[target.world].name;
     ui['home-board'].textContent = target.title;
     ui['home-progress'].textContent = target.date ?? (target.n ?
       `Puzzle ${target.n} of ${side ? side.boards.length : club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` : '');
@@ -789,6 +799,7 @@ async function start() {
     byId('improve-count').textContent = String(improve.length);
     renderPackList(byId('improve-list'),improve);
     renderPackList(ui['replay-boards'],labs ? [...replayBoards,sharedSideTable] : replayBoards);
+    renderPackList(byId('alternate-list'),alternateRequests);
     renderPackList(ui['free-pack'],freePackBoards);
     renderPackList(ui['club-list'],lunchboxClub);
     for (const {key,boards,list} of packs) {
@@ -812,6 +823,14 @@ async function start() {
     ui['home-trophies'].textContent = fresh ? `New · ${fresh.name}` :
       collected.length ? `${collected.length} collected` : 'Trophies and keepsakes';
     shelf.refresh();
+    renderThemes(stars);
+    const deferred = story.find((level) => level.id===save.deferred && allowed(level));
+    ui['resume-deferred'].hidden = !deferred;
+    ui['resume-deferred'].textContent = deferred ? `Return to ${deferred.title}` : '';
+    renderWorlds();
+  }
+
+  function renderThemes(stars) {
     ui.theme.replaceChildren(new Option('Bakery Hills',''));
     for (const {id,name,unlockStars} of themes) {
       const option = new Option(stars>=unlockStars ? name : `${name} · ${unlockStars} stars`,id);
@@ -819,9 +838,9 @@ async function start() {
       ui.theme.add(option);
     }
     ui.theme.value = save.theme;
-    const deferred = story.find((level) => level.id===save.deferred && allowed(level));
-    ui['resume-deferred'].hidden = !deferred;
-    ui['resume-deferred'].textContent = deferred ? `Return to ${deferred.title}` : '';
+  }
+
+  function renderWorlds() {
     ui['world-map'].replaceChildren(...Object.entries(phases).map(([world,{name,icon,art}]) => {
       const matching = story.map((level,i)=>({level,i})).filter(({level}) => level.world===Number(world));
       const first = matching.find(({level}) => allowed(level) && !save.stars[level.id]) ?? matching[0];
@@ -957,7 +976,7 @@ async function start() {
         `${earnedNote.name} added to My Cozy Shelf. ${earnedNote.note}`;
     }
     const group = story.includes(state.level) ? story.filter(b=>b.world===state.level.world) :
-      lunchboxClub.includes(state.level) ? lunchboxClub : replayBoards.includes(state.level) ? replayBoards : null;
+      lunchboxClub.includes(state.level) ? lunchboxClub : state.level.original ? alternateRequests : replayBoards.includes(state.level) ? replayBoards : null;
     if (group) ui['completion-title'].textContent = native && !native.fullGame && state.level.id==='w2-01' ?
       'Free sample packed' : group.filter(b=>save.stars[b.id]).length+' of '+group.length+' packed';
     if (native && !native.fullGame && state.level.id==='w2-01')
@@ -974,12 +993,13 @@ async function start() {
   function resultActions() {
     const next = nextIndex(1);
     const exit = storyExit();
+    const side = packFor(state.level);
     const stackingNext = next!==null && levels[next].id==='w1-16';
     const daily = Boolean(state.level.date);
     ui['practise-next'].hidden = !stackingNext;
-    ui['replay-result'].hidden = (next===null && !daily && !packFor(state.level) && !exit && state.level.id!=='w2-01') || stackingNext;
+    ui['replay-result'].hidden = (next===null && !daily && !side && !state.level.original && !exit && state.level.id!=='w2-01') || stackingNext;
     ui.continue.textContent = shelfReturn?.id===state.level.id ? 'Back to my shelf' : exit ? exit.label :
-      native && !native.fullGame && state.level.id==='w2-01' ? 'More free puzzles' : daily ? 'Daily archive' : next===null && packFor(state.level) ? 'Back to '+packFor(state.level).name : next===null ? 'Replay this box' :
+      native && !native.fullGame && state.level.id==='w2-01' ? 'More free puzzles' : daily ? 'Daily archive' : next===null && state.level.original ? 'Back to bonus boards' : next===null && side ? 'Back to '+side.name : next===null ? 'Replay this box' :
       `Next · ${levels[next].title}`;
 
   }
@@ -1027,7 +1047,7 @@ async function start() {
     ui.previous.disabled = nextIndex(-1)===null;
     ui.next.disabled = nextIndex(1)===null;
     ui.title.textContent = level.title;
-    ui.series.textContent = `Neat Pack · ${learning ? 'How to play' : collectionOf(level) ? collectionNames[level.collection] : lunchboxClub.includes(level) ? 'Lunchbox Club' : level.date ? 'Daily Puzzle' : phases[level.world].name}`;
+    ui.series.textContent = `Neat Pack · ${level.original ? 'Alternate requests' : learning ? 'How to play' : collectionOf(level) ? collectionNames[level.collection] : lunchboxClub.includes(level) ? 'Lunchbox Club' : level.date ? 'Daily Puzzle' : phases[level.world].name}`;
     ui['host-portrait'].src = `./assets/${manifest.hosts[level.host]}`;
     const intro = level.collection==='learn' ? level.line : firstSessionTips[level.id];
     ui.tip.textContent = intro ?? (level.id==='w1-16' ?
@@ -1115,6 +1135,7 @@ async function start() {
     if (target) cursor = target;
     const key = `${selected}/${target}/${rotation}/${tipped}`;
     if (key === proposalKey && !force) return null;
+    if (pointer?.drag) for (const motion of ui['piece-grid'].getAnimations?.() ?? []) motion.cancel();
     proposalKey = key;
     const probe = moving === null ? preview : previewMove;
     const result = showingInbound || selected === null || !target ? null :
@@ -1133,7 +1154,7 @@ async function start() {
     if (selected === null) return;
     rotation = (rotation + 1) % 4;
     updatePiecePreview();
-    if (!reduceMotion() && !view.lowMemory) {
+    if (!reduceMotion() && !view.lowMemory && ui['piece-grid'].animate) {
       ui['piece-grid'].animate([{transform:'rotate(-90deg)'},{transform:'none'}],{duration:120,easing:'ease-out'});
     }
     at(cell, true);
@@ -1623,7 +1644,7 @@ async function start() {
       }
     }
     else if (native && !native.fullGame && state.level.id==='w2-01') openHome(false);
-    else if (collectionOf(state.level) && nextIndex(1)===null) openHome();
+    else if ((collectionOf(state.level) || state.level.original) && nextIndex(1)===null) openHome();
     else loadLevel(nextIndex(1) ?? index,nextIndex(1)===null);
   });
   ui['replay-result'].addEventListener('click',() => loadLevel(index,true));
@@ -1677,6 +1698,7 @@ async function start() {
     if (restoreCollection) {
       const fromFavorite = favoriteReturn===state.level.id && save.favorites.includes(favoriteReturn);
       const list = fromFavorite ? ui['favorites-list'] : collectionOf(state.level) ? packFor(state.level).list : lunchboxClub.includes(state.level) ? ui['club-list'] :
+        alternateRequests.includes(state.level) ? byId('alternate-list') :
         replayBoards.includes(state.level) ? ui['replay-boards'] :
           state.level.freePack ? ui['free-pack'] : state.level.date ? ui['daily-archive'] : null;
       const button = state.level.date ? list?.querySelector(`[data-daily-date="${state.level.date}"]`) :
@@ -1723,7 +1745,7 @@ async function start() {
   });
   ui['hub-shelf'].addEventListener('click', () => shelf.show());
   ui['hub-panel'].addEventListener('close',updateMusic);
-  for (const list of [byId('improve-list'),ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list'],ui['favorites-list'],...packs.map(pack=>pack.list)]) {
+  for (const list of [byId('improve-list'),byId('alternate-list'),ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list'],ui['favorites-list'],...packs.map(pack=>pack.list)]) {
     list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level-index]');
       if (!button) return;
@@ -1871,6 +1893,13 @@ async function start() {
   nativeReady = true;
   if (native && requested<0 && !dailyParam && !params.has('secret') && !pack) openHome(false);
   document.documentElement.dataset.ready = 'true';
+  // Never delay the first board or the native bridge for unrelated palettes.
+  requestAnimationFrame(async ()=>{
+    const loaded = await Promise.all(themeFiles.map(entry=>entry===selectedFile && currentTheme ?
+      currentTheme : loadTheme(entry[1])));
+    themes.splice(0,themes.length,...loaded.filter(Boolean));
+    renderThemes(totalStars());
+  });
 }
 
 start().catch((error) => {

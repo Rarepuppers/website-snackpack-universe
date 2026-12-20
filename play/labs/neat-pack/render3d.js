@@ -207,7 +207,6 @@ export class PackingView {
           this.thumbnailRenderer.setClearColor(0, 0);
         }
         const renderer = this.thumbnailRenderer;
-        renderer.setSize(104,72);
         const scene = new THREE.Scene();
         const object = asset.clone();
         scene.add(object, new THREE.HemisphereLight(lighting.fill, lighting.bounce, 2.15));
@@ -482,7 +481,9 @@ export class PackingView {
       label.style.left = `${(anchor.x + 1) * 50}%`;
       label.style.top = `${(1 - anchor.y) * 50}%`;
     }
-    this.webgl.setSize(width,height,false);
+    const ratio = this.webgl.getPixelRatio();
+    if (this.canvas.width!==Math.floor(width*ratio) || this.canvas.height!==Math.floor(height*ratio))
+      this.webgl.setSize(width,height,false);
     this.draw();
   }
 
