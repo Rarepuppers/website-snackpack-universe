@@ -1376,10 +1376,8 @@ async function start() {
     message(selected !== null ? placementPrompt : state.placements.size ? boardPrompt : trayPrompt);
   }
 
-  let aimFrame = 0;
   function cancelAim() {
-    cancelAnimationFrame(aimFrame);
-    aimFrame = 0;
+    view.aim = null;
   }
 
   function cancelGesture() {
@@ -1451,13 +1449,12 @@ async function start() {
         }
       }
       if (pointer.drag === 'tray' || pointer.drag === 'move') {
-        cancelAim();
         const drag = pointer;
-        aimFrame = requestAnimationFrame(()=>{
-          aimFrame = 0;
+        view.aim = ()=>{
           if (pointer===drag && !multi && !camera.moving)
             slide(view.cellAt(x,y,drag.drag==='move' && event.pointerType==='touch'));
-        });
+        };
+        view.scheduleFrame();
       }
     } else if (!pointer && event.pointerType === 'mouse' && selected !== null && event.target === canvas) {
       at(view.cellAt(x,y));

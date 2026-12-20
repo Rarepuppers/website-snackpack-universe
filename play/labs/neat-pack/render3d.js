@@ -118,7 +118,9 @@ export class PackingView {
     this.manifest = manifest;
     this.webgl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
     this.webgl.outputColorSpace = THREE.SRGBColorSpace;
-    this.lowMemory = navigator.deviceMemory > 0 && navigator.deviceMemory <= 4;
+    this.lowMemory = navigator.deviceMemory > 0 ? navigator.deviceMemory <= 4 :
+      navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4;
+    this.batches = [];
     this.webgl.setPixelRatio(Math.min(this.lowMemory ? 1.5 : 2, devicePixelRatio || 1));
     canvas.addEventListener('webglcontextrestored', () => this.draw());
     this.previewTiles = [];
@@ -258,6 +260,8 @@ export class PackingView {
     this.ghost.clear();
     this.held.clear();
     this.lid.clear();
+    for (const batch of this.batches) batch.dispose();
+    this.batches.length = 0;
     this.surface.clear();
     this.containerVisual = new THREE.Group();
     this.containerVisual.name = 'Packing container';
@@ -267,6 +271,10 @@ export class PackingView {
     this.placed.position.set(0,0,0);
     this.lid.position.set(0,0,0);
     const [w,d] = state.size;
+    // Cap only the 3D buffer. The tray, type and touch coordinates stay in CSS pixels.
+    const cap = this.lowMemory ? 1.5 : w*d >= 36 ? 1.75 : 2;
+    const ratio = Math.min(cap, devicePixelRatio || 1);
+    if (this.webgl.getPixelRatio() !== ratio) this.webgl.setPixelRatio(ratio);
     const scenery = new THREE.Group();
     this.surface.add(scenery);
     const {key,counter,worktop} = rooms[state.level.world] ?? rooms[1];
@@ -350,18 +358,7 @@ export class PackingView {
         if (x===0 || x===w) specs.push({ file:parts.corner,at:[x,0,z],angle,scaleY:.49,rim:true });
       }
     }
-    for (const {file, at, angle, scaleY, fallback, rim} of specs) {
-      this.containerAsset(file).then((asset) => {
-        if (!asset || this.state !== state) return;
-        fallback?.removeFromParent();
-        const object = asset.clone();
-        object.position.set(...at);
-        object.rotation.y = angle;
-        object.scale.y = scaleY;
-        (rim ? this.rim : this.containerVisual).add(object);
-        this.draw();
-      });
-    }
+    this.buildParts(specs);
     for (const [x,z,y] of state.blocked) {
       const fallback = this.box(this.containerVisual,[x+.5,y+.34,z+.5],[.83,.68,.83],'#986b54');
       this.containerAsset(kit.blocked).then((asset) => {
@@ -376,8 +373,43 @@ export class PackingView {
     this.resize();
   }
 
+  // One draw per GLB primitive and parent, regardless of the number of cells.
+  // Keep the rim separate so its height can animate independently of the floor.
+  buildParts(specs) {
+    const parent = this.containerVisual;
+    const groups = new Map();
+    for (const spec of specs) {
+      if (!spec.file) continue;
+      const key = (spec.rim ? 'rim:' : 'base:') + spec.file;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(spec);
+    }
+    for (const parts of groups.values()) {
+      this.containerAsset(parts[0].file).then(asset => {
+        if (!asset || this.containerVisual !== parent) return;
+        const target = parts[0].rim ? this.rim : parent;
+        const transform = new THREE.Object3D();
+        // glbMesh returns a group of untransformed mesh primitives.
+        for (const mesh of asset.children) {
+          const batch = new THREE.InstancedMesh(mesh.geometry,mesh.material,parts.length);
+          parts.forEach(({at,angle,scaleY},i) => {
+            transform.position.set(...at);
+            transform.rotation.y = angle;
+            transform.scale.y = scaleY;
+            transform.updateMatrix();
+            batch.setMatrixAt(i,transform.matrix);
+          });
+          this.batches.push(batch);
+          target.add(batch);
+        }
+        for (const part of parts) part.fallback?.removeFromParent();
+        this.draw();
+      });
+    }
+  }
+
   buildClippedBento(width, depth, blocked, kit) {
-    const state = this.state;
+    const specs = [];
     const cutouts = new Set(blocked.map(([x,z]) => `${x},${z}`));
     const hasFloor = (x,z) => x >= 0 && x < width && z >= 0 && z < depth && !cutouts.has(`${x},${z}`);
     const lid = new THREE.Group();
@@ -392,31 +424,16 @@ export class PackingView {
       for (let x=0;x<width;x++) {
         if (!hasFloor(x,z)) continue;
         const floor = this.box(this.containerVisual,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
-        this.containerAsset(kit.floor).then((asset) => {
-          if (!asset || this.state !== state) return;
-          const tile = asset.clone();
-          tile.position.set(x,0,z);
-          floor.removeFromParent();
-          this.containerVisual.add(tile);
-          this.draw();
-        });
+        specs.push({file:kit.floor,at:[x,0,z],angle:0,scaleY:1,fallback:floor});
         this.box(lid,[x+.5,.08,z+.5],[1,.16,1],lidColor);
         for (const { dx,dz,at,angle,size } of edges) {
           if (hasFloor(x+dx,z+dz)) continue;
           const wall = this.box(this.rim,[x+.5+.5*dx,.245,z+.5+.5*dz],size,'#c3996b');
-          this.containerAsset(kit.wall).then((asset) => {
-            if (!asset || this.state !== state) return;
-            const segment = asset.clone();
-            segment.position.set(x+at[0],0,z+at[1]);
-            segment.rotation.y = angle;
-            segment.scale.y = .49;
-            wall.removeFromParent();
-            this.rim.add(segment);
-            this.draw();
-          });
+          specs.push({file:kit.wall,at:[x+at[0],0,z+at[1]],angle,scaleY:.49,fallback:wall,rim:true});
         }
       }
     }
+    this.buildParts(specs);
     this.lidAsset = Promise.resolve(lid);
   }
 
@@ -720,8 +737,18 @@ export class PackingView {
   }
 
   draw() {
+    this.dirty = true;
+    this.scheduleFrame();
+  }
+
+  scheduleFrame() {
     if (!this.pending) this.pending = requestAnimationFrame(() => {
-      this.pending = 0;
+      // Resolve only the latest drag sample, before painting this same frame.
+      const aim = this.aim;
+      this.aim = null;
+      try { aim?.(); } finally { this.pending = 0; }
+      if (!this.dirty) return;
+      this.dirty = false;
       this.webgl.render(this.scene,this.camera);
     });
   }
