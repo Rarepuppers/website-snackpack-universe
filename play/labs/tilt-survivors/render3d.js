@@ -328,6 +328,7 @@ export class Renderer {
     this.layoutCamera = this.camera.clone();
     this.shakeT = 0; this.shakeAmp = 0;
     this.clock = 0;
+    this.grazeAt = -10;
     this.frameWindow = 0; this.slowFrames = 0;
     this.qualityStep = Math.max(0, Math.min(3, qualityMemory.step | 0));
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIOS[this.qualityStep]);
@@ -676,11 +677,17 @@ export class Renderer {
       this.heroes[id] = h;
     }
     this.setHero("corgi", null);
-    // Lucky shield bubble.
-    this.shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 16),
-      std("#ffd86b", { transparent: true, opacity: 0.28, emissive: "#ffc93c", emissiveIntensity: 0.4, depthWrite: false }));
-    this.shieldMesh.position.y = 0.35;
-    this.player.add(this.shieldMesh);
+    this.shieldMesh = stamp(this.player, this.art.button, 0, 7);
+    this.shieldMesh.position.set(0.45, 0.8, -0.46);
+    this.shieldMesh.material.depthTest = false;
+    this.flip = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.66, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#cb6d26" }));
+    this.flip.position.y = 0.18;
+    const butter = new THREE.Mesh(new THREE.RingGeometry(0.57, 0.61, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#fff3ae" }));
+    butter.position.y = 0.01;
+    this.flip.add(butter);
+    this.player.add(this.flip);
     // A shrinking gold perimeter shows Glaze time without covering the hero.
     this.glazeClock = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.82, 60).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#ffde36" }));
@@ -847,7 +854,10 @@ export class Renderer {
       clock.position.y = 0.05; clock.renderOrder = 2; group.add(clock);
       group.visible = false;
       this.scene.add(group);
-      this.trayPool.push({ group, glow, halo, food, clock });
+      const order = stamp(group, this.art.order[0], 0, 4);
+      order.position.set(-0.49, 0.27, -0.49);
+      order.scale.setScalar(0.22);
+      this.trayPool.push({ group, glow, halo, food, clock, order });
     }
   }
 
@@ -893,6 +903,13 @@ export class Renderer {
       this.batches.push(mesh);
       return mesh;
     };
+    this.orbitTails = batch(this.art.orbit, 4, 0);
+    this.beats = batch(this.art.beat, 4, 4);
+    this.beatsLeft = batch(this.art.empty, 4, 4);
+    this.accents = batch(this.art.glint, 24, 4);
+    this.pulling = new WeakMap();
+    this.lapStamp = stamp(this.scene, this.art.waffle, 0, 2);
+    this.lapAt = this.sewnAt = this.beatAt = -10;
     this.kernels = batch(this.art.kernel, MAX_POPS, 3);
     this.streaks = batch(this.art.streak, MAX_POPS, 1);
     this.drips = batch(this.art.drip, 260);
@@ -906,10 +923,8 @@ export class Renderer {
     this.brackets.position.y = 0.65;
     this.brackets.material.depthTest = false;
     // Syrup Trail drops.
-    this.trailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.32, 14).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: "#d88a1f", transparent: true, opacity: 0.35, depthWrite: false }), MAX_TRAIL);
-    this.trailMesh.count = 0;
-    this.scene.add(this.trailMesh);
+    this.trailMesh = batch(this.art.syrup, MAX_TRAIL, -1);
+    this.trailMesh.material.opacity = 0.73;
     // The earned crumb trail: small pale dots, never mistaken for a crumb.
     this.heroTrail = false; this.heroTrailAt = [];
     this.heroTrailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.09, 10).rotateX(-Math.PI / 2),
@@ -1121,6 +1136,14 @@ export class Renderer {
   handle(events, reduceMotion) {
     for (const e of events) {
       const source = e.by || e.source;
+      if (source === "shock") this.burst(e.x, e.y, "#ffe477", reduceMotion ? 1 : 3);
+      if (e.type === "shield") this.burst(e.x, e.y, "#ffbd2c", reduceMotion ? 2 : 7);
+      if (e.type === "shield-up") this.sewnAt = this.clock;
+      if (e.type === "beat") this.beatAt = this.clock;
+      if (e.type === "lap") {
+        this.lapAt = this.clock;
+        this.lapStamp.position.set(sx(e.x) - 0.55, 0.46, sz(e.y) - 0.48);
+      }
       if (!reduceMotion && (source === "soda" || source === "popcorn" || source === "vortex")) {
         this.burst(e.x, e.y, source === "soda" ? "#95edff" : "#fff3b8", 2);
       }
@@ -1152,17 +1175,17 @@ export class Renderer {
         this.bossFall = { kind: e.kind, x: e.x, y: e.y, at: this.clock };
       }
       else if (e.type === "kernel-pop") this.burst(e.x, e.y, COLORS.shot, 6);
-      else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35);
+      else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35, this.art.push);
       else if (e.type === "puff") {
-        this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+        this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3, this.art.puff);
         this.lastPuff = { x: e.x, y: e.y, at: this.clock };
       }
       else if (e.type === "hit") {
         this.pulse(e.x, e.y, 1.2, "#752e4b", 0.32);
         this.squashAt = this.clock; this.squash = 0.4;
       }
-      else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
-      else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8, this.fxTextures.shockwave_ring);
+      else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3, this.art.music);
+      else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.58, this.fxTextures.shockwave_ring);
       else if (e.type === "mould-land") this.pulse(e.x, e.y, 1.4, "#f07a8a", 0.35);
       if (!reduceMotion) {
         if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.11);
@@ -1261,6 +1284,14 @@ export class Renderer {
   // steps. Drawing there keeps motion smooth at 30, 60, 90 or 120 frames a
   // second, instead of the hero holding still on frames with no step.
   render(g, frameDt, opts = {}) {
+    if (this.effectRun !== g) {
+      this.effectRun = g;
+      this.lapAt = this.beatAt = this.sewnAt = this.grazeAt = -10;
+      this.lastPuff = null;
+      this.wasGrazing = false;
+      for (const l of this.links) l.left = 0;
+      for (const pulse of this.pulses) pulse.t = pulse.life;
+    }
     this.quietEffects = opts.reduceMotion;
     this.clock += frameDt;
     const t = this.clock, o = this.tmp, p = g.player;
@@ -1299,8 +1330,12 @@ export class Renderer {
     this.playerBody.rotation.x = this.lean;
     // A small, smooth trot. The old bounce hopped clear of the table and read as skipping.
     this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.009 * Math.min(1, speed / 3);
-    if (g.character === "panda" && g.special && g.special.t > 9) this.playerBody.rotation.z = (10 - g.special.t) * Math.PI * 2;
-    else this.playerBody.rotation.z = 0;
+    this.flip.visible = g.character === "panda" && g.special?.t > 9;
+    if (this.flip.visible) {
+      const count = Math.ceil(60 * (g.special.t - 9)) * 6;
+      this.flip.geometry.setDrawRange(0, count);
+      this.flip.children[0].geometry.setDrawRange(0, count);
+    }
     const stride = Math.sin(t * 16) * Math.min(1, speed / 2);
     this.legs.forEach((l, i) => {
       const side = i % 2 ? -1 : 1;
@@ -1327,7 +1362,20 @@ export class Renderer {
       this.glazeClock.material.color.set(g.glazeFrames <= 30 ? "#fffbee" : "#ffde36");
     }
     this.shieldMesh.visible = g.shield;
-    this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
+    this.shieldMesh.scale.setScalar(0.225);
+    if (g.shield && t - this.sewnAt < 0.35)
+      mark(this.accents, lx(p)+0.55, 0.88, lz(p)-0.55, 0.15);
+    this.lapStamp.visible = g.character === "waffle" && t - this.lapAt < 0.48;
+    this.lapStamp.scale.setScalar(0.26);
+    if (this.lapStamp.visible) this.lapStamp.material.opacity = Math.min(1, (0.48 - t + this.lapAt)*5);
+    if (g.character === "pork" && g.mode === "survivors") {
+      const filled = t - this.beatAt < 0.28 ? 4 : g.beat;
+      for (let j = 0; j < 4; j++) mark(j < filled ? this.beats : this.beatsLeft,
+        lx(p) + (j - 1.5)*0.21, 0.64, lz(p)+0.63, 0.095);
+    }
+    if (g.grazing && g.cards?.graze && !this.wasGrazing) this.grazeAt = t;
+    this.wasGrazing = g.grazing;
+    if (t - this.grazeAt < 0.2) mark(this.accents, lx(p)-0.5, 0.5, lz(p), 0.13);
     this.grazeRing.material.opacity = g.grazing ? opts.reduceMotion ? 0.65 : 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
@@ -1508,8 +1556,15 @@ export class Renderer {
       const left = tr.life - tr.t;
       slot.group.scale.setScalar((opts.reduceMotion ? 1 : 0.4 + 0.6 * pop) * look.tray);
       slot.food.material.map = snackMap(tr.kind);
+      slot.order.visible = g.mode === "survivors" && g.character === "fox" && tr.order != null;
+      if (slot.order.visible) {
+        let earlier = 0;
+        for (const other of g.trays) if (other.order < tr.order) earlier++;
+        slot.order.material.map = this.art.order[Math.min(3, earlier)];
+      }
       slot.food.rotation.y = opts.reduceMotion ? 0 : Math.sin(t * 2 + (tr.id || 0)) * 0.12;
       slot.food.scale.setScalar(0.43);
+      if (g.cards?.radar && tr.t < 0.5) mark(this.accents, sx(tr.x)+0.5, 0.4, sz(tr.y)-0.5, 0.19);
       slot.clock.visible = left < 2.5;
       slot.clock.geometry.setDrawRange(0, Math.ceil(48 * Math.max(0, left) / 2.5) * 6);
       slot.glow.material.color.set(COLORS[tr.kind]);
@@ -1539,13 +1594,13 @@ export class Renderer {
       ring.material.opacity = 0.95 * (1 - b.t / b.life);
     });
     for (const pl of this.pulses) {
-      pl.t += frameDt;
       const e = pl.t / pl.life;
+      if (e < 1) pl.t += frameDt;
       pl.ring.visible = e < 1;
       if (e >= 1) continue;
       this.setEffectDecal(pl.ring, pl.texture, this.pulseRingGeometry, pl.color);
       pl.ring.position.set(sx(pl.x), 0.06, sz(pl.y));
-      pl.ring.scale.setScalar(Math.max(0.05, pl.R * (pl.texture === this.art.glint ? 1 - e : 1 - (1 - e) * (1 - e))));
+      pl.ring.scale.setScalar(Math.max(0.05, pl.R * (opts.reduceMotion ? 1 : pl.texture === this.art.glint ? 1 - e : 1 - (1 - e) * (1 - e))));
       pl.ring.material.opacity = 0.85 * (1 - e);
     }
     let ne = 0;
@@ -1562,11 +1617,23 @@ export class Renderer {
       if (!opts.reduceMotion) mark(this.streaks, lx(k) - Math.cos(angle)*0.23, 0.24,
         lz(k) + Math.sin(angle)*0.23, 0.15, angle, 0.22);
     }
-    for (const q of g.orbit?.pts || []) mark(this.kernels, sx(q.x), 0.41, sz(q.y), 0.21);
+    for (const q of g.orbit?.pts || []) {
+      mark(this.kernels, sx(q.x), 0.41, sz(q.y), 0.21);
+      if (!opts.reduceMotion) mark(this.orbitTails, sx(p.x), 0.1, sz(p.y), 1.05/0.9,
+        Math.atan2(q.y-p.y, q.x-p.x));
+    }
     let nc = 0;
     for (const q of g.cubes || []) {
       if (nc >= MAX_CUBES) break;
       if (q.magnet && g.cycloneReady) mark(this.sugarMarks, lx(q), 0.38, lz(q), 0.25);
+      if (g.cards?.magnet && !q.magnet) {
+        const dist = Math.hypot(p.x-q.x, p.y-q.y);
+        if (dist < TS.SURVIVORS.magnet0 + 0.9*g.cards.magnet) {
+          if (!this.pulling.has(q)) this.pulling.set(q, t);
+          if (dist && t - this.pulling.get(q) < 0.18)
+            mark(this.accents, lx(q)+0.17*(p.x-q.x)/dist, 0.36, lz(q)-0.17*(p.y-q.y)/dist, 0.1);
+        } else this.pulling.delete(q);
+      }
       const blink = !opts.reduceMotion && q.t > TS.SURVIVORS.cubeLife - 3 && Math.floor(t * 8) % 2 === 0;
       o.position.set(lx(q), 0.16 + Math.sin(t * 4 + q.id) * 0.04, lz(q)); o.rotation.set(0.6, t * 2 + q.id, 0.6);
       o.scale.setScalar(blink ? 0.6 : 1); o.updateMatrix();
@@ -1580,13 +1647,11 @@ export class Renderer {
     this.cubeBases.count = g.table === "freezer" || this.colourSafe ? nc : 0;
     if (this.cubeBases.count) this.cubeBases.instanceMatrix.needsUpdate = true;
     this.cubeMesh.count = nc; this.cubeMesh.instanceMatrix.needsUpdate = true;
-    let nt = 0;
+    const trailRank = (g.cards?.syrup || 0) + (g.character === "waffle" ? 1 : 0);
+    const trailLife = 1.4 + 0.7 * Math.min(2, trailRank - 1);
     for (const q of g.trail || []) {
-      if (nt >= MAX_TRAIL) break;
-      o.position.set(sx(q.x), 0.011, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(Math.max(0.3, 1 - q.t * 0.4)); o.updateMatrix();
-      this.trailMesh.setMatrixAt(nt++, o.matrix);
+      mark(this.trailMesh, sx(q.x), 0.018, sz(q.y), 0.36 * (1 - 0.75 * q.t / trailLife));
     }
-    this.trailMesh.count = nt; this.trailMesh.instanceMatrix.needsUpdate = true;
     const steps = this.heroTrailAt, last = steps[steps.length - 1], hero = g.player;
     if (!this.heroTrail || this.heroTrailRun !== g) { steps.length = 0; this.heroTrailRun = g; }
     if (this.heroTrail) {

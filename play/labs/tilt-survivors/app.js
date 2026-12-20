@@ -788,7 +788,7 @@ function react(events) {
       case "ring":
         Sound.dash();
         break;
-      case "cube": Sound.play("cube_collect", "cube"); break;
+      case "cube": if (game.cards.sugar) { sweetGame = game; sugarUntil = game.time + 0.24; } Sound.play("cube_collect", "cube"); break;
       case "backpack": toast(TS.trayName(e.kind) + " in your backpack"); break;
       case "pulse": Sound.play("corgi_pop", "pop"); break;
       case "beat": Sound.play("pork_strum", "tray"); break;
@@ -833,13 +833,14 @@ function stageClock(g) {
   const time = st.boss && g.clock >= st.seconds ? "Boss" : mmss(Math.max(0, Math.ceil(st.seconds - g.clock)));
   return `${time} · ${st.skill.short} ${n}/${st.skill.need}${g.skillDone ? " ★" : ""}`;
 }
-let lastHud = "", lastHearts = "", lastQueue = "";
+let lastHud = "", lastHearts = "", lastQueue = "", sugarUntil = 0, sweetGame = null;
 function hud() {
   const g = game;
   const boss = g.bosses && g.bosses[0];
   const hit = boss && boss.cd > 0 && boss.lastDamage;
   const glazeTenths = Math.ceil(g.glazeFrames / 6);
-  const key = `${g.gaps || 0}|${g.traysUsed}|${glazeTenths}|${hit || 0}|${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
+  const sweet = sweetGame === g && g.time < sugarUntil;
+  const key = `${g.character}|${runControl}|${sweet}|${g.foxStreak}|${g.gaps || 0}|${g.traysUsed}|${glazeTenths}|${hit || 0}|${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
   if (key === lastHud) return;
   lastHud = key;
   const surv = g.mode === "survivors";
@@ -860,6 +861,7 @@ function hud() {
   }
   // Survivors: Sugar Cube bar, boss bar, action button and Foxy Lox's preview.
   $("xp").hidden = !surv || (g.stage && g.stage.cards === false);
+  $("xp").classList.toggle("sweet-pickup", sweet);
   if (surv) $("xp-fill").style.width = Math.min(100, (g.xp / g.xpNeed) * 100) + "%";
   $("glaze-time").hidden = !glazeTenths;
   if (glazeTenths) {
@@ -876,14 +878,27 @@ function hud() {
   const act = surv && (g.backpack || g.character === "panda");
   $("act").hidden = !act || runControl === "tilt";
   if (act) {
-    $("act").textContent = g.backpack ? TS.trayName(g.backpack).split(" ").pop() : g.special.ready ? "Flip" : "…";
+    const action = g.backpack || (g.special.ready ? "ready" : "wait");
+    if ($("act").dataset.action !== action) {
+      $("act").dataset.action = action;
+      $("act").innerHTML = g.backpack ? illustration(cardImage(g.backpack), null, 40, 40, "held-snack")
+        : g.special.ready ? "✓ Flip" : "…";
+      $("act").setAttribute("aria-label", g.backpack ? "Use " + TS.trayName(g.backpack) : "Pancake Flip");
+    }
     $("act").disabled = !g.backpack && !g.special.ready;
   }
-  $("next").hidden = !(surv && g.character === "fox");
-  const queue = g.trayQueue.join();
-  if (surv && g.character === "fox" && queue !== lastQueue) {
+  const fox = surv && g.character === "fox";
+  const reserve = act && runControl === "tilt";
+  $("next").hidden = !fox && !reserve;
+  const queue = [fox, reserve, g.foxStreak, g.backpack, g.special?.ready, ...g.trayQueue].join();
+  if (queue !== lastQueue) {
     lastQueue = queue;
-    $("next").innerHTML = "Next " + g.trayQueue.map((k) => `<span class="chip ${k}">${esc(TS.trayName(k).split(" ").pop())}</span>`).join("");
+    const held = reserve ? (g.backpack ? illustration(cardImage(g.backpack), null, 22, 22, "held-snack")
+      : g.special.ready ? "✓ Flip" : "…") : "";
+    const forecast = fox ? "Next " + g.trayQueue.map((k,i) =>
+      `<span class="chip ${k}" aria-label="${i+1} ${esc(TS.trayName(k))}">${i+1}${illustration(cardImage(k), null, 21, 21, "held-snack")}</span>`
+    ).join("") + `<span aria-label="${g.foxStreak} of 3 in order">${"✓".repeat(g.foxStreak)}${"·".repeat(3-g.foxStreak)}</span>` : "";
+    $("next").innerHTML = forecast + held;
   }
   $("count").hidden = g.status !== "countdown";
   if (g.status === "countdown") $("count").textContent = save.resumeSeconds === 3 ? Math.ceil(g.countdown) : "Ready…";

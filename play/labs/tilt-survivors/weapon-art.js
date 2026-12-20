@@ -48,6 +48,47 @@ function frost(split) {
 }
 export function weaponArt() {
   return {
+    order:[1,2,3,4].map(n=>paint(c=>{
+      dot(c,0,0,92,n===1?"#53253a":"#fff6de");
+      line(c,n===1?"#fff6de":"#53253a",11);
+      c.fillStyle=n===1?"white":"#53253a";
+      c.font="bold 138px sans-serif"; c.textAlign="center"; c.fillText(String(n),0,48);
+    })),
+    push:wave(9,"#cd7823",cream,4),
+    puff:paint(c=>{
+      for(let i=0;i<24;i++) {
+        c.rotate(tau/24); dot(c,0,92,6,"#fc6031"); line(c,cocoa,2);
+      }
+    }),
+    music:paint(c=>{
+      arc(c,86,0,tau,"#bf325a",9); arc(c,86,0,tau,"#ffd7de",4);
+      c.font="bold 45px sans-serif"; c.fillStyle="#90204c";
+      for(let i=0;i<4;i++) { c.rotate(Math.PI/2); c.fillText("♪",-13,-59); }
+    },256),
+    orbit:paint(c=>{
+      arc(c,90,0,0.42,"#bb6732",8); arc(c,90,0,0.42,cream,4);
+    },192),
+    syrup:paint(c=>{
+      dot(c,0,0,94,"#cd5e0db0"); arc(c,68,3.6,5.1,"#ffe486",14);
+    }),
+    button:paint(c=>{
+      dot(c,0,0,90,"#ffbd2c"); line(c,cocoa,14);
+      c.setLineDash([19,14]); arc(c,66,0,tau,cream,9); c.setLineDash([]);
+      for(const x of [-22,22]) for(const y of [-22,22]) dot(c,x,y,12,cocoa);
+      c.beginPath(); c.moveTo(-22,-22); c.lineTo(22,22); c.moveTo(-22,22); c.lineTo(22,-22);
+      line(c,"#963a19",9);
+    }),
+    waffle:paint(c=>{
+      dot(c,0,0,88,"#ffc357"); line(c,cocoa,10);
+      for(let i=0;i<2;i++) {
+        c.rotate(Math.PI/2);
+        for(const x of [-41,0,41]) {
+          c.beginPath(); c.moveTo(x,-60); c.lineTo(x,60); line(c,"#c27122",12);
+        }
+      }
+    }),
+    beat:paint(c=>{ dot(c,0,0,80,"#ff80aa"); line(c,"#611731",25); }),
+    empty:paint(c=>{ dot(c,0,0,80,"#ffeedf"); line(c,"#611731",25); }),
     bubble:paint(c=>{ dot(c,0,0,56,"#ffffffbd"); line(c,"#227594",9); dot(c,-19,-20,16,"white"); }),
     soda:spray(false), float:spray(true), kernel:paint(popcorn),
     chili:wave(18,"#d7390c","#ffe565",2.7),

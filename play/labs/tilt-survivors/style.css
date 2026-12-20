@@ -566,3 +566,10 @@ body:not(.banquet) #hud[data-table="freezer"] { background: linear-gradient(#f2f
 
 .star-list .next-star { background: #fff4d6; box-shadow: inset 0 0 0 2px var(--sun); }
 .star-list .next-star i { color: #9b5808; }
+
+/* Keep the stored snack and the three forecast slots compact on small phones. */
+.held-snack { vertical-align: middle; pointer-events: none; }
+.next .chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; }
+.xp.sweet-pickup i { box-shadow: 0 0 0 2px #a72966; }
+.xp.sweet-pickup em { background: #ff52ac; }
+.reduce-motion .xp em { transition: none; }
