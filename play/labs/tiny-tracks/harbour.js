@@ -167,22 +167,23 @@ export function harbourToys() {
       visitor.visible = progress >= 0;
       if(visitor.visible){
         const x = .23 - progress*.92;
-        const y = .089 + .016*Math.sin(progress*61) - .33*Math.pow(progress,4);
+        const y = .109 + .016*Math.sin(progress*61) - .43*Math.pow(progress,9);
         visitor.position.set(sand.position.x+x,sand.position.y+y,sand.position.z+.25+.16*progress);
         visitor.rotation.z=.085*Math.sin(progress*44);
-        visitor.scale.setScalar(Math.min(1,progress*10));
+        visitor.scale.setScalar(1.17*Math.min(1,progress*10));
       }
       float.rotation.z = .11*Math.sin(t*1.7);
       // Glide offshore, with short bursts of flapping at each turn.
       if(active)clock+=dt;
       const phase = (clock*.38 + level.w) % (Math.PI*4);
-      bird.visible = active && flight && phase < Math.PI*2 && !visitor.visible;
+      bird.visible = active && flight && phase < Math.PI*2 && !anchored;
       if(!bird.visible)return;
       const radius = level.w*.49;
       bird.position.set(mid+direction*radius*Math.sin(phase),.84+.09*Math.cos(phase),level.h+1.38+.48*Math.cos(phase));
       bird.rotation.y = Math.atan2(.48*Math.sin(phase),direction*radius*Math.cos(phase));
       bird.rotation.z = .105*Math.cos(phase);
       bird.scale.setScalar(Math.min(1,phase*3,(Math.PI*2-phase)*3));
+      bird.visible = offshore(view,bird.position,.33);
       const beat = .51*Math.sin(clock*8)*Math.pow(Math.sin(phase),4);
       left.rotation.x = beat-.11;
       right.rotation.x = -left.rotation.x;

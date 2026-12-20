@@ -959,7 +959,6 @@ export class Diorama {
   update(dt, idle=true) {
     this.time += dt;
     const active = idle && !this.hint && !reducedMotion.matches;
-    this.camera.updateMatrixWorld();
     this.signals?.update(dt,active);
     const seaTime = reducedMotion.matches ? 0 : this.time;
     this.water.material.uniforms.uTime.value = seaTime;
@@ -1050,6 +1049,7 @@ export class Diorama {
     this.camera.lookAt(target);
     // Shift the island into the space between the top bar and the tray.
     const shift = ((this.insetBottom || 0) - (this.insetTop || 0)) / 2;
+    this.camera.updateMatrixWorld();
     if (this.viewW) this.camera.setViewOffset(this.viewW, this.viewH, 0, shift, this.viewW, this.viewH);
     this.post.material.uniforms.uFocus.value = 0.5 + shift / (this.viewH || 1) * 0.0 + 0.02;
   }
