@@ -2710,7 +2710,7 @@ export class World3D {
       const icing = col("#ffd3e2");
       for (let i = 0; i < 12; i++) this.puff(ev.x, ev.y, z() * 0.4, (Math.random() - 0.5) * 4, 2 + Math.random() * 2, z(), 0.09, 0.7, icing, 10);
     } else if (ev.type === "land") {
-      this.shake = Math.min(0.5, this.reduceMotion ? 0 : ev.air * 0.32);
+      this.shake = Math.min(0.5, this.reduceMotion || this.cameraShake === false ? 0 : ev.air * 0.32);
       const n = Math.min(14, 5 + ev.air * 10);
       for (let i = 0; i < n; i++) this.puff(ev.x + (Math.random() - 0.5) * 3, ev.y - 0.3, z(), (Math.random() - 0.5) * 3, 1 + Math.random() * 1.6, z(), 0.26, 0.7);
     } else if (ev.type === "coin") {

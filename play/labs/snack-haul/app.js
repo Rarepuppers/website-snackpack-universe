@@ -51,8 +51,23 @@ const FIRST_MILE = ["bakery-1", "bakery-2", "bakery-3", "bakery-4", "bakery-5", 
 migrateRoads();
 if (save.bigText) document.documentElement.classList.add("big-text");
 const deviceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+// Keep the legacy shake key for saved motion choices. Camera impacts are independent.
+function syncMotion() {
+  if (!world) return;
+  world.reduceMotion = !save.shake;
+  world.cameraShake = save.shake && save.cameraShake !== false;
+  if (!world.cameraShake) world.shake = 0;
+}
+// A fresh save uses Full unless the device requests less motion. A saved
+// Device default choice (false) stays distinct from a fresh save (undefined).
+function motionMode() {
+  if (save.motionPicked === true) return save.shake ? "1" : "0";
+  if (save.motionPicked === false || deviceMotion?.matches) return "device";
+  return "1";
+}
 function applyDeviceMotion() {
-  if (!save.motionPicked) save.shake = !deviceMotion?.matches;
+  const mode = motionMode();
+  save.shake = mode === "device" ? !deviceMotion?.matches : mode === "1";
 }
 applyDeviceMotion();
 // Pedals: size, see-through and layout (Q11).
@@ -613,7 +628,7 @@ function refreshShowcase() {
   world.depot = depotLook();
   const truck=state.screen==="garage" && save.truck==="sleigh" && sleighOwned() ? "sleigh" : drivingTruck();
   world.look=look(truck);
-  world.reduceMotion = !save.shake;
+  syncMotion();
   if (state.screen === "garage" && state.garageTab === "style" && state.paintPreview) {
     world.look.paint = state.paintPreview.colors;
     world.look.pattern = state.paintPreview.pattern;
@@ -975,7 +990,7 @@ function startDelivery(delivery) {
   state.hudLoad = state.hudCoins = state.hudClock = null;
   world.look = look(truckId);
   state.runDriver = DRIVERS.find((d) => d.id === world.look.driver);
-  world.reduceMotion = !save.shake;
+  syncMotion();
   state.ghost = delivery.winter ? null : makeGhost(delivery);
   world.ghostGame = state.ghost ? state.ghost.game : null;
   world.ghostKind = state.ghost ? state.ghost.kind : null;
@@ -1904,7 +1919,8 @@ $("horn").addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAud
 $("restart").addEventListener("click", () => { if (state.mode !== "drive") return; if (state.game.time < 5) startDelivery(state.delivery); else pause(); });
 deviceMotion?.addEventListener("change", () => {
   applyDeviceMotion();
-  if (world) world.reduceMotion = !save.shake;
+  syncMotion();
+  if (state.screen === "settings") renderScreen();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -2476,7 +2492,7 @@ function settingsScreen() {
     <b class="settings-label">${label}</b><div class="settings-actions" role="group" aria-label="${label}">${controls}</div>
     ${help ? `<p class="sub settings-help">${help}</p>` : ""}</div>`;
   const section = (title, rows) => `<section class="settings-section"><h3>${title}</h3>${rows}</section>`;
-  const motion = save.motionPicked ? (save.shake ? "1" : "0") : "device";
+  const motion = motionMode();
   const graphics = ["auto", "high", "medium", "low"].map((q) =>
     opt("quality", q, q[0].toUpperCase() + q.slice(1), save.quality === q)).join("");
   const proControls = save.pro ? '<span class="settings-value">Unlocked ✓</span>' : '<button class="tab" data-unlock="settings">Unlock</button>';
@@ -2500,7 +2516,8 @@ function settingsScreen() {
       row("Graphics", graphics, save.quality === "auto" && world ? `Auto is using ${world.quality.name} quality.` : "Auto adjusts graphics for your device.") +
       row("Text size", opt("text", 0, "Normal", !save.bigText) + opt("text", 1, "Large", !!save.bigText)) +
       row("Motion", opt("shake", "device", "Device default", motion === "device") + opt("shake", 1, "Full", motion === "1") + opt("shake", 0, "Reduced", motion === "0"),
-        "Device default follows your system setting. Full pans around the truck on Home. Reduced holds the camera still on Home and turns off driving shake and bobbing."))}
+        "Full animates the team and Home camera. Device default follows your system. Reduced limits movement and turns off camera shake.") +
+      (save.shake ? row("Camera shake", toggle("cameraShake", save.cameraShake !== false), "Turn off landing shake and keep full animation.") : ""))}
     ${nativeApp ? section("More SnackPack games", MORE_GAMES.map((g) =>
       row(esc(g.name), `<button class="tab" data-more-game="${g.id}" aria-label="${esc(g.name)} on ${STORE_NAME}">${STORE_NAME.replace(/^the /, "")}</button>`, esc(g.text))).join("")) : ""}
     ${section("Save and support",
@@ -2636,6 +2653,8 @@ ui.addEventListener("click", (e) => {
       if (save.motionPicked) save.shake = v === "1";
       else applyDeviceMotion();
     }
+    if (group === "cameraShake") save.cameraShake = v === "1";
+    if (group === "cameraShake" || group === "shake") syncMotion();
     if (group === "pedalSize") save.pedalSize = v;
     if (group === "pedalClear") save.pedalClear = v === "1";
     if (group === "pedalLayout") save.pedalLayout = v;

@@ -139,10 +139,11 @@ function nod(rig, angle, flick) {
 function stride(rig, leg, phase, run, flight, h, x, y, angle) {
   const { live, rest } = rig;
   const front = leg.key >= 2;
-  const t = phase + (front ? 2.35 : 0) + (leg.key % 2) * (Math.PI - .95 * run);
-  const reach = run * .32 * Math.cos(t);
-  const raise = run * .26 * Math.max(0, -Math.sin(t));
-  const tuck = front ? -.18 : .14;
+  // Opposite pairs trot at low speed, then gather into a staggered gallop.
+  const t = phase + (front ? Math.PI - .55 * run : 0) + (leg.key % 2) * (Math.PI - 2.05 * run);
+  const reach = run * .39 * Math.cos(t);
+  const raise = run * .32 * Math.max(0, -Math.sin(t));
+  const tuck = front ? -.23 : .18;
   const c = Math.cos(angle), s = Math.sin(angle);
   const toe = leg.foot + reach * (1 - flight) + flight * tuck;
   const wx = x + SIZE * (c * toe + s * HOOF);
@@ -152,7 +153,7 @@ function stride(rig, leg, phase, run, flight, h, x, y, angle) {
   const wy = Math.max(planted, folded - .16 * (1 - flight));
   const dx = ((wx-x)*c + (wy-y)*s) / SIZE - leg.foot;
   const dy = ((wy-y)*c - (wx-x)*s) / SIZE + HOOF;
-  const bend = (front ? 1 : -1) * Math.min(.19, .56 * Math.max(0, dy));
+  const bend = (front ? 1 : -1) * Math.min(.23, .68 * Math.max(0, dy));
   for (const i of leg.ids) {
     const v = rest.getY(i), u = clamp01(-v / .46);
     live.setXY(i, rest.getX(i) + dx*u + bend*4*u*(1-u), v + dy*u);
@@ -172,10 +173,10 @@ export function paceTeam(truck, game, pose, dt, reduceMotion, world) {
   const floor = hy - .68 + .48 * Math.max(0, s);
   const airborne = !game.grounded();
   state.lift = 0;
-  state.phase += Math.sign(speed) * Math.min(18, Math.abs(speed) * 3.9) * dt;
+  state.phase += Math.sign(speed) * Math.min(16, Math.abs(speed) * 3.65) * dt;
   state.time += dt;
   for (const [i, rig] of state.rigs.entries()) {
-    const node = rig.node, phase = state.phase + i * 1.7;
+    const node = rig.node, phase = state.phase + i * 1.25;
     const idle = reduceMotion ? 0 : (1-run) * Math.sin(state.time * 3.4 + i);
     const x = hx + (i ? 1.81 : 1.42);
     const ground = h(x);
@@ -183,9 +184,13 @@ export function paceTeam(truck, game, pose, dt, reduceMotion, world) {
     state.lift = Math.max(state.lift, lift);
     const flight = clamp01(lift / .48);
     const slope = Math.atan2(h(x+.48) - h(x-.48), .96);
-    const angle = slope + (pose.a * .55 - slope) * flight;
-    const bounce = run * .06 * Math.sin(phase * 2) * (1-flight);
-    const y = ground + SIZE * HOOF + bounce + .014 * idle + lift;
+    // Raise the shoulders as the front legs reach. Ease out of the stride
+    // in flight, then reach for the snow before the runners come down.
+    const effort = run * (1 - flight);
+    const pitch = effort * .067 * Math.sin(phase - .65);
+    const angle = slope + (pose.a * .55 - slope) * flight + pitch;
+    const bounce = effort * (.077 * Math.sin(phase + .6) + .021 * Math.sin(phase * 2));
+    const y = ground + SIZE * HOOF + bounce + .022 * idle + lift;
     node.position.set((x-hx)*c + (y-hy)*s, (y-hy)*c - (x-hx)*s, node.position.z);
     node.rotation.z = angle - pose.a;
     node.scale.setScalar(SIZE);
@@ -193,7 +198,10 @@ export function paceTeam(truck, game, pose, dt, reduceMotion, world) {
     if (rig.live) {
       for (const leg of rig.legs) stride(rig, leg, phase, run, reduceMotion ? 0 : flight, h, x, y, angle);
       const flick = reduceMotion ? 0 : .6 * Math.pow(Math.max(0, Math.sin(state.time * 2.1 + i)), 28);
-      nod(rig, idle*.1 + run*.09*Math.sin(phase) + (reduceMotion ? 0 : .12*flight), flick);
+      const lookAhead = Math.atan2(h(x + 1.1) - ground, 1.1) - slope;
+      const nodAngle = idle * .12 + effort * (.145 * Math.sin(phase - 1.25)
+        + Math.max(-.12, Math.min(.12, lookAhead * .45))) + .15 * flight;
+      nod(rig, reduceMotion ? 0 : nodAngle, flick);
       rig.live.needsUpdate = true;
     }
     if (rig.shadow) world.placeBlob(rig.shadow, game, x, lift, 1.45, 1, .49, node.position.z);
