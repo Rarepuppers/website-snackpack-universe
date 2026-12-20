@@ -28,7 +28,7 @@ export function createRenderer(canvas, opts = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
+  const camera = new THREE.PerspectiveCamera(38, 1, 3, 180);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   let seed = 20261217;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -196,11 +196,31 @@ export function createRenderer(canvas, opts = {}) {
   pond.add(weeds);
 
   // Surface, lily pads, reeds.
-  const surfaceMat = new THREE.MeshStandardMaterial({ color: col("#5fb3a6"), roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
+  // Bridge the painted horizon at z=-11 and the underwater plate at
+  // z=-3.15. Keep the distant water opaque until it covers the plate.
+  // Filter the glints in screen space instead of moving tiny intersecting
+  // solids through the water. One pass also avoids a separate hard edge.
+  const surfaceMat = new THREE.ShaderMaterial({
+    transparent:true, side:THREE.DoubleSide, depthWrite:false, forceSinglePass:true,
+    uniforms:{tint:{value:col("#5fb3a6")},farTint:{value:col("#0b7280")},clock:{value:0}},
+    vertexShader:VS_UV,
+    fragmentShader:`varying vec2 vu;
+      uniform vec3 tint,farTint;
+      uniform float clock;
+      void main(){
+        float x=(vu.x-.5)*60., d=1.-vu.y;
+        float phase=52.*d+.8*sin(3.*x+clock*.9)+.5*sin(x*6.-clock*.67);
+        float gleam=smoothstep(.74,.99,sin(phase))*(1.-smoothstep(.6,2.7,fwidth(phase)));
+        float light=.5+.5*sin(4.*x+13.*d+clock*.6);
+        vec3 color=mix(farTint,tint,smoothstep(0.,.88,d));
+        color+=vec3(.22,.21,.13)*gleam*light*smoothstep(.01,.25,d);
+        float alpha=1.-.77*smoothstep(.57,1.,d);
+        gl_FragColor=vec4(color,alpha);
+        #include <colorspace_fragment>
+      }`
+  });
   const surface = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), surfaceMat);
   surface.rotation.x = -Math.PI / 2; surface.position.set(0, 0, -4); pond.add(surface);
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(60, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: col("#e9fff6"), transparent: true, opacity: 0.35 }));
-  edge.position.set(0, 0, 3); pond.add(edge);
   const padSpots = [[-5.5, -1.5, 0.9], [-3.6, 0.8, 0.6], [-7.2, 1.2, 0.7], [-1.2, -2.4, 0.8], [0.8, 1.6, 0.5], [-8.6, -2.6, 1.1], [5.4, -3.2, 0.7]];
   const pads = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20, 0.3, Math.PI * 2 - 0.5), std("#5f9a3e", { roughness: 0.6 }), padSpots.length);
   for (let i = 0; i < padSpots.length; i++) { const [x, z, r] = padSpots[i]; pads.setMatrixAt(i, m4.compose(v3.set(x, 0.04, z), q.setFromEuler(e.set(-Math.PI / 2, 0, i * 1.7)), s3.set(r, r, r))); }
@@ -402,7 +422,9 @@ export function createRenderer(canvas, opts = {}) {
   let water = BB.WATERS[0], dark = false;
   const fogCol = col("#1f6670"), deepCol = col("#081f33");
   const baseLight = { hemi: 1.25, sun: 2.4 };
+  let warmIndex=0;
   function setWater(id, wx) {
+    if(water?.id!==id)warmIndex=0;
     water = BB.WATER_BY_ID[id] || BB.WATERS[0];
     const weather = water.dark ? "clear" : (wx || "clear");
     const L = water.look, night = weather === "night" || water.dark, wet = weather === "rain";
@@ -460,7 +482,10 @@ export function createRenderer(canvas, opts = {}) {
     const sprite = kit ? kit.particle : null;
     if (sprite !== snowMat.alphaMap) { snowMat.alphaMap = sprite; snowMat.needsUpdate = true; }
     deepCol.set(kit ? kit.palette.stops[3] : L.deep);
-    surfaceMat.color.set(kit ? kit.palette.surface : L.surface);
+    surfaceMat.uniforms.tint.value.set(kit ? kit.palette.surface : L.surface);
+    surfaceMat.uniforms.farTint.value.set(night ? "#0b244f" : id==="kelp" ? "#0b7280" : "#367872");
+    if(night) surfaceMat.uniforms.tint.value.lerp(col("#0b244f"),.7);
+    if(wet) surfaceMat.uniforms.farTint.value.lerp(col("#54768a"),.27);
     floorMat.color.set(L.floor);
     const rc = [col(L.rock), col(L.rock).multiplyScalar(0.85), col(L.rock).lerp(col("#a8a090"), 0.3), col(L.rock).multiplyScalar(0.7)];
     for (let i = 0; i < ROCKS; i++) { const c = rc[i % 4].clone(); if (water.id === "lily" && rockY[i] > -20 && i % 3 === 0) c.lerp(col("#5f8f4b"), 0.6); c.multiplyScalar(1 - Math.min(0.55, -rockY[i] / 110)); rocks.setColorAt(i, c); }
@@ -688,6 +713,8 @@ export function createRenderer(canvas, opts = {}) {
     if(!finds.has(id))finds.set(id,findMesh(id));
     return finds.get(id);
   }
+  const bubbleShell=new THREE.SphereGeometry(.3,14,10);
+  const bubblePearl=new THREE.SphereGeometry(.11,10,8);
   function setCast(g) {
     for (const group of batches.values()) group.dispose();
     batches.clear();
@@ -721,8 +748,8 @@ export function createRenderer(canvas, opts = {}) {
     hazardMeshes = g.hazards.map((z) => { const o = hazardModel(z); castGroup.add(o); return o; });
     bubbleMeshes = g.bubbles.map((b) => {
       const o = new THREE.Group();
-      o.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), bubbleMat));
-      o.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), pearlMat));
+      o.add(new THREE.Mesh(bubbleShell, bubbleMat));
+      o.add(new THREE.Mesh(bubblePearl, pearlMat));
       o.position.set(b.x, -b.d, 0.1); o.userData.b = b; castGroup.add(o); return o;
     });
     relicMesh = null;
@@ -1024,6 +1051,11 @@ export function createRenderer(canvas, opts = {}) {
     swimTime.value += dt; waterU.uTime.value += dt;
     const g = view.g;
 
+    surfaceMat.uniforms.clock.value=calm?0:swimTime.value;
+    // Spread decoding across dock frames before the first hook drop.
+    if(view.mode==="dock" && warmIndex<water.species.length){
+      geoFor(water.species[warmIndex++],false);
+    }
     castGroup.visible = !!g;
     school.visible = !g && !!dock;
     if(dock){

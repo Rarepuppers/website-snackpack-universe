@@ -56,6 +56,10 @@ const canvas = $("#view");
 function qualityFor(q) {
   if (params.get("q")) return params.get("q");
   if (q && q !== "auto") return q;
+  // WKWebView does not expose deviceMemory. Start within the standard
+  // pixel budget rather than inferring a high-end device from missing data.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)) return "standard";
   const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
   return mem <= 3 || cores <= 4 ? "low" : mem <= 4 ? "standard" : "high";
 }
@@ -909,7 +913,8 @@ function frame(now) {
     }
     if(g.spotted && Math.abs(view.hookD-g.sighting.depth)>5)show($("#wildlife"),false);
     view.bobberX = g.hook.x * 0.25 + 0.45; view.bobberY = 0.05;
-    $("#depth").textContent = Math.round(view.hookD * g.scale);
+    const depthLabel = $("#depth"), metres = String(Math.round(view.hookD * g.scale));
+    if(depthLabel.textContent!==metres)depthLabel.textContent=metres;
     if (g.phase === "reel" && !g.reelTip) { g.reelTip = true; coach(REEL_TIP); setTimeout(() => { if ($("#drag-hint").textContent === REEL_TIP) show($("#drag-hint"), false); }, 2600); }
     if (g.phase === "reel") { show($("#reel-now"), false); tickT -= dt; if (tickT <= 0) { sfx.tick(); tickT = 0.12; } }
     if (g.phase === "done") { doneT += dt; if (doneT > 0.7) { doneT = 0; showResults(); } }

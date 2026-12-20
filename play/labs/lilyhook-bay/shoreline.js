@@ -421,11 +421,6 @@ export function garden(){
     const x=-3+r()*1.2,y=.3+r()*.5,z=.06+r();
     orb(i%3?"#5a8c2b":"#9fb72f",x,y/2,z,.045,y*.55,.04,0,0,r()-.5);
   }
-  // Flecks lie on the water plane, never in the fishing lane.
-  for(let i=0;i<120;i++){
-    const x=-1.1+(r()-.5)*5,z=-10+r()*9;
-    orb(i%3?"#fbd381":"#fff3be",x,.021,z,.04+r()*.31,.008,.013+r()*.029);
-  }
   return mesh();
 }
 
@@ -467,10 +462,6 @@ function breakers(id){
   for(let j=0;j<16;j++){
     const x=-2.79-rnd()*5.1,z=-2-rnd()*5;
     orb(deep?"#283451":"#645551",x,.04,z,.37+rnd(),.12+rnd()*.62,.41,0,.1,rnd()*.32);
-  }
-  for(let i=0;i<85;i++){
-    const x=rnd()*15-7;
-    orb(deep?"#989bd4":"#ffedb2",x,.018,-.6-rnd()*8,.035+rnd()*.36,.009,.026);
   }
   return mesh();
 }
