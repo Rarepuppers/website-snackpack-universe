@@ -428,6 +428,9 @@ function load() {
     }
     return;
   }
+  // Early saves could omit the monotonic clock. NaN here selects a
+  // non-existent sculpt stage and prevents the next animation frame.
+  if(!Number.isFinite(saveState.clock))saveState.clock=0;
   migrateHomes(saveState.jars);
   saveState.jars[0].stamps = saveState.stamps;
   if (saveState.portrait) {
@@ -438,7 +441,9 @@ function load() {
     item.stamps ||= [];
     item.recipes ||= [];
     for(const ev of item.log)if(ev.k==="add"&&PROPS[ev.t]?.tags.includes("plant")){
-      if(!ev.mists){ev.planted=growthTime();ev.mists=[0,0];}
+      if(!Number.isFinite(ev.planted))ev.planted=growthTime();
+      if(!Array.isArray(ev.mists)||ev.mists.length!==2||!ev.mists.every(Number.isFinite))ev.mists=[0,0];
+      if(!Array.isArray(ev.sun))ev.sun=[];
       ev.family ||= newFamily();
     }
   }
@@ -1168,7 +1173,7 @@ $("sel-colour").onclick=()=>{
   };
   if($("star-piece"))$("star-piece").onclick=()=>{
     saveState.favourites=starred?favourites.filter(t=>t!==type):[type,...favourites];
-    save();filterTray();closeSheet();toast(starred?"Removed from Favourites":"Find it in Pieces · Favourites");
+    save();filterTray();closeSheet();toast(starred?"Removed from Favourites":"Find it in Things · Favourites");
   };
   $("sample").onclick=()=>{closeSheet();sampleFor=id;showHint("Tap a colour to copy · tap glass to cancel");};
 };
