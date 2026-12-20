@@ -475,7 +475,7 @@
     // A visual encounter uses its own stream and never enters g.fish.
     var wildlife = mulberry32(hashSeed("wildlife:"+(o.seed == null ? 1 : o.seed)));
     if(wildlife()<.125){
-      var options = {lily:["newt"],kelp:["squid"],lantern:["shrimp"],deep:["squid","dangler","blobfish"]};
+      var options = {lily:["newt"],kelp:["squid","squid","squid","maris"],lantern:["shrimp"],deep:["squid","dangler","blobfish"]};
       var kinds = options[water.id];
       var kind = kinds[Math.floor(wildlife()*kinds.length)];
       var at = g.limit*(.65+.26*wildlife());

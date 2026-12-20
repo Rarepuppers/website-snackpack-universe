@@ -19,4 +19,4 @@ for(const w of B.WATERS){
   assert(sightings>80 && sightings<175);
   console.log(w.id,sightings,"of 1000");
 }
-assert.deepEqual([...found].sort(),["blobfish","dangler","newt","shrimp","squid"]);
+assert.deepEqual([...found].sort(),["blobfish","dangler","maris","newt","shrimp","squid"]);

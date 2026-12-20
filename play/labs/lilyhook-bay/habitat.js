@@ -113,7 +113,29 @@ export function habitat(scene,low){
   function visitor(name){
     return sculpt(p=>{
       const ink="#183e50",ivory="#ffe0ac";
-      if(name==="squid"){
+      if(name==="maris"){
+        const skin="#c37d5d",hair="#413785";
+        // Curled indigo hair, gold rain cape and waterproof mail pouch.
+        for(let j=-2;j<=2;j++)p(j*.22,.38-.07*j*j,-.2,.32,.4,.22,hair);
+        p(0,-.47,0,.32,.42,.25,"#19a99c");
+        p(-.23,-.78,0,.18,.34,.15,"#25ae98",-.94);
+        for(const sign of [-1,1])p(-.6,-.88+sign*.13,0,.3,.12,.09,"#7ee5ca",-.56*sign);
+        p(0,-.2,.08,.45,.39,.28,"#ffbc34");
+        p(0,.41,.07,.5,.48,.43,skin);
+        p(-.19,.77,.28,.4,.17,.18,hair,.26);
+        p(.29,.72,.28,.29,.14,.17,hair,-.54);
+        for(let k=0;k<5;k++)p(-.38+.09*Math.cos(k*1.257),.69+.09*Math.sin(k*1.257),.45,.065,.07,.04,"#ffe399");
+        p(-.38,.69,.51,.065,.07,.04,"#fb8256");
+        for(const sign of [-1,1]){
+          p(sign*.19,.4,.47,.054,.074,.05,ink);
+          p(sign*.19,.43,.52,.015,.015,.01,"#ffffff");
+          p(sign*.28,.29,.42,.065,.038,.02,"#ff9280");
+          p(sign*.36,-.19,.26,.12,.2,.1,skin,-sign*.44);
+        }
+        p(.02,.23,.47,.06,.035,.02,ink);
+        p(0,-.24,.4,.22,.14,.035,ivory,0,true);
+        p(0,-.23,.44,.045,.045,.02,"#e65c4f");
+      }else if(name==="squid"){
         p(0,.65,0,.44,.86,.28,"#b77592",-.12);
         for(const side of [-1,1])p(side*.36,1,0,.18,.4,.09,"#de9a94",side*.58);
         for(let k=-2;k<=2;k++)p(k*.18,-.48,0,.075,.61+(k%2)*.12,.06,"#e2aa90",k*.22);
@@ -146,7 +168,8 @@ export function habitat(scene,low){
       }
     });
   }
-  return function update(water,g,time,calm){
+  return function update(water,g,time,calm,live){
+    shelves.visible=!live;
     populate(water.id);
     const encounter=g?.sighting;
     if(creature)creature.visible=false;
@@ -160,5 +183,24 @@ export function habitat(scene,low){
     creature.position.set(2.35*encounter.side+.42*Math.sin(t*.84),-encounter.depth+.23*Math.sin(t*1.3),-1.05);
     creature.rotation.z=.1*Math.sin(t*1.42);
     creature.scale.x=-encounter.side;
+    if(kind==="maris"){
+      // Animation state stays in the renderer and does not touch replay data.
+      if(creature.userData.cast!==g){
+        creature.userData={cast:g,seen:null};
+      }
+      const state=creature.userData;
+      const distance=Math.abs(g.hook.d-encounter.depth);
+      if(state.seen===null && distance<3)state.seen=time;
+      if(state.seen===null && !calm)creature.position.x+=encounter.side*Math.max(0,distance-3)*.68;
+      if(state.seen!==null){
+        const age=time-state.seen, dash=Math.max(0,age-.52);
+        creature.visible=age<1.85;
+        if(!calm){
+          creature.position.x+=encounter.side*dash*dash*5;
+          creature.position.y+=dash*.95+.16*Math.sin(age*6);
+          creature.rotation.z=-encounter.side*Math.min(.98,dash*2.6);
+        }
+      }
+    }
   };
 }

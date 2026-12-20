@@ -1,3 +1,4 @@
+import {cove} from "./cove.js";
 import { habitat } from "./habitat.js";
 /* Lilyhook Bay renderer (phase 2). Two scenes share one WebGL renderer:
  *   pond  the pier and a cutaway slice of the current water. World x is the
@@ -52,7 +53,7 @@ export function createRenderer(canvas, opts = {}) {
 
   /* ---------------- pond ---------------- */
   const pond = new THREE.Scene();
-  const shores=habitat(pond,low);
+  const shores=habitat(pond,low), reef=cove(pond,low);
   const hemi = new THREE.HemisphereLight(col("#ffe9c4"), col("#2b7378"), 1.25);
   const sun = new THREE.DirectionalLight(col("#ffd59a"), 2.4);
   sun.position.set(-8, 14, 10);
@@ -912,7 +913,7 @@ export function createRenderer(canvas, opts = {}) {
     tankStats=null;
     swimTime.value += dt; waterU.uTime.value += dt;
     const g = view.g;
-    shores(water,g,swimTime.value,calm);
+
     castGroup.visible = !!g;
     school.visible = !g && !!dock;
     if(dock){
@@ -951,6 +952,14 @@ export function createRenderer(canvas, opts = {}) {
     camLook.set(camTarget.x, camTarget.y - 0.2, 0);
     camera.lookAt(camLook);
     camera.updateMatrixWorld();
+    const live=reef(water.id==="kelp"&&!view.classic,camera,swimTime.value,currentWeather,calm);
+    shores(water,g,swimTime.value,calm,live);
+    weeds.visible=!live;
+    back.visible=!live;
+    if(water.id==="kelp"){
+      for(const mesh of dock?.children||[])if(["KelpTall","Bank_L","Bank_R","Floor"].includes(mesh.name))mesh.visible=!live;
+      floor.visible=rocks.visible=!live&&!dock;
+    }
     const depthK = THREE.MathUtils.clamp(-camTarget.y / SLICE, 0, 1);
     hemi.intensity = baseLight.hemi * (1 - 0.44 * depthK); sun.intensity = baseLight.sun * (1 - depthK * 0.85);
     const bx=view.bobberX,by=view.bobberY-.22*sample("dip",1-dip);

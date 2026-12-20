@@ -1,3 +1,4 @@
+import {tip} from "./locals.mjs";
 /* Lilyhook Bay (phase 2): game flow, input, sheets, saves, sound, haptics and
  * the native bridge. Rules live in engine.js (window.LilyhookBay); drawing
  * lives in render3d.js.
@@ -465,6 +466,16 @@ const chart=`<svg class="chart" viewBox="0 0 380 260" preserveAspectRatio="none"
  <g transform="translate(90 189)"><use href="#isle"/><path d="M-30-5v-24M23-5v-24M-40-31H35" stroke="#883b34" stroke-width="7"/><path d="M-45-39Q-6-32 40-39" stroke="#443d50" fill="none" stroke-width="7"/><circle cy="-21" r="8" fill="#ff966c"/></g>
  <g transform="translate(290 189)"><ellipse rx="76" ry="38" fill="#407e9f"/><path d="M-58 9l28-49 16 23 23-40 31 39 9-8 18 35" fill="#48557a"/><path d="M-11-23l20-34 17 22-17-5" fill="#a4b2ce"/></g>
  </svg>`;
+const hosts={lily:"maple-pier",kelp:"captain-brine",lantern:"old-juniper",deep:"professor-pip"};
+function fishingTip(w,fish,reach,wx){
+  if(fish.min>reach)return "Your line stops at "+Math.round(reach)+" m. Try at least "+fish.min+" m for this one.";
+  if(fish.only && fish.only!==wx)return "Choose "+fish.only+" for this fish. Even my best bait can’t change the weather.";
+  if(w.dark)return "The Glow lure widens your lantern beam by 60%. Look for fish inside the light.";
+  if(wx==="rain")return "Rain doubles the chance of a rare colour. A Shiny lure triples it again.";
+  if(w.id==="kelp")return "A sprat asked for directions. Turns out it was one school over. Watch for puffers on the way down!";
+  if(w.id==="lantern")return "The Raindrop Tetra only visits in rain. I put the kettle on when the clouds roll in.";
+  return "Slip past the school on the way down. Sweep through it on the way up.";
+}
 function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
   const w=BB.WATER_BY_ID[id], open=waterOpen(id), reach=BB.reach(w,save.up)*w.scale;
   const pins=BB.WATERS.map(a=>`<button data-w="${a.id}" aria-pressed="${id===a.id}">
@@ -482,7 +493,7 @@ function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
     <div class="route"><b>${w.name}</b> · ${w.depth} m<br>${landmarks[id].join(" · ")}</div>
     ${open?`<div class="chips">${w.dark?"":chips}</div>
       <p class="sub small">${note} · Line reaches ${Math.round(reach)} m</p>
-      <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>`:'<p class="sub">Included in Full Game</p>'}
+      <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>${tip(hosts[id],fishingTip(w,target||clue,reach,wx))}`:'<p class="sub">Included in Full Game</p>'}
     <div class="row"><button class="ghost" data-close>${parent?"Book":"Back"}</button><button class="ghost" id="stall">Tackle</button>
     <button class="primary" id="travel">${open?"Fish here":"Full Game"}</button></div>`,parent);
   if($("#unpin"))$("#unpin").onclick=()=>{pinned=null;again();};
@@ -565,8 +576,11 @@ function openGear(tab="gear",parent=null) {
   const redraw=()=>openGear(tab,parent);
   const choices=BB.LURES.filter(l=>save.lures[l.id]).map(l=>
     `<button class="lure ${l.id===save.lure?"on":""}" data-l="${l.id}" aria-pressed="${l.id===save.lure}"><b>${l.id===save.lure?"✓ ":""}${l.name}</b><span>${l.note}</span></button>`).join("");
+  const advice=tab==="gear"?"Line upgrades reach deeper fish. Hooks carry more fish. Neither changes colour odds.":
+    !save.lures.shiny?"Maple’s third order earns Shiny. It triples rare colours, even in rain.":
+    ["Sweet attracts Sleepy fish. The bait is awake, though.","Big bait favours larger fish, with fewer around.","Lucky brings more pearl bubbles and helps you find relics.","Shiny triples rare colours. It won’t summon a particular species."][save.casts%4];
   const header=`<div class="sheet-head"><h2>Pier stall</h2><b>${save.pearls.toLocaleString()} ${pearl}</b></div>
-    <div class="tabs">${["gear","bait"].map((k,i)=>`<button data-tab="${k}" class="${tab===k?"on":""}" aria-pressed="${tab===k}">${i?"Bait & lures":"Tackle"}</button>`).join("")}</div>`;
+    <div class="tabs">${["gear","bait"].map((k,i)=>`<button data-tab="${k}" class="${tab===k?"on":""}" aria-pressed="${tab===k}">${i?"Bait & lures":"Tackle"}</button>`).join("")}</div>${tip("tansy-tackle",advice)}`;
   const exit=`<div class="row"><button class="primary" data-close>Back to ${parent?"chart":"dock"}</button></div>`;
   function wire(){
     for(const b of sheet.querySelectorAll("[data-tab]"))b.onclick=()=>openGear(b.dataset.tab,parent);
@@ -614,7 +628,7 @@ function openOrders() {
       ${!open ? `<button class="lockbar" data-store="${w.id}">Full Game</button>` : o ? `<p>“${esc(o.text)}”</p><div class="want"><img alt="" src="${R.thumb(o.sp, false)}"><span><b>${esc(orderLine(o))}</b><br><small>Reward: ${esc(reward)}</small></span></div>` : "<p>All six orders done. Thank you!</p>"}
       <div class="pips">${[0, 1, 2, 3, 4, 5].map((k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div></div>`;
   }).join("");
-  openSheet(`<h2>Orders</h2><p class="sub">The harbour folk would love a fish or two. Catch one that fits, then choose “Give” after the cast.</p><div class="orders">${rows}</div>${closeRow}`);
+  openSheet(`<h2>Orders</h2>${tip("captain-comb",["From Honey Harbour, welcome aboard! Catch a match and choose Give after the cast.","A fish went missing. I checked the school register. Present, but swimming backwards.","The ferry has room for one more sole. Brine insists that’s a shoe joke."][save.casts%3])}<div class="orders">${rows}</div>${closeRow}`);
   sheet.querySelectorAll("[data-store]").forEach((b) => b.onclick = () => openStore(b.dataset.store));
 }
 
@@ -664,7 +678,7 @@ function openTankFish() {
   const others = BB.TANKS.filter((x) => x.id !== save.tank && BB.tankOpen(save, x.id, full));
   const rows = t.fish.map((f, i) => `<div class="card"><img alt="" src="${R.thumb(f.sp, f.rare)}"><div><div class="name">${esc(BB.BY_ID[f.sp].name)}</div><div class="tags">${sizeTag(f)}${persTag(f)}${f.rare ? '<span class="tag rare">✦</span>' : ""}</div></div>
     <div class="choice">${others.map((o) => `<button data-move="${i}" data-to="${o.id}" ${tankRoom(o.id) <= 0 ? "disabled" : ""}>To ${esc(o.name)}</button>`).join("")}<button data-rel="${i}">Release +${BB.fishValue(f).toLocaleString()} ${pearl}</button></div></div>`).join("");
-  openSheet(`<h2>${esc(BB.TANK_BY_ID[save.tank].name)}</h2><p class="sub">${t.fish.length}/${BB.TANK_BY_ID[save.tank].size} fish. Fish here never go hungry and never get ill.</p><div class="cards">${rows || '<p class="sub">No fish yet.</p>'}</div>${closeRow}`, () => openTank());
+  openSheet(`<h2>${esc(BB.TANK_BY_ID[save.tank].name)}</h2><p class="sub">${t.fish.length}/${BB.TANK_BY_ID[save.tank].size} fish. Fish here never go hungry and never get ill.</p>${tip("professor-pip","At the harbour aquarium, I match three decorations from one set for Harmony.")}<div class="cards">${rows || '<p class="sub">No fish yet.</p>'}</div>${closeRow}`, () => openTank());
   sheet.querySelectorAll("[data-rel]").forEach((b) => b.onclick = () => {
     const f = t.fish.splice(+b.dataset.rel, 1)[0]; save.pearls += BB.fishValue(f); store(); sfx.coin(); openTankFish();
   });
@@ -867,8 +881,8 @@ function frame(now) {
     view.hookY = -view.hookD;
     if(g.sighting && !g.spotted && Math.abs(view.hookD-g.sighting.depth)<3){
       g.spotted=true;
-      const names={squid:"Ribbon squid",dangler:"Great dangler",blobfish:"Blobfish",shrimp:"Garden shrimp",newt:"Pond newt"};
-      $("#wildlife").textContent=names[g.sighting.kind]+" · Just visiting";
+      const names={maris:"Maris",squid:"Ribbon squid",dangler:"Great dangler",blobfish:"Blobfish",shrimp:"Garden shrimp",newt:"Pond newt"};
+      $("#wildlife").innerHTML=g.sighting.kind==="maris"?tip("maris-post","Sea mail! Oh, wrong current…"):names[g.sighting.kind]+" · Just visiting";
       show($("#wildlife"),true);
     }
     if(g.spotted && Math.abs(view.hookD-g.sighting.depth)>5)show($("#wildlife"),false);

@@ -1,5 +1,5 @@
 // QA only. Attach after the test hooks in a development WebView or localhost.
-async function measureLilyhook(){
+async function measureLilyhook(cove=false){
   const b=window.__bb, lib=window.LilyhookBay, rows=[];
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   while(!b.R)await wait(100);
@@ -7,12 +7,15 @@ async function measureLilyhook(){
   b.setFull(true);
   Object.assign(b.save.up,{line:8,hook:5,lantern:5});
   await b.wantTilt(true);
-  for(let i=0;i<8;i++){
+  const bands=["shelf","forest","wreck"];
+  for(let i=0;i<(cove?bands.length:8);i++){
     let fixture;
-    const t=lib.TANKS[i-4], w=lib.WATERS[i], id=(w||t).id;
+    const t=lib.TANKS[i-4], w=lib.WATERS[cove?1:i], id=cove?bands[i]:(w||t).id;
     if(w){
-      b.setWater(id,["clear","rain","night","clear"][i]);
-      fixture=b.benchmark(id);
+      b.setWater(w.id,["clear","rain","night","clear"][i]);
+      const d=cove?[6,27,54][i]:54;
+      fixture=b.benchmark(w.id,d);
+      if(cove)for(const f of fixture.fish)if(f.id>=10000)f.d=d-5+(f.id-10000)*.45;
     }else{
       const tank=b.save.tanks[id];
       tank.fish=Array.from({length:t.size},(_,j)=>({sp:lib.SPECIES[(j*7+3)%40].id,size:j%4,pers:j%6,rare:j%3===0}));

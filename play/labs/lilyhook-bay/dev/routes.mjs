@@ -17,7 +17,7 @@ const out = path.resolve(process.argv[2] || "shots");
 fs.mkdirSync(out, { recursive: true });
 const landscape = process.argv.includes("--landscape");
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".mjs":"text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
 const server = http.createServer((req, res) => {
   const file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
   if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -76,7 +76,7 @@ try{
   await click("[data-close]");await click("#btn-gear");await snap("small-gear");
   await click("[data-close]");await click("#btn-settings");await click("[data-t=big]");await click("[data-close]");
   await page.setViewportSize({width:390,height:844});
-  for(const [w,d,kind] of [["lily",12,"newt"],["kelp",46,"squid"],["lantern",30,"shrimp"],["deep",38,"dangler"],["deep",52,"blobfish"]]){
+  for(const [w,d,kind] of [["lily",12,"newt"],["kelp",46,"squid"],["kelp",28,"maris"],["lantern",30,"shrimp"],["deep",38,"dangler"],["deep",52,"blobfish"]]){
     await page.evaluate(([w,d,k])=>{
       __bb.setWater(w,"clear");Object.assign(__bb.save.up,{line:8,lantern:5});
       __bb.benchmark(w,d,k);
