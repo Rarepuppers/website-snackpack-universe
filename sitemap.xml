@@ -381,6 +381,10 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.snackpackuniverse.com/play/labs/peg-pop-pinball/</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.snackpackuniverse.com/play/mahjong/</loc>
     <lastmod>2026-11-06</lastmod>
     <priority>0.7</priority>
@@ -689,6 +693,10 @@
     <loc>https://www.snackpackuniverse.com/apps/good-luck-parking/</loc>
     <lastmod>2026-12-19</lastmod>
     <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/peg-pop-pinball/</loc>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/tabletop-hole/</loc>

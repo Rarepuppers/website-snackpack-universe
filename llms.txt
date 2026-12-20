@@ -10,6 +10,7 @@
 - [Snack Haul](https://www.snackpackuniverse.com/apps/snack-haul/) (Google Play and App Store). Can you drive a wobbling cake over a hill in one piece? Drive Bakery Hills. Android also includes the first two Dairy Dunes roads.
 - [Good Luck Parking](https://www.snackpackuniverse.com/apps/good-luck-parking/) (Google Play and App Store). Dodge traffic and solve 3D parking puzzles in this ad-free game for iPhone, iPad and Android. Play 12 jobs on each route free, even offline.
 - [Tabletop Hole](https://www.snackpackuniverse.com/apps/tabletop-hole/) (Google Play and App Store). Grow a hole from crumb-sized to truck-sized in this ad-free arcade game. Play 12 Bakery Hills levels free and earn Zen play.
+- [Peg Pop Pinball](https://www.snackpackuniverse.com/apps/peg-pop-pinball/) (Google Play and App Store). Aim bank shots, flip marbles and clear gold pegs across 42 stages and four Encore boards. Play 12 stages free in Bakery Hills. No ads.
 - [Pantry Ramparts](https://www.snackpackuniverse.com/apps/pantry-ramparts/) (Google Play and App Store). Change the enemy route and defend your pantry from the Rat King in this ad-free tower defense game. Play six Bakery Hills battles free.
 - [Zoo World](https://www.snackpackuniverse.com/apps/snackpack-12-zoo-world/) (Google Play). Hear animal calls and take on Keeper Adventures. Meet 39 animals across four areas and try five adventures.
 - [Who’s Hiding?](https://www.snackpackuniverse.com/apps/whos-hiding/) (Google Play and App Store). Find the pink pig at the Harvest Fair in this hidden object game for iPhone, iPad and Android. Try Daily Hunt and four Storybook hunts free. No ads.
@@ -35,7 +36,7 @@
 ## SnackPack staff picks
 
 - [Cargo hauling or kart racing?](https://www.snackpackuniverse.com/guides/cargo-hauling-and-racing-games/) — Snack Haul, Snack Karts, Good Luck Parking
-- [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Snack Stacker, Neat Pack
+- [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Snack Stacker, Neat Pack, Peg Pop Pinball
 - [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors
 - [Which offline Brain Games volume should I try?](https://www.snackpackuniverse.com/guides/offline-brain-games/) — Brain Games Vol 1, Brain Games Vol 2, Brain Games Vol 3
 - [Alphabet and counting apps for early learners](https://www.snackpackuniverse.com/guides/alphabet-and-counting-apps/) — SnackPack ABC, SnackPack 123, Sentences & Spelling
@@ -72,7 +73,7 @@
 
 [Atlas Quest](https://www.snackpackuniverse.com/atlas-quest/) is SnackPack Studios' free, ad-free world geography game. It uses an interactive physical and political globe for country, capital, flag, border, landmark and sourced world-fact challenges. It requires no account, keeps learning progress on the device, supports export and import, and can be installed for offline play. The linked page contains the permanent Atlas Quest FAQ, privacy, support and troubleshooting information; the game itself is at https://atlas.snackpackuniverse.com/.
 
-54 classic games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. A taster for the Brain Games apps above. Selected highlights:
+55 classic games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. A taster for the Brain Games apps above. Selected highlights:
 
 - [Play Sudoku](https://www.snackpackuniverse.com/play/sudoku/): Free browser Sudoku with Easy/Medium/Hard/Expert puzzles (unique solutions), pencil notes, hints and mistake checking that never ends your game. Includes rules, strategy, and history.
 - [Play Solitaire](https://www.snackpackuniverse.com/play/solitaire/): Free browser Klondike Solitaire with Draw 1 and Draw 3 modes, click-to-move, undo, timer and move counter. Includes rules, strategy, and history.

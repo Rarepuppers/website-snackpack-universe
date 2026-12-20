@@ -69,6 +69,18 @@
     "extra": "Add 24 levels in Honey Harbour and Chilli Ridge."
   },
   {
+    "slug": "peg-pop-pinball",
+    "name": "Peg Pop Pinball",
+    "category": "Games",
+    "play": "pegpoppinball",
+    "apple": "https://apps.apple.com/us/app/peg-pop-pinball/id6849488844",
+    "image": "feature.webp",
+    "searchDescription": "Aim bank shots, flip marbles and clear gold pegs across 42 stages and four Encore boards. Play 12 stages free in Bakery Hills. No ads.",
+    "pitch": "Bank a marble past a spinning whisk and catch it on your flipper.",
+    "free": "Play 12 Bakery Hills stages, earn Oven Return and try three challenges, Practice and the Daily Board.",
+    "extra": "Add 30 stages, nine challenges, three more Encores to earn and Endless Rush. Beat the first three bosses to enter the Crumb Cellar."
+  },
+  {
     "slug": "pantry-ramparts",
     "searchDescription": "Change the enemy route and defend your pantry from the Rat King in this ad-free tower defense game. Play six Bakery Hills battles free.",
     "name": "Pantry Ramparts",

@@ -23,7 +23,8 @@
         "whos-hiding",
         "snack-karts",
         "good-luck-parking",
-        "snack-stacker"
+        "snack-stacker",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -35,7 +36,8 @@
         "snack-haul",
         "neat-pack",
         "good-luck-parking",
-        "tiny-tracks"
+        "tiny-tracks",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -50,7 +52,8 @@
         "whos-hiding",
         "neat-pack",
         "good-luck-parking",
-        "tiny-tracks"
+        "tiny-tracks",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -61,7 +64,8 @@
       "appearances": [
         "snack-haul",
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -74,7 +78,8 @@
         "oven-to-order",
         "tabletop-hole",
         "whos-hiding",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -96,7 +101,8 @@
         "snack-haul",
         "snack-karts",
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -229,6 +235,16 @@
       ],
       "company": "Crumb & Co",
       "bio": "Basil is an otter who delivers warm loaves for Mabel Crumb. He leaves a striped rectangle free behind the Crumb Wagon so he can lift out the bread crates."
+    },
+    {
+      "id": "mina-spring",
+      "name": "Mina Spring",
+      "role": "Pinball mechanic",
+      "place": "bakery-hills",
+      "appearances": [
+        "peg-pop-pinball"
+      ],
+      "bio": "Mina Spring tunes the flippers under Mabel’s bakery. She shows new players how to time a save."
     }
   ],
   "otherCharacters": [
@@ -256,7 +272,8 @@
       "role": "Besieger of the pantry",
       "place": "bakery-hills",
       "appearances": [
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -274,7 +291,8 @@
       "role": "Ridge boss",
       "place": "chilli-ridge",
       "appearances": [
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -313,6 +331,16 @@
       "appearances": [
         "little-jar-worlds"
       ]
+    },
+    {
+      "id": "bix-bounce",
+      "name": "Bix Bounce",
+      "role": "Sugar glider and arcade challenger",
+      "place": "bakery-hills",
+      "appearances": [
+        "peg-pop-pinball"
+      ],
+      "bio": "Bix keeps a record book in the Crumb Cellar. Finish a Bakery Hills challenge to put a stamp in it."
     }
   ],
   "places": [
@@ -329,7 +357,10 @@
         "Bakery Bridge",
         "Cider Turn",
         "Fruit Stand",
-        "Morning Bread Run"
+        "Morning Bread Run",
+        "Crumb Cellar",
+        "Clockwork Oven",
+        "Crumb Cellar repair counter"
       ],
       "appearances": [
         "snack-haul",
@@ -339,7 +370,8 @@
         "whos-hiding",
         "pantry-ramparts",
         "little-jar-worlds",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -367,6 +399,7 @@
         "Harbour quay",
         "Beehive Hill",
         "Honey Harbour lighthouse",
+        "Tide Bell",
         "Honey Harbour Boardwalk",
         "Sandcastle beach",
         "Boardwalk shops",
@@ -379,7 +412,8 @@
         "whos-hiding",
         "pantry-ramparts",
         "good-luck-parking",
-        "tiny-tracks"
+        "tiny-tracks",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -416,7 +450,8 @@
         "tabletop-hole",
         "whos-hiding",
         "pantry-ramparts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -767,7 +802,8 @@
     "snack-stacker": "Snack Stacker",
     "pantry-ramparts": "Pantry Ramparts",
     "little-jar-worlds": "Little Jar Worlds",
-    "good-luck-parking": "Good Luck Parking"
+    "good-luck-parking": "Good Luck Parking",
+    "peg-pop-pinball": "Peg Pop Pinball"
   },
   "parkingTour": [
     {
