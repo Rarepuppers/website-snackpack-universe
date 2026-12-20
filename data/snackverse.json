@@ -1,6 +1,16 @@
 {
   "people": [
     {
+      "id": "tansy-tackle",
+      "name": "Tansy Tackle",
+      "role": "Pier angler and tackle seller",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "Tansy tests lures before opening the pier stall. A little float is pinned to her yellow hat. Ask which bait draws Sleepy fish while she finishes her pear tart."
+    },
+    {
       "id": "pip-pollen",
       "name": "Pip Pollen",
       "role": "Beehive Hill beekeeper",
@@ -44,6 +54,7 @@
       "role": "Harbour master",
       "place": "honey-harbour",
       "appearances": [
+        "lilyhook-bay",
         "snack-haul",
         "snack-karts",
         "tabletop-hole",
@@ -242,6 +253,56 @@
   ],
   "otherCharacters": [
     {
+      "id": "maple-pier",
+      "name": "Maple",
+      "role": "Pier café keeper",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "A tall cream chef’s hat peeks over the counter at Lily Pond. Maple swaps warm toast for fishing stories and needs a Sleepy Butter Carp to calm the café tank."
+    },
+    {
+      "id": "captain-brine",
+      "name": "Captain Brine",
+      "role": "Kelp Cove ferry captain",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "Look for a white cap with a gold button aboard the Honey Harbour ferry. The captain serves sea-salt crackers and needs a fast Moon Wrasse to race the boat. Brine the signal puffin stays ashore."
+    },
+    {
+      "id": "old-juniper",
+      "name": "Old Juniper",
+      "role": "Lantern Garden teahouse keeper",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "A pink blossom marks Juniper’s headband. When the rain starts, Juniper sets out plum cakes and watches the water for Raindrop Tetras."
+    },
+    {
+      "id": "professor-pip",
+      "name": "Professor Pip",
+      "role": "Harbour aquarium keeper",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "Round goggles and a tiny lamp help the professor spot fish in Midnight Deep. Pip packs a cucumber sandwich and sketches arrangements for the aquarium."
+    },
+    {
+      "id": "maris-post",
+      "name": "Maris",
+      "role": "Mermaid post carrier",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "Maris wears a yellow rain cape and tucks a flower into indigo curls. She delivers sea mail through the kelp, then slips away for a seaweed biscuit. Sometimes the current delivers her to the wrong address."
+    },
+    {
       "id": "brine",
       "name": "Brine",
       "role": "Harbour signal puffin",
@@ -353,6 +414,27 @@
   ],
   "places": [
     {
+      "id": "lilyhook-bay",
+      "name": "Lilyhook Bay",
+      "description": "A ferry from Honey Harbour calls at Kelp Cove. From the pier café, anglers follow a chart past the teahouse to the deep water by the aquarium.",
+      "landmarks": [
+        "Lily Pond",
+        "Pier café",
+        "Pier stall",
+        "Kelp Cove",
+        "Shell banks",
+        "Sea fans",
+        "Broken mast",
+        "Lantern Garden",
+        "Lantern teahouse",
+        "Midnight Deep",
+        "Harbour aquarium"
+      ],
+      "appearances": [
+        "lilyhook-bay"
+      ]
+    },
+    {
       "id": "bakery-hills",
       "name": "Bakery Hills",
       "description": "Mabel’s Bakery receives deliveries in Snack Haul. Make the goods in Oven to Order, visit Mabel’s counter in Tabletop Hole, or pack lunchboxes in Neat Pack.",
@@ -418,6 +500,7 @@
         "Skewer Skyway"
       ],
       "appearances": [
+        "lilyhook-bay",
         "snack-haul",
         "snack-karts",
         "tabletop-hole",
@@ -849,8 +932,9 @@
     ]
   },
   "gamePaths": {},
-  "inDevelopment": ["tiny-tracks"],
+  "inDevelopment": ["lilyhook-bay", "tiny-tracks"],
   "games": {
+    "lilyhook-bay": "Lilyhook Bay: Cozy Fishing",
     "tiny-tracks": "Tiny Tracks",
     "snack-haul": "Snack Haul",
     "oven-to-order": "Oven to Order",

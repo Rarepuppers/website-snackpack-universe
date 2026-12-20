@@ -225,6 +225,7 @@ const snackverse = JSON.parse(read(local("data/snackverse.json")));
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
 const gameLinks = ids => ids.map(id => {
+  if (id === "lilyhook-bay") return link("#lilyhook-guide", snackverse.games[id]);
   if (id === "tiny-tracks") return link("#tracks-guide", snackverse.games[id]);
   if (id === "good-luck-parking") return link("#parking-guide", snackverse.games[id]);
   const route = snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
@@ -256,6 +257,13 @@ const routeGuide = snackverse.parkingTour.map(({place, landmark, host, icon, tin
 <h3>${escape(landmark)}</h3><p>${link("#"+place,region.name)} · ${link(byId.has(host)?profileHref(host):"#"+host,guide.name)}</p><p>“${escape(request)}”</p></article>`;
 }).join("\n");
 // Derive the game index from appearances so a local can become a return visitor.
+const bayCrew=residents.filter(p=>p.appearances.includes("lilyhook-bay")).map(p=>{
+  const icon="snackverse/crew/"+p.id+".svg";
+  assert(fs.existsSync(local(icon)),icon);
+  return `<article class="cast-detail"><img width="96" height="96" src="/${icon}" alt="" loading="lazy">
+<h3>${link("#"+p.id,p.name)}</h3><p>${escape(p.role)} · ${link("#"+p.place,placeById.get(p.place).name)}</p>
+<p>${escape(p.id==="captain-comb"?"In a navy cap and honey-gold beard, Captain Comb keeps the quay moving. He welcomes anglers to the order board while Captain Brine steers the ferry.":p.bio)}</p></article>`;
+}).join("\n");
 const visits = Object.entries(snackverse.games).map(([id,name]) => {
   const inGame = list => list.filter(item => item.appearances.includes(id));
   const stops = inGame(snackverse.places).map(place => link("#"+place.id,place.name));
@@ -282,7 +290,7 @@ assert(fs.existsSync(local("snackverse/crew/pip-pollen.png")));
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
 <figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
@@ -290,6 +298,9 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <section class="cast-section" id="places"><h2>Places</h2><div class="snackverse-places">
 ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="lilyhook-guide"><h2>${escape(snackverse.games["lilyhook-bay"])} · In development</h2>
+<p>Follow the ferry from ${link("#honey-harbour","Honey Harbour")} to ${link("#lilyhook-bay","Lilyhook Bay")}. Start at Lily Pond, drift past the broken mast in Kelp Cove, listen for rain at Lantern Garden and watch for lanternfish in Midnight Deep.</p>
+<div class="snackverse-places">${bayCrew}</div></section>
 <section class="cast-section" id="tracks-guide"><h2>${escape(snackverse.games["tiny-tracks"])} · In development</h2>
 <article class="cast-detail"><img src="/snackverse/crew/pip-pollen.png" alt="" width="96" height="96" loading="lazy">
 <h3>${link("#pip-pollen",beekeeper.name)} at Beehive Hill</h3>
