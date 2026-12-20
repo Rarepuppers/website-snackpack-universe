@@ -1,3 +1,4 @@
+import {tip} from "./locals.mjs";
 /* Lilyhook Bay (phase 2): game flow, input, sheets, saves, sound, haptics and
  * the native bridge. Rules live in engine.js (window.LilyhookBay); drawing
  * lives in render3d.js.
@@ -17,7 +18,8 @@ import { createRenderer } from "./render3d.js";
 
 const BB = window.LilyhookBay;
 const $ = (s) => document.querySelector(s);
-const params = new URLSearchParams(location.search);
+const localTest=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const params = new URLSearchParams(localTest?location.search:"");
 const NATIVE = !!window.LilyhookNative;
 const SAVE_KEY = "bobberbay_save_v1";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,39 +41,10 @@ function loadWebSave() {
 }
 const waterOpen = (id) => full || BB.WATER_BY_ID[id].free;
 
-/* ---------- sound (tiny synth, no files) ---------- */
-let ac = null, active = true;
-function audio() { if (!ac && save.settings.sound) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } } return ac; }
-function tone(f0, f1, dur, type = "sine", vol = 0.12, delay = 0) {
-  const a = audio(); if (!a || !save.settings.sound || !active) return;
-  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
-}
-function noise(dur, vol = 0.15, freq = 900) {
-  const a = audio(); if (!a || !save.settings.sound || !active) return;
-  const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq;
-  const g = a.createGain(); g.gain.value = vol;
-  n.buffer = b; n.connect(f).connect(g).connect(a.destination); n.start();
-}
-const sfx = {
-  whoosh: () => noise(0.35, 0.08, 2400),
-  plop: () => { tone(420, 90, 0.18, "sine", 0.2); noise(0.25, 0.12, 700); },
-  catch: (i) => tone(520 + i * 90, 900 + i * 120, 0.12, "triangle", 0.14),
-  snag: () => tone(180, 70, 0.25, "square", 0.08),
-  bonk: () => tone(240, 120, 0.15, "square", 0.07),
-  puff: () => { tone(300, 900, 0.18, "sine", 0.12); noise(0.2, 0.08, 1600); },
-  zap: () => { tone(1200, 200, 0.2, "sawtooth", 0.06); tone(900, 1500, 0.08, "square", 0.04, 0.05); },
-  bubble: () => tone(700, 1500, 0.08, "sine", 0.08),
-  chime: () => [0, 0.08, 0.16, 0.24].forEach((d, i) => tone(660 * [1, 1.25, 1.5, 2][i], 660 * [1, 1.25, 1.5, 2][i], 0.18, "triangle", 0.1, d)),
-  surface: () => { noise(0.4, 0.14, 1200); tone(300, 600, 0.2, "sine", 0.08); },
-  tick: () => tone(1800, 1600, 0.02, "square", 0.015),
-  tap: () => tone(900, 700, 0.05, "sine", 0.05),
-  coin: () => { tone(1320, 1320, 0.06, "triangle", 0.07); tone(1760, 1760, 0.1, "triangle", 0.07, 0.06); }
-};
+import {soundscape} from "./sound.js";
+let active=true;
+const sfx=soundscape(()=>active && save.settings.sound);
+for(const event of ["pointerdown","keydown"])addEventListener(event,sfx.wake,true);
 function buzz(ms) {
   if (!save.settings.buzz) return;
   if (NATIVE) { post("haptic", typeof ms === "number" ? ms : 20); return; }
@@ -83,10 +56,14 @@ const canvas = $("#view");
 function qualityFor(q) {
   if (params.get("q")) return params.get("q");
   if (q && q !== "auto") return q;
+  // WKWebView does not expose deviceMemory. Start within the standard
+  // pixel budget rather than inferring a high-end device from missing data.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)) return "standard";
   const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
   return mem <= 3 || cores <= 4 ? "low" : mem <= 4 ? "standard" : "high";
 }
-let R = null;
+let R = null, autoHigh=false, slowIntervals=0;
 
 /* ---------- state ---------- */
 let mode = "dock";       // dock | meter | flying | fishing | results | tank
@@ -103,7 +80,7 @@ function show(el, on) { el.hidden = !on; }
 /* Tutorial tips: on for the first three casts (or three more after turning
  * them back on in Settings). One line at a time, never blocking play. */
 const tipsOn = () => save.settings.tips && save.casts - (save.settings.tipsFrom || 0) < 3;
-function coach(text) { const el = $("#drag-hint"); if (text && tipsOn()) { el.textContent = text; show(el, true); } else show(el, false); }
+function coach(text) { const el = $("#drag-hint"); if (text && tipsOn()) { el.innerHTML=`<img alt="" src="${R.thumb("host-lily",false)}">${esc(text)}`; show(el, true); } else show(el, false); }
 const STEER_TIP = () => tilt.on ? "Tilt or drag to steer. Miss the fish on the way down!" : "Drag sideways to steer. Miss the fish on the way down!";
 const REEL_TIP = "Reeling up! Now sweep through fish to catch them.";
 
@@ -111,11 +88,22 @@ const REEL_TIP = "Reeling up! Now sweep through fish to catch them.";
  * The app sends gravity through LilyhookHost.motion(x, y, z) (Android's
  * PixelGravity module at about 30 Hz, Core Motion on iOS). The web uses
  * deviceorientation. x is the display-right component: + is tilted right.
- * Each cast calibrates once: the hook stays put and the grip you hold
- * becomes the centre. Ending a drag recentres on the hook too. */
-const TILT_RANGE = 0.42;   // about 25 degrees from the grip to the edge
-const tilt = { on: false, x: null, zero: null, web: false };
-function motion(x) { if (Number.isFinite(x)) tilt.x = x; }
+ * A steady hold calibrates once. The grip survives casts and drag overrides. */
+const TILT_RANGE=.42;
+const tilt={on:false,x:null,zero:null,web:false,at:0,samples:[]};
+function recenter(){
+  tilt.samples.length=0;tilt.zero=null;tilt.x=null;
+}
+function motion(x){
+  if(!active || !tilt.on || !Number.isFinite(x) || Math.abs(x)>1.05)return;
+  tilt.x=x;tilt.at=performance.now();
+  if(tilt.zero==null){
+    const samples=tilt.samples;
+    if(samples.length && Math.abs(x-samples[0])>.035)samples.length=0;
+    samples.push(x);
+    if(samples.length>=5)tilt.zero=samples.reduce((a,b)=>a+b,0)/samples.length;
+  }
+}
 function onOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
   const b = e.beta * Math.PI / 180, gm = e.gamma * Math.PI / 180;
@@ -124,20 +112,21 @@ function onOrientation(e) {
   motion(a === 90 ? -y : a === 270 ? y : a === 180 ? -x : x);
 }
 async function wantTilt(on) {
-  tilt.on = on; tilt.zero = null;
+  tilt.on = on; recenter();
   if (!on) tilt.x = null;
   if (NATIVE) { post("motion", on); return true; }
   if (!on) { removeEventListener("deviceorientation", onOrientation); tilt.web = false; return true; }
   const D = window.DeviceOrientationEvent;
-  if (!D) return false;
-  if (typeof D.requestPermission === "function") { try { if (await D.requestPermission() !== "granted") return false; } catch { return false; } }
+  if (!D) {tilt.on=false;return false;}
+  if (typeof D.requestPermission === "function") { try { if (await D.requestPermission() !== "granted")throw Error(); } catch { tilt.on=false;return false; } }
   if (!tilt.web) { addEventListener("deviceorientation", onOrientation); tilt.web = true; }
   return true;
 }
 function tiltSteer(dt) {
-  if (!tilt.on || tilt.x == null || drag) return;
+  if (!tilt.on || drag || tilt.zero==null || tilt.x==null)return;
+  if(performance.now()-tilt.at>350){input={x:g.hook.x};return;}
   const cur = input ? input.x : g.hook.x;
-  if (tilt.zero == null) tilt.zero = tilt.x - (cur / BB.HALF) * TILT_RANGE;
+
   const target = Math.max(-1, Math.min(1, (tilt.x - tilt.zero) / TILT_RANGE)) * BB.HALF;
   input = { x: cur + (target - cur) * Math.min(1, dt * 12) };
 }
@@ -150,17 +139,22 @@ function applyComfort() {
   if (R) R.setCalm(!!save.settings.calm);
 }
 const toasts = [];
+let toastTimer;
 function toast(html, cls = "", ms = 1400) { toasts.push([html, cls, ms]); if (toasts.length === 1) nextToast(); }
 function nextToast() {
   if (!toasts.length) return;
   const [html, cls, ms] = toasts[0], t = $("#toast");
   t.innerHTML = html; t.className = "toast show " + cls;
-  setTimeout(() => { t.className = "toast " + cls; setTimeout(() => { toasts.shift(); nextToast(); }, 220); }, ms);
+  toastTimer=setTimeout(() => { t.className = "toast " + cls; toastTimer=setTimeout(() => { toasts.shift(); nextToast(); }, 220); }, ms);
 }
 function tankCount(id) { return save.tanks[id].fish.length; }
 function tankRoom(id) { return BB.TANK_BY_ID[id].size - tankCount(id); }
+let pinned=null;
 function refreshHud() {
+  if(booted && mode==="dock" && dockSeed!=null)prepareSchool();
   $("#pearl-count").textContent = save.pearls.toLocaleString();
+  $("#pearls").setAttribute("aria-label",save.pearls.toLocaleString()+" pearls");
+  $("#pearls").disabled=mode!=="dock";
   const w = W();
   $("#water-name").textContent = w.name;
   $("#spot-label").textContent = `${w.dark ? "Always dark" : BB.WEATHER.find((x) => x.id === save.weather).name} · ${BB.LURE_BY_ID[save.lure].name}`;
@@ -174,31 +168,52 @@ function refreshHud() {
   const ds = BB.dailySpot(dayKey()), done = save.daily.last === ds.day;
   const dw = BB.WATER_BY_ID[ds.water];
   $("#daily").innerHTML = `<b>Daily Spot</b> ${done ? "✓ done · " : ""}${esc(dw.name)}${dw.dark ? "" : " · " + BB.WEATHER.find((x) => x.id === ds.weather).name} · ${esc(BB.BY_ID[ds.sp].name)}${!waterOpen(ds.water) ? " · Full Game" : ""}`;
-  $("#daily").classList.toggle("done", done);
+  if(!waterOpen(ds.water))$("#daily").innerHTML="<b>Local tip</b> Explore the reed beds · Open map";
+  if(pinned && (save.guide[pinned.id]||!waterOpen(pinned.water)))pinned=null;
+  if(pinned)$("#daily").innerHTML=`<b>Book pin</b> ${BB.WATER_BY_ID[pinned.water].name} · ${pinned.min}–${pinned.max} m`;
+  $("#daily").classList.toggle("done", !pinned && done && waterOpen(ds.water));
 }
 function setMode(m) {
   mode = m; view.mode = m === "fishing" || m === "flying" ? "fishing" : m;
   show($("#dock-ui"), m === "dock");
   show($("#meter"), m === "meter");
+  show($("#wildlife"),false);
   show($("#depth-pill"), m === "fishing" || m === "flying");
   show($("#slots"), m === "fishing");
   show($("#reel-now"), false);
   show($("#tank-ui"), m === "tank");
   show($("#drag-hint"), false);
   show($("#btn-settings"), m === "dock");
-  if (m !== "tank") document.body.classList.remove("relax");
+  if (m !== "tank") { document.body.classList.remove("relax"); R.setRelax(false); }
   refreshHud();
 }
 
 /* ---------- casting ---------- */
-function beginMeter() { if (sheetOpen() || !booted) return; audio(); setMode("meter"); meterT = 0; }
+function beginMeter() { if (sheetOpen() || !booted) return; sfx.wake(); setMode("meter"); meterT = 0; }
+// Roll once per dock visit. Power affects the drop corridor, not the
+// species, size or colour. Keep the same seed when changing tackle.
+let dockSeed, previewKey;
+function castOptions(power) {
+  return {
+    casts:save.casts,cleanup:save.cleanup,tutorial:tipsOn(),scatter:!!save.settings.scatter,
+    seed: debug.seed ?? dockSeed, water:save.water, weather:save.weather,
+    lure:save.lure, upgrades:save.up, relics:save.relics, power, x:.6
+  };
+}
+function prepareSchool(){
+  const o=castOptions(0);
+  const key=JSON.stringify([o.seed,o.water,o.weather,o.lure,o.up,o.scatter]);
+  if(key===previewKey)return;
+  R.previewSchool(BB.createCast(o));
+  previewKey=key;
+}
 function releaseCast() {
   const power = meterValue();
-  g = BB.createCast({
-    seed: debug.seed != null ? debug.seed : (Date.now() ^ (save.casts * 7919)) >>> 0,
-    water: save.water, weather: save.weather, lure: save.lure, upgrades: save.up, relics: save.relics, power, x: 0.6
-  });
-  R.setCast(g); view.g = g; evIndex = 0; acc = 0; input = { x: g.hook.x }; tilt.zero = null;
+  if(!save.cleanup.seed){save.cleanup.seed=Math.floor(Math.random()*2147483646)+1;store();}
+  g = BB.createCast(castOptions(power));
+  view.entry=0;
+  $("#depth").textContent="0";
+  R.setCast(g); view.g = g; evIndex = 0; acc = 0; input = { x: g.hook.x };
   flyT = 0; plopped = false; setMode("flying"); sfx.whoosh(); buzz(10);
   if (g.perfect) toast("Perfect cast!", "", 900);
   renderSlots();
@@ -215,9 +230,13 @@ function handleEvents() {
   while (evIndex < g.events.length) {
     const ev = g.events[evIndex++];
     const hx = g.hook.x, hy = -g.hook.d;
-    if (ev.type === "catch" || ev.type === "snag") {
+    if(ev.type==="cleanup"){
+      sfx.tap();buzz(10);toast(esc(BB.FINDS[ev.id].name)+" · crew notified","",1100);
+    }else if (ev.type === "catch" || ev.type === "snag") {
       const sp = BB.BY_ID[ev.sp], fresh = !save.guide[ev.sp] && !g.caught.slice(0, -1).some((f) => f.sp === ev.sp);
-      sfx.catch(g.caught.length); buzz(ev.rare ? [20, 40, 30] : 18);
+      R.dip(); sfx.catch(g.caught.length);
+      if(sp.rarity==="legend")sfx.legend();else if(ev.rare)sfx.rare();
+      if(sp.rarity==="legend" || BB.SIZES[ev.size]?.id==="crown")R.celebrate(hx,hy); buzz(ev.rare ? [20, 40, 30] : 18);
       R.burst(hx, hy, ev.rare ? 40 : 18, ev.rare ? 3.5 : 2.4);
       if (ev.type === "snag") { sfx.snag(); R.shake(0.35); toast(`Snagged a ${esc(sp.name)}!<small>Reeling in</small>`, "", 1300); }
       else if (ev.rare) toast(`✦ Rare colour ${esc(sp.name)}!`, "rare", 1600);
@@ -225,7 +244,7 @@ function handleEvents() {
       else if (fresh) toast(`New! ${esc(sp.name)}`, "", 1200);
       renderSlots();
       if (g.caught.length >= g.slots) toast("Line full!", "", 900);
-    } else if (ev.type === "turtle") { sfx.bonk(); buzz(30); R.shake(0.25); toast("Bonk! Slow turtle", "", 800); }
+    } else if (ev.type === "turtle") { sfx.turtle(); buzz(30); R.shake(0.25); toast("Bonk! Slow turtle", "", 800); }
     else if (ev.type === "log" || ev.type === "pillar") { sfx.bonk(); buzz(12); }
     else if (ev.type === "puffer") { sfx.puff(); buzz(30); R.shake(0.3); toast("Puff!", "", 700); }
     else if (ev.type === "shock") {
@@ -253,12 +272,12 @@ canvas.addEventListener("pointerdown", (e) => {
     const r = canvas.getBoundingClientRect();
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = -((e.clientY - r.top) / r.height) * 2 + 1;
     if (R.ripple(nx, ny)) {
-      sfx.bubble(); buzz(6); show($("#tank-hint"), false);
+      sfx.ripple(); buzz(6); show($("#tank-hint"), false);
       drag = { id: e.pointerId, tank: true, ripple: true, t: performance.now() };
       canvas.setPointerCapture(e.pointerId); return;
     }
     const hit = R.tankTap(nx, ny);
-    if (hit.glass || hit.fish >= 0) { sfx.tap(); buzz(8); show($("#tank-hint"), false); }
+    if (hit.glass || hit.fish >= 0) { sfx.glass(); buzz(8); show($("#tank-hint"), false); }
     if (hit.fish >= 0) tapFish();
     drag = { id: e.pointerId, x0: e.clientX, tank: true };
   }
@@ -277,15 +296,17 @@ canvas.addEventListener("pointermove", (e) => {
 });
 const endDrag = (e) => {
   if (mode === "meter") { releaseCast(); return; }
-  if (drag && drag.id === e.pointerId) { drag = null; tilt.zero = null; }
+  if (drag && drag.id === e.pointerId) { drag = null; }
 };
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
 addEventListener("keydown", (e) => {
+  if(sheetOpen())return;
   if (e.key === "ArrowLeft") keys.left = true;
   if (e.key === "ArrowRight") keys.right = true;
+  if (e.target.closest?.("button,select,input"))return;
   if (e.key === " " && mode === "dock" && !e.repeat) beginMeter();
-  if (e.key === "Escape") back();
+
 });
 addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft") keys.left = false;
@@ -297,8 +318,30 @@ $("#reel-now").addEventListener("click", () => { if (g && g.phase === "drop") { 
 /* ---------- sheets ---------- */
 const veil = $("#veil"), sheet = $("#sheet");
 function sheetOpen() { return !veil.hidden; }
-function openSheet(html, onClose) { sheet.innerHTML = html; veil.hidden = false; veil.onclose = onClose || null; sheet.scrollTop = 0; }
-function closeSheet() { veil.hidden = true; const f = veil.onclose; veil.onclose = null; if (f) f(); refreshHud(); }
+let previousFocus;
+function openSheet(html,onClose){
+  if(veil.hidden)previousFocus=document.activeElement;
+  const old=sheet.contains(document.activeElement)?document.activeElement:null;
+  const index=old?[...sheet.querySelectorAll("button,select")].indexOf(old):-1;
+  const scroll=sheet.scrollTop, title=sheet.querySelector("h2")?.textContent;
+  sheet.innerHTML=html;veil.hidden=false;veil.onclose=onClose||null;
+  const heading=sheet.querySelector("h2")?.textContent;
+  sheet.setAttribute("aria-label",heading||"Lilyhook Bay");
+  const target=title===heading && index>=0?sheet.querySelectorAll("button,select")[index]:null;
+  sheet.scrollTop=target?scroll:0;
+  (target&&!target.disabled?target:sheet).focus({preventScroll:true});
+}
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"){back();return;}
+  if(e.key!=="Tab"||veil.hidden)return;
+  const items=[...sheet.querySelectorAll("button:enabled,select:enabled,a[href]")];
+  if(!items.length)return;
+  const i=items.indexOf(document.activeElement);
+  if(i<0 || (e.shiftKey?i===0:i===items.length-1)){
+    e.preventDefault();items[e.shiftKey?items.length-1:0].focus();
+  }
+});
+function closeSheet() { veil.hidden = true; const f = veil.onclose; veil.onclose = null; if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true}); if (f) f(); refreshHud(); }
 veil.addEventListener("pointerdown", (e) => { if (e.target === veil && mode !== "results") closeSheet(); });
 sheet.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) { sfx.tap(); closeSheet(); } });
 const closeRow = '<div class="row"><button class="ghost" data-close>Close</button></div>';
@@ -310,7 +353,7 @@ function openStore(preview) {
   sfx.tap();
   if (NATIVE) { post("store", preview || null); return; }
   openSheet(`<h2>Full Game</h2>
-    <p class="sub">Kelp Cove, Lantern Garden and Midnight Deep: 30 more fish to find, three more tanks, 25 decorations, and the deep lines and lanterns to reach them.</p>
+    <p class="sub">Kelp Cove, Lantern Garden and Midnight Deep: 30 more fish to find, three more tanks, 19 decorations, and the deep lines and lanterns to reach them.</p>
     <p class="lockline">One purchase · no ads · no subscription</p>
     <p class="sub">Lilyhook Bay is coming to the App Store and Google Play. This web version is the free Lily Pond.</p>${closeRow}`);
 }
@@ -330,6 +373,8 @@ function orderLine(o) {
 function showResults() {
   setMode("results");
   const water = W(), ord = BB.orderOf(water.id, save.orders[water.id]);
+  const found=g.find?.got?BB.FINDS[g.find.id]:null;
+  const cleanup=found?`<div class="orderbox"><b>Harbour cleanup +${found.value} pearls · ${esc(found.name)}</b><br>${g.find.letter?`<details><summary>Open note · saved in Book</summary>${esc(BB.LETTERS[g.find.letter])}</details>`:esc(found.text)}</div>`:"";
   const choice = {};           // i -> "keep" | "release" | "give"
   const seen = {};
   const target = save.tank;
@@ -350,13 +395,14 @@ function showResults() {
       return `<div class="card"><img alt="" src="${R.thumb(f.sp, f.rare)}"><div><div class="name">${esc(sp.name)}</div>
         <div class="tags">${f.isNew ? '<span class="tag new">New</span>' : ""}${sizeTag(f)}${persTag(f)}${f.rare ? '<span class="tag rare">✦ Rare colour</span>' : ""}</div></div>
         <div class="choice">${canGive ? `<button data-c="give" data-i="${i}" class="${c === "give" ? "on order" : ""}">Give to ${esc(water.local.name)}</button>` : ""}
-        <button data-c="keep" data-i="${i}" class="${c === "keep" ? "on" : ""}" ${c !== "keep" && room() <= 0 ? "disabled" : ""}>Keep</button>
-        <button data-c="release" data-i="${i}" class="${c === "release" ? "on" : ""}">+${val.toLocaleString()} ${pearl}</button></div></div>`;
+        <button aria-label="Keep ${esc(sp.name)}" aria-pressed="${c==='keep'}" data-c="keep" data-i="${i}" class="${c === "keep" ? "on" : ""}" ${c !== "keep" && room() <= 0 ? "disabled" : ""}>Keep</button>
+        <button aria-label="Release ${esc(sp.name)} for ${val} pearls" aria-pressed="${c==='release'}" data-c="release" data-i="${i}" class="${c === "release" ? "on" : ""}">Release +${val.toLocaleString()} ${pearl}</button></div></div>`;
     }).join("");
     const relic = g.relic && g.relic.got ? water.relics.find((r) => r.id === g.relic.id) : null;
     const lost = g.lost.length ? ` · ${g.lost.length} wriggled free` : "";
     openSheet(`<h2>${g.caught.length ? `${g.caught.length} fish caught` : "Nothing this time"}</h2>
       <p class="sub">Deepest ${Math.round(g.deepest * g.scale)} m${g.pearls ? ` · ${g.pearls} pearls from bubbles` : ""}${relic ? ` · found the ${esc(relic.name)}` : ""}${lost}</p>
+      ${cleanup}
       ${ord && given >= 0 ? `<p class="orderbox"><b>${esc(water.local.name)}:</b> “${esc(ord.text)}”</p>` : ""}
       ${tipsOn() && g.caught.length ? `<p class="tip">Keep sends a fish to your tank. Release it for pearls. Every catch fills the Guide either way. <button class="linkish" id="skip-tips">Skip tips</button></p>` : ""}
       <div class="cards">${cards || '<p class="sub">Steer around fish on the way down, then sweep through them on the way up.</p>'}</div>
@@ -368,7 +414,10 @@ function showResults() {
       else if (choice[i] === "give") given = -1;
       choice[i] = c; sfx.tap(); draw();
     });
-    $("#res-done").onclick = () => finishCast(choice, given, total, relic, ord);
+    const resultCast=g;
+    $("#res-done").onclick = () => {
+      if(g===resultCast && !g.banked)finishCast(choice,given,total,relic,ord);
+    };
     const skip = $("#skip-tips"); if (skip) skip.onclick = () => { save.settings.tips = false; sfx.tap(); draw(); };
   };
   draw();
@@ -378,7 +427,7 @@ function showResults() {
 function finishCast(choice, given, total, relic, ord) {
   const water = W(), notes = [];
   const before = BB.guideCount(save, water.id);
-  save.pearls += total; save.casts++;
+  save.pearls += total+BB.bankFind(save,g); save.casts++;
   if (save.settings.tips && !tipsOn()) save.settings.tips = false;
   g.caught.forEach((f, i) => {
     const e = save.guide[f.sp] || (save.guide[f.sp] = { n: 0, best: 0, rare: false });
@@ -386,6 +435,7 @@ function finishCast(choice, given, total, relic, ord) {
     if (choice[i] === "keep" && tankRoom(save.tank) > 0) save.tanks[save.tank].fish.push({ sp: f.sp, size: f.size, pers: f.pers, rare: f.rare });
   });
   if (given >= 0 && ord) {
+    R.thanks(); sfx.thanks();
     save.orders[water.id]++; save.pearls += ord.pearls;
     let reward = `+${ord.pearls} pearls`;
     if (ord.deco) { save.decos[ord.deco] = 1; reward += ` · ${BB.DECO_BY_ID[ord.deco].name}`; }
@@ -424,36 +474,78 @@ function finishCast(choice, given, total, relic, ord) {
 }
 
 function toDock() {
-  g = null; view.g = null; setMode("dock");
+  if(g || dockSeed==null) dockSeed=(Date.now() ^ (save.casts * 7919)) >>> 0;
+  view.entry=1;
+  g = null; view.g = null; view.flight=0; setMode("dock");
   view.hookX = R.ROD_TIP.x; view.hookY = 0.6; view.bobberX = R.ROD_TIP.x; view.bobberY = R.ROD_TIP.y - 0.6;
   $("#cast-hint").textContent = save.casts ? "Hold anywhere to cast" : "Hold anywhere, release to cast";
 }
 
-/* Spot: water, weather and lure. */
-function openSpot() {
-  const ds = BB.dailySpot(dayKey());
-  const waters = BB.WATERS.map((w) => {
-    const open = waterOpen(w.id), on = save.water === w.id;
-    return `<button class="spot ${on ? "on" : ""} ${open ? "" : "locked"}" data-w="${w.id}"><b>${esc(w.name)}</b><span>${w.depth} m · ${BB.guideCount(save, w.id)}/10 fish${ds.water === w.id ? " · Daily" : ""}</span>${open ? "" : "<em>Full Game</em>"}</button>`;
-  }).join("");
-  const wx = W().dark ? '<p class="sub">The Midnight Deep is always dark. Your Lantern lights the way.</p>' : `<div class="chips">${BB.WEATHER.map((x) => `<button class="${save.weather === x.id ? "on" : ""}" data-x="${x.id}">${x.name}</button>`).join("")}</div><p class="sub small">${esc(BB.WEATHER.find((x) => x.id === save.weather).note || "Calm water, golden light.")}</p>`;
-  const lures = BB.LURES.filter((l) => save.lures[l.id]).map((l) => `<button class="lure ${save.lure === l.id ? "on" : ""}" data-l="${l.id}"><b>${esc(l.name)}</b><span>${esc(l.note)}</span></button>`).join("");
-  const missing = 7 - Object.keys(save.lures).length;
-  openSheet(`<h2>Choose a spot</h2><div class="spots">${waters}</div>
-    <h3>Weather</h3>${wx}
-    <h3>Lure</h3><div class="lures">${lures}</div>${missing ? `<p class="sub small">${missing} more lure${missing > 1 ? "s" : ""} to earn from orders.</p>` : ""}
-    <div class="row"><button class="primary" data-close>Go fishing</button></div>`);
-  sheet.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => {
-    const id = b.dataset.w;
-    if (!waterOpen(id)) { openStore(id); return; }
-    save.water = id; R.setWater(save.water, save.weather); store(); sfx.tap(); openSpot();
-  });
-  sheet.querySelectorAll("[data-x]").forEach((b) => b.onclick = () => { save.weather = b.dataset.x; R.setWater(save.water, save.weather); store(); sfx.tap(); openSpot(); });
-  sheet.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { save.lure = b.dataset.l; store(); sfx.tap(); openSpot(); });
+// Selection is a preview until Fish here. No travel fee, no forced store.
+const landmarks={
+  lily:["Reed beds","Mossy ledges","Catfish arch"],
+  kelp:["Shell banks","Sea fans","The broken mast"],
+  lantern:["Lotus roots","Garden terraces","Stone grotto"],
+  deep:["Violet shelves","Basalt ridge","Sunken ribs"]
+};
+const chart=`<svg class="chart" viewBox="0 0 380 260" preserveAspectRatio="none" aria-hidden="true">
+ <defs>
+  <pattern id="waves" width="38" height="22" patternUnits="userSpaceOnUse"><path d="M2 5q5 5 10 0t10 0" fill="none" stroke="#b7eece" stroke-width="2" opacity=".48"/></pattern>
+  <g id="isle"><path d="M-67 7Q-90-12-47-20T-9-43Q14-55 36-24T72-4Q94 22 35 28T-67 7" fill="#91c084" stroke="#fce3ac" stroke-width="7"/><path d="M-49-4Q-22-12-8-33Q13-48 34-10" fill="#639e77"/></g>
+  <g id="pine"><path d="M0 0v-25" stroke="#824d36" stroke-width="4"/><path d="M-11-8L0-43 11-8" fill="#206354"/><path d="M-6-14L0-40 1-14" fill="#459472"/></g>
+ </defs>
+ <rect width="380" height="260" fill="#57b8bc"/><rect width="380" height="260" fill="url(#waves)"/>
+ <path d="M82 66 Q215 158 294 58 Q185 148 296 185 Q185 102 85 195 Q184 127 82 66" fill="none" stroke="#fff2ce" stroke-width="3" stroke-dasharray="5 6"/>
+ <g transform="translate(90 59)"><use href="#isle"/><use href="#pine" x="-36"/><use href="#pine" x="-17" y="-9"/><ellipse cx="16" cy="-6" rx="29" ry="12" fill="#a2e3da"/></g>
+ <g transform="translate(289 59)"><use href="#isle"/><path d="M-41-5l8-36h13l7 36" fill="#fff5d5"/><path d="M-40-16h24M-35-31h17M-37-44h21" stroke="#d95d40" stroke-width="7"/><use href="#pine" x="30"/></g>
+ <g transform="translate(90 189)"><use href="#isle"/><path d="M-30-5v-24M23-5v-24M-40-31H35" stroke="#883b34" stroke-width="7"/><path d="M-45-39Q-6-32 40-39" stroke="#443d50" fill="none" stroke-width="7"/><circle cy="-21" r="8" fill="#ff966c"/></g>
+ <g transform="translate(290 189)"><ellipse rx="76" ry="38" fill="#407e9f"/><path d="M-58 9l28-49 16 23 23-40 31 39 9-8 18 35" fill="#48557a"/><path d="M-11-23l20-34 17 22-17-5" fill="#a4b2ce"/></g>
+ </svg>`;
+const hosts={lily:"maple-pier",kelp:"captain-brine",lantern:"old-juniper",deep:"professor-pip"};
+function fishingTip(w,fish,reach,wx){
+  if(fish.min>reach)return "Your line stops at "+Math.round(reach)+" m. Try at least "+fish.min+" m for this one.";
+  if(fish.only && fish.only!==wx)return "Choose "+fish.only+" for this fish. Even my best bait can’t change the weather.";
+  if(w.dark)return "The Glow lure widens your lantern beam by 60%. Look for fish inside the light.";
+  if(wx==="rain")return "Rain doubles the chance of a rare colour. A Shiny lure triples it again.";
+  if(w.id==="kelp")return "A sprat asked for directions. Turns out it was one school over. Watch for puffers on the way down!";
+  if(w.id==="lantern")return "The Raindrop Tetra only visits in rain. I put the kettle on when the clouds roll in.";
+  return "Slip past the school on the way down. Sweep through it on the way up.";
+}
+function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
+  const w=BB.WATER_BY_ID[id], open=waterOpen(id), reach=BB.reach(w,save.up)*w.scale;
+  const pins=BB.WATERS.map(a=>`<button data-w="${a.id}" aria-pressed="${id===a.id}">
+    <b>${a.name}</b><small>${waterOpen(a.id)?(a.id===save.water?"Here · ":"")+BB.guideCount(save,a.id)+"/10":"Full Game"}</small></button>`).join("");
+  const chips=BB.WEATHER.map(x=>`<button data-x="${x.id}" class="${x.id===wx?"on":""}" aria-pressed="${x.id===wx}">${x.name}</button>`).join("");
+  const available=w.species.map(k=>BB.BY_ID[k]).filter(s=>s.min<=reach&&(!s.only||s.only===wx));
+  const clue=available.find(s=>!save.guide[s.id])||available[0];
+  const note=w.dark?"Always dark · Bring a lantern":BB.WEATHER.find(x=>x.id===wx).note||"Clear skies";
+  const target=pinned?.water===id?pinned:null;
+  const hint=target ? `Pinned silhouette · ${target.min}–${target.max} m${target.only?" · "+target.only+" only":""}${target.min>reach?" · Upgrade your line":""}` :
+    `Look for <b>${save.guide[clue.id]?clue.name:"a new fish"}</b> · ${clue.min}–${clue.max} m`;
+  const again=()=>openSpot(id,wx,list,parent);
+  openSheet(`<div class="sheet-head"><h2>Bay chart</h2><button class="ghost" id="layout">${list?"Map":"List"}</button></div>
+    <div class="places ${list?"as-list":""}">${list?"":chart}${pins}</div>
+    <div class="route"><b>${w.name}</b> · ${w.depth} m<br>${landmarks[id].join(" · ")}</div>
+    ${open?`<div class="chips">${w.dark?"":chips}</div>
+      <p class="sub small">${note} · Line reaches ${Math.round(reach)} m</p>
+      <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>${tip(hosts[id],fishingTip(w,target||clue,reach,wx))}`:'<p class="sub">Included in Full Game</p>'}
+    <div class="row"><button class="ghost" data-close>${parent?"Book":"Back"}</button><button class="ghost" id="stall">Tackle</button>
+    <button class="primary" id="travel">${open?"Fish here":"Full Game"}</button></div>`,parent);
+  if($("#unpin"))$("#unpin").onclick=()=>{pinned=null;again();};
+  $("#layout").onclick=()=>openSpot(id,wx,!list,parent);
+  $("#stall").onclick=()=>openGear("gear",again);
+  for(const b of sheet.querySelectorAll("[data-w]"))b.onclick=()=>{sfx.tap();openSpot(b.dataset.w,wx,list,parent);};
+  for(const b of sheet.querySelectorAll("[data-x]"))b.onclick=()=>{sfx.tap();openSpot(id,b.dataset.x,list,parent);};
+  $("#travel").onclick=()=>{
+    if(!waterOpen(id)){openStore(id);if(!NATIVE)veil.onclose=again;return;}
+    save.water=id;save.weather=w.dark?"clear":wx;
+    R.setWater(id,save.weather);store();sfx.tap();veil.onclose=null;closeSheet();
+  };
 }
 function goDaily() {
+  if(pinned)return openSpot(pinned.water,pinned.only||save.weather);
   const ds = BB.dailySpot(dayKey());
-  if (!waterOpen(ds.water)) { openStore(ds.water); return; }
+  if (!waterOpen(ds.water)) { openSpot(); return; }
   save.water = ds.water; save.weather = ds.weather; R.setWater(save.water, save.weather); store(); sfx.tap(); refreshHud();
   const dw = BB.WATER_BY_ID[ds.water];
   toast(`${esc(dw.name)}${dw.dark ? "" : " · " + BB.WEATHER.find((x) => x.id === ds.weather).name}<small>Catch a ${esc(BB.BY_ID[ds.sp].name)} today</small>`, "", 2000);
@@ -467,8 +559,9 @@ function openGuide(wid) {
   const entries = w.species.map((id) => {
     const s = BB.BY_ID[id], e = save.guide[id];
     const where = `${s.min}–${s.max} m · ${s.rarity}${s.only ? " · " + s.only + " only" : ""}`;
-    if (!e) return `<div class="entry locked"><img alt="" src="${R.thumb(id, false)}"><b>???</b><span class="hint">${open ? where : "Full Game"}</span></div>`;
-    return `<div class="entry"><img alt="" src="${R.thumb(id, e.rare)}"><b>${esc(s.name)}</b><span class="hint">Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare ? " · ✦" : ""}</span><div class="hint">${esc(s.note)}</div></div>`;
+    if (!e) return `<div class="entry locked"><img alt="" src="${R.thumb(id, false)}"><b>???</b><span class="hint">${open ? where : "Full Game"}</span>
+      ${open?`<button class="pin" data-pin="${id}" aria-label="Pin ${where} on map">Pin on map</button>`:""}</div>`;
+    return `<div class="entry"><button class="specimen" data-fish="${id}" aria-label="Inspect ${esc(s.name)}"><img alt="" src="${R.thumb(id, e.rare)}"></button><b>${esc(s.name)}</b><span class="hint">Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare ? " · ✦" : ""}</span><div class="hint">${esc(s.note)}</div></div>`;
   }).join("");
   const relics = w.relics.map((r) => `<div class="relic ${save.relics[r.id] ? "" : "locked"}"><b>${save.relics[r.id] ? esc(r.name) : "???"}</b><br>${save.relics[r.id] ? esc(r.note) : `Somewhere near ${r.d} m`}</div>`).join("");
   const count = BB.guideCount(save, w.id), relicN = w.relics.filter((r) => save.relics[r.id]).length;
@@ -476,13 +569,66 @@ function openGuide(wid) {
   openSheet(`<div class="tabs">${tabs}</div><h2>${esc(w.name)} Guide</h2>
     <p class="sub">${count} of 10 fish · relics ${relicN}/3 · finish it for the ${esc(bob.name)} bobber</p>
     ${open ? "" : `<button class="lockbar" data-store="${w.id}">Full Game opens ${esc(w.name)}</button>`}
+    ${save.cleanup.count?`<details class="orderbox"><summary>Harbour cleanup · ${save.cleanup.count} finds · ${save.cleanup.letters.length} notes</summary>${save.cleanup.letters.filter(k=>Object.hasOwn(BB.LETTERS,k)).map(k=>`<p>${esc(BB.LETTERS[k])}</p>`).join("")}</details>`:""}
     <div class="guide">${entries}</div><div class="relics">${relics}</div>${closeRow}`);
+  for(const b of sheet.querySelectorAll("[data-pin]"))b.onclick=()=>{
+    if(!waterOpen(w.id))return;
+    pinned=BB.BY_ID[b.dataset.pin];
+    const y=sheet.scrollTop;
+    openSpot(w.id,pinned.only||save.weather,false,()=>{
+      openGuide(w.id);sheet.scrollTop=y;
+      sheet.querySelector('[data-pin="'+b.dataset.pin+'"]')?.focus({preventScroll:true});
+    });
+  };
+  sheet.querySelectorAll("[data-fish]").forEach(button=>button.onclick=()=>{
+    const id=button.dataset.fish, s=BB.BY_ID[id], e=save.guide[id];
+    const scroll=sheet.scrollTop;
+    openSheet(`<h2>${esc(s.name)}</h2><canvas class="turn" width="256" height="176"></canvas>
+      <p class="sub">${esc(w.name)} · ${s.min}–${s.max} m · ${s.rarity}${s.only?" · "+s.only+" only":""}</p>
+      <p>Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare?" · rare colour found":""}</p>
+      <p>${esc(s.note)}</p><button class="ghost" data-close>Back to Guide</button>`,()=>{
+        openGuide(w.id);sheet.scrollTop=scroll;
+        sheet.querySelector('[data-fish="'+id+'"]').focus({preventScroll:true});
+    });
+    const canvas=sheet.querySelector(".turn");
+    const start=performance.now();
+    let last=-Infinity;
+    function turn(now){
+      if(veil.hidden||!canvas.isConnected)return;
+      if(now-last>75){
+        R.thumb(id,e.rare,save.settings.calm?-.35:(now-start)*Math.PI/1000-.35,canvas);
+        last=now;
+      }
+      if(!save.settings.calm)requestAnimationFrame(turn);
+    }
+    turn(start);
+  });
   sheet.querySelectorAll("[data-gw]").forEach((b) => b.onclick = () => { sfx.tap(); openGuide(b.dataset.gw); });
   sheet.querySelectorAll("[data-store]").forEach((b) => b.onclick = () => openStore(b.dataset.store));
 }
 
 const GEAR_TEXT = { line: "How deep the hook can go", hook: "How many fish one cast carries, and a quicker drop", lantern: "How far you can see in the dark and at night" };
-function openGear() {
+function openGear(tab="gear",parent=null) {
+  const redraw=()=>openGear(tab,parent);
+  const choices=BB.LURES.filter(l=>save.lures[l.id]).map(l=>
+    `<button class="lure ${l.id===save.lure?"on":""}" data-l="${l.id}" aria-pressed="${l.id===save.lure}"><b>${l.id===save.lure?"✓ ":""}${l.name}</b><span>${l.note}</span></button>`).join("");
+  const advice=tab==="gear"?"Line upgrades reach deeper fish. Hooks carry more fish. Neither changes colour odds.":
+    !save.lures.shiny?"Maple’s third order earns Shiny. It triples rare colours, even in rain.":
+    ["Sweet attracts Sleepy fish. The bait is awake, though.","Big bait favours larger fish, with fewer around.","Lucky brings more pearl bubbles and helps you find relics.","Shiny triples rare colours. It won’t summon a particular species."][save.casts%4];
+  const header=`<div class="sheet-head"><h2>Pier stall</h2><b>${save.pearls.toLocaleString()} ${pearl}</b></div>
+    <div class="tabs">${["gear","bait"].map((k,i)=>`<button data-tab="${k}" class="${tab===k?"on":""}" aria-pressed="${tab===k}">${i?"Bait & lures":"Tackle"}</button>`).join("")}</div>${tip("tansy-tackle",advice)}`;
+  const exit=`<div class="row"><button class="primary" data-close>Back to ${parent?"chart":"dock"}</button></div>`;
+  function wire(){
+    for(const b of sheet.querySelectorAll("[data-tab]"))b.onclick=()=>openGear(b.dataset.tab,parent);
+  }
+  if(tab==="bait"){
+    openSheet(header+`<p class="sub">Choose one reusable rig. Earn more through orders.</p><div class="lures">${choices}</div>
+      <button id="scatter" class="lure ${save.settings.scatter?"on":""}" aria-pressed="${!!save.settings.scatter}"><b>Free bait scatter · ${save.settings.scatter?"On":"Off"}</b><span>Once per cast, crumbs draw up to two nearby fish on the way back. Your lure stays equipped.</span></button>`+exit,parent);
+    wire();
+    $("#scatter").onclick=()=>{save.settings.scatter=!save.settings.scatter;store();sfx.tap();redraw();};
+    for(const b of sheet.querySelectorAll("[data-l]"))b.onclick=()=>{save.lure=b.dataset.l;store();sfx.tap();redraw();};
+    return;
+  }
   const item = (k) => {
     const U = BB.UPGRADES[k], lv = save.up[k], cost = BB.upgradeCost(save.up, k), locked = !full && BB.upgradeNeedsFull(save.up, k);
     const levels = U.levels.map((_, i) => `<i class="${i <= lv ? "on" : ""}"></i>`).join("");
@@ -492,15 +638,23 @@ function openGear() {
     return `<div class="item"><div><b>${U.name}</b> · ${val(lv)}${cost != null ? ` → ${val(lv + 1)}` : ""}<div class="sub" style="margin:2px 0">${GEAR_TEXT[k]}</div><div class="levels">${levels}</div></div>${btn}</div>`;
   };
   const bobbers = BB.BOBBERS.filter((b) => save.bobbers[b.id]).map((b) => `<button class="bob ${save.bobber === b.id ? "on" : ""}" data-bob="${b.id}" aria-label="${esc(b.name)} bobber"><i style="background:linear-gradient(${b.colours[0]} 50%, ${b.colours[1]} 50%)"></i>${esc(b.name)}</button>`).join("");
-  openSheet(`<h2>Gear</h2><p class="sub">You have ${save.pearls.toLocaleString()} pearls. Release fish and fill orders to earn more.</p>
+  openSheet(`${header}
     <div class="gear">${item("line")}${item("hook")}${item("lantern")}</div>
-    <h3>Bobber</h3><div class="bobs">${bobbers}</div><p class="sub small">Finish a water's Guide for its bobber.</p>${closeRow}`);
+    <h3>Bobber</h3><div class="bobs">${bobbers}</div><p class="sub small">Finish a water's Guide for its bobber.</p>${exit}`,parent);
+  wire();
   sheet.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => {
     const k = b.dataset.buy, c = BB.upgradeCost(save.up, k);
     if (c == null || c > save.pearls) return;
-    save.pearls -= c; save.up[k]++; store(); sfx.coin(); buzz(20); openGear(); refreshHud();
+    if(BB.upgradeNeedsFull(save.up,k)&&!full)return;
+    const level=save.up[k];
+    openSheet(`<h2>Upgrade ${BB.UPGRADES[k].name}</h2><p>Spend ${c.toLocaleString()} pearls? You will have ${(save.pearls-c).toLocaleString()} left.</p>
+      <div class="row"><button class="ghost" data-close>Cancel</button><button class="primary" id="confirm-buy">Upgrade</button></div>`,redraw);
+    $("#confirm-buy").onclick=()=>{
+      if(save.up[k]!==level||save.pearls<c||(!full&&BB.upgradeNeedsFull(save.up,k)))return;
+      save.pearls-=c;save.up[k]++;store();sfx.coin();buzz(20);redraw();refreshHud();
+    };
   });
-  sheet.querySelectorAll("[data-bob]").forEach((b) => b.onclick = () => { save.bobber = b.dataset.bob; R.setBobber(BB.BOBBERS.find((x) => x.id === save.bobber).colours); store(); sfx.tap(); openGear(); });
+  sheet.querySelectorAll("[data-bob]").forEach((b) => b.onclick = () => { save.bobber = b.dataset.bob; R.setBobber(BB.BOBBERS.find((x) => x.id === save.bobber).colours); store(); sfx.tap(); redraw(); });
   sheet.querySelectorAll("[data-store]").forEach((b) => b.onclick = () => openStore("kelp"));
 }
 
@@ -508,11 +662,11 @@ function openOrders() {
   const rows = BB.WATERS.map((w) => {
     const i = save.orders[w.id], o = BB.orderOf(w.id, i), open = waterOpen(w.id);
     const reward = o ? [o.pearls.toLocaleString() + " pearls", o.deco && BB.DECO_BY_ID[o.deco].name, o.lure && BB.LURE_BY_ID[o.lure].name].filter(Boolean).join(" · ") : "";
-    return `<div class="order ${open ? "" : "locked"}" style="--who:${w.local.colour}"><div class="who"><b>${esc(w.local.name)}</b> ${esc(w.local.role)} · ${esc(w.name)}</div>
+    return `<div class="order ${open ? "" : "locked"}" style="--who:${w.local.colour}"><div class="who"><img class="portrait" alt="" src="${R.thumb('host-'+w.id,false)}"><b>${esc(w.local.name)}</b> ${esc(w.local.role)} · ${esc(w.name)}</div>
       ${!open ? `<button class="lockbar" data-store="${w.id}">Full Game</button>` : o ? `<p>“${esc(o.text)}”</p><div class="want"><img alt="" src="${R.thumb(o.sp, false)}"><span><b>${esc(orderLine(o))}</b><br><small>Reward: ${esc(reward)}</small></span></div>` : "<p>All six orders done. Thank you!</p>"}
       <div class="pips">${[0, 1, 2, 3, 4, 5].map((k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div></div>`;
   }).join("");
-  openSheet(`<h2>Orders</h2><p class="sub">The harbour folk would love a fish or two. Catch one that fits, then choose “Give” after the cast.</p><div class="orders">${rows}</div>${closeRow}`);
+  openSheet(`<h2>Orders</h2>${tip("captain-comb",["From Honey Harbour, welcome aboard! Catch a match and choose Give after the cast.","A fish went missing. I checked the school register. Present, but swimming backwards.","The ferry has room for one more sole. Brine insists that’s a shoe joke."][save.casts%3])}<div class="orders">${rows}</div>${closeRow}`);
   sheet.querySelectorAll("[data-store]").forEach((b) => b.onclick = () => openStore(b.dataset.store));
 }
 
@@ -522,6 +676,7 @@ function openTank(id) {
   setMode("tank");
   const t = save.tanks[save.tank];
   const { harmony } = R.setTank(save.tank, t.fish, t.deco);
+  if(harmony)sfx.harmony();
   $("#tank-name").textContent = BB.TANK_BY_ID[save.tank].name;
   const today = dayKey();
   if (save.day.key !== today) save.day = { key: today, taps: 0, gift: false };
@@ -561,7 +716,7 @@ function openTankFish() {
   const others = BB.TANKS.filter((x) => x.id !== save.tank && BB.tankOpen(save, x.id, full));
   const rows = t.fish.map((f, i) => `<div class="card"><img alt="" src="${R.thumb(f.sp, f.rare)}"><div><div class="name">${esc(BB.BY_ID[f.sp].name)}</div><div class="tags">${sizeTag(f)}${persTag(f)}${f.rare ? '<span class="tag rare">✦</span>' : ""}</div></div>
     <div class="choice">${others.map((o) => `<button data-move="${i}" data-to="${o.id}" ${tankRoom(o.id) <= 0 ? "disabled" : ""}>To ${esc(o.name)}</button>`).join("")}<button data-rel="${i}">Release +${BB.fishValue(f).toLocaleString()} ${pearl}</button></div></div>`).join("");
-  openSheet(`<h2>${esc(BB.TANK_BY_ID[save.tank].name)}</h2><p class="sub">${t.fish.length}/${BB.TANK_BY_ID[save.tank].size} fish. Fish here never go hungry and never get ill.</p><div class="cards">${rows || '<p class="sub">No fish yet.</p>'}</div>${closeRow}`, () => openTank());
+  openSheet(`<h2>${esc(BB.TANK_BY_ID[save.tank].name)}</h2><p class="sub">${t.fish.length}/${BB.TANK_BY_ID[save.tank].size} fish. Fish here never go hungry and never get ill.</p>${tip("professor-pip","At the harbour aquarium, I match three decorations from one set for Harmony.")}<div class="cards">${rows || '<p class="sub">No fish yet.</p>'}</div>${closeRow}`, () => openTank());
   sheet.querySelectorAll("[data-rel]").forEach((b) => b.onclick = () => {
     const f = t.fish.splice(+b.dataset.rel, 1)[0]; save.pearls += BB.fishValue(f); store(); sfx.coin(); openTankFish();
   });
@@ -612,6 +767,21 @@ function drawFrame(x, W2, H2, pad, foot, f) {
   } else if (f.id === "deep") {
     for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(207,232,255,${0.3 + rnd() * 0.7})`; x.beginPath(); x.arc(rnd() * W2, rnd() * H2, 0.8 + rnd() * 1.8, 0, Math.PI * 2); x.fill(); }
   }
+  // Enamel medallions stay within the mat, clear of the caption and photo.
+  for (const side of [-1,1]) {
+    x.save();
+    x.translate(side<0?pad*.5:W2-pad*.5,pad*.52);
+    x.scale(side*pad*.43,pad*.43);
+    const dot=(a,b,r,c)=>{x.beginPath();x.arc(a,b,r,0,2*Math.PI);x.fillStyle=c;x.fill();};
+    dot(0,0,1,ink);dot(0,0,.89,"#ffce76");dot(0,0,.76,bg);
+    const points={cream:3,lily:6,kelp:5,lantern:8,deep:4}[f.id];
+    for(let j=0;j<points;j++){
+      x.rotate(2*Math.PI/points);
+      x.fillStyle={cream:"#ef7854",lily:"#ffb6cf",kelp:"#9aebe2",lantern:"#ffe3a0",deep:"#bfeaff"}[f.id];
+      x.beginPath();x.ellipse(0,.34,.145,.33,0,0,2*Math.PI);x.fill();
+    }
+    dot(0,0,.194,"#fff8da");x.restore();
+  }
   x.strokeStyle = ink; x.globalAlpha = 0.25; x.lineWidth = 2; x.strokeRect(pad - 4, pad - 4, W2 - pad * 2 + 8, H2 - pad - foot + 8); x.globalAlpha = 1;
 }
 function takePhoto() {
@@ -637,25 +807,35 @@ function takePhoto() {
 /* ---------- settings ---------- */
 function openSettings() {
   const s = save.settings;
-  const q = (v, label) => `<button class="${s.quality === v ? "on" : ""}" data-q="${v}">${label}</button>`;
-  const tg = (k, label) => `<button class="${s[k] ? "on" : ""}" data-t="${k}" aria-pressed="${!!s[k]}">${label} ${s[k] ? "on" : "off"}</button>`;
-  openSheet(`<h2>Settings</h2>
+  const q = (v, label) => `<button class="${s.quality === v ? "on" : ""}" aria-pressed="${s.quality===v}" data-q="${v}">${label}</button>`;
+  const tg = (k, label) => `<button class="${s[k] ? "on" : ""}" data-t="${k}" aria-pressed="${!!s[k]}"><span>${label}</span><b>${s[k] ? "On" : "Off"}</b></button>`;
+  openSheet(`<header class="bay-header">
+      <div><small>${W().name}</small><h2>Settings</h2>
+      <div id="build-label">Lilyhook Bay · ${esc(appVersion || "Web")}</div></div>
+      <svg viewBox="0 0 90 74" aria-hidden="true">
+        <circle cx="51" cy="32" r="26" fill="#ffd382"/>
+        <path d="M8 40Q26 33 44 40T88 40V59H8" fill="#50beb0"/>
+        <path d="M44 6V45H15Z" fill="#fff7dc"/><path d="M48 18V45H71Z" fill="#ff9166"/>
+        <path d="M10 48H79L68 59H20Z" fill="#873d29"/><path d="M16 51H73" stroke="#ffbb73" stroke-width="3"/>
+        <path d="M3 58q10 6 20 0t20 0t20 0t20 0M25 67q9 4 18 0t18 0" stroke="#c1f6e6" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg></header>
     <div class="toggles">${tg("sound", "Sound")}${tg("buzz", "Vibration")}</div>
     <h3>Steering</h3><div class="chips"><button class="${s.tilt ? "" : "on"}" data-steer="drag" aria-pressed="${!s.tilt}">Drag</button><button class="${s.tilt ? "on" : ""}" data-steer="tilt" aria-pressed="${!!s.tilt}">Tilt</button></div>
-    <p class="sub small">${s.tilt ? "Tilt your phone left and right to steer. Hold it how you like: each cast starts from your grip. Dragging still works." : "Drag sideways to steer the hook."}</p>
+    <p class="sub small">${s.tilt ? "Tilt your phone left and right to steer. Hold still briefly to set your grip. Drag any time." : "Drag sideways to steer the hook."}</p>
+    ${s.tilt?'<button class="ghost" id="recenter">Recenter tilt</button>':""}
     <h3>Comfort</h3><div class="toggles">${tg("calm", "Reduce motion")}${tg("big", "Larger text")}${tg("tips", "Tips")}</div>
-    <h3>Graphics</h3><div class="chips">${q("auto", "Auto")}${q("low", "Low")}${q("standard", "Standard")}${q("high", "High")}</div>
-    <p class="sub small">Low saves battery on older phones. Changing this restarts the scene.</p>
-    <h3>Full Game</h3><p class="sub small">${full ? "Thank you! Every water is open." : "One purchase opens three more waters, 30 fish and three tanks."}</p>
+    <div class="row"><button id="prefs" class="ghost">Preferences · ${s.quality}</button></div>
+
     <div class="row"><button class="ghost" id="set-store">${full ? "Restore purchases" : "Full Game"}</button><button class="ghost" id="set-privacy">Privacy policy</button></div>
-    <p class="sub small">Lilyhook Bay ${esc(appVersion || "web")} · no ads, no accounts, no tracking. Fish never go hungry, get ill or die.</p>${closeRow}`);
+    <div class="row"><button class="primary" data-close>Back to dock</button></div>`);
   sheet.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
     const k = b.dataset.t; s[k] = !s[k];
     if (k === "tips" && s.tips) s.tipsFrom = save.casts;
     store(); applyComfort();
-    if (k === "sound" && !s.sound && ac) { ac.close(); ac = null; }
+    if(k==="sound"){if(s.sound){sfx.wake();sfx.resume();}else sfx.pause();}
     sfx.tap(); openSettings();
   });
+  if(s.tilt)$("#recenter").onclick=()=>{recenter();toast("Hold still to set your grip");};
   sheet.querySelectorAll("[data-steer]").forEach((b) => b.onclick = async () => {
     const on = b.dataset.steer === "tilt";
     if (on === !!s.tilt) return;
@@ -664,16 +844,30 @@ function openSettings() {
     if (on && !ok) { toast("Tilt isn't available<small>Motion access is off or this device has no sensor</small>", "", 2200); return; }
     s.tilt = on; store(); openSettings();
   });
+  $("#prefs").onclick=()=>{
+    openSheet(`<h2>Preferences</h2>
+    <h3>Graphics</h3><div class="chips">${q("auto", "Auto")}${q("low", "Low")}${q("standard", "Standard")}${q("high", "High")}</div>
+    <p class="sub small">Low saves battery on older phones. Changing this restarts the scene.</p>
+    <h3>Fishing tips</h3><p>Steer around fish as you drop. Sweep across them as you reel. Wildlife in the background stays in the bay.</p>
+    <p class="sub small">Lilyhook Bay ${esc(appVersion || "web")} · no ads, accounts or tracking.</p>
+    <div class="row"><button class="primary" data-close>Back to settings</button></div>`,openSettings);
   sheet.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
     if (s.quality === b.dataset.q) return;
     s.quality = b.dataset.q; store(); setTimeout(() => location.reload(), 120);
   });
-  $("#set-store").onclick = () => openStore(null);
+  };
+  $("#set-store").onclick = () => {openStore(null);if(!NATIVE)veil.onclose=openSettings;};
   $("#set-privacy").onclick = () => { if (NATIVE) post("privacy"); else location.href = "/privacy/lilyhook-bay/"; };
 }
 
 $("#btn-spot").onclick = () => { sfx.tap(); openSpot(); };
 $("#daily").onclick = () => goDaily();
+$("#pearls").onclick=()=>{
+  if(mode!=="dock" || sheetOpen())return;
+  sfx.tap();
+  openSheet(`<h2>${save.pearls.toLocaleString()} pearls</h2><p>Release fish, fill orders or help the harbour crew to earn pearls. Spend them on upgrades at the pier stall.</p><div class="row"><button class="ghost" data-close>Back</button><button class="primary" id="to-tackle">Tackle</button></div>`);
+  $("#to-tackle").onclick=()=>openGear();
+};
 $("#btn-guide").onclick = () => { sfx.tap(); openGuide(save.water); };
 $("#btn-gear").onclick = () => { sfx.tap(); openGear(); };
 $("#btn-orders").onclick = () => { sfx.tap(); openOrders(); };
@@ -681,7 +875,7 @@ $("#btn-tank").onclick = () => { sfx.tap(); openTank(); };
 $("#btn-settings").onclick = () => { sfx.tap(); openSettings(); };
 $("#tank-back").onclick = () => { sfx.tap(); toDock(); };
 $("#tank-switch").onclick = () => { sfx.tap(); openTanks(); };
-$("#tank-feed").onclick = () => { R.feed(); sfx.bubble(); buzz(8); };
+$("#tank-feed").onclick = () => { R.feed(); sfx.feed(); buzz(8); };
 $("#tank-fish").onclick = () => { sfx.tap(); openTankFish(); };
 $("#tank-decorate").onclick = () => { sfx.tap(); openDecorate(); };
 $("#tank-photo").onclick = () => { sfx.tap(); openPhoto(); };
@@ -702,17 +896,22 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!booted || !active) return;
+  const weather=W().dark?"clear":save.weather;
+  sfx.mix(mode==="tank"?(document.body.classList.contains("relax")?"room":""):save.water+(weather==="clear"?"":" "+weather));
   if (debug.timeScale) dt *= debug.timeScale;
   if (mode === "meter") { meterT += dt; $("#meter-fill").style.width = (meterValue() * 100).toFixed(1) + "%"; }
   if (mode === "flying" && g) {
     flyT += dt;
     const t = Math.min(1, flyT / 0.55);
+    view.flight=t;
+    view.entry=Math.min(1,flyT/.9);
     view.bobberX = R.ROD_TIP.x + (g.hook.x - R.ROD_TIP.x) * t;
     view.bobberY = R.ROD_TIP.y * (1 - t) + Math.sin(t * Math.PI) * 2.2;
     view.hookX = view.bobberX; view.hookY = view.bobberY - 0.4 * (1 - t) - g.hook.d * Math.max(0, (flyT - 0.55) / 0.35);
     view.hookD = -view.hookY;
     if (flyT > 0.55 && !plopped) { plopped = true; sfx.plop(); buzz(15); R.burst(view.bobberX, 0.1, 20, 2.5, 2); }
     if (flyT > 0.9) {
+      view.entry=1;
       setMode("fishing"); show($("#reel-now"), true);
       coach(STEER_TIP());
     }
@@ -730,12 +929,21 @@ function frame(now) {
       handleEvents();
       if (g.phase === "done") break;
     }
-    const a = acc / BB.STEP;
-    view.hookX = g.hook.px + (g.hook.x - g.hook.px) * a;
-    view.hookD = g.hook.pd + (g.hook.d - g.hook.pd) * a;
+    // The splash can finish before the first 1/60 simulation step. Use
+    // the current coordinates until a previous sample exists, as for fish.
+    view.hookX = view.lerpX(g.hook);
+    view.hookD = view.lerpD(g.hook);
     view.hookY = -view.hookD;
+    if(g.sighting && !g.spotted && Math.abs(view.hookD-g.sighting.depth)<3){
+      g.spotted=true;
+      const names={maris:"Maris",squid:"Ribbon squid",dangler:"Great dangler",blobfish:"Blobfish",shrimp:"Garden shrimp",newt:"Pond newt"};
+      $("#wildlife").innerHTML=g.sighting.kind==="maris"?tip("maris-post","Sea mail! Oh, wrong current…"):names[g.sighting.kind]+" · Just visiting";
+      show($("#wildlife"),true);
+    }
+    if(g.spotted && Math.abs(view.hookD-g.sighting.depth)>5)show($("#wildlife"),false);
     view.bobberX = g.hook.x * 0.25 + 0.45; view.bobberY = 0.05;
-    $("#depth").textContent = Math.round(view.hookD * g.scale);
+    const depthLabel = $("#depth"), metres = String(Math.round(view.hookD * g.scale));
+    if(depthLabel.textContent!==metres)depthLabel.textContent=metres;
     if (g.phase === "reel" && !g.reelTip) { g.reelTip = true; coach(REEL_TIP); setTimeout(() => { if ($("#drag-hint").textContent === REEL_TIP) show($("#drag-hint"), false); }, 2600); }
     if (g.phase === "reel") { show($("#reel-now"), false); tickT -= dt; if (tickT <= 0) { sfx.tick(); tickT = 0.12; } }
     if (g.phase === "done") { doneT += dt; if (doneT > 0.7) { doneT = 0; showResults(); } }
@@ -743,7 +951,12 @@ function frame(now) {
   if (mode === "tank") R.renderTank(dt); else R.renderPond(view, dt);
   if (!painted) { painted = true; post("painted"); }
   fpsN++; fpsT += dt;
-  if (fpsT > 0.5) { if (!fpsEl.hidden) { const s = R.stats(); fpsEl.textContent = `${Math.round(fpsN / fpsT)} fps · ${s.calls} dc · ${(s.tris / 1000).toFixed(0)}k tris`; } fpsN = 0; fpsT = 0; }
+  if (fpsT > 0.5) {
+    if(autoHigh){
+      slowIntervals=!sheetOpen() && fpsN/fpsT<55?slowIntervals+1:0;
+      if(slowIntervals>=6){R.standard();autoHigh=false;}
+    }
+    if (!fpsEl.hidden) { const s = R.stats(); fpsEl.textContent = `${Math.round(fpsN / fpsT)} fps · ${s.calls} dc · ${(s.tris / 1000).toFixed(0)}k tris`; } fpsN = 0; fpsT = 0; }
 }
 
 /* ---------- boot ---------- */
@@ -754,7 +967,9 @@ function boot(data) {
   if (!BB.tankOpen(save, save.tank, full)) save.tank = "bowl";
   if (!save.lures[save.lure]) save.lure = "plain";
   if (!save.savedAt && !save.casts && matchMedia("(prefers-reduced-motion: reduce)").matches) save.settings.calm = true;
-  R = createRenderer(canvas, { quality: qualityFor(save.settings.quality) });
+  const quality=qualityFor(save.settings.quality);
+  autoHigh=save.settings.quality==="auto" && quality==="high" && !params.has("q");
+  R = createRenderer(canvas,{quality});
   applyComfort();
   if (save.settings.tilt) wantTilt(true).then((ok) => { if (!ok) tilt.on = false; });
   R.resize(); addEventListener("resize", () => R.resize());
@@ -772,9 +987,13 @@ function setAccess(unlocked) {
   refreshHud();
   if (sheetOpen() && mode !== "results") closeSheet();
 }
-window.LilyhookHost = {
+const host = {
+  insets(edges) {
+    for(const side of ["top","right","bottom","left"])
+      document.documentElement.style.setProperty("--safe-"+side,(Number(edges[side])||0)+"px");
+  },
   start(saveJson, unlocked, version, isReview) {
-    review = !!isReview; appVersion = version || "";
+    pinned=null;review = !!isReview; appVersion = version || "";
     full = !!unlocked;
     let data = BB.freshSave();
     if (!review && saveJson) { try { data = BB.migrateSave(typeof saveJson === "string" ? JSON.parse(saveJson) : saveJson); } catch { data = BB.freshSave(); } }
@@ -786,20 +1005,38 @@ window.LilyhookHost = {
   motion,
   lifecycle(on) {
     active = !!on;
-    if (ac) { try { on ? ac.resume() : ac.suspend(); } catch { /* closed */ } }
+    if(on)sfx.resume(); else {sfx.pause();drag=null;tilt.x=null;tilt.samples.length=0;keys.left=keys.right=false;if(g)input={x:g.hook.x};}
     last = performance.now();
   },
   back
 };
-if (NATIVE) post("ready");
+if (NATIVE) {window.LilyhookHost=host;post("ready");}
 else {
   const data = params.has("fresh") ? BB.freshSave() : loadWebSave();
   boot(data);
-  document.addEventListener("visibilitychange", () => window.LilyhookHost.lifecycle(!document.hidden));
+  document.addEventListener("visibilitychange", () => host.lifecycle(!document.hidden));
 }
 
 /* ---------- test hooks (dev/shots.mjs) ---------- */
-window.__bb = {
+if(localTest)window.__bb = {
+  panBenchmark(d){if(mode==="benchmark"){view.g.hook.d=view.hookD=d;view.hookY=-d;}},
+  benchmark(w,depth=54,kind=null){
+    toDock();
+    const test=BB.createCast({seed:20261217,water:w,weather:save.weather,lure:"plain",upgrades:save.up,power:.95,x:.6});
+    // Hold the camera in the last 10 m. Keep a mixed school visible for the whole sample.
+    // Stress every mesh even when normal play would stagger arrivals.
+    for(const f of test.fish)delete f.arrival;
+    const pool=test.fish.filter(f=>f.d>42);
+    if(kind)test.sighting={kind,depth,side:1};
+    for(let i=0;!kind && pool.length && i<24;i++){
+      const source=pool[i%pool.length];
+      test.fish.push({...source,id:10000+i,d:44+i*.62,x:(i*3%11)-5});
+    }
+    test.hook.d=depth;
+    view.entry=1;view.g=test;view.hookD=depth;view.hookY=-depth;view.hookX=0;view.bobberY=.05;
+    setMode("benchmark");view.mode="fishing";R.setCast(test);
+    return test;
+  },
   get mode() { return mode; }, get g() { return g; }, get save() { return save; }, debug, get R() { return R; },
   cast(p = 0.92) { if (mode !== "dock") return false; beginMeter(); meterT = p * 1.1; releaseCast(); return true; },
   setWater(id, wx) { save.water = id; save.weather = wx || "clear"; R.setWater(save.water, save.weather); refreshHud(); },

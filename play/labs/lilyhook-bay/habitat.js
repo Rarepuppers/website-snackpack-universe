@@ -1,0 +1,206 @@
+// Sculpt each shelf in local coordinates and bake it into one indexed draw.
+// All scenery lives behind the swimming lane. No contact or economy hooks.
+import * as T from "./vendor/three.module.min.js";
+
+export function habitat(scene,low){
+  const round=new T.SphereGeometry(1,low?6:9,low?4:6);
+  const block=new T.BoxGeometry(2,2,2);
+  const clay=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,emissive:0x123537,emissiveIntensity:.44});
+  function sculpt(build){
+    const pos=[],norm=[],rgb=[],idx=[];
+    function part(x,y,z,w,h,d,color,roll=0,box=false){
+      const geo=box?block:round, base=pos.length/3;
+      const c=new T.Color(color), v=new T.Vector3(), axis=new T.Vector3(0,0,1);
+      for(let i=0;i<geo.attributes.position.count;i++){
+        v.fromBufferAttribute(geo.attributes.position,i);
+        const shade=.76+.24*v.y;
+        pos.push(...v.set(v.x*w,v.y*h,v.z*d).applyAxisAngle(axis,roll).add(new T.Vector3(x,y,z)).toArray());
+        v.fromBufferAttribute(geo.attributes.normal,i);
+        norm.push(...v.set(v.x/w,v.y/h,v.z/d).normalize().applyAxisAngle(axis,roll).toArray());
+        rgb.push(c.r*shade,c.g*shade,c.b*shade);
+      }
+      for(const n of geo.index.array)idx.push(base+n);
+    }
+    build(part);
+    const g=new T.BufferGeometry();
+    for(const [name,arr] of [["position",pos],["normal",norm],["color",rgb]])g.setAttribute(name,new T.Float32BufferAttribute(arr,3));
+    g.setIndex(idx);
+    return new T.Mesh(g,clay);
+  }
+
+  const shelves=new T.Group();
+  scene.add(shelves);
+  let location;
+  function populate(id){
+    if(location===id)return;
+    location=id;
+    for(const s of shelves.children)s.geometry.dispose();
+    shelves.clear();
+    const sea=id==="kelp",deep=id==="deep",garden=id==="lantern";
+    const stone=deep?"#514d72":garden?"#677977":"#457574";
+    const leaf=deep?"#9486be":sea?"#669a56":garden?"#5e957b":"#80a952";
+    const rand=window.LilyhookBay.mulberry32(window.LilyhookBay.hashSeed(id));
+    for(let i=0;i<10;i++){
+      const bank=sculpt(p=>{
+        // Coordinates point into the screen from the left bank.
+        p(-1,-.7,0,2.55,.99,.47,stone,.14);
+        p(-.7,-.14,.08,2.16,.33,.48,deep?"#79748d":"#c8a977",.05);
+        for(let k=0;k<4;k++)p(-1.7+k*.63,.08,.17,.54,.12+rand()*.39,.31,stone,rand()-.5);
+        if(i===8 && !sea){
+          // A dark recess and a scalloped stone arch.
+          p(0,.85,-.1,1.18,1.04,.22,"#183945");
+          for(let k=0;k<7;k++){
+            const a=k*Math.PI/6;
+            p(1.19*Math.cos(a),.35+1.42*Math.sin(a),.15,.52,.44,.39,stone,a);
+          }
+        }else if((sea||deep)&&i===7){
+          // Planks and a silted-in sea chest, with no pickup sparkle.
+          if(sea){
+            p(.84,.28,.57,.48,.26,.2,"#975536",-.1,true);
+            p(.87,.53,.57,.49,.19,.2,"#be7851",-.1);
+            for(const x of [.54,1.13])p(x,.37,.78,.046,.31,.035,"#e0b466",-.1,true);
+            p(.84,.4,.82,.09,.07,.03,"#f1d69b",-.1,true);
+          }
+          for(let k=-2;k<=2;k++)p(k*.66,.59,.1,.12,.7+rand()*.6,.14,"#745954",-k*.19,true);
+          for(let k=0;k<3;k++)p(-.12,.14+k*.29,.27,1.48,.11,.09,k===1?"#ac7656":"#865f46",.08,true);
+          p(-.5,1.55,0,.1,1.6,.1,"#6b5146",.3,true);
+          p(-.76,2.4,0,.96,.07,.08,"#996e50",-.23,true);
+        }else{
+          for(let k=0;k<(low?3:6);k++){
+            const h=(.25+rand()*.55)*(sea?2.2:deep?.66:1.1);
+            const x=-1.4+k*.24;
+            p(x,h+.13,.16,.11,h,.1,k%2?leaf:deep?"#587aaa":"#317766",.54-k*.21);
+            if(garden||deep)p(x-(.54-k*.21)*h,h*2+.07,.15,.15,.12,.12,garden?"#f29598":"#80cbcf");
+          }
+          if(!low && !sea && !deep && i<4){
+            for(let j=0;j<4;j++){
+              const x=-.48+j*.35, h=1+rand();
+              p(x,h,.03,.038,h,.04,leaf,.07);
+              p(x-.16,h*2,.03,.36,.09,.18,"#93bc71",.09);
+              if(garden)p(x-.16,h*2+.13,.05,.125,.16,.12,"#ec98ab");
+            }
+          }
+          if(sea && i===5){
+            // Branching sea fan.
+            for(let k=-2;k<=2;k++){
+              p(.28+.16*k,.69,.24,.075,.67,.06,"#dc826a",-k*.27);
+              p(.28+.32*k,1.18,.24,.23,.06,.06,"#f1aa83",k*.37);
+            }
+          }else if(i%3===0){
+            for(let k=-2;k<=2;k++)p(.76+k*.07,.25,.39,.08,.23,.08,"#f7cca6",-k*.31);
+          }else if(sea && i===4){
+            for(const sign of [-1,1]){
+              p(.68+sign*.37,.41,.38,.15,.12,.08,"#db7753",sign*.5);
+              p(.68+sign*.12,.39,.49,.046,.065,.04,"#24363c");
+            }
+            p(.68,.27,.38,.32,.2,.15,"#ce6a49");
+          }else if(!sea&&!deep){
+            p(.62,.2,.37,.32,.1,.09,"#c9946b");
+            p(.56,.33,.38,.18,.18,.14,"#936b54");
+            p(.56,.33,.52,.09,.09,.03,"#ecc485");
+          }
+        }
+        if(!low)for(let k=0;k<7;k++)p(rand()*2.8-1.5,rand()*.1,.51,.12,.065,.09,k%2?stone:"#ebc69c");
+      });
+      bank.position.set(i%2?4.22:-4.22,-4-i*6,-2.14);
+      // Mirror the bank without hiding front details.
+      bank.scale.x=i%2?-1:1;
+      shelves.add(bank);
+    }
+  }
+
+  let creature,kind;
+  function visitor(name){
+    return sculpt(p=>{
+      const ink="#183e50",ivory="#ffe0ac";
+      if(name==="maris"){
+        const skin="#c37d5d",hair="#413785";
+        // Curled indigo hair, gold rain cape and waterproof mail pouch.
+        for(let j=-2;j<=2;j++)p(j*.22,.38-.07*j*j,-.2,.32,.4,.22,hair);
+        p(0,-.47,0,.32,.42,.25,"#19a99c");
+        p(-.23,-.78,0,.18,.34,.15,"#25ae98",-.94);
+        for(const sign of [-1,1])p(-.6,-.88+sign*.13,0,.3,.12,.09,"#7ee5ca",-.56*sign);
+        p(0,-.2,.08,.45,.39,.28,"#ffbc34");
+        p(0,.41,.07,.5,.48,.43,skin);
+        p(-.19,.77,.28,.4,.17,.18,hair,.26);
+        p(.29,.72,.28,.29,.14,.17,hair,-.54);
+        for(let k=0;k<5;k++)p(-.38+.09*Math.cos(k*1.257),.69+.09*Math.sin(k*1.257),.45,.065,.07,.04,"#ffe399");
+        p(-.38,.69,.51,.065,.07,.04,"#fb8256");
+        for(const sign of [-1,1]){
+          p(sign*.19,.4,.47,.054,.074,.05,ink);
+          p(sign*.19,.43,.52,.015,.015,.01,"#ffffff");
+          p(sign*.28,.29,.42,.065,.038,.02,"#ff9280");
+          p(sign*.36,-.19,.26,.12,.2,.1,skin,-sign*.44);
+        }
+        p(.02,.23,.47,.06,.035,.02,ink);
+        p(0,-.24,.4,.22,.14,.035,ivory,0,true);
+        p(0,-.23,.44,.045,.045,.02,"#e65c4f");
+      }else if(name==="squid"){
+        p(0,.65,0,.44,.86,.28,"#b77592",-.12);
+        for(const side of [-1,1])p(side*.36,1,0,.18,.4,.09,"#de9a94",side*.58);
+        for(let k=-2;k<=2;k++)p(k*.18,-.48,0,.075,.61+(k%2)*.12,.06,"#e2aa90",k*.22);
+        for(const side of [-1,1])p(side*.19,.21,.26,.075,.1,.05,ink);
+      }else if(name==="newt"){
+        for(let i=0;i<7;i++)p(-.45-i*.18,.29*Math.sin(i*.53),0,.24,.2-i*.023,.13,"#608c79",-.22);
+        p(0,0,0,.72,.26,.18,"#79a075");
+        p(.63,.02,0,.36,.27,.22,"#99ae6d");
+        for(const x of [-.43,.39])p(x,-.24,.12,.09,.25,.08,ivory,-.65);
+        p(.76,.1,.2,.055,.055,.04,ink);
+      }else if(name==="shrimp"){
+        for(let i=0;i<6;i++)p(.45-i*.25,.32*Math.sin(i*.82),0,.24,.28-i*.024,.16,i%2?ivory:"#cf826b");
+        for(let i=0;i<4;i++)p(.35-i*.19,-.19,.09,.026,.21,.04,"#ecbc94",-.53);
+        p(.56,.08,.16,.06,.06,.05,ink);
+        p(.98,.32,0,.65,.018,.02,ivory,.46);
+      }else{
+        const blob=name==="blobfish", skin=blob?"#cf9090":"#47748c";
+        p(-.88,0,0,.46,.18,.1,skin,.4);
+        p(-.88,0,0,.46,.18,.1,skin,-.4);
+        p(0,0,0,.97,.65,.4,skin);
+        p(-.25,-.22,.38,.42,.17,.07,blob?"#a66076":"#4c97a5",.34);
+        p(.46,.12,.36,.14,.14,.08,ivory);
+        p(.47,.12,.42,.087,.087,.05,ink);
+        p(.75,-.2,.24,.23,.036,.08,ink,.1);
+        if(blob)p(.86,0,.18,.23,.18,.21,"#e5a798");
+        else{
+          for(let i=0;i<12;i++)p(.42+.55*Math.cos(i*.27),.56+.69*Math.sin(i*.27),0,.09,.105,.05,skin);
+          p(.97,.54,.02,.17,.18,.12,"#b6e2bb");
+        }
+      }
+    });
+  }
+  return function update(water,g,time,calm,live){
+    shelves.visible=!live;
+    populate(water.id);
+    const encounter=g?.sighting;
+    if(creature)creature.visible=false;
+    if(!encounter)return;
+    if(kind!==encounter.kind){
+      if(creature){scene.remove(creature);creature.geometry.dispose();}
+      kind=encounter.kind;creature=visitor(kind);scene.add(creature);
+    }
+    creature.visible=true;
+    const t=calm?0:time;
+    creature.position.set(2.35*encounter.side+.42*Math.sin(t*.84),-encounter.depth+.23*Math.sin(t*1.3),-1.05);
+    creature.rotation.z=.1*Math.sin(t*1.42);
+    creature.scale.x=-encounter.side;
+    if(kind==="maris"){
+      // Animation state stays in the renderer and does not touch replay data.
+      if(creature.userData.cast!==g){
+        creature.userData={cast:g,seen:null};
+      }
+      const state=creature.userData;
+      const distance=Math.abs(g.hook.d-encounter.depth);
+      if(state.seen===null && distance<3)state.seen=time;
+      if(state.seen===null && !calm)creature.position.x+=encounter.side*Math.max(0,distance-3)*.68;
+      if(state.seen!==null){
+        const age=time-state.seen, dash=Math.max(0,age-.52);
+        creature.visible=age<1.85;
+        if(!calm){
+          creature.position.x+=encounter.side*dash*dash*5;
+          creature.position.y+=dash*.95+.16*Math.sin(age*6);
+          creature.rotation.z=-encounter.side*Math.min(.98,dash*2.6);
+        }
+      }
+    }
+  };
+}

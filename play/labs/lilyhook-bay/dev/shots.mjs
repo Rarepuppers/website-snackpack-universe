@@ -22,7 +22,7 @@ const out = path.resolve(process.argv[2] || "shots");
 fs.mkdirSync(out, { recursive: true });
 const landscape = process.argv.includes("--landscape");
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".mjs":"text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
 const server = http.createServer((req, res) => {
   const file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
   if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -51,6 +51,31 @@ const castIn = async (name, water, weather, prep) => {
   await page.waitForFunction(() => window.__bb.mode === "results");
   await page.waitForTimeout(300);
 };
+// Finish the 900 ms splash on a 10 ms frame, before the first physics step.
+// A non-finite hook poisons the camera even if later HUD depths look fine.
+const fast = await browser.newPage({viewport:{width:360,height:720}});
+await fast.route(/cloudflareinsights/, r=>r.fulfill({body:"",contentType:"text/javascript"}));
+await fast.addInitScript(()=>{
+  const queue=[];
+  window.requestAnimationFrame=fn=>queue.push(fn);
+  window.drawAt=t=>queue.splice(0).forEach(fn=>fn(t));
+});
+await fast.goto(base);
+const valid = await fast.evaluate(()=>{
+  const b=window.__bb, t=performance.now();
+  window.drawAt(t);
+  b.debug.seed=2;
+  b.cast(.92);
+  for(let i=1;i<=9;i++)window.drawAt(t+i*99);
+  window.drawAt(t+901);
+  return b.mode==="fishing" && b.g.t===0 && Number.isFinite(Number(document.querySelector("#depth").textContent));
+});
+await fast.close();
+if(!valid)throw Error("Splash before first physics step produced an invalid depth");
+console.log("Fast-frame splash OK");
+if(process.argv.includes("--splash-only")){
+  await browser.close(); server.close(); process.exit(0);
+}
 await page.goto(base);
 await page.waitForFunction(() => window.__bb);
 await page.waitForTimeout(1200);
@@ -87,7 +112,7 @@ await ev(() => {
   fill("bowl", ["minnow", "perch", "koi", "sunny"].filter((x) => BB.BY_ID[x]), BB.DECOS.filter((d) => d.set === "pond").slice(0, 3).map((d) => d.id));
   fill("galleon", BB.WATER_BY_ID.kelp.species.slice(0, 7), BB.DECOS.filter((d) => d.set === "galleon" || d.set === "kelp").slice(0, 6).map((d) => d.id));
   fill("zen", BB.WATER_BY_ID.lantern.species.slice(0, 6), BB.DECOS.filter((d) => d.set === "zen" || d.set === "lantern").slice(0, 5).map((d) => d.id));
-  fill("abyss", BB.WATER_BY_ID.deep.species.slice(0, 8), BB.DECOS.filter((d) => d.set === "abyss").map((d) => d.id));
+  fill("abyss", BB.WATER_BY_ID.deep.species.concat(BB.WATER_BY_ID.kelp.species.slice(0,5)), BB.DECOS.filter((d) => d.set === "abyss").map((d) => d.id));
 });
 for (const [i, id] of ["bowl", "galleon", "zen", "abyss"].entries()) {
   await ev((t) => { window.__bb.toDock(); window.__bb.openTank(t); }, id);
@@ -121,15 +146,21 @@ await shot("20-ripple");
 // Tilt steering: calibrate at 0, tilt right and the hook follows.
 await ev(() => { const B = window.__bb; B.toDock(); B.setWater("lily", "clear"); B.debug.auto = false; B.debug.seed = 7; });
 await ev(() => window.__bb.wantTilt(true));
-await ev(() => { window.__bb.motion(0.05); window.__bb.cast(0.5); });
+await ev(() => { for(let i=0;i<5;i++)window.__bb.motion(.05);window.__bb.cast(.5); });
 await page.waitForFunction(() => window.__bb.mode === "fishing");
 const x0 = await ev(() => window.__bb.g.hook.x);
-await ev(() => window.__bb.motion(0.05 + 0.3));
+await ev(() => { window.held=setInterval(()=>window.__bb.motion(.35),40); });
 await page.waitForTimeout(900);
 const x1 = await ev(() => window.__bb.g && window.__bb.g.hook.x);
 console.log(`tilt: hook ${x0.toFixed(2)} -> ${x1 == null ? "done" : x1.toFixed(2)}`);
 if (x1 == null || x1 < x0 + 1.5) errors.push(`tilt: hook did not follow (${x0} -> ${x1})`);
-await ev(() => window.__bb.wantTilt(false));
+await ev(()=>{
+  const b=window.__bb;
+  clearInterval(window.held);
+  b.toDock();b.setWater("kelp","clear");b.cast(.6);
+  if(b.tilt.zero!==.05)throw Error("Held turn recalibrated");
+  b.toDock();b.wantTilt(false);
+});
 
 // Comfort settings: larger text and reduce motion.
 await ev(() => { const s = window.__bb.save.settings; s.big = true; s.calm = true; s.tilt = true; });
