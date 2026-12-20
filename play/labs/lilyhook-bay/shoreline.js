@@ -239,8 +239,12 @@ export function landscape(id="lily",weather="clear",variant=0){
   tex.colorSpace=T.SRGBColorSpace;
   tex.wrapS=T.MirroredRepeatWrapping;
   tex.repeat.x=2.4;tex.offset.x=-.7;
-  const panel=new T.Mesh(new T.PlaneGeometry((1536/54)*2.4,14),new T.MeshBasicMaterial({map:tex,toneMapped:false,fog:false}));
-  panel.position.set(0,6.99,-11);
+  // Tall phones see above the 14-unit painting. Extend only its upper
+  // edge with clamp-to-edge sampling, keeping the waterline and sun fixed.
+  const paintedHeight=14, panelHeight=22;
+  tex.repeat.y=panelHeight/paintedHeight;
+  const panel=new T.Mesh(new T.PlaneGeometry((1536/54)*2.4,panelHeight),new T.MeshBasicMaterial({map:tex,toneMapped:false,fog:false}));
+  panel.position.set(0,panelHeight/2-.01,-11);
   return panel;
 }
 
