@@ -3,6 +3,8 @@
 // Crumbs, embers, kernels and crumb bits are instanced, one draw call per
 // kind, and every effect comes from a fixed pool, so a busy screen makes no
 // garbage.
+import { enemyArt } from "./enemy-art.js";
+import { warningRange } from "./warning-range.js";
 import { weaponArt, stamp, mark, snackMap } from "./weapon-art.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
@@ -351,6 +353,7 @@ export class Renderer {
     this.color = new THREE.Color();
     this.tmp = new THREE.Object3D();
     this.art = weaponArt();
+    this.enemy = enemyArt();
     this.buildTable();
     this.buildPlayer();
     this.buildCrumbs();
@@ -498,7 +501,7 @@ export class Renderer {
       this.bossModels[kind] = { grp: scene, parts };
     });
 
-    for (const id of ["spawn_ring", "dash_line", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
+    for (const id of ["spawn_ring", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
       add(`art/fx/${id}.webp`, tex, (texture) => {
         this.fxTextures[id] = texture;
         if (id === "spawn_ring") {
@@ -508,15 +511,6 @@ export class Renderer {
           this.rings.material.map = texture;
           this.rings.material.color.set(0xffffff);
           this.rings.material.needsUpdate = true;
-        }
-        if (id === "dash_line") {
-          texture.repeat.set(0.906, 0.112);
-          texture.offset.set(0.047, 0.444);
-          for (const line of this.lines) {
-            line.material.map = texture;
-            line.material.color.set(0xffffff);
-            line.material.needsUpdate = true;
-          }
         }
         if (id === "ember") {
           this.embers.geometry.dispose();
@@ -822,7 +816,7 @@ export class Renderer {
     const locked = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(strip), transparent: true, opacity: 0.94, depthWrite: false });
     const lineGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
     for (let i = 0; i < 18; i++) {
-      const l = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.4, depthWrite: false }));
+      const l = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ map: this.enemy.aim, color: COLORS.warn, transparent: true, opacity: 0.4, depthWrite: false }));
       l.position.y = 0.02; l.visible = false;
       const marks = new THREE.Mesh(lineGeo, locked);
       marks.position.y = 0.007; marks.renderOrder = 1; l.add(marks);
@@ -903,6 +897,13 @@ export class Renderer {
       this.batches.push(mesh);
       return mesh;
     };
+    this.threats = {};
+    for (const [name, count] of Object.entries({ shot:80, blob:24, point:60, launch:12, fuse:8,
+      nozzle:8, noodle:24, reverse:1, chute:1, lid:1, float:1 })) {
+      this.threats[name] = batch(this.enemy[name], count, name === "noodle" || name === "float" ? -1 : 2);
+    }
+    this.threats.turn = this.enemy.turn.map(tex => batch(tex, 1, 2));
+    this.recoil = new Map();
     this.orbitTails = batch(this.art.orbit, 4, 0);
     this.beats = batch(this.art.beat, 4, 4);
     this.beatsLeft = batch(this.art.empty, 4, 4);
@@ -957,9 +958,12 @@ export class Renderer {
       edge: stamp(this.scene, this.art.collapse, 0, -1)
     }));
     // Landing ring for the Jelly Mould.
-    this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.5, depthWrite: false }));
-    this.landRing.position.y = 0.025; this.landRing.visible = false;
-    this.scene.add(this.landRing);
+    this.landRing = stamp(this.scene, this.enemy.landing, 0, 3);
+    this.landClock = new THREE.Mesh(new THREE.RingGeometry(0.73, 0.82, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#91253d", transparent: true, depthWrite: false }));
+    this.landClock.position.y = 0.01;
+    this.landClock.renderOrder = 4;
+    this.landRing.add(this.landClock);
     // Crumb bits from kills: instanced, colour per instance.
     this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.09), std("#ffffff", { flatShading: true }), MAX_BITS);
     this.bits.count = 0;
@@ -1135,6 +1139,8 @@ export class Renderer {
   // ── events from the engine ──────────────────────────────────────
   handle(events, reduceMotion) {
     for (const e of events) {
+      if (e.type === "popper-fire") this.firedAt = this.clock;
+      if (e.type === "spit") this.recoil.set(e.id, this.clock);
       const source = e.by || e.source;
       if (source === "shock") this.burst(e.x, e.y, "#ffe477", reduceMotion ? 1 : 3);
       if (e.type === "shield") this.burst(e.x, e.y, "#ffbd2c", reduceMotion ? 2 : 7);
@@ -1149,8 +1155,8 @@ export class Renderer {
       }
       if (e.type === "kill" || e.type === "poof") {
         const dx = e.x - this.heroX, dy = e.y - this.heroY, far = Math.hypot(dx, dy) || 1;
-        this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 14 : 7) : 3, dx / far, dy / far);
-        if (e.type === "kill" && !reduceMotion) {
+        this.burst(e.x, e.y, e.crumb === "blob" ? "#60223a" : e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 14 : 7) : 3, dx / far, dy / far);
+        if (e.type === "kill" && e.crumb !== "arrow" && !reduceMotion) {
           Object.assign(this.ghosts[this.ghostNext], { at: this.clock, type: e.crumb, x: e.x, y: e.y });
           this.ghostNext = (this.ghostNext + 1) % this.ghosts.length;
         }
@@ -1261,22 +1267,20 @@ export class Renderer {
     }
   }
 
-  // A warning line from scene point (X, Z) along engine direction (dx, dy).
-  line(i, X, Z, dx, dy, len, width, opacity) {
+  warning(g, i, source, dx, dy, reach, width, locked, boss = false) {
     const l = this.lines[i];
-    l.material.color.set(this.colourSafe ? "#aa154b" : COLORS.warn);
-    l.visible = true; l.children[0].visible = opacity >= 0.58 && width > 0.5;
-    l.position.set(X, 0.02, Z);
+    const len = warningRange(g, source, dx, dy, reach, boss);
+    const ice = source.frozen > 0, held = source.frozen > 0.5;
+    const wide = width > 0.5;
+    l.visible = len > 0 && !!(dx || dy);
+    l.children[0].visible = wide && locked && !held;
+    l.material.map = held ? this.enemy.aim : wide ? (locked ? this.enemy.charge : this.enemy.tracking)
+      : (locked ? this.enemy.lock : this.enemy.aim);
+    l.material.color.set(ice ? "#187097" : this.colourSafe ? "#9c1349" : wide ? COLORS.warn : "#ba2637");
+    l.position.set(sx(source.x), 0.024, sz(source.y));
     l.rotation.y = Math.atan2(dy, dx);
-    l.scale.set(len, 1, width);
-    l.material.opacity = this.quietEffects ? Math.max(0.42, opacity) : opacity;
-  }
-
-  dashLine(i, x, z, dx, dy, range, radius, opacity) {
-    if (this.big) { this.line(i, x, z, dx, dy, range, radius * 2, opacity); return; }
-    const edgeX = dx ? (Math.sign(dx) * W / 2 - x) / dx : Infinity;
-    const edgeZ = dy ? (Math.sign(dy) * H / 2 + z) / dy : Infinity;
-    this.line(i, x, z, dx, dy, Math.max(0, Math.min(range, edgeX, edgeZ)), radius * 2, opacity);
+    l.scale.set(len, 1, held ? 0.22 : width);
+    l.material.opacity = held ? 0.54 : ice ? 0.62 : wide ? (locked ? 0.53 : 0.29) : (locked ? 0.94 : 0.65);
   }
 
   // ── per-frame drawing ───────────────────────────────────────────
@@ -1286,6 +1290,8 @@ export class Renderer {
   render(g, frameDt, opts = {}) {
     if (this.effectRun !== g) {
       this.effectRun = g;
+      this.firedAt = -10;
+      this.recoil.clear();
       this.lapAt = this.beatAt = this.sewnAt = this.grazeAt = -10;
       this.lastPuff = null;
       this.wasGrazing = false;
@@ -1384,6 +1390,21 @@ export class Renderer {
     const counts = this.crumbCounts;
     for (const k of this.crumbKinds) counts[k] = 0;
     let rings = 0, lines = 0, champ = 0;
+    const fx = this.threats;
+    for (const [id, start] of this.recoil) if (t - start > 0.18) this.recoil.delete(id);
+    // Allocate boss warnings first so a volley always has all of its rays.
+    for (const b of g.bosses || []) if (b.mode === "aim") {
+      if (b.kind === "popper") {
+        const n = 5 + Math.min(2, b.parts - b.partsLeft);
+        for (let i = 0; i < n && lines < this.lines.length; i++) {
+          const angle = b.a + (i - (n-1)/2)*0.22;
+          this.warning(g, lines++, b, Math.cos(angle), Math.sin(angle), 5.6, 0.19, b.mt <= 0.3, true);
+        }
+      } else if (lines < this.lines.length && (b.kind === "donut" || b.kind === "meatball")) {
+        this.warning(g, lines++, b, b.dx, b.dy, b.kind === "donut" ? 11.9 : 7.7,
+          contactRadius(p.r,b.r)*2, b.mt <= 0.45, true);
+      }
+    }
     const base = this.crumbColor, gold = this.championColor, frost = this.frostColor;
     for (const c of g.crumbs) {
       const m = this.inst[c.type];
@@ -1395,11 +1416,15 @@ export class Renderer {
         if (!this.viewCone.intersectsSphere(this.viewBall)) continue;
       }
       const spawning = c.state === "spawn";
+      const still = opts.reduceMotion || c.frozen > 0;
+      const dir = Math.atan2(c.dy, c.dx);
+      const speed = Math.hypot(c.vx, c.vy);
+      const travel = speed > 0.01 ? Math.atan2(c.vy,c.vx) : 0;
       const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime))) : 1;
       const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
       o.position.set(lx(c), lift * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - Math.max(0, c.t) / BALANCE.spawnTime) : 0), lz(c));
       let scale = grow * (c.champ ? 1.2 : 1);
-      if (c.type === "kernel" && c.mode === "swell") scale *= 1 + (1 - Math.max(0, c.mt)) * 0.7 + Math.sin(t * 30) * 0.05;
+      if (c.type === "kernel" && c.mode === "swell") scale *= 1 + (1 - Math.max(0, c.mt)) * 0.7 + (still ? 0 : Math.sin(t * 30) * 0.05);
       if (c.type === "jelly") scale *= 1 + Math.sin(t * 6 + c.id) * 0.04;
       o.scale.setScalar(scale);
       if (this.crumbArt[c.type] && (c.type === "roll" || c.type === "mini")) {
@@ -1411,24 +1436,54 @@ export class Renderer {
       } else {
         const dx = c.dx || c.vx, dy = c.dy || c.vy;
         o.rotation.set(0, Math.atan2(dy, dx), 0);
-        if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim") o.position.y += Math.abs(Math.sin(t * 30)) * 0.08;
+        if (c.type === "sprinkle" || c.type === "spitter") o.rotation.y = dir;
       }
-      o.updateMatrix();
-      const slot = counts[c.type]++;
-      m.setMatrixAt(slot, o.matrix);
-      base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
-      if (c.mode === "aim" && !c.frozen) base.multiplyScalar(1.45);
-      if (c.champ) base.lerp(gold, 0.65);
+      const flat = c.type === "shot" || c.type === "blob" || c.type === "arrow";
+      if (flat) {
+        const arrow = c.type === "arrow";
+        // A top-down silhouette avoids the edge-on frame of the spinning GLB.
+        mark(arrow ? fx.point : fx[c.type], lx(c), 0.26, lz(c),
+          arrow ? 0.29*grow : c.r+0.045, arrow ? dir : travel);
+        if (arrow && spawning && c.leader) mark(fx.launch, lx(c)+0.49*c.dx, 0.28, lz(c)-0.49*c.dy, 0.23, dir);
+        if (!still && !spawning && speed > 0.1 && (!arrow || c.t < 0.14)) {
+          mark(this.streaks, lx(c)-Math.cos(travel)*0.24, 0.12, lz(c)+Math.sin(travel)*0.24, 0.085, travel, 0.12);
+        }
+      } else if (c.type === "sprinkle" && !still) {
+        if (c.mode === "aim") o.scale.x *= 1-0.22*Math.min(1,(0.9-c.mt)/0.48);
+        if (c.mode === "dash" && speed > 0.1) {
+          o.scale.x *= 1.13;
+          mark(this.streaks,lx(c)-0.42*c.dx,0.14,lz(c)+0.42*c.dy,0.17,dir,0.27);
+        }
+        if (c.mode === "wander" && speed < 1.1) o.rotation.y = travel;
+      } else if (c.type === "kernel" && c.mode === "swell") {
+        mark(fx.fuse,lx(c),0.68,lz(c),c.r*scale+0.18);
+      } else if (c.type === "spitter" && !spawning) {
+        const angle = c.mode === "aim" ? dir : Math.atan2(p.y-c.y,p.x-c.x);
+        const recoil = still ? 0 : Math.max(0, 0.18-t+(this.recoil.get(c.id) ?? -1));
+        mark(fx.nozzle,lx(c)+(c.r-recoil)*Math.cos(angle),0.44,lz(c)-(c.r-recoil)*Math.sin(angle),0.15,angle);
+        if (c.mode === "aim") mark(fx.blob,lx(c)+(c.r+0.16)*c.dx,0.46,lz(c)-(c.r+0.16)*c.dy,
+          0.06+0.085*Math.min(1,(0.8-c.mt)/0.45),dir);
+      }
+      if (!flat) {
+        o.updateMatrix();
+        const slot = counts[c.type]++;
+        m.setMatrixAt(slot, o.matrix);
+        base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
+        if (c.mode === "aim" && !c.frozen) base.multiplyScalar(1.45);
+        if (c.champ) base.lerp(gold, 0.65);
+        if (c.frozen > 0) base.lerp(frost, 0.5 + 0.45 * Math.min(1,c.frozen*2));
+        else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
+        m.setColorAt(slot, base);
+      }
       if (!c.frozen && (c.foam > 0 || c.slow < 1))
         mark(this.drips, lx(c) + c.r * 0.8, 0.52, lz(c) + c.r * 0.7, 0.15);
       if (c.frozen > 0) {
         const thaw = Math.min(1, c.frozen * 2);
-        base.lerp(frost, 0.5 + 0.45 * thaw);
+
         mark(c.frozen <= 0.5 ? this.thawMarks : this.iceMarks,
           lx(c), 0.5, lz(c), c.r + 0.14 + 0.04 * thaw);
       }
-      else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
-      m.setColorAt(slot, base);
+
       if (spawning && rings < 260) {
         o.position.set(lx(c), 0.02, lz(c));
         o.scale.setScalar(contactRadius(p.r, c.r)); o.rotation.set(0, 0, 0);
@@ -1451,9 +1506,9 @@ export class Renderer {
       }
       if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim" && lines < this.lines.length) {
         const lock = c.type === "sprinkle" ? 0.42 : 0.35;
-        const opacity = c.mt > lock ? 0.25 : 0.58;
-        if (c.type === "sprinkle") this.dashLine(lines++, lx(c), lz(c), c.dx, c.dy, 9.5 * 0.55, contactRadius(p.r, c.r), opacity);
-        else this.line(lines++, lx(c), lz(c), c.dx, c.dy, 6, 0.34, opacity);
+        const dash = c.type === "sprinkle";
+        this.warning(g, lines++, c, c.dx, c.dy, dash ? 9.5*0.55 : 6,
+          dash ? contactRadius(p.r,c.r)*2 : 0.25, c.mt <= lock);
       }
     }
     // A cleared crumb swells for a moment before its chips take over.
@@ -1507,9 +1562,16 @@ export class Renderer {
         });
       } else if (b.kind === "noodle") {
         model.grp.rotation.y = -b.rot;
+        const reversal = b.t % 8 > 7.4;
+        const sense = (Math.floor(b.t/8)%2 ? -1 : 1) * (reversal ? -1 : 1);
+        if (!entering) {
+          mark(fx.turn[sense > 0 ? 1 : 0],lx(b),1.6,lz(b),1.17);
+          if (reversal) mark(fx.reverse,lx(b),1.65,lz(b),0.54);
+        }
         let n = 0;
         for (const arm of b.arms) if (arm.alive) for (const q of arm.pts) {
           if (n >= 24) break;
+          mark(fx.noodle,sx(q.x),0.042,sz(q.y),0.28);
           o.position.set(sx(q.x), 0.25, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix();
           this.armMesh.setMatrixAt(n++, o.matrix);
           if (q === arm.pts[arm.pts.length - 1] && this.tipBases.count < 6) {
@@ -1520,19 +1582,24 @@ export class Renderer {
         this.armMesh.count = n; this.armMesh.instanceMatrix.needsUpdate = true;
       } else if (b.kind === "mould") {
         model.grp.scale.y *= b.mode === "sit" ? 1 - Math.max(0, 0.3 - b.mt) * 0.4 : 1;
-        if (b.mode === "air") { this.landRing.visible = true; this.landRing.position.set(sx(b.tx), 0.025, sz(b.ty)); this.landRing.scale.setScalar(1.1 + Math.sin(t * 20) * 0.08); }
-      } else if (b.kind === "popper") model.grp.rotation.y = Math.sin(t * 2) * 0.1;
-      // Dash and aim warnings.
-      if ((b.kind === "donut" || b.kind === "meatball") && b.mode === "aim" && lines < this.lines.length) {
-        this.dashLine(lines++, lx(b), lz(b), b.dx, b.dy, b.kind === "donut" ? 8.5 * 1.4 : 7 * 1.1,
-          contactRadius(p.r, b.r), b.mt > 0.45 ? 0.25 : 0.58);
-      }
-      if (b.kind === "popper" && b.mode === "aim") {
-        const n = 5 + Math.min(2, b.parts - b.partsLeft);
-        for (let i = 0; i < n && lines < this.lines.length; i++) {
-          const ang = b.a + (i - (n - 1) / 2) * 0.22;
-          this.line(lines++, lx(b), lz(b), Math.cos(ang), Math.sin(ang), 5, 0.16, b.mt > 0.3 ? 0.18 : 0.4);
+        if (b.mode === "air") {
+          this.landRing.visible = true;
+          this.landRing.position.set(sx(b.tx), 0.08, sz(b.ty));
+          this.landRing.scale.setScalar(contactRadius(p.r,b.r)/0.93);
+          this.landClock.geometry.setDrawRange(0, Math.ceil(60*b.mt/0.95)*6);
+          mark(fx.float,lx(b),0.03,lz(b),0.92);
+          mark(fx.float,lx(b),b.z+1.8,lz(b),0.91);
+        } else if (b.t > 1.6 && !opts.reduceMotion) {
+          const since = Math.max(0.7,1.6-(b.parts-b.partsLeft)*0.25)-b.mt;
+          if (since >= 0 && since < 0.32) model.grp.scale.y *= 1-0.18*Math.cos(since*23)*(1-since/0.32);
         }
+      } else if (b.kind === "popper" && !entering) {
+        const kick = opts.reduceMotion ? 0 : Math.max(0,1-(t-this.firedAt)/0.24);
+        const angle = b.mode === "aim" || kick ? b.a : Math.atan2(p.y-b.y,p.x-b.x);
+        const reach = 0.74-kick*0.18;
+        mark(fx.chute,lx(b)+Math.cos(angle)*reach,2.25,lz(b)+0.4-Math.sin(angle)*reach,0.34,angle,0.39);
+        mark(fx.lid,lx(b),2.3,lz(b)+0.4,0.55*(1-kick*0.42));
+        model.grp.rotation.y = 0;
       }
     }
     if (this.bossFall && t - this.bossFall.at < 0.65) {
@@ -1670,10 +1737,10 @@ export class Renderer {
       if (!q) return;
       d.position.set(sx(q.x), 0.012, sz(q.y));
       const fire = q.kind === "fire";
-      d.scale.setScalar(fire ? q.r : q.r * Math.min(1, q.t / 0.2));
-      this.setEffectDecal(d, fire ? this.art.fire : null, this.patchDisk, "#e0607a");
+      d.scale.setScalar(q.r);
+      this.setEffectDecal(d, fire ? this.art.fire : this.enemy.sticky, this.patchDisk, "#e0607a");
       d.material.opacity = fire ? (opts.reduceMotion ? 0.9 : 0.88 + Math.sin(t * 10) * 0.1)
-        : 0.4 * Math.min(1, (q.life - q.t) / 0.6);
+        : 0.55 + 0.45 * Math.min(1, (q.life - q.t) / 0.6);
     });
     let droplets = 0;
     if (g.soda) {

@@ -527,7 +527,7 @@
       c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
       c.r = C.r; c.state = C.proj ? "live" : "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
       c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.hp = C.hp; c.maxHp = C.hp; c.cd = 0;
-      c.glazeId = 0; c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
+      c.leader = false; c.glazeId = 0; c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
       if (champ) { c.champ = true; c.hp += 2 + (rand() < 0.4 ? 1 : 0); c.maxHp = c.hp; c.r *= 1.2; }
       g.crumbs.push(c);
       return c;
@@ -902,7 +902,7 @@
       for (let i = 0; i < n; i++) {
         const k = Math.ceil(i / 2), s = i === 0 ? 0 : i % 2 ? 1 : -1;
         const c = makeCrumb("arrow", lead.x - dx * k * gap - dy * s * k * gap, lead.y - dy * k * gap + dx * s * k * gap);
-        c.dx = dx; c.dy = dy; c.vx = dx * speed; c.vy = dy * speed;
+        c.leader = i === 0; c.dx = dx; c.dy = dy; c.vx = dx * speed; c.vy = dy * speed;
       }
       if (stage) arrowWatch.push({ t: B.arrowWarn + 2, hits: g.hits });
       emit("arrows", { x: lead.x, y: lead.y, dx, dy, n });
@@ -1898,7 +1898,7 @@
               const s = makeCrumb("blob", c.x + c.dx * 0.4, c.y + c.dy * 0.4);
               s.vx = c.dx * 3.2; s.vy = c.dy * 3.2; s.life = 5;
               c.mode = ""; c.mt = 3 + rand();
-              emit("spit", { x: c.x, y: c.y });
+              emit("spit", { id: c.id, x: c.x, y: c.y });
             }
           }
         } else if (CRUMBS[ty].proj) {

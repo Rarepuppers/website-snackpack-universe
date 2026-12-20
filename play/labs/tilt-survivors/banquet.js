@@ -1,3 +1,4 @@
+import { warningRange } from "./warning-range.js";
 // Banquet draws the table and orders, follows the hero and reads the thumbstick.
 // The rules live in engine.js.
 import * as THREE from "./vendor/three.module.min.js";
@@ -330,6 +331,7 @@ export class Banquet {
         if (c.mode !== "aim" || c.frozen > 0 || c.state === "dead") return;
         const a = this.r.project(c.x, c.y, 0.2);
         if (a.x >= 18 && a.x <= right && a.y >= top && a.y <= bottom) return;
+        length = warningRange(g, c, c.dx, c.dy, length, !!c.kind);
         const end = this.r.project(c.x + c.dx * length, c.y + c.dy * length, 0.2);
         const dx = end.x - a.x, dy = end.y - a.y;
         let t = 0;

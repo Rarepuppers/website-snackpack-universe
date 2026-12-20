@@ -3,7 +3,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 
 const tau = Math.PI * 2, cocoa = "#572716", cream = "#fff4bf";
-function paint(draw, size = 128, height = size) {
+export function paint(draw, size = 128, height = size) {
   const canvas = document.createElement("canvas");
   canvas.width = size; canvas.height = height;
   const c = canvas.getContext("2d");
@@ -15,16 +15,16 @@ function paint(draw, size = 128, height = size) {
   map.colorSpace = THREE.SRGBColorSpace;
   return map;
 }
-function dot(c,x,y,r,fill) {
+export function dot(c,x,y,r,fill) {
   c.beginPath(); c.arc(x,y,r,0,tau); c.fillStyle = fill; c.fill();
 }
-function line(c,stroke,width) {
+export function line(c,stroke,width) {
   c.strokeStyle = stroke; c.lineWidth = width; c.stroke();
 }
-function arc(c,r,start,end,color,width) {
+export function arc(c,r,start,end,color,width) {
   c.beginPath(); c.arc(0,0,r,start,end); line(c,color,width);
 }
-function star(c,x,y,r,fill) {
+export function star(c,x,y,r,fill) {
   c.beginPath();
   for (let i=0;i<8;i++) {
     const a=i*tau/8, d=i%2?r*0.3:r;
@@ -167,7 +167,7 @@ export function mark(mesh,x,y,z,r,angle=0,length=r) {
   if(!mesh.visible) { mesh.visible=true; mesh.instanceMatrix.needsUpdate=true; }
 }
 
-function shape(c,path,fill,outline=cocoa,width=8) {
+export function shape(c,path,fill,outline=cocoa,width=8) {
   const p=new Path2D(path);
   c.fillStyle=fill; c.fill(p);
   c.strokeStyle=outline; c.lineWidth=width; c.stroke(p);
