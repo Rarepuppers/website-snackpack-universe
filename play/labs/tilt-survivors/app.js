@@ -368,7 +368,7 @@ function repeatTilt() {
   const v = heldReading.repeat(performance.now());
   if (v) receiveTilt(v.x, v.y, v.z);
 }
-async function requestTilt() {
+function requestTilt() {
   const native = window.TiltSurvivorsNative;
   if (native?.motionSource === "native") {
     native.send("motion", true);
@@ -1673,7 +1673,7 @@ function calibrateScreen(then, { practice = false, reuse = false, cancel, touch 
   meterCheckAt = 0;
   state = "calibrate";
   const remembered = reuse && rememberedTilt();
-  const allowed = requestTilt().catch(() => false);
+  const allowed = Promise.resolve().then(requestTilt).catch(() => false);
   const retry = () => { state = prev; calibrateScreen(then, { practice, reuse, cancel, touch }); };
   show(`
     <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
