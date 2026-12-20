@@ -87,6 +87,20 @@
     threats: { arrow: 20, sprinkle: 65, biscuit: 125 }, forms: { ring: 40, corner: 80, crossfire: 130 }
   };
 
+  // Each course cycles its own orders. Bistro retains its continuous rotation.
+  const BANQUETS = {
+    bistro: { ...BANQUET, surface: "bistro", blocks: ["stand", "pot", "jar", "pot", "stand", "jar", "pot", "jar", "stand", "jar"],
+      rotation: ["cherries", "stand", "jars", "pack"] },
+    picnic: { ...BANQUET, surface: "picnic", blocks: ["jar", "stand", "pot", "jar", "stand", "jar", "pot", "stand"],
+      bosses: { 3: { kind: "centipede", hp: 8 }, 5: { kind: "noodle", hp: 14 } },
+      orders: [["stand", "cherries"], ["slide", "jars"], ["slide", "cherries"], ["cherries", "slide", "pack"], ["slide", "jars", "slide", "pack"]],
+      threats: { arrow: 22, flap: 72, biscuit: 130 }, forms: { sweep: 40, ring: 85, crossfire: 140 } },
+    freezer: { ...BANQUET, surface: "freezer", blocks: ["stand", "jar", "pot", "jar", "stand", "jar", "pot", "jar"],
+      bosses: { 3: { kind: "mould", hp: 8 }, 5: { kind: "popper", hp: 12 } },
+      orders: [["brake", "cherries"], ["bend", "jars"], ["brake", "cherries"], ["long", "short"], ["bend", "pack", "short"]],
+      threats: { arrow: 25, sprinkle: 75, jelly: 135 }, forms: { spiral: 42, corner: 86, ring: 135 } }
+  };
+
   // In Classic every hero is a look: one shared body, so scores compare.
   const CLASSIC_HERO = { r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75 };
   const TILT_ACCEL_SCALE = 0.88;
@@ -400,6 +414,7 @@
 
   function createGame(opts = {}, saved = null) {
     const banquet = opts.mode === "banquet";
+    const service = banquet && BANQUETS[TABLE_IDS.includes(opts.table) ? opts.table : "bistro"];
     const survivors = banquet || opts.mode === "survivors";   // Banquet plays by Survivors rules
     // Training uses the real stage loop without adding campaign IDs or unlocks.
     const drill = survivors && !banquet && !opts.stage;
@@ -414,14 +429,16 @@
       balance: { trayFirst: 4, bossTrayEvery: 3, waveTime: 60 }
     } : survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
     const B = stage ? Object.assign({}, BALANCE, SURVIVORS, { specialFrom: Infinity, champFrom: Infinity }, stage.balance)
-      : banquet ? Object.assign({}, BALANCE, SURVIVORS, BANQUET) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
+      : banquet ? Object.assign({}, BALANCE, SURVIVORS, service) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
     const seed = (opts.seed >>> 0) || 1;
     let rand = rng(seed);
     const charId = survivors && CHARACTERS[opts.character] ? opts.character : "corgi";
-    const table = stage ? stage.table : survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
+    const table = banquet ? service.surface : stage ? stage.table : survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
     const T = stage ? Object.assign({}, TABLES[table], { threats: stage.threats, forms: stage.forms }) : banquet ? Object.assign({}, TABLES[table], { threats: B.threats, forms: B.forms }) : table ? TABLES[table] : null;
     const diffId = survivors && DIFFICULTY[opts.difficulty] ? opts.difficulty : "standard";
     const practice = !survivors && !!opts.practice;
+    const rushLevel = opts.mode === "classic" && !opts.daily && !practice && [4, 5].includes(opts.rushLevel) ? opts.rushLevel : 0;
+    const rushOffset = rushLevel ? (rushLevel - 1) * B.levelEvery : 0;
     const sideWrap = opts.mode === "classic" && opts.practice === true && !opts.daily && opts.sideWrap === true;
     const base = survivors ? CHARACTERS[charId] : CLASSIC_HERO;
     const perks = survivors ? (opts.perks || {}) : {};
@@ -432,7 +449,7 @@
     const V = { x0: 0, x1: W, y0: 0, y1: H };
     const course = survivors && !stage && !banquet;
     const pickupGrace = course && opts.pickupGrace === true;
-    const glaze = course && opts.glaze === true;
+    const glaze = course && !opts.daily && !opts.casual && opts.glaze === true;
     const spawnMul = survivors ? DIFFICULTY[diffId].spawn : 1;
     let nextId = 1;
     const pool = [];        // dead crumb objects, reused so play makes no garbage
@@ -446,7 +463,7 @@
       hearts, maxHearts: hearts, shield: survivors && (charId === "ted" || !!mastery.shield), invuln: B.startSafe,
       graceFrames: 0, glazeFrames: 0, glazeDuration: glaze && opts.shortGlaze ? 120 : GLAZE.frames, glazeId: 0, nextGlaze: 45,
       graze: 0, mult: 1, bestMult: 1, grazing: false, grazeTime: 0,
-      level: 1, chain: 0, chainT: 0, bestChain: 0,
+      rushLevel, level: rushLevel || 1, chain: 0, chainT: 0, bestChain: 0,
       stats: { rollSpeed: 0, cap: 0, gap: 0 },
       // px/py on the player, crumbs and embers hold the previous step, so the
       // renderer can draw between steps on any screen rate.
@@ -476,6 +493,8 @@
     // Threat timers count down only once their threat has started.
     const timers = { roll: training && training !== "stage" ? Infinity : 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
       puff: 4, shieldCd: 45, trail: 0, pulse: 5, beat: 0, order: B.orderFirst };
+    // Stagger the first pattern so the two-second tray has an escape lane.
+    if (rushLevel) Object.assign(timers, { arrow: 1.5, sprinkle: 3.5, form: 5.5 });
     if (training) g.training = training;
     if (training === "weave") timers.tray = Infinity;
     let lastTray = null, lastTray2 = null, lastShock = -1e9, lastForm = null;
@@ -484,8 +503,10 @@
 
     // Experiments are limited to ordinary Full Course runs.
     const rampVortex = survivors && !stage && !banquet && opts.rampVortex;
-    const recipes = survivors && !stage && !banquet
+    const recipes = course && !opts.daily && !opts.casual
       ? RECIPES.filter(r => opts.recipes === true || opts.recipes === r.id) : [];
+    // The optional Auto trial breaks ties within the same card group only.
+    if (opts.autoPair && recipes.length) g.autoPairs = recipes;
     function activeRecipe(tray) {
       return recipes.find(r => r.tray === tray && recipeReady(r, g.cards));
     }
@@ -496,9 +517,8 @@
     // ── helpers ───────────────────────────────────────────────────
     function emit(type, data) { g.events.push(Object.assign({ type }, data)); }
     function rank(id) { return g.cards[id] || 0; }
-    // The clock that drives difficulty: real time in Classic, the table clock
-    // (paused for bosses) in Survivors.
-    function tnow() { return survivors ? g.clock : g.time; }
+    // Only the difficulty clock advances in Rush. Tray and scoring clocks start at zero.
+    function tnow() { return survivors ? g.clock : g.time + rushOffset; }
     function unlocked(kind) { return plan.threats[kind] != null && tnow() >= plan.threats[kind]; }
 
     function makeCrumb(type, x, y, champ) {
@@ -575,7 +595,7 @@
         if (hyp(x - p.x, y - p.y) > 3.5) cells.push({ x, y, s: place() });
       }
       cells.sort((a, b) => a.s - b.s);
-      const kinds = ["stand", "pot", "jar", "pot", "stand", "jar", "pot", "jar", "stand", "jar"];
+      const kinds = service.blocks;
       cells.slice(0, kinds.length).forEach((c, i) => g.blocks.push({ id: nextId++, kind: kinds[i], x: c.x, y: c.y, r: kinds[i] === "stand" ? 1 : kinds[i] === "pot" ? 0.8 : 0.5 }));
     }
     function clearOfBlocks(x, y, gap) {
@@ -653,14 +673,48 @@
       g.blocks = g.blocks.filter((b) => !b.order);
       for (const c of g.crumbs) c.pack = false;
     }
+    function nearDelivery(q, o) {
+      if (o.kind === "slide") return legDistance(q, o.centre - o.span, o.y, o.centre + o.span, o.y) < 1.8;
+      if (o.brake) return legDistance(q, o.x, o.y, o.x + o.length * Math.cos(o.angle), o.y + o.length * Math.sin(o.angle)) < 1.8;
+      return o.kind === "stand" && hyp(q.x - o.x, q.y - o.y) < 1.8;
+    }
+    function delivery(kind, x, y, p, attempt) {
+      if (kind === "slide") {
+        // Leave both ends clear even when the hero cuts across the seam.
+        const span = g.course === 2 ? 1.35 : 1.8;
+        if (x < span + 1 || x > W - span - 1 ||
+            g.blocks.some(b => legDistance(b, x - span, y, x + span, y) < b.r + 1.1)) return null;
+        return { centre: x, span, direction: 1 };
+      }
+      if (!["brake", "bend", "long", "short"].includes(kind)) return {};
+      // Prefer a bend behind cover. A clear angled lane also works on sparse boards.
+      const angle = Math.atan2(p.y - y, p.x - x) + (kind === "bend" ? (attempt % 2 ? 1 : -1) * Math.PI / 3 : 0);
+      const length = kind === "short" ? 2.2 : 3.4;
+      const ax = x + length * Math.cos(angle), ay = y + length * Math.sin(angle);
+      if (ax < 1 || ax > W - 1 || ay < 1 || ay > H - 1 ||
+          g.blocks.some(b => legDistance(b, ax, ay, x, y) < b.r + 1.1)) return null;
+      if (kind === "bend" && attempt < 32 && !g.blocks.some(b => b.kind !== "jar" && legDistance(b, p.x, p.y, x, y) < b.r + 0.5)) return null;
+      return { angle, length, brake: true, held: 0 };
+    }
     function spawnOrder() {
       if (B.courseTime - g.courseT < 12 || g.bosses.length) return;
       const p = g.player, firstOne = !g.orderKind;
+      const sequence = service.orders?.[g.course - 1];
+      const kind = sequence ? sequence[(g.orderIndex || 0) % sequence.length]
+        : service.rotation[(service.rotation.indexOf(g.orderKind) + 1) % service.rotation.length];
+      const min = kind === "long" ? 11 : kind === "short" ? 4 : firstOne ? 6 : 8;
+      const max = kind === "short" ? 6 : firstOne ? 8 : 15;
       for (let i = 0; i < 40; i++) {
         const x = 2 + rand() * (W - 4), y = 2 + rand() * (H - 4), d = hyp(x - p.x, y - p.y);
-        if (d < (firstOne ? 6 : 8) || d > (firstOne ? 8 : 15) || !clearOfBlocks(x, y, 1.6)) continue;
-        const kinds = ["cherries", "stand", "jars", "pack"], kind = g.orderKind = kinds[(kinds.indexOf(g.orderKind) + 1) % kinds.length];
-        const o = g.order = { kind, x, y, t: 0, life: kind === "pack" ? B.packLife : B.orderLife, items: [], total: kind === "cherries" ? 6 : kind === "stand" ? 1 : 3, left: 3 };
+        if (d < min || d > max || !clearOfBlocks(x, y, 1.6)) continue;
+        const path = delivery(kind, x, y, p, i);
+        if (!path) continue;
+        if (sequence && g.trays.some(t => nearDelivery(t, { ...path, x, y, kind, centre: x }))) continue;
+        g.orderKind = kind;
+        if (sequence) g.orderIndex = (g.orderIndex || 0) + 1;
+        const life = kind === "pack" ? B.packLife : B.orderLife;
+        const o = g.order = { ...path, kind, x, y, t: 0, life: sequence ? Math.min(life, B.courseTime - g.courseT) : life,
+          items: [], total: kind === "cherries" ? 6 : ["pack", "jars"].includes(kind) ? 3 : 1, left: 3 };
         if (kind === "jars") for (let k = 0; k < 3; k++) { const at = orderSpot(x, y, 0.9); g.blocks.push({ id: nextId++, kind: "jar", order: true, x: at.x, y: at.y, r: 0.5 }); }
         if (kind === "pack") for (let k = 0; k < 3; k++) { const at = orderSpot(x, y, 0.5); makeCrumb("roll", at.x, at.y, true).pack = true; }
         if (kind === "cherries") {
@@ -683,7 +737,17 @@
       o.t += dt;
       if (o.t >= o.life) { clearOrder(); timers.order = B.orderGap; emit("order-miss", {}); return; }
       let done = false;
-      if (o.kind === "cherries") {
+      if (o.kind === "slide") {
+        // Point right for the first second, then follow a predictable round trip.
+        const phase = Math.max(0, o.t - 1) * (g.course === 2 ? 0.85 : 1.15);
+        o.x = o.centre + o.span * Math.sin(phase);
+        o.direction = Math.cos(phase) < 0 ? -1 : 1;
+        done = hyp(o.x - p.x, o.y - p.y) < p.r + 0.9;
+      } else if (o.brake) {
+        o.inside = hyp(o.x - p.x, o.y - p.y) <= 1.15;
+        o.held = o.inside && hyp(p.vx, p.vy) < 1.8 ? o.held + dt : 0;
+        done = o.held >= 0.25;
+      } else if (o.kind === "cherries") {
         let best = 1e9;
         for (let i = o.items.length - 1; i >= 0; i--) {
           const q = o.items[i], d = hyp(q.x - p.x, q.y - p.y);
@@ -722,6 +786,7 @@
       emit("course-end", { course: g.course });
       if (g.course >= B.courses) { g.cleared = true; g.clearTime = g.time; g.status = "cleared"; emit("cleared", {}); return; }
       g.course++;
+      if (service.orders) g.orderIndex = 0;
       if (g.hearts < g.maxHearts) g.hearts++;   // a breather gives one heart back
       g.picksLeft = B.picks + g.bars; g.bars = 0;
       g.offer = makeOffer(); g.status = "cards";
@@ -970,6 +1035,12 @@
     function shockAllowed() {
       return g.time >= (survivors ? 30 : B.shockFrom) && g.time - lastShock >= g.W.shock.gap;
     }
+    function clearGlaze() {
+      if (!glaze) return;
+      g.glazeFrames = 0;
+      for (const tray of g.trays) if (tray.kind === "glaze") tray.kind = "chili";
+      g.trayQueue = g.trayQueue.map(kind => kind === "glaze" ? "chili" : kind);
+    }
     function nextTrayKind() {
       if (stage?.ice) return "freeze";
       const wt = (k) => (k === "shock" ? g.W.shock.weight : 1);
@@ -1012,6 +1083,7 @@
         if (x < 1.1 || x > W - 1.1 || y < 1.1 || y > H - 1.1) continue;
         if (hyp(x - p.x, y - p.y) < 2.6) continue;
         if (banquet && !clearOfBlocks(x, y, 0.9)) continue;
+        if (banquet && service.orders && g.order && nearDelivery({ x, y }, g.order)) continue;
         if (g.trays.some((tr) => hyp(tr.x - x, tr.y - y) < 2)) continue;
         g.trays.push({ id: nextId++, kind, x, y, t: 0, life: B.trayLife, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
         emit("tray-spawn", { x, y, kind });
@@ -1021,6 +1093,7 @@
 
     // ── weapons ───────────────────────────────────────────────────
     function fire(kind, at) {
+      if (kind === "glaze" && (!glaze || g.glazeFrames || g.bosses.length || g.overtime)) return;
       const p = g.player, Wp = g.W;
       g.traysUsed++;
       if (training === "weave" && g.drillBeat === 5 && g.gaps === 2 && !g.hits) g.threaded = true;
@@ -1216,6 +1289,7 @@
 
     // ── Survivors: bosses ─────────────────────────────────────────
     function spawnBoss(kind, final, hp) {
+      clearGlaze();
       if (g.gap) g.gap = null;
       const Bd = BOSSES[kind], p = g.player;
       const at = edgePoint(5) || { x: W / 2, y: p.y > H / 2 ? 1.5 : H - 1.5 };
@@ -1228,7 +1302,7 @@
       if (kind === "centipede") { b.a = Math.atan2(p.y - b.y, p.x - b.x); for (let i = 0; i < Bd.parts - 1; i++) b.segs.push({ x: b.x, y: b.y, r: 0.38 }); }
       if (kind === "noodle") for (let i = 0; i < Bd.parts; i++) b.arms.push({ alive: true, pts: [] });
       if (kind === "mould") { b.mode = "sit"; b.mt = 1.6; }
-      if (kind === "popper") { b.ty = p.y > H / 2 ? 1.6 : H - 1.6; b.y = b.ty; b.py = b.y; b.mt = 2.4; }
+      if (kind === "popper") { b.ty = banquet ? clamp(p.y + (p.y > H / 2 ? -5 : 5), 1.6, H - 1.6) : p.y > H / 2 ? 1.6 : H - 1.6; b.y = b.ty; b.py = b.y; b.mt = 2.4; }
       g.bosses.push(b);
       updateTargets(b);
       emit("boss", { kind, final, name: Bd.name, x: b.x, y: b.y });
@@ -1299,6 +1373,7 @@
     }
     // Teapots and stands stop a charge. A charge breaks a jar.
     function bossBlocks(b) {
+      if (b.kind === "mould" && b.mode === "air") return;
       for (let i = g.blocks.length - 1; i >= 0; i--) {
         const q = g.blocks[i], dx = b.x - q.x, dy = b.y - q.y, d = hyp(dx, dy) || 0.01, min = b.r + q.r;
         if (d >= min) continue;
@@ -1396,6 +1471,7 @@
         }
       } else if (b.kind === "popper") {
         // Sits at one end and fires spreads of popped kernels.
+        if (banquet && Math.abs(p.y - b.ty) > 5.5) b.ty = p.y + Math.sign(b.ty - p.y) * 5;
         b.y += clamp(b.ty - b.y, -1.2 * dt, 1.2 * dt);
         b.x += clamp(p.x - b.x, -(1.4 + 0.2 * lost) * dt, (1.4 + 0.2 * lost) * dt);
         if (b.mode === "") {
@@ -1866,7 +1942,7 @@
             for (const cube of g.cubes) if (hyp(cube.x - v.x, cube.y - v.y) < v.R) cube.magnet = true;
             if (!v.activation?.announced) {
               if (v.activation) v.activation.announced = true;
-              emit("recipe", { name: cyclone.name });
+              emit("recipe", { id: cyclone.id, name: cyclone.name });
             }
           }
           emit("implode", { x: v.x, y: v.y, big: true });
@@ -1936,7 +2012,7 @@
           return Math.abs(along) < s.len && across < s.w + r;
         };
         const float = activeRecipe("soda");
-        if (float && !s.float) { s.float = true; emit("recipe", { name: float.name }); }
+        if (float && !s.float) { s.float = true; emit("recipe", { id: float.id, name: float.name }); }
         for (const c of g.crumbs) if (c.state !== "dead" && inBeam(c.x, c.y, c.r)) {
           if (float) c.foam = 1.2;
           damage(c, g.W.soda.dmg, "soda");
@@ -2110,6 +2186,7 @@
     // After the final boss: keep playing for score, or finish.
     function overtimeStart() {
       if (g.status !== "cleared") return;
+      clearGlaze();
       g.overtime = true; g.scoreAtClear = g.score; g.status = "playing"; g.invuln = 2;
       clearAround(3);
       emit("banner", { text: "Overtime! Play on for score" });
@@ -2214,11 +2291,20 @@
   // that is offered. Hearts and shields come first.
   function autoCard(g) {
     if (!g.offer) return null;
-    for (const id of CARD_ORDER) if (g.offer.indexOf(id) >= 0) return id;
+    for (const id of CARD_ORDER) {
+      if (!g.offer.includes(id)) continue;
+      if (g.autoPairs && id !== "heart" && id !== "lucky") {
+        for (const { tray, helper } of g.autoPairs) {
+          const want = !g.cards[helper] && g.cards[tray] ? helper : g.cards[helper] ? tray : null;
+          if (want && g.offer.includes(want) && CARDS[want].group === CARDS[id].group) return want;
+        }
+      }
+      return id;
+    }
     return g.offer[0];
   }
 
-  const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
+  const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, BANQUETS, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
     TRAYS, TRAY_KINDS, GLAZE, trayName, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, RECIPES, recipeReady, rng, dailySeed, createGame, restoreCourse, botInput, botPick: autoCard };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;

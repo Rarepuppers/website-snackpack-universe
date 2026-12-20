@@ -149,9 +149,11 @@ export class Banquet {
     this.stop();
     const r = this.r, W = g.arena.w, H = g.arena.h, mx = sx(W / 2), mz = sz(H / 2);
     const group = this.group = new THREE.Group();
-    const wood = this.board ? null : r.boardTex.bistro?.clone();
-    if (wood) { wood.wrapS = wood.wrapT = THREE.MirroredRepeatWrapping; wood.repeat.set(2, 2); wood.needsUpdate = true; }
-    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), this.boardMaterial(wood || null, W, H));
+    const bistro = g.table === "bistro";
+    const surface = bistro && this.board ? null : r.boardTex[g.table]?.clone();
+    if (surface) { surface.wrapS = surface.wrapT = THREE.MirroredRepeatWrapping; surface.repeat.set(2, 2); surface.needsUpdate = true; }
+    const material = bistro ? this.boardMaterial(surface, W, H) : new THREE.MeshLambertMaterial({ map: surface });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), material);
     board.position.set(mx, -0.2, mz); board.receiveShadow = true;
     group.add(board);
     const rim = this.model("rim");
@@ -199,6 +201,27 @@ export class Banquet {
       c.visible = false;
       group.add(c); return c;
     });
+    // Flat marks sit under the hero and enemies. Reuse them for every order.
+    this.seam = new THREE.Group();
+    this.stopZone = new THREE.Group();
+    group.add(this.seam, this.stopZone);
+    const stripe = (parent, x, z, width, depth, angle, color) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color }));
+      mesh.position.set(x, 0.022, z);
+      mesh.rotation.y = angle;
+      parent.add(mesh);
+    };
+    if (g.table === "picnic") {
+      for (let i = -5; i <= 5; i++) stripe(this.seam, i / 5, 0, 0.12, 0.085, 0, "#663237");
+      for (const dir of [-1, 1]) stripe(this.seam, dir, 0, 0.075, 0.66, 0, "#663237");
+    }
+    if (g.table === "freezer") {
+      for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
+        stripe(this.stopZone, 1.55 + i * 0.72, side * 0.23, 0.61, 0.13, -side * 0.9, "#275777");
+      }
+      for (let i = -2; i <= 2; i++) stripe(this.stopZone, i * 0.3, 0, 0.085, 1.65 - Math.abs(i) * 0.2, -0.35, "#589abb");
+    }
     r.scene.add(group);
     // Crumbs roam past the first screen, so cached bounds would hide them.
     r.scene.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
@@ -241,7 +264,18 @@ export class Banquet {
     for (const [id, mesh] of this.meshes) if (!g.blocks.some((b) => b.id === id)) { this.group.remove(mesh); this.meshes.delete(id); }
     const o = g.order;
     const bob = reduceMotion ? 0 : Math.sin(t * 4) * 0.12;
-    this.beacon.visible = !!o && o.kind === "stand";
+    this.seam.visible = o?.kind === "slide";
+    if (this.seam.visible) {
+      this.seam.position.set(sx(o.centre), 0, sz(o.y));
+      this.seam.scale.x = o.span;
+    }
+    this.stopZone.visible = !!o?.brake;
+    if (this.stopZone.visible) {
+      this.stopZone.position.set(sx(o.x), 0, sz(o.y));
+      this.stopZone.rotation.y = o.angle;
+      this.stopZone.scale.x = o.length / 3.4;
+    }
+    this.beacon.visible = !!o && (o.kind === "stand" || this.seam.visible || this.stopZone.visible);
     if (this.beacon.visible) { this.beacon.position.set(sx(o.x), bob * 0.3, sz(o.y)); }
     this.cherries.forEach((c, i) => {
       const q = o && o.items[i];
@@ -262,7 +296,12 @@ export class Banquet {
     this.target.hidden = true;
     this.pill.hidden = !show;
     if (!show) { this.arrow.hidden = true; return; }
-    const text = `${o.kind === "cherries" ? `Collect cherries ${o.total - o.items.length}/${o.total}` : o.kind === "jars" ? `Break jars ${o.total - o.left}/${o.total}` : o.kind === "pack" ? `Beat champions ${o.total - o.left}/${o.total}` : "Reach the gold bell"} · ${Math.ceil(o.life - o.t)}s`;
+    const label = o.kind === "cherries" ? `Collect cherries ${o.total - o.items.length}/${o.total}`
+      : o.kind === "jars" ? `Break jars ${o.total - o.left}/${o.total}`
+      : o.kind === "pack" ? `Beat champions ${o.total - o.left}/${o.total}`
+      : o.kind === "slide" ? `Catch the bell ${o.direction > 0 ? "→" : "←"}`
+      : o.brake ? (o.inside ? "Hold still" : "Stop inside the ring") : "Reach the gold bell";
+    const text = `${label} · ${Math.ceil(o.life - o.t)}s`;
     if (this.pill.textContent !== text) this.pill.textContent = text;
     // Measuring the page is slow, so check the score bar's height now and then.
     if (!(this.measured++ % 30)) { this.hudBottom = document.getElementById("hud").getBoundingClientRect().bottom; this.pill.style.top = `${this.hudBottom + 6}px`; }

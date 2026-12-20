@@ -36,6 +36,10 @@ async function open(url) {
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+  await page.addInitScript(() => {
+    const key = "sp_tiltsurvivors_v1";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ v: 1, controlChosen: true, control: "drag" }));
+  });
   await page.goto(url);
   await page.waitForFunction(() => window.__ts && window.__ts.game);
   return page;
@@ -73,7 +77,7 @@ try {
       const g = __ts.game;
       g.trays.push({ id: 800, t: 0, life: 5, kind: "soda", x: g.player.x, y: g.player.y });
     });
-    await p.waitForFunction(() => __ts.save.recipes?.["Root Beer Float"]);
+    await p.waitForFunction(() => __ts.save.recipes?.float);
     await p.click("#pause");
     await p.click(".recipe-book summary");
     assert.match(await p.locator(".recipe-book").innerText(), /1.2 seconds/);
@@ -95,7 +99,7 @@ try {
     });
     await p.waitForFunction(() => __ts.renderer.cycloneRims.filter(r => r.visible).length === 2);
     await snap("cyclone");
-    await p.waitForFunction(() => __ts.save.recipes?.["Sugar Cyclone"]);
+    await p.waitForFunction(() => __ts.save.recipes?.cyclone);
     await p.evaluate(() => {
       const g = __ts.game;
       g.clock = TiltSurvivors.SURVIVORS.midAt;

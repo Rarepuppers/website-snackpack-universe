@@ -39,8 +39,9 @@ assert.equal(gold.backpack, null);
 assert(gold.shield);
 assert.equal(gold.glazeFrames, 150);
 const champ = touch(gold, "glaze", true);
-assert.equal(gold.glazeFrames, 150);
-for (let i = 0; i < 149; i++) gold.step(null);
+assert.equal(gold.glazeFrames, 149);
+assert.equal(gold.glazeId, 1);
+for (let i = 0; i < 148; i++) gold.step(null);
 assert.equal(champ.hp, 2);
 assert(gold.shield);
 assert.equal(gold.grazeTime, 0);
@@ -49,7 +50,7 @@ assert.equal(gold.glazeFrames, 0);
 assert(!gold.shield);
 assert.equal(gold.hits, 0);
 assert.equal(TS.TRAY_KINDS.length, 6);
-for (const opts of [{ mode: "classic" }, { mode: "banquet" }, { stage: "bistro-2" }, {}]) {
+for (const opts of [{ mode: "classic" }, { mode: "banquet" }, { stage: "bistro-2" }, { daily: true }, { casual: true }, {}]) {
   const g = fresh({ glaze: true, ...opts });
   g.clock = 46;
   for (let n = 0; n < 180; n++) g.step(null);

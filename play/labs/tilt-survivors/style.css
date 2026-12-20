@@ -92,6 +92,7 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 .mode b { display: block; font-family: var(--serif); font-size: 1.35rem; }
 .mode small { display: block; font-weight: 700; font-size: .78rem; color: var(--ink); opacity: .8; margin-top: 2px; }
 .seg.three { grid-template-columns: 1fr 1fr 1fr; }
+.rush-rules button, .seg button[data-service] { padding-inline: 3px; font-size: .9rem; }
 .seg button.locked, .chips button.locked { opacity: .6; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chips button { border: 2px solid transparent; border-radius: 999px; padding: 6px 10px; background: #fff; box-shadow: 0 2px 0 var(--line); font-weight: 800; font-size: .8rem; }
@@ -444,6 +445,7 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
 .recipe-book span, .recipe-book strong { display: block; }
 .recipe-book strong, .card .recipe-hint { color: #643d85; font-weight: 800; }
 .glaze-time, .next .chip.glaze { color: #482709; background: #ffe37a; }
+.glaze-time.ending { background: #fff; outline: 2px solid #482709; border-radius: 4px; }
 .glaze-time { grid-column: 1 / -1; justify-self: center; padding: 3px 10px; border-radius: 16px; font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums; }
 
 /* Keep the lower edge visible while coaching. */
