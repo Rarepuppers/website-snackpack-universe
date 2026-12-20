@@ -718,11 +718,13 @@ function react(events) {
       case "freeze":
         toast(e.n ? "Freeze · " + e.n + " frozen" : game.bosses.length ? "Freeze · Crumbs only" : "Freeze · Out of range", "freeze");
         Sound.play("freeze_burst", "soda", { delay: 0.06 });
-        if (e.n && !save.iceHint) { coach("Touch blue ice to smash it before it thaws!", 2700); save.iceHint = true; persist(); }
-        else if (e.n && game.stage?.ice && !game.skillDone && !game.iceCoach) {
+        if (e.n && game.stage?.ice && !game.skillDone && !game.iceCoach) {
           game.iceCoach = true;
-          coach("Steer through frozen crumbs before the ice cracks.", 2400);
+          coach(runControl === "tilt" ? "Level to brake. Slide through the ice!" : "Slide through the ice!", 2400);
+        } else if (e.n && !save.iceHint) {
+          coach("Steer through blue ice before it thaws!", 2700);
         }
+        if (e.n && !save.iceHint) { save.iceHint = true; persist(); }
         break;
       case "wave":
         if (game.status === "playing" && !$("toast").classList.contains("on")) {
@@ -741,7 +743,10 @@ function react(events) {
       case "popcorn": Sound.play("popcorn_scatter", "tray", { delay: 0.06 }); break;
       case "soda": Sound.play("soda_start", "soda", { delay: 0.06 }); break;
       case "soda-end": Sound.play("soda_stop"); break;
-      case "shatter": Sound.play("ice_shatter"); break;
+      case "shatter":
+        Sound.play("ice_shatter");
+        if (game.stage?.ice) game.shatterUntil = game.time + 1.4;
+        break;
       case "hurt":
         if (e.champ) Sound.play("champion_hit", "hit");
         else if (e.crumb === "jelly") Sound.play("jelly_ping");
@@ -843,6 +848,11 @@ function stageClock(g) {
   const time = boss ? "Boss" : mmss(Math.max(0, Math.ceil(st.seconds - g.clock)));
   if (skill.deadline) return "Boss in " + time;
   const value = Math.min(skill.need, skill.value(g));
+  // Reuse the clock so a chain updates one count and leaves the playfield clear.
+  if (st.ice && g.time < g.shatterUntil && value < skill.need) {
+    const left = skill.need - value;
+    return time + " · " + left + (left === 1 ? " shatter left" : " shatters left");
+  }
   const label = skill.short === "Chain" ? "Best chain" : skill.short;
   const progress = skill.short === "Graze" ? (Math.floor(value * 10) / 10).toFixed(1) : Math.floor(value);
   return time + " · " + label + " " + progress + "/" + skill.need + (skill.short === "Graze" ? "s" : "") + (g.skillDone ? " ★" : "");
@@ -1228,6 +1238,10 @@ function wireStages() {
     sheet.querySelector(`[data-stage="${b.dataset.stage}"]`).focus({ preventScroll: true });
   });
 }
+function stageBrief(st, control) {
+  if (control === "tilt" && st.ice) return st.brief + " Level the phone to brake.";
+  return st.brief;
+}
 function startStage(id) {
   const st = TS.STAGES.find((s) => s.id === id);
   if (!stageOpen(st)) { menu("survivors"); return; }
@@ -1237,7 +1251,7 @@ function startStage(id) {
   renderer.setTable(st.table); renderer.setHero(save.character, paintColor(save));
   begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "survivors", stage: id, character: save.character, difficulty: "standard" }));
   save.survRuns++; persist();
-  coach(st.id === "bistro-2" ? "Collect pink cubes to pick a card." : st.brief, 5000, true);
+  coach(st.id === "bistro-2" ? "Collect pink cubes to pick a card." : stageBrief(st, runControl), 5000, true);
 }
 function masteryProgress(g) {
   const next = MASTERY[masteryLevel(save, g.character)];
@@ -1619,7 +1633,7 @@ function survivorsPage() {
     <h2 id="sheet-title">${st ? esc(st.name) : "Survive 10 minutes"}</h2>
     <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>
     ${stagePicker(st)}
-    ${st ? `<p class="table-brief"><span>${st.ice ? "Only Brain Freeze trays appear. " : ""}${esc(st.brief)}</span></p>
+    ${st ? `<p class="table-brief"><span>${st.ice ? "Only Brain Freeze trays appear. " : ""}${esc(stageBrief(st, save.control))}</span></p>
     <button type="button" class="btn primary" id="play">Play stage ${stagesFor(st.table).indexOf(st) + 1}</button>
     ${stageGoals(st)}` : ""}
     ${st ? "" : `<p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}

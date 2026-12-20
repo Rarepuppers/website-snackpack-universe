@@ -286,9 +286,9 @@
       skill: fastWin(150),
       balance: { bossTrayEvery: 2.8, formGap0: 25 } },
     { id: "freezer-1", table: "freezer", name: "Ice Break", seconds: 75, ice: true,
-      brief: "Take a blue tray and touch frozen crumbs to shatter them before they thaw.", threats: {}, forms: {},
+      brief: "Grab a blue tray near crumbs. Slide through the ice to shatter them.", threats: {}, forms: {},
       skill: { text: "Shatter 6 frozen crumbs", short: "Shatters", need: 6, value: g => g.track.shatters },
-      balance: { trayEvery: 3.5, clusterBase: 5 } },
+      balance: { trayEvery: 3.5, clusterBase: 5, freezeRadius: 4.2, guidedTrays: 3 } },
     { id: "freezer-2", table: "freezer", name: "Sprinkle Slide", seconds: 75,
       brief: "Brake early on the ice. Turn across a sprinkle’s dash.", threats: { sprinkle: 4 }, forms: {},
       skill: { text: "Clear 3 Dashing Sprinkles", short: "Sprinkles", need: 3, value: g => g.track.kinds.sprinkle || 0 },
@@ -306,7 +306,7 @@
       skill: fastWin(105),
       balance: { bossTrayEvery: 2.8 } },
     { id: "freezer-6", table: "freezer", name: "Snow Globe", seconds: 105, spin: true, ice: true,
-      brief: "Catch the circling blue trays and slide through frozen groups.", threats: {}, forms: { spiral: 35 },
+      brief: "Cut ahead of a circling tray, then turn through the frozen group.", threats: {}, forms: { spiral: 35 },
       skill: { text: "Shatter 10 frozen crumbs", short: "Shatters", need: 10, value: g => g.track.shatters },
       balance: { trayEvery: 3, clusterBase: 4, rollGap0: 3.5 } },
     { id: "freezer-7", table: "freezer", name: "Cold Corners", seconds: 105,
@@ -324,7 +324,7 @@
     { id: "freezer-10", table: "freezer", name: "Pop Freeze", seconds: 60, boss: { kind: "popper", hp: 8 },
       brief: "Plan a wide turn around the kernels before diving for a tray.", threats: { sprinkle: 10 }, forms: { spiral: 6, corner: 30 },
       skill: fastWin(150),
-      balance: { bossTrayEvery: 2.8, formGap0: 25 } }
+      balance: { bossTrayEvery: 2.8, formGap0: 25, popperLock: 0.55 } }
   ];
 
   // Bosses: hp in damage points, parts break off as hp falls.
@@ -342,7 +342,7 @@
     chili: { group: "tray", name: "Chili", text: ["6 → 9 embers", "29% wider blast", "Leaves a hot patch"] },
     soda: { group: "tray", name: "Soda", text: ["29% longer reach", "54% wider spray", "3 → 4.5 seconds of spray"] },
     vortex: { group: "tray", name: "Vortex", text: ["24% wider pull", "Double Vortex coins", "A second core"] },
-    freeze: { group: "tray", name: "Brain Freeze", text: ["3.2 → 4.6 seconds frozen", "Shatters trigger a chain", "33% wider freeze"] },
+    freeze: { group: "tray", name: "Brain Freeze", text: ["3.2 → 4.6 seconds frozen", "Shatters trigger a chain", "Wider freeze radius"] },
     popcorn: { group: "tray", name: "Popcorn Scatter", text: ["8 → 12 kernels", "Kernels pierce", "Faster kernels that last longer"] },
     shock: { group: "tray", name: "Spice Shockwave", text: ["More likely · 70s minimum gap", "More likely · 50s minimum gap", "More likely · 35s minimum gap"] },
     orbit: { group: "helper", name: "Popcorn Orbit", text: ["2 kernels circle you", "3 kernels", "4 kernels"] },
@@ -430,7 +430,7 @@
       skill: { short: "Gates", text: "Cross both stitched gates", need: 2, value: g => g.gaps || 0 }
     } : training === "stage" ? { ...lesson, seconds: 30 } : lesson ? {
       ...lesson, seconds: 3, cards: false, threats: {}, forms: {},
-      balance: { trayFirst: 4, bossTrayEvery: 3, waveTime: 60 }
+      balance: { trayFirst: 4, bossTrayEvery: 3, waveTime: 60, popperLock: lesson.balance?.popperLock }
     } : survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
     const B = stage ? Object.assign({}, BALANCE, SURVIVORS, { specialFrom: Infinity, champFrom: Infinity }, stage.balance)
       : banquet ? Object.assign({}, BALANCE, SURVIVORS, service) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
@@ -485,6 +485,7 @@
       W: JSON.parse(JSON.stringify(WEAPONS)),
       step, pick, reroll, overtimeStart, finish
     };
+    if (B.freezeRadius) g.W.freeze.R = B.freezeRadius;
     const track = g.track;
     // Character and perk stats, raised by stat cards.
     const hero = { maxSpeed: base.maxSpeed * (1 + 0.03 * (perks.speed || 0)), accel: base.accel * (1 + 0.03 * (perks.speed || 0)),
@@ -1146,6 +1147,7 @@
       g.trayQueue.push(nextTrayKind());
       if (kind === "shock" && !shockAllowed()) kind = TRAY_KINDS[Math.floor(rand() * (TRAY_KINDS.length - 1))];
       if (kind === "shock") lastShock = g.time;
+      const guided = (g.traysSpawned || 0) < (B.guidedTrays || 0);
       const near = rank("radar") ? 5.2 - rank("radar") * 0.8 : 0;
       for (let i = 0; i < 30; i++) {
         let x, y;
@@ -1160,6 +1162,12 @@
         if (banquet && !clearOfBlocks(x, y, 0.9)) continue;
         if (banquet && service.orders && g.order && nearDelivery({ x, y }, g.order)) continue;
         if (g.trays.some((tr) => hyp(tr.x - x, tr.y - y) < 2)) continue;
+        // Prefer a nearby target with room to approach. Reserve six ordinary
+        // attempts for sparse openings. Never relax the normal placement rules.
+        if (guided && i < 24 && !g.crumbs.some(c => {
+          const d = hyp(c.x - x, c.y - y);
+          return c.state === "live" && d > 1.6 && d < 3.2;
+        })) continue;
         g.trays.push({ id: nextId++, kind, x, y, t: 0, life: B.trayLife, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
         emit("tray-spawn", { x, y, kind });
         return;
@@ -1400,7 +1408,11 @@
       if (kind === "centipede") { b.a = Math.atan2(p.y - b.y, p.x - b.x); for (let i = 0; i < Bd.parts - 1; i++) b.segs.push({ x: b.x, y: b.y, r: 0.38 }); }
       if (kind === "noodle") for (let i = 0; i < Bd.parts; i++) b.arms.push({ alive: true, pts: [] });
       if (kind === "mould") { b.mode = "sit"; b.mt = 1.6; }
-      if (kind === "popper") { b.ty = banquet ? clamp(p.y + (p.y > H / 2 ? -5 : 5), 1.6, H - 1.6) : p.y > H / 2 ? 1.6 : H - 1.6; b.y = b.ty; b.py = b.y; b.mt = 2.4; }
+      if (kind === "popper") {
+        b.lockTime = B.popperLock ?? 0.3;
+        b.ty = banquet ? clamp(p.y + (p.y > H / 2 ? -5 : 5), 1.6, H - 1.6) : p.y > H / 2 ? 1.6 : H - 1.6;
+        b.y = b.ty; b.py = b.y; b.mt = 2.4;
+      }
       g.bosses.push(b);
       updateTargets(b);
       emit("boss", { kind, final, name: Bd.name, x: b.x, y: b.y });
@@ -1578,7 +1590,7 @@
         if (b.mode === "") {
           if ((b.mt -= dt) <= 0) { b.mode = "aim"; b.mt = 0.7; b.a = toP; }
         } else if (b.mode === "aim") {
-          if (b.mt > 0.3) b.a = toP;
+          if (b.mt > b.lockTime) b.a = toP;
           if ((b.mt -= dt) <= 0) {
             const n = 5 + Math.min(2, lost);
             for (let i = 0; i < n; i++) {
@@ -2353,7 +2365,7 @@
   // with a pull toward the nearest tray (then Sugar Cubes). `skill` 0..1
   // shortens how far ahead it looks and adds a little dither, so a lower skill
   // plays more like a beginner.
-  function botInput(g, skill = 1) {
+  function botInput(g, skill = 1, pursueIce = false) {
     const p = g.player, W = g.arena.w, H = g.arena.h;
     const live = [];
     for (const c of g.crumbs) {
@@ -2369,6 +2381,16 @@
     for (const tr of g.trays) { const d = hyp(tr.x - p.x, tr.y - p.y); if (d < bd) { bd = d; best = tr; } }
     if (!best && g.cubes && g.cubes.length) for (const q of g.cubes) { const d = hyp(q.x - p.x, q.y - p.y); if (d < Math.min(bd, 4)) { bd = d; best = q; } }
     if (g.order && (!best || bd > 3)) { best = g.order; bd = hyp(best.x - p.x, best.y - p.y) || 0.01; }
+    // Optional campaign probe. The demo retains its usual tray strategy.
+    if (pursueIce && g.stage?.ice && !g.skillDone) {
+      let nearest = 4;
+      for (const c of g.crumbs) {
+        const d = hyp(c.x - p.x, c.y - p.y);
+        if (c.state === "live" && c.frozen > 0.35 + d / 5 && d < nearest) {
+          best = c; nearest = d; bd = d || 0.001;
+        }
+      }
+    }
     const reach = 0.9 + 1.1 * skill;
     let pick = null, pickScore = -1e9, crowd = 0;
     for (const c of live) if (hyp(c.x - p.x, c.y - p.y) < 2.5) crowd++;
@@ -2401,7 +2423,7 @@
         if (edge < 1.6) score -= (1.6 - edge) * 2.5;
         for (const q of g.patches || []) if (q.kind === "sticky" && hyp(x - q.x, y - q.y) < q.r) score -= 1.5;
       }
-      if (best && !g.soda) score += ((ux * (best.x - p.x) + uy * (best.y - p.y)) / bd) * 1.6;
+      if (best && !g.soda) score += ((ux * (best.x - p.x) + uy * (best.y - p.y)) / bd) * (best.frozen ? 4 : 1.6);
       else score += ((ux * (W / 2 - p.x) + uy * (H / 2 - p.y)) / (hyp(W / 2 - p.x, H / 2 - p.y) + 1)) * 0.4;
       if (g.soda) score += (ux * -p.hy + uy * p.hx) * 0.8;
       const sp = hyp(p.vx, p.vy);

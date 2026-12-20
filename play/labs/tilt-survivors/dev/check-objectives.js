@@ -205,4 +205,38 @@ for (const goal of GOALS) {
 assert.equal(checkGoals(save,run).length,30);
 assert.equal(checkGoals(save,run).length,0);
 assert.equal(paintsUnlocked(save).length,10);
+
+// The opening bonus belongs to Ice Break alone, including its practice mode.
+for (const [stage, expected] of [["freezer-1", true], ["freezer-6", false]]) {
+  const g = fresh(stage);
+  g.player.x = g.arena.w / 2 + 3;
+  const c = crumb(g, 42001, g.player.x, g.player.y + 3.9);
+  g.crumbs.push(c);
+  pickup(g, "freeze");
+  g.step(null);
+  assert.equal(c.frozen > 0, expected);
+  assert.equal(g.events.find(e => e.type === "freeze").R, expected ? 4.2 : 3.6);
+}
+assert.equal(TS.createGame({mode:"survivors", training:"freezer-1"}).W.freeze.R, 4.2);
+for (const options of [{ stage: "freezer-10" }, { training: "popper" }]) {
+  const g = TS.createGame({ mode: "survivors", seed: 1, ...options });
+  g.clock = g.stage.seconds;
+  g.invuln = 20;
+  for (let i = 0; i < 600 && g.bosses[0]?.mode !== "aim"; i++) g.step(null);
+  const b = g.bosses[0];
+  assert.equal(b.mode, "aim");
+  assert.equal(b.lockTime, 0.55);
+  assert.equal(b.mt, 0.7);
+  while (b.mt > b.lockTime) g.step(null);
+  const angle = b.a;
+  g.player.x = 1;
+  let frames = 0;
+  while (b.mode === "aim" && frames < 60) {
+    g.step(null);
+    frames++;
+    assert.equal(b.a, angle);
+  }
+  assert(Math.abs(frames - 33) <= 1);
+  assert(g.events.some(e => e.type === "popper-fire"));
+}
 console.log("Stage objectives, target supply, weapon attribution and all 30 Classic goals passed");

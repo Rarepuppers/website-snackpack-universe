@@ -1417,7 +1417,7 @@ export class Renderer {
         const n = 5 + Math.min(2, b.parts - b.partsLeft);
         for (let i = 0; i < n && lines < this.lines.length; i++) {
           const angle = b.a + (i - (n-1)/2)*0.22;
-          this.warning(g, lines++, b, Math.cos(angle), Math.sin(angle), 5.6, 0.19, b.mt <= 0.3, true);
+          this.warning(g, lines++, b, Math.cos(angle), Math.sin(angle), 5.6, 0.19, b.mt <= b.lockTime, true);
         }
       } else if (lines < this.lines.length && (b.kind === "donut" || b.kind === "meatball")) {
         this.warning(g, lines++, b, b.dx, b.dy, b.kind === "donut" ? 11.9 : 7.7,
@@ -1694,7 +1694,7 @@ export class Renderer {
         }
       } else if (b.kind === "popper" && !entering) {
         const kick = opts.reduceMotion ? 0 : Math.max(0,1-(t-this.firedAt)/0.24);
-        const rattle = !opts.reduceMotion && b.mode === "aim" && b.mt > 0.3 ? Math.sin(b.mt*28)*0.05 : 0;
+        const rattle = !opts.reduceMotion && b.mode === "aim" && b.mt > b.lockTime ? Math.sin(b.mt*28)*0.05 : 0;
         const angle = b.mode === "aim" || kick ? b.a : Math.atan2(p.y-b.y,p.x-b.x);
         const reach = 0.74-kick*0.18;
         mark(fx.chute,lx(b)+Math.cos(angle)*reach,2.25,lz(b)+0.4-Math.sin(angle)*reach,0.34,angle,0.39);
