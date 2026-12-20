@@ -730,9 +730,10 @@ function frame(now) {
       handleEvents();
       if (g.phase === "done") break;
     }
-    const a = acc / BB.STEP;
-    view.hookX = g.hook.px + (g.hook.x - g.hook.px) * a;
-    view.hookD = g.hook.pd + (g.hook.d - g.hook.pd) * a;
+    // The splash can finish before the first 1/60 simulation step. Use
+    // the current coordinates until a previous sample exists, as for fish.
+    view.hookX = view.lerpX(g.hook);
+    view.hookD = view.lerpD(g.hook);
     view.hookY = -view.hookD;
     view.bobberX = g.hook.x * 0.25 + 0.45; view.bobberY = 0.05;
     $("#depth").textContent = Math.round(view.hookD * g.scale);

@@ -155,19 +155,31 @@ export const swimTime = { value: 0 };
 
 export function swimMaterial(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide });
-  const u = { uTime: swimTime, uRate: { value: o.rate || 6 }, uAmp: { value: o.amp || 0.06 }, uRim: { value: new THREE.Color(o.rim || "#cfefff") }, uGlow: { value: o.glow || 0 } };
+  const u = { uTime: swimTime, uRate: { value: o.rate || 6 }, uAmp: { value: o.amp ?? 0.06 }, uRim: { value: new THREE.Color(o.rim || "#cfefff") }, uGlow: { value: o.glow || 0 } };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = "uniform float uTime, uRate, uAmp;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+    sh.vertexShader = "attribute vec3 lightMask; varying vec3 vLightMask; uniform float uTime, uRate, uAmp;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vLightMask = lightMask;
       float tw = clamp(0.42 - position.x, 0.0, 1.0);
       float ph = modelMatrix[3].x * 0.9 + modelMatrix[3].y * 1.7;
+      #ifdef USE_INSTANCING
+        ph += instanceMatrix[3].x * .9 + instanceMatrix[3].y * 1.7;
+      #endif
       float wv = sin(position.x * 7.0 - uTime * uRate + ph);
       transformed.z += wv * uAmp * (0.25 + 2.2 * tw * tw);
       transformed.z += sin(uTime * uRate * 0.5 + ph) * uAmp * 0.25 * position.x;`);
-    sh.fragmentShader = "uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
+    sh.fragmentShader = "varying vec3 vLightMask; uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
       float fr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6);
-      outgoingLight += uRim * fr * 0.55 + diffuseColor.rgb * uGlow;
+      #ifdef USE_COLOR_ALPHA
+        float thin = 1.0-vColor.a;
+        diffuseColor.a = 1.0;
+        outgoingLight += diffuseColor.rgb*(.26+thin*.44) + vLightMask*(.48+uGlow);
+        outgoingLight += vec3(1.,.73,.36)*thin*(.08+.26*fr) + uRim*fr*.24;
+      #else
+        outgoingLight += uRim * fr * 0.55;
+      #endif
+      outgoingLight += diffuseColor.rgb * uGlow;
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => "bb-swim";

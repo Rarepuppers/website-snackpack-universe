@@ -51,6 +51,31 @@ const castIn = async (name, water, weather, prep) => {
   await page.waitForFunction(() => window.__bb.mode === "results");
   await page.waitForTimeout(300);
 };
+// Finish the 900 ms splash on a 10 ms frame, before the first physics step.
+// A non-finite hook poisons the camera even if later HUD depths look fine.
+const fast = await browser.newPage({viewport:{width:360,height:720}});
+await fast.route(/cloudflareinsights/, r=>r.fulfill({body:"",contentType:"text/javascript"}));
+await fast.addInitScript(()=>{
+  const queue=[];
+  window.requestAnimationFrame=fn=>queue.push(fn);
+  window.drawAt=t=>queue.splice(0).forEach(fn=>fn(t));
+});
+await fast.goto(base);
+const valid = await fast.evaluate(()=>{
+  const b=window.__bb, t=performance.now();
+  window.drawAt(t);
+  b.debug.seed=2;
+  b.cast(.92);
+  for(let i=1;i<=9;i++)window.drawAt(t+i*99);
+  window.drawAt(t+901);
+  return b.mode==="fishing" && b.g.t===0 && Number.isFinite(Number(document.querySelector("#depth").textContent));
+});
+await fast.close();
+if(!valid)throw Error("Splash before first physics step produced an invalid depth");
+console.log("Fast-frame splash OK");
+if(process.argv.includes("--splash-only")){
+  await browser.close(); server.close(); process.exit(0);
+}
 await page.goto(base);
 await page.waitForFunction(() => window.__bb);
 await page.waitForTimeout(1200);

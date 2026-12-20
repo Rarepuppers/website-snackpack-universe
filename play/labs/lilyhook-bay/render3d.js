@@ -3,8 +3,8 @@
  *         engine's x, world y is minus the engine's depth, fish swim at z 0.
  *         setWater() repaints it for each water and weather.
  *   tank  one of four tanks on a desk, with the fish and decorations in it.
- * Everything is code-built placeholder art. Codex's Blender packs replace the
- * fish, pier, props and decorations (see the Lilyhook Bay Codex handover). */
+ * Lily Pond uses baked Blender geometry with procedural fallbacks. */
+import { lilyArt } from "./glb.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { buildFishGeometry, swimMaterial, swimTime } from "./fish.js";
 
@@ -30,11 +30,12 @@ export function createRenderer(canvas, opts = {}) {
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
   /* ---------------- fish ---------------- */
+  const art = lilyArt(window.LilyhookArt);
   const fishGeo = {}, fishMat = {}, glowMats = [];
   function speciesKey(sp, rare) { return sp + (rare ? ":rare" : ""); }
   function geoFor(sp, rare) {
     const k = speciesKey(sp, rare);
-    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), rare); }
+    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = art.geometry(sp, rare) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), rare); }
     return fishGeo[k];
   }
   // Glowing fish draw after the darkness veil, so they shine in the deep.
@@ -42,7 +43,7 @@ export function createRenderer(canvas, opts = {}) {
     const k = sp + (caught ? ":c" : "");
     if (!fishMat[k]) {
       const s = BB.BY_ID[sp];
-      fishMat[k] = swimMaterial({ rate: (caught ? 16 : 4 + s.speed * 2.5), amp: caught ? 0.09 : 0.05, glow: s.look.glow ? 0.3 : 0, rim: s.look.glow ? "#fff1b0" : "#cdeeff" });
+      fishMat[k] = swimMaterial({ rate: (caught ? 16 : art.swim(sp)?.rate ?? 4 + s.speed * 2.5), amp: caught ? 0.09 : art.swim(sp)?.amp ?? 0.05, glow: s.look.glow ? 0.3 : 0, rim: s.look.glow ? "#fff1b0" : "#cdeeff" });
       if (s.look.glow) { fishMat[k].transparent = true; fishMat[k].fog = false; glowMats.push(fishMat[k]); }
     }
     return fishMat[k];
@@ -57,11 +58,11 @@ export function createRenderer(canvas, opts = {}) {
   pond.fog = new THREE.Fog(col("#f0c48a"), 60, 220);
 
   // Sky, sun or moon, stars.
-  const skyU = { uA: { value: col("#ffc785") }, uB: { value: col("#fa9a6b") }, uC: { value: col("#739ed9") } };
+  const skyU = { uPondSky: { value: false }, uA: { value: col("#ffc785") }, uB: { value: col("#fa9a6b") }, uC: { value: col("#739ed9") } };
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(400, 120), new THREE.ShaderMaterial({
     uniforms: skyU, depthWrite: false, fog: false,
     vertexShader: "varying float vy; void main(){ vy = position.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: "uniform vec3 uA,uB,uC; varying float vy; void main(){ float t = clamp((vy+10.)/60.,0.,1.); vec3 col = t<0.35? mix(uA,uB,t/0.35) : mix(uB,uC,(t-0.35)/0.65); gl_FragColor=vec4(col,1.); }"
+    fragmentShader: "uniform bool uPondSky; uniform vec3 uA,uB,uC; varying float vy; void main(){ float t = clamp(uPondSky ? (vy+50.)/99. : (vy+10.)/60.,0.,1.); vec3 col = t<0.35? mix(uA,uB,t/0.35) : mix(uB,uC,(t-0.35)/0.65); gl_FragColor=vec4(col,1.); }"
   }));
   sky.position.set(0, 50, -80); pond.add(sky);
   const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(5, 32), new THREE.MeshBasicMaterial({ color: col("#fff3c8"), fog: false }));
@@ -75,9 +76,10 @@ export function createRenderer(canvas, opts = {}) {
   pond.add(stars);
 
   // Far shore: hills and instanced trees (one draw per material).
+  const hills = new THREE.Group(); pond.add(hills);
   const hillMats = [std("#6b9252"), std("#7fa35a"), std("#7fa35a")];
   [[-30, -6, -60, 40, 14], [20, -7, -55, 36, 12], [-4, -8, -40, 30, 9]].forEach(([x, y, z, sx, sy], i) => {
-    const h = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), hillMats[i]); h.scale.set(sx, sy, 10); h.position.set(x, y, z); pond.add(h);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), hillMats[i]); h.scale.set(sx, sy, 10); h.position.set(x, y, z); hills.add(h);
   });
   const TREES = 16;
   const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), std("#ffffff"), TREES);
@@ -105,16 +107,30 @@ export function createRenderer(canvas, opts = {}) {
   // Water: a back wall that carries depth colour, caustics and light beams.
   const waterU = {
     uTime: { value: 0 }, uTop: { value: col("#54a899") }, uMid: { value: col("#1f6b78") }, uDeep: { value: col("#081f33") },
+    uLily: {value:false}, uQuarter:{value:col("#0aa69e")},
+    uTiles:{value:art.water?.caustic || null}, uShaft:{value:art.water?.beam || null},
     uCaus: { value: 1 }, uBeam: { value: 1 }
   };
   const back = new THREE.Mesh(new THREE.PlaneGeometry(40, SLICE + 6, 1, 1), new THREE.ShaderMaterial({
     uniforms: waterU, fog: false,
     vertexShader: "varying vec3 wp; void main(){ wp=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.); }",
-    fragmentShader: `uniform float uTime, uCaus, uBeam; uniform vec3 uTop, uMid, uDeep; varying vec3 wp;
+    fragmentShader: `uniform float uTime, uCaus, uBeam; uniform vec3 uTop, uMid, uDeep, uQuarter; uniform bool uLily; uniform sampler2D uTiles; varying vec3 wp;
       float c(vec2 p){ float v=0.; for(int i=0;i<3;i++){ p += vec2(sin(p.y*1.3+uTime*.6), cos(p.x*1.1-uTime*.5)); v += 1./(1.+12.*abs(sin(p.x)*sin(p.y))); p*=1.7; } return v/3.; }
       void main(){
         float d = clamp(-wp.y/60., 0., 1.);
         vec3 col = d<.4 ? mix(uTop,uMid,d/.4) : mix(uMid,uDeep,(d-.4)/.6);
+        if(uLily){
+          col = d < .25 ? mix(uTop,uQuarter,d*4.) : d < .5 ? mix(uQuarter,uMid,d*4.-1.) : mix(uMid,uDeep,d*2.-1.);
+          vec2 uv=wp.xy*.094;
+          float tile = texture2D(uTiles,uv+vec2(uTime*.018,sin(uv.x*4.+uTime*.31)*.035)).r;
+          float ray=wp.x+wp.y*.46+.25*sin(uTime*.33);
+          float light=pow(.5+.5*sin(ray*.97),5.)*(.67+.33*sin(5.*ray));
+          col += vec3(.55,.39,.11)*light*uBeam*(1.-smoothstep(.0,.54,d));
+          col += vec3(.32,.48,.27)*tile*.29*uCaus*(1.-smoothstep(.0,.48,d));
+          col *= 1.-smoothstep(2.6,9.,abs(wp.x))*.38;
+          gl_FragColor=vec4(pow(col,vec3(.52)),1.);
+          return;
+        }
         float ca = c(wp.xy*.55) * (1.-smoothstep(.0,.45,d));
         col += vec3(.75,.95,.8)*pow(ca,3.)*.55*uCaus;
         float beam = sin((wp.x + wp.y*.45)*.55 + sin(uTime*.3)*.6) * .5 + .5;
@@ -128,12 +144,13 @@ export function createRenderer(canvas, opts = {}) {
   const beamMat = new THREE.ShaderMaterial({
     uniforms: waterU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     vertexShader: "varying vec2 vu; void main(){ vu=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }",
-    fragmentShader: "uniform float uTime, uBeam; varying vec2 vu; void main(){ float a = smoothstep(0.,.3,vu.x)*smoothstep(1.,.7,vu.x)*pow(vu.y,1.6)*(.6+.4*sin(uTime*.7+vu.x*3.)); gl_FragColor=vec4(vec3(1.,.93,.72)*a*.16*uBeam,1.); }"
+    fragmentShader: "uniform float uTime, uBeam; uniform bool uLily; uniform sampler2D uShaft; varying vec2 vu; void main(){ float a = smoothstep(0.,.3,vu.x)*smoothstep(1.,.7,vu.x)*pow(vu.y,1.6)*(.6+.4*sin(uTime*.7+vu.x*3.)); if(uLily) a=texture2D(uShaft,vu).r; gl_FragColor=vec4(vec3(1.,.93,.72)*a*.16*uBeam,1.); }"
   });
   const beams = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 26), beamMat, 4);
   for (let i = 0; i < 4; i++) beams.setMatrixAt(i, m4.compose(v3.set(-6 + i * 4.2, -12, 1.2 - i * 0.6), q.setFromEuler(e.set(0, 0, -0.38)), s3.set(2.2 + i * 0.6, 1, 1)));
   beams.frustumCulled = false;
   pond.add(beams);
+  beams.visible = !low;
   // Floor.
   const floorMat = std("#c9a46e");
   const floor = new THREE.Mesh(new THREE.BoxGeometry(40, 2, 9, 40, 1, 6), floorMat);
@@ -225,6 +242,21 @@ export function createRenderer(canvas, opts = {}) {
   const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12), std("#d9dde0", { metalness: 0.6, roughness: 0.3 }));
   reel.position.copy(rodBase).lerp(ROD_TIP, 0.12); reel.rotation.x = Math.PI / 2; pier.add(reel);
   pond.add(pier);
+  if (art.pier) pond.add(art.pier);
+
+  // A preview school only on the idle dock. Never participates in a cast.
+  const school = new THREE.Group();
+  pond.add(school);
+  for (const [id,x,y,size,dir] of [
+    ["koi",-.1,-2.12,1.68,1],["goldie",2.19,-3.17,1.18,-1],
+    ["perch",5.12,-3.87,1.14,-1],["minnow",1.15,-3.96,.86,1],
+    ["minnow",-.22,-3.54,.67,1]
+  ]) {
+    const m = new THREE.Mesh(geoFor(id,false),matFor(id,false));
+    m.scale.setScalar(size);
+    m.userData = {x,y,dir};
+    school.add(m);
+  }
 
   // Bobber, line and hook.
   const bobber = new THREE.Group();
@@ -299,8 +331,18 @@ export function createRenderer(canvas, opts = {}) {
     const weather = water.dark ? "clear" : (wx || "clear");
     const L = water.look, night = weather === "night" || water.dark, wet = weather === "rain";
     dark = water.dark || weather === "night";
-    const sky3 = night ? ["#2a3470", "#161c46", "#070a1c"] : L.sky;
+    const kit = water.id === "lily" && art.water;
+    skyU.uPondSky.value = !!kit;
+    const sky3 = night ? ["#2a3470", "#161c46", "#070a1c"] : kit ? ["#ffcf85","#f38464","#6c98c8"] : L.sky;
     skyU.uA.value.set(sky3[0]); skyU.uB.value.set(sky3[1]); skyU.uC.value.set(sky3[2]);
+    sunDisc.position.x = glow.position.x = kit ? -9 : -22;
+    sunDisc.position.y = glow.position.y = kit ? 11 : 9;
+    if (kit && night) for (const k of ["uA","uB","uC"]) skyU[k].value.convertLinearToSRGB();
+    if (kit && !night) {
+      skyU.uA.value.setRGB(1,.76,.43);
+      skyU.uB.value.setRGB(.84,.41,.34);
+      skyU.uC.value.setRGB(.31,.48,.69);
+    }
     if (wet) for (const k of ["uA", "uB", "uC"]) skyU[k].value.lerp(col("#8a96a6"), 0.55);
     sunDisc.visible = glow.visible = !wet; stars.visible = night;
     sunDisc.material.color.set(night ? "#f4f2ff" : "#fff3c8"); glow.material.color.set(night ? "#8a9ad8" : "#ffd28a");
@@ -310,8 +352,23 @@ export function createRenderer(canvas, opts = {}) {
     if (night) { waterU.uTop.value.lerp(col("#0c1430"), 0.6); waterU.uMid.value.lerp(col("#060a1c"), 0.5); }
     waterU.uCaus.value = night ? 0.15 : wet ? 0.5 : 1; waterU.uBeam.value = night ? 0 : wet ? 0.35 : 1;
     fogCol.set(L.fog); if (night) fogCol.lerp(col("#050818"), 0.6);
-    deepCol.set(L.deep);
-    surfaceMat.color.set(L.surface);
+    waterU.uLily.value = !!kit;
+    if (kit) {
+      const pal = kit.palette;
+      [waterU.uTop,waterU.uQuarter,waterU.uMid,waterU.uDeep].forEach((u,i)=>{
+        u.value.set(pal.stops[i]);
+        if (night) u.value.lerp(col("#05142c"),.81);
+        else if (wet) u.value.lerp(col("#527997"),.35);
+      });
+      waterU.uCaus.value = pal[weather].caustic;
+      waterU.uBeam.value = pal[weather].beam;
+      fogCol.set(pal.fog);
+    }
+    if (low) waterU.uBeam.value = 0;
+    const sprite = kit ? kit.particle : null;
+    if (sprite !== snowMat.alphaMap) { snowMat.alphaMap = sprite; snowMat.needsUpdate = true; }
+    deepCol.set(kit ? kit.palette.stops[3] : L.deep);
+    surfaceMat.color.set(kit ? kit.palette.surface : L.surface);
     floorMat.color.set(L.floor);
     const rc = [col(L.rock), col(L.rock).multiplyScalar(0.85), col(L.rock).lerp(col("#a8a090"), 0.3), col(L.rock).multiplyScalar(0.7)];
     for (let i = 0; i < ROCKS; i++) { const c = rc[i % 4].clone(); if (water.id === "lily" && rockY[i] > -20 && i % 3 === 0) c.lerp(col("#5f8f4b"), 0.6); c.multiplyScalar(1 - Math.min(0.55, -rockY[i] / 110)); rocks.setColorAt(i, c); }
@@ -325,6 +382,20 @@ export function createRenderer(canvas, opts = {}) {
     weeds.instanceMatrix.needsUpdate = true; weeds.instanceColor.needsUpdate = true;
     lilies.visible = water.id === "lily" || water.id === "lantern";
     reedStems.visible = reedTops.visible = water.id !== "deep";
+    if (art.pier) {
+      const usePier = water.id === "lily";
+      art.pier.visible = usePier;
+      for (const mesh of [pier,hills,crowns,trunks,rocks,floor]) mesh.visible = !usePier;
+      if (usePier) {
+        lilies.visible = reedStems.visible = reedTops.visible = false;
+        for (const mesh of art.pier.children)
+          mesh.geometry.setAttribute("color",mesh.userData.weather[night ? 2 : wet ? 1 : 0]);
+      }
+    }
+    hookMetal.color.set(kit ? "#ffbc26" : "#e8eef2");
+    hookMetal.emissive.set(kit ? "#bf6715" : "#000000");
+    sinker.material.color.set(kit ? "#ff5138" : "#7d8790");
+    sinker.material.emissive.set(kit ? "#aa2412" : "#000000");
     shoreLanterns.visible = water.id === "lantern";
     ruins.visible = water.id === "deep";
     const treeCols = { lily: ["#4f7d47", "#f4b6c6"], kelp: ["#3f8a5a", "#5aa86a"], lantern: ["#f4b6c6", "#e88aa8"], deep: ["#1c2448", "#2a3460"] }[water.id];
@@ -346,6 +417,7 @@ export function createRenderer(canvas, opts = {}) {
   // Per-cast objects.
   const castGroup = new THREE.Group(); pond.add(castGroup);
   let fishMeshes = [], hazardMeshes = [], bubbleMeshes = [], relicMesh = null;
+  const mossGeo = new THREE.SphereGeometry(1,10,6), mossMat = std("#80ae47");
   const logGeo = new THREE.CylinderGeometry(0.26, 0.3, 1, 10), logMat = std("#7a5236"), logEnd = std("#c99a62");
   const shellGeo = new THREE.SphereGeometry(0.7, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), shellMat = std("#5f7d3a", { roughness: 0.6 });
   const skinMat = std("#9bb06a"), bubbleMat = new THREE.MeshStandardMaterial({ color: col("#dff8ff"), transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.2 });
@@ -409,6 +481,13 @@ export function createRenderer(canvas, opts = {}) {
       const body = new THREE.Mesh(logGeo, logMat); body.scale.y = z.w; body.rotation.z = Math.PI / 2;
       for (const s of [-1, 1]) { const end = new THREE.Mesh(new THREE.CircleGeometry(0.27, 10), logEnd); end.position.x = s * z.w / 2; end.rotation.y = s * Math.PI / 2; o.add(end); }
       const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.5, 5), logMat); stub.position.set(z.w * 0.15, 0.3, 0); stub.rotation.z = -0.5;
+      if (waterU.uLily.value) {
+        const bark = new THREE.Mesh(mossGeo,mossMat);
+        bark.scale.set(z.w*.29,.09,.2);
+        bark.position.set(-z.w*.12,.256,.05);
+        o.add(bark);
+        o.rotation.y = -.18;
+      }
       o.add(body, stub); o.position.set(z.x, -z.d, 0);
     } else if (z.kind === "pillar") {
       const p = new THREE.Mesh(new THREE.BoxGeometry(z.w, z.h, 1.2), pillarMat);
@@ -442,13 +521,32 @@ export function createRenderer(canvas, opts = {}) {
     return o;
   }
 
+  // Share draw calls for identical opaque Lily Pond fish. Caught fish keep
+  // their own faster wiggle, and glowing species keep their veil ordering.
+  const batches = new Map();
   function setCast(g) {
+    for (const group of batches.values()) group.dispose();
+    batches.clear();
     castGroup.clear();
     fishMeshes = g.fish.map((f) => {
       const m = new THREE.Mesh(geoFor(f.sp, f.rare), matFor(f.sp, false));
       m.scale.setScalar(f.len); m.userData.f = f; if (f.glow) m.renderOrder = 920;
       castGroup.add(m); return m;
     });
+    const counts = new Map();
+    for (const m of fishMeshes) {
+      const f = m.userData.f;
+      if (!f.glow && art.swim(f.sp)) counts.set(m.geometry,(counts.get(m.geometry)||0)+1);
+    }
+    for (const m of fishMeshes) {
+      const count = counts.get(m.geometry);
+      if (!(count>1) || batches.has(m.geometry)) continue;
+      const group = new THREE.InstancedMesh(m.geometry,m.material,count);
+      group.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      group.frustumCulled = false;
+      batches.set(m.geometry,group);
+      castGroup.add(group);
+    }
     hazardMeshes = g.hazards.map((z) => { const o = hazardModel(z); castGroup.add(o); return o; });
     bubbleMeshes = g.bubbles.map((b) => {
       const o = new THREE.Group();
@@ -702,6 +800,14 @@ export function createRenderer(canvas, opts = {}) {
   function renderPond(view, dt) {
     swimTime.value += dt; waterU.uTime.value += dt;
     const g = view.g;
+    castGroup.visible = !!g;
+    school.visible = !g && !!art.pier && water.id === "lily";
+    if (school.visible) for (const m of school.children) {
+      const {x,y,dir} = m.userData;
+      const a = calm ? x : swimTime.value*.36+x;
+      m.position.set(x+Math.sin(a)*.48,(y+.15*Math.sin(a*2))*Math.min(1,.49/camera.aspect+.02),.4);
+      m.rotation.set(0,(dir>0 ? 0 : Math.PI)+Math.sin(a)*.25,.07*Math.sin(2*a));
+    }
     let ty, tx;
     if (view.mode === "dock" || !g) { ty = 1.2; tx = 2.2; }
     else {
@@ -726,7 +832,7 @@ export function createRenderer(canvas, opts = {}) {
     lp[0] = ROD_TIP.x; lp[1] = ROD_TIP.y; lp[2] = ROD_TIP.z; lp[3] = bx; lp[4] = by; lp[5] = 0.2;
     lp[6] = view.hookX; lp[7] = view.hookY; lp[8] = 0.15;
     lineGeo.attributes.position.needsUpdate = true;
-    hook.visible = view.hookY < 0.5 || view.mode !== "dock";
+    hook.visible = !!g || school.visible;
     hook.position.set(view.hookX, view.hookY, 0.15);
     hook.rotation.z = Math.sin(swimTime.value * 3) * 0.12;
     halo.scale.setScalar(dark && g ? Math.max(1, g.vision * 0.6) : 1);
@@ -734,6 +840,7 @@ export function createRenderer(canvas, opts = {}) {
 
     if (g) {
       const lo = -camTarget.y - 12, hi = -camTarget.y + 12;
+      for (const group of batches.values()) group.count = 0;
       for (const m of fishMeshes) {
         const f = m.userData.f, fd = view.lerpD(f), fx = view.lerpX(f);
         m.visible = fd > lo && fd < hi;
@@ -747,7 +854,17 @@ export function createRenderer(canvas, opts = {}) {
           const want = f.dir > 0 ? 0 : Math.PI;
           m.rotation.y += (want - m.rotation.y) * Math.min(1, dt * 8);
           m.rotation.z = Math.sin(f.wob) * 0.06;
+          const group = batches.get(m.geometry);
+          if (group) {
+            m.updateMatrix();
+            group.setMatrixAt(group.count++,m.matrix);
+            m.visible = false;
+          }
         }
+      }
+      for (const group of batches.values()) {
+        group.visible = group.count > 0;
+        group.instanceMatrix.needsUpdate = true;
       }
       for (const o of hazardMeshes) {
         const z = o.userData.z;
@@ -801,6 +918,10 @@ export function createRenderer(canvas, opts = {}) {
     const under = camTarget.y < -2;
     pond.fog.color.copy(under ? fogCol : skyU.uA.value).lerp(tmpCol.copy(deepCol), under ? depthK * 0.7 : 0);
     pond.fog.near = under ? (dark ? 14 : 24) : 60; pond.fog.far = under ? (dark ? 40 : 60) - depthK * 18 : 220;
+    if (under && !dark && waterU.uLily.value) {
+      pond.fog.near = art.water.palette.near;
+      pond.fog.far = art.water.palette.far - depthK * 18;
+    }
     // Darkness veil around the lantern.
     const darkness = dark && g && view.mode !== "dock" ? THREE.MathUtils.clamp(((view.hookD || 0) - 1.5) / 3, 0, 1) : 0;
     darkU.uDark.value += (darkness - darkU.uDark.value) * (dt ? Math.min(1, dt * 4) : 1);
