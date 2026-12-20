@@ -1,14 +1,14 @@
-/* Bobber Bay renderer (phase 2). Two scenes share one WebGL renderer:
+/* Lilyhook Bay renderer (phase 2). Two scenes share one WebGL renderer:
  *   pond  the pier and a cutaway slice of the current water. World x is the
  *         engine's x, world y is minus the engine's depth, fish swim at z 0.
  *         setWater() repaints it for each water and weather.
  *   tank  one of four tanks on a desk, with the fish and decorations in it.
  * Everything is code-built placeholder art. Codex's Blender packs replace the
- * fish, pier, props and decorations (see the Bobber Bay Codex handover). */
+ * fish, pier, props and decorations (see the Lilyhook Bay Codex handover). */
 import * as THREE from "./vendor/three.module.min.js";
 import { buildFishGeometry, swimMaterial, swimTime } from "./fish.js";
 
-const BB = window.BobberBay;
+const BB = window.LilyhookBay;
 const ROD_TIP = new THREE.Vector3(2.3, 4.1, 0.3);
 const SLICE = BB.SLICE;
 

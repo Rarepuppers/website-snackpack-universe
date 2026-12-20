@@ -1,6 +1,6 @@
-// Bobber Bay balance bots. Plays the whole career in Node with the real
+// Lilyhook Bay balance bots. Plays the whole career in Node with the real
 // engine: casts, orders, relics, weather, lures and upgrades.
-//   node play/labs/bobber-bay/dev/sim.cjs [career|free|cast|same|data] [runs]
+//   node play/labs/lilyhook-bay/dev/sim.cjs [career|free|cast|same|data] [runs]
 // Targets (PLAN 3.3):
 //   free     the free Lily Pond Guide takes 45-60 minutes
 //   career   the whole Guide (40 fish) takes 8-12 hours with the Full Game

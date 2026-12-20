@@ -1,11 +1,11 @@
-/* Bobber Bay (phase 2): game flow, input, sheets, saves, sound, haptics and
- * the native bridge. Rules live in engine.js (window.BobberBay); drawing
+/* Lilyhook Bay (phase 2): game flow, input, sheets, saves, sound, haptics and
+ * the native bridge. Rules live in engine.js (window.LilyhookBay); drawing
  * lives in render3d.js.
  *
  * Web: saves to localStorage. The Lily Pond is free; ?full opens everything
  * for testing on the unlisted labs page.
- * App: the Expo shell (apps/bobber-bay) loads this page from its bundle,
- * sets window.BobberNative and talks through window.BobberHost:
+ * App: the Expo shell (apps/lilyhook-bay) loads this page from its bundle,
+ * sets window.LilyhookNative and talks through window.LilyhookHost:
  *   start(saveJson|null, unlocked, version, review)   boot
  *   access(unlocked)    Full Game changed
  *   lifecycle(active)   app foreground/background or a native sheet
@@ -15,10 +15,10 @@
  * picture, motion (on/off), exit. */
 import { createRenderer } from "./render3d.js";
 
-const BB = window.BobberBay;
+const BB = window.LilyhookBay;
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
-const NATIVE = !!window.BobberNative;
+const NATIVE = !!window.LilyhookNative;
 const SAVE_KEY = "bobberbay_save_v1";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function post(type, data) { try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type, data })); } catch { /* no host */ } }
@@ -108,7 +108,7 @@ const STEER_TIP = () => tilt.on ? "Tilt or drag to steer. Miss the fish on the w
 const REEL_TIP = "Reeling up! Now sweep through fish to catch them.";
 
 /* ---------- optional tilt steering (drag always works) ----------
- * The app sends gravity through BobberHost.motion(x, y, z) (Android's
+ * The app sends gravity through LilyhookHost.motion(x, y, z) (Android's
  * PixelGravity module at about 30 Hz, Core Motion on iOS). The web uses
  * deviceorientation. x is the display-right component: + is tilted right.
  * Each cast calibrates once: the hook stays put and the grip you hold
@@ -312,7 +312,7 @@ function openStore(preview) {
   openSheet(`<h2>Full Game</h2>
     <p class="sub">Kelp Cove, Lantern Garden and Midnight Deep: 30 more fish to find, three more tanks, 25 decorations, and the deep lines and lanterns to reach them.</p>
     <p class="lockline">One purchase · no ads · no subscription</p>
-    <p class="sub">Bobber Bay is coming to the App Store and Google Play. This web version is the free Lily Pond.</p>${closeRow}`);
+    <p class="sub">Lilyhook Bay is coming to the App Store and Google Play. This web version is the free Lily Pond.</p>${closeRow}`);
 }
 
 // Size and rarity tags carry a shape as well as a colour.
@@ -625,10 +625,10 @@ function takePhoto() {
     drawFrame(x, c.width, c.height, pad, foot, f);
     x.drawImage(img, pad, pad);
     x.fillStyle = f.colours[1]; x.font = "700 26px Fraunces, Georgia, serif"; x.textAlign = "center";
-    x.fillText(`${BB.TANK_BY_ID[save.tank].name} · Bobber Bay`, c.width / 2, c.height - 20);
+    x.fillText(`${BB.TANK_BY_ID[save.tank].name} · Lilyhook Bay`, c.width / 2, c.height - 20);
     const png = c.toDataURL("image/png");
     if (NATIVE) post("picture", png);
-    else { const a = document.createElement("a"); a.href = png; a.download = "bobber-bay.png"; a.click(); }
+    else { const a = document.createElement("a"); a.href = png; a.download = "lilyhook-bay.png"; a.click(); }
     sfx.chime(); toast("Photo taken", "", 900);
   };
   img.src = data;
@@ -648,7 +648,7 @@ function openSettings() {
     <p class="sub small">Low saves battery on older phones. Changing this restarts the scene.</p>
     <h3>Full Game</h3><p class="sub small">${full ? "Thank you! Every water is open." : "One purchase opens three more waters, 30 fish and three tanks."}</p>
     <div class="row"><button class="ghost" id="set-store">${full ? "Restore purchases" : "Full Game"}</button><button class="ghost" id="set-privacy">Privacy policy</button></div>
-    <p class="sub small">Bobber Bay ${esc(appVersion || "web")} · no ads, no accounts, no tracking. Fish never go hungry, get ill or die.</p>${closeRow}`);
+    <p class="sub small">Lilyhook Bay ${esc(appVersion || "web")} · no ads, no accounts, no tracking. Fish never go hungry, get ill or die.</p>${closeRow}`);
   sheet.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
     const k = b.dataset.t; s[k] = !s[k];
     if (k === "tips" && s.tips) s.tipsFrom = save.casts;
@@ -669,7 +669,7 @@ function openSettings() {
     s.quality = b.dataset.q; store(); setTimeout(() => location.reload(), 120);
   });
   $("#set-store").onclick = () => openStore(null);
-  $("#set-privacy").onclick = () => { if (NATIVE) post("privacy"); else location.href = "/privacy/bobber-bay/"; };
+  $("#set-privacy").onclick = () => { if (NATIVE) post("privacy"); else location.href = "/privacy/lilyhook-bay/"; };
 }
 
 $("#btn-spot").onclick = () => { sfx.tap(); openSpot(); };
@@ -772,7 +772,7 @@ function setAccess(unlocked) {
   refreshHud();
   if (sheetOpen() && mode !== "results") closeSheet();
 }
-window.BobberHost = {
+window.LilyhookHost = {
   start(saveJson, unlocked, version, isReview) {
     review = !!isReview; appVersion = version || "";
     full = !!unlocked;
@@ -795,7 +795,7 @@ if (NATIVE) post("ready");
 else {
   const data = params.has("fresh") ? BB.freshSave() : loadWebSave();
   boot(data);
-  document.addEventListener("visibilitychange", () => window.BobberHost.lifecycle(!document.hidden));
+  document.addEventListener("visibilitychange", () => window.LilyhookHost.lifecycle(!document.hidden));
 }
 
 /* ---------- test hooks (dev/shots.mjs) ---------- */

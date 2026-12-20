@@ -1,4 +1,4 @@
-/* Bobber Bay rules (phase 2). No DOM and no storage, so dev/sim.cjs can play
+/* Lilyhook Bay rules (phase 2). No DOM and no storage, so dev/sim.cjs can play
  * real casts in Node and the file can move into the app unchanged.
  *
  * Every water is a vertical slice 60 engine metres deep. x runs left (-) to
@@ -14,7 +14,7 @@
  * Deterministic: the same seed, choices, upgrades and inputs give the same cast. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.BobberBay = factory();
+  else root.LilyhookBay = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 

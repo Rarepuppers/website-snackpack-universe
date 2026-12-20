@@ -3,7 +3,7 @@
 // Guide, Gear and Settings sheets; a cast in each Full Game water (Kelp,
 // Lantern Garden at night, Midnight Deep); and all four tanks with
 // decorations. Fails on any page error.
-//   node play/labs/bobber-bay/dev/shots.mjs <out-dir> [--landscape]
+//   node play/labs/lilyhook-bay/dev/shots.mjs <out-dir> [--landscape]
 // Needs Playwright from a website checkout with node_modules (PLAYWRIGHT_HOME overrides).
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}/play/labs/bobber-bay/index.html?fresh&fps`;
+const base = `http://127.0.0.1:${server.address().port}/play/labs/lilyhook-bay/index.html?fresh&fps`;
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
@@ -80,7 +80,7 @@ await ev(() => window.__bb.results());
 
 // Tanks: give each a few fish and a set of decorations.
 await ev(() => {
-  const B = window.__bb, s = B.save, BB = window.BobberBay;
+  const B = window.__bb, s = B.save, BB = window.LilyhookBay;
   BB.DECOS.forEach((d) => { s.decos[d.id] = 1; });
   const fill = (id, sps, decos) => { s.tanks[id].fish = sps.map((sp, i) => ({ sp, size: i % 4, pers: i % 6, rare: i === 1 })); decos.forEach((d, i) => { s.tanks[id].deco[i] = d; }); };
   BB.WATERS.forEach((w) => w.species.slice(0, 6).forEach((sp) => { s.guide[sp] = { n: 1, best: 1, rare: false }; }));
@@ -97,10 +97,10 @@ for (const [i, id] of ["bowl", "galleon", "zen", "abyss"].entries()) {
 await sheet("17-decorate", () => window.__bb.openDecorate());
 
 // Photo frames: unlock them all, show the sheet, then render each framed photo.
-await ev(() => { const B = window.__bb, BB = window.BobberBay; BB.FRAMES.forEach((f) => { B.save.frames[f.id] = 1; }); B.save.frame = "lantern";
+await ev(() => { const B = window.__bb, BB = window.LilyhookBay; BB.FRAMES.forEach((f) => { B.save.frames[f.id] = 1; }); B.save.frame = "lantern";
   window.__photos = []; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__photos.push(this.href); }; });
 await sheet("18-photo", () => window.__bb.openPhoto());
-for (const f of await ev(() => window.BobberBay.FRAMES.map((x) => x.id))) {
+for (const f of await ev(() => window.LilyhookBay.FRAMES.map((x) => x.id))) {
   await ev((id) => { window.__bb.save.frame = id; window.__bb.openPhoto(); document.querySelector("#snap").click(); }, f);
   await page.waitForFunction((n) => window.__photos.length >= n, (await ev(() => window.__photos.length)) + 1);
   const png = await ev(() => window.__photos[window.__photos.length - 1]);
