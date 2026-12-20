@@ -35,7 +35,7 @@ export const GOALS = [
   { id: "daily3", name: "Regular Customer", text: "Play Daily Classic on 3 different days", check: (r, s) => s.totals.dailyDays.length >= 3 },
   { id: "k2000", name: "Crumb Reaper", text: "Clear 2,000 crumbs in all", check: (r, s) => s.totals.kills >= 2000 },
   { id: "runs25", name: "Frequent Fryer", text: "Play 25 Classic runs", check: (r, s) => s.totals.runs >= 25 },
-  { id: "tilt5", name: "Head Over Meals", text: "Reach level 5 with Tilt", check: (r) => r.control === "tilt" && r.level >= 5 }
+  { id: "tilt5", name: "Head Over Meals", text: "Reach level 5 using Tilt from the start of a Classic run", check: (r) => !!r.track.tilt5 }
 ];
 
 // Earned paints: one for every three goals. Never power, only looks.
@@ -71,7 +71,7 @@ export const MASTERY = [
   { at: 180, name: "Backpack", text: "Store one tray, tap to use it" },
   { at: 480, name: "Magnet", text: "Trays drift toward you" },
   { at: 900, name: "Shield start", text: "Start each run with a shield" },
-  { at: 1500, name: "Golden paint", text: "An earned golden look" }
+  { at: 1500, name: "Golden paint", text: "Unlock Golden paint for every hero" }
 ];
 export function masteryLevel(save, id) {
   const s = save.mastery[id] || 0;
@@ -99,7 +99,7 @@ export function tableStamps(save, table) {
   const stamps = { ...save.tableStamps[table] };
   for (const [key, record] of Object.entries(save.records)) {
     if (!key.startsWith(table + ":")) continue;
-    if (record.bestTime > 300 || record.clears > 0) stamps.mid = true;
+    if (record.midBeaten || record.bestTime > 300 || record.clears > 0) stamps.mid = true;
     if (record.clears > 0) stamps.clear = true;
   }
   return stamps;

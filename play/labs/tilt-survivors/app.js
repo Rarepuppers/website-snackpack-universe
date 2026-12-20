@@ -211,7 +211,9 @@ function trailFor(table) {
 const PLATES = [["bronze", "Bronze", `Reach course 3`], ["silver", "Silver", "Finish the Banquet"], ["gold", "Gold", "Finish with no hearts lost"]];
 function platesWon(table) {
   const all = Object.keys(save.records).filter((k) => k.startsWith(`banquet:${table}:`)).map((k) => save.records[k]);
-  return { bronze: all.some((r) => r.bestCourse >= 3), silver: all.some((r) => r.clears > 0), gold: all.some((r) => r.flawless > 0) };
+  const earned = save.plates?.[table] || {};
+  return { bronze: earned.bronze || all.some(r => r.bestCourse >= 3),
+    silver: earned.silver || all.some(r => r.clears > 0), gold: earned.gold || all.some(r => r.flawless > 0) };
 }
 function heroChips(field, selected) {
   return TS.CHARACTER_IDS.map((id) => {
@@ -717,6 +719,10 @@ function react(events) {
         toast(e.n ? "Freeze · " + e.n + " frozen" : game.bosses.length ? "Freeze · Crumbs only" : "Freeze · Out of range", "freeze");
         Sound.play("freeze_burst", "soda", { delay: 0.06 });
         if (e.n && !save.iceHint) { coach("Touch blue ice to smash it before it thaws!", 2700); save.iceHint = true; persist(); }
+        else if (e.n && game.stage?.ice && !game.skillDone && !game.iceCoach) {
+          game.iceCoach = true;
+          coach("Steer through frozen crumbs before the ice cracks.", 2400);
+        }
         break;
       case "wave":
         if (game.status === "playing" && !$("toast").classList.contains("on")) {
@@ -829,9 +835,17 @@ function stageClock(g) {
   }
   if (g.training === "stage") return "Practice · " + mmss(Math.max(0, Math.ceil(30 - g.clock)));
   if (g.training) return "Boss practice";
-  const st = g.stage, n = Math.min(st.skill.need, Math.floor(st.skill.value(g)));
-  const time = st.boss && g.clock >= st.seconds ? "Boss" : mmss(Math.max(0, Math.ceil(st.seconds - g.clock)));
-  return `${time} · ${st.skill.short} ${n}/${st.skill.need}${g.skillDone ? " ★" : ""}`;
+  const st = g.stage, skill = st.skill, boss = st.boss && g.clock >= st.seconds;
+  if (boss && skill.deadline) {
+    const left = Math.ceil(skill.deadline - g.time);
+    return "Fast win " + (g.skillDone ? "★" : left > 0 ? mmss(left) : "· Time up");
+  }
+  const time = boss ? "Boss" : mmss(Math.max(0, Math.ceil(st.seconds - g.clock)));
+  if (skill.deadline) return "Boss in " + time;
+  const value = Math.min(skill.need, skill.value(g));
+  const label = skill.short === "Chain" ? "Best chain" : skill.short;
+  const progress = skill.short === "Graze" ? (Math.floor(value * 10) / 10).toFixed(1) : Math.floor(value);
+  return time + " · " + label + " " + progress + "/" + skill.need + (skill.short === "Graze" ? "s" : "") + (g.skillDone ? " ★" : "");
 }
 let lastHud = "", lastHearts = "", lastQueue = "", sugarUntil = 0, sweetGame = null;
 function hud() {
@@ -840,12 +854,13 @@ function hud() {
   const hit = boss && boss.cd > 0 && boss.lastDamage;
   const glazeTenths = Math.ceil(g.glazeFrames / 6);
   const sweet = sweetGame === g && g.time < sugarUntil;
-  const key = `${g.character}|${runControl}|${sweet}|${g.foxStreak}|${g.gaps || 0}|${g.traysUsed}|${glazeTenths}|${hit || 0}|${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
+  const objective = g.stage ? stageClock(g) : "";
+  const key = `${objective}|${g.character}|${runControl}|${sweet}|${g.foxStreak}|${g.gaps || 0}|${g.traysUsed}|${glazeTenths}|${hit || 0}|${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
   if (key === lastHud) return;
   lastHud = key;
   const surv = g.mode === "survivors";
   $("score").textContent = Math.floor(g.score).toLocaleString();
-  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${g.bosses.length ? "Boss" : mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : g.stage ? stageClock(g) : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · ${g.rushLevel ? "Rush" : "Level"} ${g.level}`;
+  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${g.bosses.length ? "Boss" : mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : g.stage ? objective : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · ${g.rushLevel ? "Rush" : "Level"} ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
   const hearts = `${g.hearts}|${g.maxHearts}|${g.shield}`;
@@ -1418,7 +1433,10 @@ function chooseControl(control) {
   persist();
 }
 function switchControl(control) {
-  if (control !== runControl) controlSwitched = true;
+  if (control !== runControl) {
+    controlSwitched = true;
+    game.tiltEligible = false;
+  }
   runControl = control;
   chooseControl(control);
   lastHud = "";
@@ -1428,7 +1446,7 @@ function switchControl(control) {
 function confirmSwitch(control, back) {
   if (game.practice || game.training || game.stage || controlSwitched) return switchControl(control);
   show(`<h2 id="sheet-title">Switch to ${controlName(control)}?</h2>
-    <p>Changing controls now means this run won’t count toward a best score.${runDaily ? " It won’t set your official Daily score either." : ""}</p>
+    <p>Changing controls now means this run won’t count toward a best score.${runDaily ? " Daily participation counts, but this won’t set your official Daily score." : game.banquet ? " You can still earn plates." : ""}</p>
     <button class="btn primary" id="switch-now">Switch now</button>
     <button class="btn" id="switch-next">Use next run</button>
     <button class="btn" id="switch-cancel">Cancel</button>`, false, back);
@@ -1873,6 +1891,7 @@ function begin(g, { guide = false } = {}) {
   bistroGuide = guide;
   runControl = BOT ? "bot" : save.control;
   controlSwitched = FEEL || !!g.checkpoint;
+  g.tiltEligible = runControl === "tilt";
   freezeUntil = slowUntil = clearedAt = 0;
   Drag.id = null; Drag.tx = null; Drag.ty = null; tapQueued = false;
   acc = 0; resultAt = 0; lastHud = lastHearts = lastQueue = "";
@@ -2112,7 +2131,6 @@ function gameOver() {
     const key = dailyBestKey(runControl);
     isBest = save.daily[key] == null || g.score > save.daily[key];
     if (isBest) save.daily[key] = Math.floor(g.score);
-    if (!save.totals.dailyDays.includes(daily)) save.totals.dailyDays = save.totals.dailyDays.concat(daily).slice(-60);
     title = first ? "Daily Classic done!" : isBest ? "New daily best!" : "Daily retry";
     note = `Today's official ${save.daily.official.toLocaleString()} · best ${save.daily[key].toLocaleString()}`;
   } else if (!g.practice) {
@@ -2124,6 +2142,7 @@ function gameOver() {
   } else note = "Practice: no board.";
   let fresh = [];
   if (!g.practice && !g.rushLevel) {
+    if (daily && !save.totals.dailyDays.includes(daily)) save.totals.dailyDays = save.totals.dailyDays.concat(daily).slice(-60);
     save.totals.kills += g.kills; save.totals.runs++;
     fresh = checkGoals(save, { score: g.score, time: g.time, level: g.level, kills: g.kills, bestChain: Math.max(g.bestChain, g.chain), bestMult: g.bestMult, track: g.track, control: runControl });
   }
@@ -2169,8 +2188,17 @@ const banquetRecord = (table, control, pro) => ({ bestScore: 0, bestCourse: 0, r
 // Returns the record as it stood before, and whether this run beat it.
 function recordBanquet(g) {
   const pro = g.difficulty === "pro", before = banquetRecord(g.table, runControl, pro), score = Math.floor(g.score);
-  if (g.recorded || BOT || controlSwitched) return { before, isBest: false };
+  if (g.recorded || BOT) return { before, isBest: false };
   g.recorded = true;
+  if (controlSwitched) {
+    const medals = platesWon(g.table);
+    if (g.course >= 3) medals.bronze = true;
+    if (g.cleared) medals.silver = true;
+    if (g.cleared && !g.hits) medals.gold = true;
+    (save.plates ??= {})[g.table] = medals;
+    persist();
+    return { before, isBest: false };
+  }
   save.records[banquetKey(g.table, runControl, pro)] = {
     bestScore: Math.max(before.bestScore, score), bestCourse: Math.max(before.bestCourse, g.course), runs: before.runs + 1,
     clears: before.clears + (g.cleared ? 1 : 0), flawless: before.flawless + (g.cleared && !g.hits ? 1 : 0)
