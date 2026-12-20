@@ -327,6 +327,21 @@ function rebuild() {
 // ---------- save ----------
 let saveTimer = 0, unreadable = false;
 function dirtySave() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
+let pendingPin, retryRequested=false;
+function confirmSave(revision,ok){
+  if(temporaryReview || unreadable || revision!==saveState.savedAt)return;
+  $("retry").hidden=ok;
+  if(!ok){
+    $("retry").textContent="Save delayed · retry";
+    return;
+  }
+  if(pendingPin){
+    const finish=pendingPin;
+    pendingPin=null;
+    finish();
+  }else if(retryRequested)toast("Jar saved");
+  retryRequested=false;
+}
 function save() {
   clearTimeout(saveTimer);
   if (unreadable) {
@@ -363,14 +378,14 @@ function save() {
       }
     }
     if(!replay)checkpoint(jar(),ground,pond);
-    $("retry").hidden = true;
+    if(!native)confirmSave(saveState.savedAt,true);
     return true;
   } catch {
     $("retry").hidden = false;
     return false;
   }
 }
-$("retry").onclick = () => { if (unreadable) location.reload(); else if (save()) toast("Jar saved"); };
+$("retry").onclick = () => { if (unreadable) location.reload(); else {retryRequested=true;save();} };
 window.addEventListener("pagehide", save);
 document.addEventListener("visibilitychange", () => {
   syncAudio();
@@ -379,16 +394,25 @@ document.addEventListener("visibilitychange", () => {
 });
 function load() {
   try {
-    let s;
-    try { s = temporaryReview?null:JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("ljw_v2") || "null"); }
-    catch(error){ if(!nativeSave && !native)throw error; }
-    if(nativeSave && (!s || nativeSave.savedAt >= (s.savedAt||0)))s=nativeSave;
-    if ([2,3].includes(s?.v) && Number.isInteger(s.slot) && s.jars?.[s.slot] && s.jars.length >= 2 &&
-        s.jars.every(j => Array.isArray(j.log)) && Array.isArray(s.stamps)) {
-      saveState = s;
-    } else if (s != null) {
-      unreadable = true;
-    } else {
+    const valid=s=>[2,3].includes(s?.v) && Number.isInteger(s.slot) &&
+      Array.isArray(s.jars) && s.jars[s.slot] && s.jars.length>=2 &&
+      s.jars.every(j=>Array.isArray(j?.log) && j.log.every(e=>typeof e?.k==="string" &&
+        (e.k!=="add" || Object.hasOwn(PROPS,e.t)))) && Array.isArray(s.stamps) &&
+      (s.savedAt==null || Number.isSafeInteger(s.savedAt));
+    let raw,local;
+    if(!temporaryReview){
+      try{
+        raw=localStorage.getItem(SAVE_KEY)??localStorage.getItem("ljw_v2");
+        if(raw!=null)local=JSON.parse(raw);
+      }catch(error){if(!valid(nativeSave))throw error;}
+    }
+    const best=[nativeSave,local].filter(valid).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0];
+    if(best){
+      if(raw!=null&&!valid(local))localStorage.setItem(SAVE_KEY+"_unreadable",raw);
+      saveState=best;
+    }else if(raw!=null||nativeSave!=null){
+      unreadable=true;
+    }else{
       const old = !native && JSON.parse(localStorage.getItem("ljw_proto_v1") || "null");
       if (old?.v === 1 && Array.isArray(old.log)) {
         saveState.jars[0].log = old.log;
@@ -396,6 +420,14 @@ function load() {
       }
     }
   } catch { unreadable = true; }
+  if(unreadable){
+    if(native)post("unreadable");
+    else {
+      sheet("recovery",'<h2>Your jars could not be read</h2><p>Your original save is untouched. Check storage space and try again.</p><button class="primary" id="reload-save">Try again</button>');
+      $("reload-save").onclick=()=>location.reload();
+    }
+    return;
+  }
   migrateHomes(saveState.jars);
   saveState.jars[0].stamps = saveState.stamps;
   if (saveState.portrait) {
@@ -1006,6 +1038,7 @@ function filterTray() {
   const filters={
     All:()=>true,Plants:d=>d.tags.includes("plant"), Lights:d=>d.light,
     Picnic:d=>d.tags.includes("food"), Decor:d=>!d.light && !d.tags.includes("plant")&&!d.tags.includes("food"),
+    Favourites:(_,id)=>saveState.favourites?.includes(id),
     Recent:(_,id)=>saveState.recent?.includes(id),
   };
   const keys=Object.keys(filters).filter(k=>ids.some(id=>filters[k](PROPS[id],id)));
@@ -1122,11 +1155,20 @@ $("redo").onclick = () => {
 $("sel-colour").onclick=()=>{
   if(selected==null)return;
   const id=selected;
+  const type=props.get(id).rec.t;
+  const favourites=saveState.favourites||[];
+  const starred=favourites.includes(type);
   sheet("colour",'<h2>Choose a finish</h2><div class="palette">'+swatches.map(([name,color],i)=>
     `<button class="ghost" style="background:${color}" data-tone="${i}">${name}</button>`).join("")+
-    '</div><button class="ghost" id="sample">Copy a colour from the jar</button><button class="text" data-close>Cancel</button>');
+    '</div><button class="ghost" id="sample">Copy a colour from the jar</button>'+
+    (available().includes(type)?'<button class="ghost" id="star-piece">'+(starred?"★ Remove from":"☆ Add to")+' Favourites</button>':'')+
+    '<button class="text" data-close>Cancel</button>');
   for(const b of document.querySelectorAll("[data-tone]")) b.onclick=()=>{
     group++;push({k:"tone",id,tone:Number(b.dataset.tone)});closeSheet();
+  };
+  if($("star-piece"))$("star-piece").onclick=()=>{
+    saveState.favourites=starred?favourites.filter(t=>t!==type):[type,...favourites];
+    save();filterTray();closeSheet();toast(starred?"Removed from Favourites":"Find it in Pieces · Favourites");
   };
   $("sample").onclick=()=>{closeSheet();sampleFor=id;showHint("Tap a colour to copy · tap glass to cancel");};
 };
@@ -1427,15 +1469,8 @@ function stamp(card) {
   refreshTray();
   updateOrder();
   if (index === 5) {
-    // Let the mood and celebration settle. Keep an immediate fallback if
-    // the player switches away or closes the page straight after stamping.
-    const completed=jar();
-    completed.portrait=snapshot();
-    setTimeout(()=>{
-      if (completed===jar() && !photo && !replay && !relaxing && completed.log===log) {
-        completed.portrait=snapshot(); save();
-      }
-    },1700);
+    // Freeze exactly the composition shown in the signed album.
+    jar().portrait=snapshot();
   }
   save();
   $("reward").hidden = false;
@@ -3221,9 +3256,15 @@ function lifeMenu(){
         const large=printFrame(canvas).toDataURL("image/jpeg",.88);
         Object.assign(j,{view:{az,pol,dist,xyz:target.toArray()},before:thumb,printId:id});
         if(!save())throw Error();
-        closeSheet();toast("View pinned to this jar");
-        if(!temporaryReview&&large.length<900000&&large.startsWith("data:image/"))
-          printStore(slot,{id,large}).catch(()=>toast("Compact picture pinned"));
+        closeSheet();
+        const finish=()=>{
+          if(j.printId!==id)return;
+          toast("View pinned to this jar");
+          if(!temporaryReview&&large.length<900000&&large.startsWith("data:image/"))
+            printStore(slot,{id,large}).catch(()=>toast("Compact picture pinned"));
+        };
+        if(native&&!temporaryReview){pendingPin=finish;toast("Saving view…");}
+        else finish();
       }catch{Object.assign(j,old);toast("Could not pin · previous view kept")}
     };
     if(!j.before)return pin();
@@ -3542,6 +3583,7 @@ function watchRain(i){
 
 function start() {
   load();
+  if(unreadable)return;
   buildTray();
   setTab("ground");
   updateOrder();
@@ -3559,6 +3601,7 @@ if (native) {
       nativeSave=text && JSON.parse(text);
       start();
     },
+    saved:confirmSave,
     lifecycle(active) {
       if(!started)return;
       suspended=!active;
