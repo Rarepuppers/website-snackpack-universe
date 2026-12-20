@@ -1,3 +1,4 @@
+import { tabletop } from './tabletop.js';
 import { travelModel } from './travel-models.js';
 import { travel } from './travel.js';
 import * as THREE from './vendor/three.module.min.js';
@@ -116,7 +117,10 @@ export class PackingView {
     this.manifest = manifest;
     this.webgl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
     this.webgl.outputColorSpace = THREE.SRGBColorSpace;
-    this.webgl.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    this.lowMemory = navigator.deviceMemory > 0 && navigator.deviceMemory <= 4;
+    this.webgl.setPixelRatio(Math.min(this.lowMemory ? 1.5 : 2, devicePixelRatio || 1));
+    canvas.addEventListener('webglcontextrestored', () => this.draw());
+    this.previewTiles = [];
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#f4dfc4');
     this.camera = new THREE.OrthographicCamera(-4,4,4,-4,.1,90);
@@ -144,6 +148,7 @@ export class PackingView {
     this.ghostPlane = new THREE.PlaneGeometry(.91,.91);
     this.ghostPlane.rotateX(-Math.PI/2);
     this.cube = new THREE.BoxGeometry(1,1,1);
+    this.tabletop = tabletop(this.cube);
     this.paint = new Map();
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
@@ -271,7 +276,8 @@ export class PackingView {
       // Keep the original rounded wood apron around the refinished surface.
       this.box(scenery,[w/2,-.059,d/2-.78],[worktop[0],.056,worktop[1]],counter);
     }
-    const cleanTable = ['big','away'].includes(state.level.collection) || state.level.id==='learn-12';
+    this.containerVisual.add(this.tabletop(state.level,this.lowMemory || state.level.world===3));
+    const cleanTable = ['big','away','cafe'].includes(state.level.collection) || state.level.id==='learn-12';
     if (!cleanTable) this.getAsset(this.theme?.set ?? this.manifest.sets?.[key]).then((asset) => {
       if (!asset || this.state !== state) return;
       const room = asset.clone();
@@ -591,14 +597,19 @@ export class PackingView {
 
   showGhost(proposal) {
     this.ghost.clear();
-    this.held.clear();
+    const poseKey = proposal?.kind==='fit' ?
+      [proposal.id,proposal.rotation,proposal.tipped].join('/') : null;
+    const held = this.held.children[0];
+    if (!poseKey || held?.name !== poseKey) this.held.clear();
     const column = proposal?.cells[0]?.[0];
     for (const [i,zone] of (this.state.level.container.zones ?? []).entries()) {
       this.bays.children[i]?.toggleAttribute('data-target',column>=zone.x && column<zone.x+zone.width);
     }
     if (proposal) {
       for (const [x,z,y] of footprint(proposal.cells)) {
-        const g = new THREE.Mesh(this.ghostPlane, this.ghostMaterials[proposal.kind]);
+        const slot = this.ghost.children.length;
+        const g = this.previewTiles[slot] ??= new THREE.Mesh(this.ghostPlane,this.ghostMaterials[proposal.kind]);
+        g.material = this.ghostMaterials[proposal.kind];
         const surface = proposal.code==='occupied' || proposal.code==='cutout' ?
           this.columnHeights.get([x,z].join()) ?? 0 : y;
         g.position.set(x+.5, surface+.035, z+.5);
@@ -606,7 +617,14 @@ export class PackingView {
       }
       if (proposal.kind==='fit') {
         const {id,x,y,z,pose} = proposal;
+        // A drag changes position much more often than shape or orientation.
+        if (this.held.children.length) {
+          held.position.set(x,y+.65,z);
+          this.draw();
+          return;
+        }
         const holder = new THREE.Group();
+        holder.name = poseKey;
         holder.position.set(x,y+.65,z);
         this.held.add(holder);
         this.getAsset(this.itemFile(id)).then((asset) => {

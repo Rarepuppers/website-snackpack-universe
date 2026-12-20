@@ -20,6 +20,9 @@ export function readSave(storage, levels) {
   const valid = raw?.v === 1;
   return {
     v: 1,
+    previewSeen: valid && raw.previewSeen===true,
+    previewOrigin: valid && raw.active==='w2-01' && /^w1-\d\d$/.test(raw.previewOrigin) &&
+      ids.has(raw.previewOrigin) ? raw.previewOrigin : null,
     stars: Object.fromEntries(valid && record(raw.stars) ? Object.entries(raw.stars)
       .filter(([id,n]) => ids.has(id) && Number.isInteger(n) && n>=1 && n<=3) : []),
     daily: Object.fromEntries(valid && record(raw.daily) ? Object.entries(raw.daily)
@@ -82,6 +85,8 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
   try {
     const latest = readSave(storage,levels);
     latest.active = save.active;
+    latest.previewSeen ||= save.previewSeen;
+    latest.previewOrigin = save.previewOrigin;
     latest.savedAt = save.savedAt;
     // Tabs may be playing different boxes. Merge scores and write only
     // the board or preference changed by this action.
