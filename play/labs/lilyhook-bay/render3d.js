@@ -333,17 +333,25 @@ export function createRenderer(canvas, opts = {}) {
     }
   }
 
-  // A preview school only on the idle dock. Never participates in a cast.
+  // Preview only active residents, never reserve fish or a decorative
+  // stand-in. The same IDs reappear in the simulation at rod release.
   const school = new THREE.Group();
   pond.add(school);
-  for (const [id,x,y,size,dir] of [
-    ["koi",-.1,-2.12,1.68,1],["goldie",2.19,-3.17,1.18,-1],
-    ["perch",4.7,-3.83,1.23,-1]
-  ]) {
-    const m = new THREE.Mesh(geoFor(id,false),matFor(id,false));
-    m.scale.setScalar(size);
-    m.userData = {x,y,dir};
-    school.add(m);
+  const dockFish = new Map();
+  function previewSchool(next) {
+    school.clear();
+    dockFish.clear();
+    for (const f of next.fish) {
+      if(f.arrival!=null || f.d>12) continue;
+      const m=new THREE.Mesh(geoFor(f.sp,f.rare),matFor(f.sp,false));
+      m.scale.setScalar(f.len);
+      m.userData.f=f;
+      m.position.set(f.x,-f.d,0);
+      m.rotation.y=f.dir>0?0:Math.PI;
+      if(f.glow)m.renderOrder=920;
+      school.add(m);
+      dockFish.set(f.id,m);
+    }
   }
 
   // Bobber, line and hook.
@@ -434,17 +442,6 @@ export function createRenderer(canvas, opts = {}) {
     visit(water.id);
     const kit=art.water;
     if(kit)kit.palette=window.LilyhookArt["water_"+water.id]?.stops ? window.LilyhookArt["water_"+water.id] : window.LilyhookArt.water_lily.palette;
-    const preview={
-      lily:["koi","goldie","perch","minnow","minnow"],
-      kelp:["wrasse","damsel","snapper","sprat","sprat"],
-      lantern:["lanterngold","teacarp","inkloach","blossom","blossom"],
-      deep:["lanternfish","hatchet","grouper","smelt","smelt"]
-    };
-    school.children.forEach((m,i)=>{
-      const sp=preview[water.id][i];
-      m.geometry=geoFor(sp,false);
-      m.material=matFor(sp,false);
-    });
     skyU.uPondSky.value = !!kit;
     const sky3 = night ? ["#2a3470", "#161c46", "#070a1c"] : kit ? ["#ffcf85","#f38464","#6c98c8"] : L.sky;
     skyU.uA.value.set(sky3[0]); skyU.uB.value.set(sky3[1]); skyU.uC.value.set(sky3[2]);
@@ -727,7 +724,8 @@ export function createRenderer(canvas, opts = {}) {
     if(g.scatter)castGroup.add(pickup("crumbs"));
     fishMeshes = g.fish.filter(f=>f.arrival!==Infinity || f.lead).map((f) => {
       const m = new THREE.Mesh(geoFor(f.sp, f.rare), matFor(f.sp, false));
-      m.scale.setScalar(f.len); m.userData.f = f; if (f.glow) m.renderOrder = 920;
+      m.rotation.y=f.dir>0?0:Math.PI;
+      m.visible=false; m.scale.setScalar(f.len); m.userData.f = f; if (f.glow) m.renderOrder = 920;
       castGroup.add(m); return m;
     });
     const counts = new Map();
@@ -739,6 +737,7 @@ export function createRenderer(canvas, opts = {}) {
       const count = counts.get(m.geometry);
       if (!(count>1) || batches.has(m.geometry)) continue;
       const group = new THREE.InstancedMesh(m.geometry,m.material,count);
+      group.count=0;
       group.renderOrder = m.renderOrder;
       group.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       group.frustumCulled = false;
@@ -1070,13 +1069,13 @@ export function createRenderer(canvas, opts = {}) {
       if(kelp)kelp.position.x=calm?0:.17*Math.sin(swimTime.value*.83);
     }
     if (school.visible) for (const m of school.children) {
-      const {x,y,dir} = m.userData;
-      const a = calm ? x : swimTime.value*.36+x;
-      m.position.set(x+Math.sin(a)*.48,(y+.15*Math.sin(a*2))*Math.min(1,.49/camera.aspect+.02),.4);
-      m.rotation.set(0,(dir>0 ? 0 : Math.PI)+Math.sin(a)*.25,.07*Math.sin(2*a));
+      const f=m.userData.f;
+      const a=calm?0:swimTime.value*.68+f.wob;
+      m.position.x=f.x+.22*Math.sin(a);
+      m.rotation.z=.06*Math.sin(f.wob);
     }
     let ty, tx;
-    if (view.mode === "dock" || !g) { ty = 1.2; tx = 2.2; }
+    if (view.mode === "dock" || !g || view.entry<.55/.9) { ty = 1.2; tx = 2.2; }
     else {
       const d = view.hookD;
       ty = -d + (g.phase === "drop" ? -2.6 : g.phase === "reel" ? 2.0 : 0);
@@ -1134,10 +1133,16 @@ export function createRenderer(canvas, opts = {}) {
       for (const group of batches.values()) group.count = 0;
       for (const m of fishMeshes) {
         const f = m.userData.f, fd = view.lerpD(f), fx = view.lerpX(f);
-        m.visible = (f.arrival==null || f.entered) && fd > lo && fd < hi;
+        // Three skips only literal false. An unset entered flag used to draw
+        // reserve meshes at (0, 0, 0), stacked under the bobber.
+        m.visible = (f.arrival==null || !!f.entered) && fd > lo && fd < hi;
         if (!m.visible) continue;
         inView++;
-        m.position.set(fx, -fd, f.caught ? 0.35 : 0);
+        // A power-dependent lane adjustment must finish before the first
+        // collision step. No unplaced instance may flash at world origin.
+        const from=view.entry<1 && dockFish.get(f.id);
+        const x=from ? THREE.MathUtils.lerp(from.position.x,fx,THREE.MathUtils.smoothstep(view.entry,0,1)) : fx;
+        m.position.set(x, -fd, f.caught ? 0.35 : 0);
         if (f.caught) {
           if (m.material !== matFor(f.sp, true)) m.material = matFor(f.sp, true);
           if(m.userData.caughtAt==null){
@@ -1457,7 +1462,7 @@ export function createRenderer(canvas, opts = {}) {
   setWater("lily", "clear");
   setTank("bowl", [], []);
   return {
-    renderer, resize, pxPerMetre, setCast, setWater, setBobber, setTank, burst, thumb, feed, tankTap, ripple, photo,
+    renderer, resize, pxPerMetre, previewSchool, setCast, setWater, setBobber, setTank, burst, thumb, feed, tankTap, ripple, photo,
     dip(){dip=1;},
     thanks(){gratitude=1;},
     celebrate(x,y){hero=1;burst(x,y,28,3.7,1.5);},

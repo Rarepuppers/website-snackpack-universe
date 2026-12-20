@@ -40,6 +40,45 @@ try{
   page.on('pageerror',err=>console.log(err.message));
   await page.goto(base.replace("&fps",""));
   await page.waitForFunction(()=>window.__bb?.R);
+  if(process.argv.includes("--cast")){
+    // Seed 2334 drew an oversized fish on the Lily Pond waterline. Three
+    // renders objects with undefined visibility, so inspect the scene too.
+    for(const id of ["lily","kelp","lantern","deep"]){
+      await page.evaluate(async id=>{
+        const b=window.__bb, renderer=b.R.renderer, original=renderer.render;
+        const frame=()=>new Promise(requestAnimationFrame);
+        let scene;
+        renderer.render=function(s,...rest){
+          if(s.children.some(c=>c.children.some(m=>m.userData.f)))scene=s;
+          return original.call(this,s,...rest);
+        };
+        try {
+          b.debug.seed=2334;
+          b.setFull(true); b.toDock(); b.setWater(id,"clear");
+          await frame();await frame();
+          const residents=[];
+          scene.traverseVisible(m=>{if(m.userData.f)residents.push(m.userData.f)});
+          if(!residents.length)throw Error(id+" empty preview");
+          b.debug.timeScale=.01;
+          if(!b.cast(.92))throw Error(id+" cast failed");
+          await frame();await frame();
+          for(const f of residents){
+            const live=b.g.fish.find(a=>a.id===f.id);
+            if(!live || live.sp!==f.sp || live.len!==f.len || live.d!==f.d || live.rare!==f.rare)
+              throw Error(id+" roster changed");
+          }
+          scene.traverseVisible(m=>{
+            const f=m.userData.f;
+            if(f && (f.arrival!=null && !f.entered || m.position.y>=0))
+              throw Error(id+" unexpected surface fish "+f.id);
+          });
+        } finally {renderer.render=original;b.debug.timeScale=1;}
+      },id);
+      await page.waitForFunction(()=>window.__bb.mode==="fishing");
+      console.log(id,"cast passed");
+    }
+    assert.deepEqual(errors,[]);
+  } else {
   for(const id of ["lily","kelp","lantern","deep"]){
     if(!process.argv.includes("--fixtures"))for(const weather of id==="deep"?["clear"]:["clear","night","rain"]){
       await page.evaluate(([id,w])=>{const b=window.__bb;b.setFull(true);b.setWater(id,w);b.toDock();},[id,weather]);
@@ -117,4 +156,5 @@ try{
   await page.screenshot({path:path.join(out,"gallery.jpg"),fullPage:true,quality:94});
   }
   assert.deepEqual(errors,[]);
+  }
 }finally{await browser.close();server.close();}

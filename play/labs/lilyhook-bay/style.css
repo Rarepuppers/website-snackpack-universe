@@ -274,3 +274,59 @@ summary{cursor:pointer;font-weight:800;padding:8px 0}
   .round{left:calc(var(--safe-left) + 12px)}
   .reel-now{right:calc(var(--safe-right) + 14px)}
 }
+
+/* Glazed enamel controls with a brass lip and sea-glass insets. */
+#dock-ui .dock-buttons button,#btn-settings,#btn-spot,#pearls:enabled,
+.sheet :is(.primary,.ghost,.chips button,.toggles button,.tabs button){
+  border:2px solid #204c50;
+  box-shadow:inset 0 2px #ffffffa6,0 3px #143f43,0 6px 9px #0c353438;
+  transition:transform .1s,box-shadow .1s;
+}
+#dock-ui .dock-buttons button,#btn-settings,#btn-spot,#pearls:enabled,.sheet .ghost{
+  background:linear-gradient(#fffef4,#fff1d2);
+  box-shadow:inset 0 -4px #efc18a,0 3px #163f43,0 6px 12px #11373744;
+  color:#173e43;
+}
+#dock-ui .dock-buttons button{border-radius:23px 23px 17px 17px;padding-block:7px 10px;gap:1px}
+.dock-buttons button svg{
+  box-sizing:border-box;width:42px;height:42px;border-radius:50%;padding:3px;
+  background:#c1e8df;box-shadow:inset 0 2px #174f4e32,0 2px #fff;
+}
+#btn-orders svg{background:#ffddb3}
+#btn-gear svg{background:#f8cebd}
+#btn-tank svg{background:#cfebfc}
+#btn-settings svg{color:#196969}
+#btn-spot i,.sheet .primary,.sheet button.on:is([data-q],[data-steer]){
+  background:linear-gradient(#278482,#186066);color:white;
+}
+#btn-spot i{bottom:7px}
+.sheet:has(.bay-header){border:3px solid #194e52;border-bottom:0;background:#fff6e5;padding:12px 13px calc(var(--safe-bottom) + 16px)}
+.bay-header{
+  display:flex;align-items:center;justify-content:space-between;padding:10px 16px;
+  background:linear-gradient(125deg,#104751,#207a76);color:white;
+  border-radius:15px;box-shadow:inset 0 -4px #10464c;
+}
+.bay-header small{color:#ffda8e;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;font-weight:900}
+.sheet .bay-header h2{color:#fff8e7;margin:1px 0}
+.bay-header svg{width:25%;max-width:90px}
+#build-label{font-size:12px;font-weight:700;color:#d4f7ec}
+.sheet:has(.bay-header) h3{color:#14575c;display:flex;align-items:center;gap:9px}
+.sheet:has(.bay-header) h3:after{content:"";flex:1;border-bottom:2px dotted #d9b885}
+.sheet:has(.bay-header) .toggles{gap:9px}
+.sheet .toggles button[data-t]{
+  display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;
+  background:#fffdfa;color:#234448;border-color:#b7a586;box-shadow:0 2px #ceba9b;
+}
+.sheet .toggles button[data-t].on{background:#d9f4e9;color:#124c48;border-color:#328479;box-shadow:0 2px #72a69a}
+.sheet .toggles button[data-t]:before{content:none}
+.sheet .toggles button[data-t] b{font-size:12px;border-radius:20px;padding:5px 8px;background:#6a6154;color:white}
+.sheet .toggles button[data-t].on b{background:#176660}
+.sheet .chips button[data-steer]:not(.on){background:#fffdf6}
+.sheet:has(.bay-header) .row{gap:8px}
+.sheet:has(.bay-header) .row button{padding-bottom:10px}
+body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);box-shadow:inset 0 3px 6px #163c413d;filter:brightness(.96)}
+@media(max-height:650px),(orientation:landscape){
+  .dock-buttons button svg{width:30px;height:30px;padding:1px}
+  #dock-ui .dock-buttons button{padding-block:4px 7px}
+}
+@media(max-width:360px){.dock-buttons{padding-inline:6px;gap:4px}.bay-header{padding-inline:10px}}

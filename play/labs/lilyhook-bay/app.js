@@ -151,6 +151,7 @@ function tankCount(id) { return save.tanks[id].fish.length; }
 function tankRoom(id) { return BB.TANK_BY_ID[id].size - tankCount(id); }
 let pinned=null;
 function refreshHud() {
+  if(booted && mode==="dock" && dockSeed!=null)prepareSchool();
   $("#pearl-count").textContent = save.pearls.toLocaleString();
   $("#pearls").setAttribute("aria-label",save.pearls.toLocaleString()+" pearls");
   $("#pearls").disabled=mode!=="dock";
@@ -189,14 +190,29 @@ function setMode(m) {
 
 /* ---------- casting ---------- */
 function beginMeter() { if (sheetOpen() || !booted) return; sfx.wake(); setMode("meter"); meterT = 0; }
+// Roll once per dock visit. Power affects the drop corridor, not the
+// species, size or colour. Keep the same seed when changing tackle.
+let dockSeed, previewKey;
+function castOptions(power) {
+  return {
+    casts:save.casts,cleanup:save.cleanup,tutorial:tipsOn(),scatter:!!save.settings.scatter,
+    seed: debug.seed ?? dockSeed, water:save.water, weather:save.weather,
+    lure:save.lure, upgrades:save.up, relics:save.relics, power, x:.6
+  };
+}
+function prepareSchool(){
+  const o=castOptions(0);
+  const key=JSON.stringify([o.seed,o.water,o.weather,o.lure,o.up,o.scatter]);
+  if(key===previewKey)return;
+  R.previewSchool(BB.createCast(o));
+  previewKey=key;
+}
 function releaseCast() {
   const power = meterValue();
   if(!save.cleanup.seed){save.cleanup.seed=Math.floor(Math.random()*2147483646)+1;store();}
-  g = BB.createCast({
-    casts:save.casts,cleanup:save.cleanup,tutorial:tipsOn(),scatter:!!save.settings.scatter,
-    seed: debug.seed != null ? debug.seed : (Date.now() ^ (save.casts * 7919)) >>> 0,
-    water: save.water, weather: save.weather, lure: save.lure, upgrades: save.up, relics: save.relics, power, x: 0.6
-  });
+  g = BB.createCast(castOptions(power));
+  view.entry=0;
+  $("#depth").textContent="0";
   R.setCast(g); view.g = g; evIndex = 0; acc = 0; input = { x: g.hook.x };
   flyT = 0; plopped = false; setMode("flying"); sfx.whoosh(); buzz(10);
   if (g.perfect) toast("Perfect cast!", "", 900);
@@ -458,6 +474,8 @@ function finishCast(choice, given, total, relic, ord) {
 }
 
 function toDock() {
+  if(g || dockSeed==null) dockSeed=(Date.now() ^ (save.casts * 7919)) >>> 0;
+  view.entry=1;
   g = null; view.g = null; view.flight=0; setMode("dock");
   view.hookX = R.ROD_TIP.x; view.hookY = 0.6; view.bobberX = R.ROD_TIP.x; view.bobberY = R.ROD_TIP.y - 0.6;
   $("#cast-hint").textContent = save.casts ? "Hold anywhere to cast" : "Hold anywhere, release to cast";
@@ -790,8 +808,17 @@ function takePhoto() {
 function openSettings() {
   const s = save.settings;
   const q = (v, label) => `<button class="${s.quality === v ? "on" : ""}" aria-pressed="${s.quality===v}" data-q="${v}">${label}</button>`;
-  const tg = (k, label) => `<button class="${s[k] ? "on" : ""}" data-t="${k}" aria-pressed="${!!s[k]}">${label} ${s[k] ? "on" : "off"}</button>`;
-  openSheet(`<div class="eyebrow">${W().name} · Settings</div><h2>Dock break</h2>
+  const tg = (k, label) => `<button class="${s[k] ? "on" : ""}" data-t="${k}" aria-pressed="${!!s[k]}"><span>${label}</span><b>${s[k] ? "On" : "Off"}</b></button>`;
+  openSheet(`<header class="bay-header">
+      <div><small>${W().name}</small><h2>Settings</h2>
+      <div id="build-label">Lilyhook Bay · ${esc(appVersion || "Web")}</div></div>
+      <svg viewBox="0 0 90 74" aria-hidden="true">
+        <circle cx="51" cy="32" r="26" fill="#ffd382"/>
+        <path d="M8 40Q26 33 44 40T88 40V59H8" fill="#50beb0"/>
+        <path d="M44 6V45H15Z" fill="#fff7dc"/><path d="M48 18V45H71Z" fill="#ff9166"/>
+        <path d="M10 48H79L68 59H20Z" fill="#873d29"/><path d="M16 51H73" stroke="#ffbb73" stroke-width="3"/>
+        <path d="M3 58q10 6 20 0t20 0t20 0t20 0M25 67q9 4 18 0t18 0" stroke="#c1f6e6" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg></header>
     <div class="toggles">${tg("sound", "Sound")}${tg("buzz", "Vibration")}</div>
     <h3>Steering</h3><div class="chips"><button class="${s.tilt ? "" : "on"}" data-steer="drag" aria-pressed="${!s.tilt}">Drag</button><button class="${s.tilt ? "on" : ""}" data-steer="tilt" aria-pressed="${!!s.tilt}">Tilt</button></div>
     <p class="sub small">${s.tilt ? "Tilt your phone left and right to steer. Hold still briefly to set your grip. Drag any time." : "Drag sideways to steer the hook."}</p>
@@ -877,12 +904,14 @@ function frame(now) {
     flyT += dt;
     const t = Math.min(1, flyT / 0.55);
     view.flight=t;
+    view.entry=Math.min(1,flyT/.9);
     view.bobberX = R.ROD_TIP.x + (g.hook.x - R.ROD_TIP.x) * t;
     view.bobberY = R.ROD_TIP.y * (1 - t) + Math.sin(t * Math.PI) * 2.2;
     view.hookX = view.bobberX; view.hookY = view.bobberY - 0.4 * (1 - t) - g.hook.d * Math.max(0, (flyT - 0.55) / 0.35);
     view.hookD = -view.hookY;
     if (flyT > 0.55 && !plopped) { plopped = true; sfx.plop(); buzz(15); R.burst(view.bobberX, 0.1, 20, 2.5, 2); }
     if (flyT > 0.9) {
+      view.entry=1;
       setMode("fishing"); show($("#reel-now"), true);
       coach(STEER_TIP());
     }
@@ -1004,7 +1033,7 @@ if(localTest)window.__bb = {
       test.fish.push({...source,id:10000+i,d:44+i*.62,x:(i*3%11)-5});
     }
     test.hook.d=depth;
-    view.g=test;view.hookD=depth;view.hookY=-depth;view.hookX=0;view.bobberY=.05;
+    view.entry=1;view.g=test;view.hookD=depth;view.hookY=-depth;view.hookX=0;view.bobberY=.05;
     setMode("benchmark");view.mode="fishing";R.setCast(test);
     return test;
   },
