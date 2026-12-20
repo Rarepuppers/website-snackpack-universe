@@ -3,9 +3,12 @@
 // Crumbs, embers, kernels and crumb bits are instanced, one draw call per
 // kind, and every effect comes from a fixed pool, so a busy screen makes no
 // garbage.
+import { enemyArt } from "./enemy-art.js";
+import { warningRange } from "./warning-range.js";
+import { weaponArt, stamp, mark, snackMap } from "./weapon-art.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
-import { assetBytes, assetURL, crumbModels, heroModels, tableArt, trayModels } from "./assets.js";
+import { assetBytes, assetURL, crumbModels, heroModels, tableArt } from "./assets.js";
 
 const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
@@ -164,27 +167,6 @@ function boardTexture(look) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  return t;
-}
-
-// A soft swirl for the Syrup Vortex.
-function swirlTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const x = c.getContext("2d");
-  x.translate(128, 128);
-  for (let arm = 0; arm < 4; arm++) {
-    x.beginPath();
-    for (let i = 0; i < 120; i++) {
-      const a = arm * Math.PI / 2 + i * 0.07, r = i * 1.0;
-      x.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    x.strokeStyle = "rgba(255,240,200,0.9)";
-    x.lineWidth = 10; x.lineCap = "round";
-    x.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -348,6 +330,7 @@ export class Renderer {
     this.layoutCamera = this.camera.clone();
     this.shakeT = 0; this.shakeAmp = 0;
     this.clock = 0;
+    this.grazeAt = -10;
     this.frameWindow = 0; this.slowFrames = 0;
     this.qualityStep = Math.max(0, Math.min(3, qualityMemory.step | 0));
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIOS[this.qualityStep]);
@@ -369,6 +352,8 @@ export class Renderer {
     this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.color = new THREE.Color();
     this.tmp = new THREE.Object3D();
+    this.art = weaponArt();
+    this.enemy = enemyArt();
     this.buildTable();
     this.buildPlayer();
     this.buildCrumbs();
@@ -485,18 +470,7 @@ export class Renderer {
       this.crumbArt[id] = true;
     });
 
-    for (const id of trayModels) add(`models/trays/tray_${id}.glb`, glb, (scene) => {
-      for (const slot of this.trayPool) {
-        const tray = scene.clone();
-        tray.visible = false;
-        tray.userData.snack = tray.getObjectByName("snack");
-        slot.art[id] = tray;
-        slot.group.add(tray);
-      }
-    });
-
     add("models/pickups/sugar_cube.glb", glb, (scene) => installInstance(this.cubeMesh, scene));
-    add("models/pickups/orbit_kernel.glb", glb, (scene) => installInstance(this.pops, scene));
     add("models/pickups/pepper_puff.glb", glb, (scene) => {
       this.puffArt = scene;
       scene.visible = false;
@@ -527,7 +501,7 @@ export class Renderer {
       this.bossModels[kind] = { grp: scene, parts };
     });
 
-    for (const id of ["spawn_ring", "dash_line", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
+    for (const id of ["spawn_ring", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
       add(`art/fx/${id}.webp`, tex, (texture) => {
         this.fxTextures[id] = texture;
         if (id === "spawn_ring") {
@@ -537,15 +511,6 @@ export class Renderer {
           this.rings.material.map = texture;
           this.rings.material.color.set(0xffffff);
           this.rings.material.needsUpdate = true;
-        }
-        if (id === "dash_line") {
-          texture.repeat.set(0.906, 0.112);
-          texture.offset.set(0.047, 0.444);
-          for (const line of this.lines) {
-            line.material.map = texture;
-            line.material.color.set(0xffffff);
-            line.material.needsUpdate = true;
-          }
         }
         if (id === "ember") {
           this.embers.geometry.dispose();
@@ -706,11 +671,17 @@ export class Renderer {
       this.heroes[id] = h;
     }
     this.setHero("corgi", null);
-    // Lucky shield bubble.
-    this.shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 16),
-      std("#ffd86b", { transparent: true, opacity: 0.28, emissive: "#ffc93c", emissiveIntensity: 0.4, depthWrite: false }));
-    this.shieldMesh.position.y = 0.35;
-    this.player.add(this.shieldMesh);
+    this.shieldMesh = stamp(this.player, this.art.button, 0, 7);
+    this.shieldMesh.position.set(0.45, 0.8, -0.46);
+    this.shieldMesh.material.depthTest = false;
+    this.flip = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.66, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#cb6d26" }));
+    this.flip.position.y = 0.18;
+    const butter = new THREE.Mesh(new THREE.RingGeometry(0.57, 0.61, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#fff3ae" }));
+    butter.position.y = 0.01;
+    this.flip.add(butter);
+    this.player.add(this.flip);
     // A shrinking gold perimeter shows Glaze time without covering the hero.
     this.glazeClock = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.82, 60).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#ffde36" }));
@@ -825,11 +796,6 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.26, depthWrite: false }), 260);
     this.arrivals.count = 0; this.arrivals.frustumCulled = false;
     this.scene.add(this.arrivals);
-    // Champion rings: one gold ring per hit a champion still needs.
-    this.champRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: "#e0a800", transparent: true, opacity: 0.85, depthWrite: false }), 120);
-    this.champRings.count = 0;
-    this.scene.add(this.champRings);
     // Warning lines: sprinkle and boss dashes, spitter and Popcorn Machine aims.
     this.lines = [];
     // White chevrons only appear once the dangerous lane has stopped tracking.
@@ -845,7 +811,7 @@ export class Renderer {
     const locked = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(strip), transparent: true, opacity: 0.94, depthWrite: false });
     const lineGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
     for (let i = 0; i < 18; i++) {
-      const l = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.4, depthWrite: false }));
+      const l = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ map: this.enemy.aim, color: COLORS.warn, transparent: true, opacity: 0.4, depthWrite: false }));
       l.position.y = 0.02; l.visible = false;
       const marks = new THREE.Mesh(lineGeo, locked);
       marks.position.y = 0.007; marks.renderOrder = 1; l.add(marks);
@@ -860,76 +826,6 @@ export class Renderer {
     const plate = new THREE.CylinderGeometry(0.46, 0.4, 0.06, 28);
     const plateMat = std("#f4f1ea", { roughness: 0.35, metalness: 0.1 });
     const glowGeo = new THREE.RingGeometry(0.5, 0.66, 32).rotateX(-Math.PI / 2);
-    const snack = {
-      chili: () => {
-        const g = new THREE.Group();
-        const pod = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.38, 4, 10), std(COLORS.chili, { emissive: "#a01a08", emissiveIntensity: 0.5, roughness: 0.3 }));
-        pod.rotation.z = Math.PI / 2.4; pod.castShadow = true; g.add(pod);
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 8), std("#4f9a3a"));
-        stem.position.set(-0.22, 0.12, 0); stem.rotation.z = 0.9; g.add(stem);
-        return g;
-      },
-      soda: () => {
-        const g = new THREE.Group();
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 18), std(COLORS.soda, { emissive: "#1068a8", emissiveIntensity: 0.45, roughness: 0.3 }));
-        cup.castShadow = true; g.add(cup);
-        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 18), std("#ffffff"));
-        lid.position.y = 0.19; g.add(lid);
-        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 8), std("#ff6f91"));
-        straw.position.set(0.04, 0.32, 0); straw.rotation.z = -0.25; g.add(straw);
-        return g;
-      },
-      vortex: () => {
-        const g = new THREE.Group();
-        const swirl = new THREE.Mesh(new THREE.TorusKnotGeometry(0.13, 0.05, 48, 8, 2, 3), std(COLORS.vortex, { emissive: "#a5600c", emissiveIntensity: 0.5, roughness: 0.2 }));
-        swirl.castShadow = true; g.add(swirl);
-        return g;
-      },
-      freeze: () => {
-        // An ice-blue slush cup with a frosty dome.
-        const g = new THREE.Group();
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 16), std("#9adcff", { emissive: "#2a8ac0", emissiveIntensity: 0.45, roughness: 0.25 }));
-        cup.castShadow = true; g.add(cup);
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std("#e8f8ff", { emissive: "#8fd8ff", emissiveIntensity: 0.4, roughness: 0.2 }));
-        dome.position.y = 0.13; g.add(dome);
-        return g;
-      },
-      popcorn: () => {
-        // A striped bucket heaped with popcorn.
-        const g = new THREE.Group();
-        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.13, 0.3, 12), std("#e8412c", { emissive: "#7a1408", emissiveIntensity: 0.3 }));
-        bucket.castShadow = true; g.add(bucket);
-        const pop = std("#fff3cf", { emissive: "#d9b45a", emissiveIntensity: 0.25 });
-        const k = new THREE.IcosahedronGeometry(0.07, 0);
-        for (const [x, z] of [[0, 0], [0.08, 0.05], [-0.07, 0.06], [0.04, -0.08], [-0.06, -0.05]]) { const m = new THREE.Mesh(k, pop); m.position.set(x, 0.18, z); g.add(m); }
-        return g;
-      },
-      glaze: () => {
-        const g = new THREE.Group();
-        const gold = std("#ffba0d", { emissive: "#ef7600", emissiveIntensity: 0.45, roughness: 0.22 });
-        const icing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.10, 10, 28), gold);
-        icing.rotation.x = -Math.PI / 2;
-        icing.castShadow = true;
-        g.add(icing);
-        const sugar = std("#fff5ce"), sprinkle = new THREE.BoxGeometry(0.08, 0.035, 0.035);
-        for (let i = 0; i < 7; i++) {
-          const a = i * Math.PI * 2 / 7, bit = new THREE.Mesh(sprinkle, sugar);
-          bit.position.set(Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19);
-          bit.rotation.y = a;
-          g.add(bit);
-        }
-        return g;
-      },
-      shock: () => {
-        // A spice jar with a red lid.
-        const g = new THREE.Group();
-        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.34, 14), std("#d9572b", { emissive: "#8a2a08", emissiveIntensity: 0.5 }));
-        jar.castShadow = true; g.add(jar);
-        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 14), std("#5a2a14"));
-        lid.position.y = 0.2; g.add(lid);
-        return g;
-      }
-    };
     for (let i = 0; i < 4; i++) {
       const group = new THREE.Group();
       const p = new THREE.Mesh(plate, plateMat); p.position.y = 0.04; p.castShadow = true; p.receiveShadow = true;
@@ -939,11 +835,18 @@ export class Renderer {
       const halo = new THREE.Mesh(rim, new THREE.MeshBasicMaterial({ map: this.enamel[0], transparent: true, depthWrite: false }));
       halo.position.y = 0.018;
       halo.visible = false; group.add(halo);
-      const snacks = {};
-      for (const k of Object.keys(snack)) { const s = snack[k](); s.position.y = 0.32; s.visible = false; group.add(s); snacks[k] = s; }
+      const food = stamp(group, snackMap("chili"), 0, 3);
+      food.visible = true;
+      food.position.y = 0.22;
+      const clock = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.61, 48).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: "#65314b", transparent: true, depthWrite: false }));
+      clock.position.y = 0.05; clock.renderOrder = 2; group.add(clock);
       group.visible = false;
       this.scene.add(group);
-      this.trayPool.push({ group, glow, halo, snacks, fallbackPlate: p, art: {} });
+      const order = stamp(group, this.art.order[0], 0, 4);
+      order.position.set(-0.49, 0.27, -0.49);
+      order.scale.setScalar(0.22);
+      this.trayPool.push({ group, glow, halo, food, clock, order });
     }
   }
 
@@ -972,9 +875,6 @@ export class Renderer {
     this.embers.count = 0;
     this.scene.add(this.embers);
     // Popcorn kernels from the tray, and the Popcorn Orbit helper.
-    this.pops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 0), std("#fff6d8", { emissive: "#e8c060", emissiveIntensity: 0.5 }), MAX_POPS);
-    this.pops.count = 0;
-    this.scene.add(this.pops);
     // Sugar Cubes.
     this.cubeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), std("#fff7fb", { emissive: "#ff9fd0", emissiveIntensity: 0.35, roughness: 0.4 }), MAX_CUBES);
     this.cubeMesh.count = 0;
@@ -986,14 +886,47 @@ export class Renderer {
     };
     this.cubeBases = floorMarks(0.145, "#68205d", MAX_CUBES);
     this.tipBases = floorMarks(0.29, "#732739", 6);
-    this.iceMarks = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 6).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: "#006ca8", depthWrite: false }), 260);
-    this.iceMarks.count = 0; this.iceMarks.frustumCulled = false; this.scene.add(this.iceMarks);
+    this.batches = [];
+    const batch = (map, n, order = 2) => {
+      const mesh = stamp(this.scene, map, n, order);
+      this.batches.push(mesh);
+      return mesh;
+    };
+    this.threats = {};
+    for (const [name, count] of Object.entries({ shot:80, blob:24, point:60, launch:12, fuse:8,
+      nozzle:8, noodle:24, reverse:1, chute:1, lid:1, float:1,
+      crest:128, pip:512, order:6, crack:40, shard:90, dent:16, gloss:16, wing:10,
+      entry:2, live:2, jam:1, impact:2, crumb:5, curl:24, icing:4, seal:1 })) {
+      this.threats[name] = batch(this.enemy[name], count, name === "noodle" || name === "float" ? -1 : 2);
+    }
+    this.threats.turn = this.enemy.turn.map(tex => batch(tex, 1, 2));
+    this.motion = new WeakMap();
+    this.strands = Array.from({length:6}, () => ({at:-10}));
+    this.rollAxis = new THREE.Vector3();
+    this.recoil = new Map();
+    this.orbitTails = batch(this.art.orbit, 4, 0);
+    this.beats = batch(this.art.beat, 4, 4);
+    this.beatsLeft = batch(this.art.empty, 4, 4);
+    this.accents = batch(this.art.glint, 24, 4);
+    this.pulling = new WeakMap();
+    this.lapStamp = stamp(this.scene, this.art.waffle, 0, 2);
+    this.lapAt = this.sewnAt = this.beatAt = -10;
+    this.kernels = batch(this.art.kernel, MAX_POPS, 3);
+    this.streaks = batch(this.art.streak, MAX_POPS, 1);
+    this.drips = batch(this.art.drip, 260);
+    this.iceMarks = batch(this.art.ice, 260);
+    this.thawMarks = batch(this.art.thaw, 260);
+    this.thawDirections = batch(this.enemy.thawDirection, CAPS.arrow + CAPS.shot + CAPS.blob, 3);
+    this.sugarMarks = batch(this.art.sugar, MAX_CUBES);
+    this.links = Array.from({ length: 18 }, () => ({ left: 0 }));
+    this.iceChips = batch(this.art.ice, this.links.length);
+    this.highlights = batch(this.art.glint, 12, -1);
+    this.brackets = stamp(this.player, this.art.brackets, 0, 6);
+    this.brackets.position.y = 0.65;
+    this.brackets.material.depthTest = false;
     // Syrup Trail drops.
-    this.trailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.32, 14).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: "#d88a1f", transparent: true, opacity: 0.35, depthWrite: false }), MAX_TRAIL);
-    this.trailMesh.count = 0;
-    this.scene.add(this.trailMesh);
+    this.trailMesh = batch(this.art.syrup, MAX_TRAIL, -1);
+    this.trailMesh.material.opacity = 0.73;
     // The earned crumb trail: small pale dots, never mistaken for a crumb.
     this.heroTrail = false; this.heroTrailAt = [];
     this.heroTrailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.09, 10).rotateX(-Math.PI / 2),
@@ -1002,41 +935,36 @@ export class Renderer {
     this.scene.add(this.heroTrailMesh);
     // Patches: chili hot patches and Jelly Mould sticky patches.
     this.patchPool = [];
+    this.patchDisk = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
     for (let i = 0; i < 12; i++) {
-      const d = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ff7a2a", transparent: true, opacity: 0.35, depthWrite: false }));
+      const d = new THREE.Mesh(this.patchDisk, new THREE.MeshBasicMaterial({ color: "#ff7a2a", transparent: true, opacity: 0.35, depthWrite: false }));
       d.position.y = 0.012; d.visible = false;
       this.scene.add(d); this.patchPool.push(d);
     }
     // Soda spray: one long beam through the player, front and back.
     // Built along +X from the player, so it can be cut off at the wall.
-    const sodaGeo = new THREE.BoxGeometry(1, 0.16, 1).translate(0.5, 0, 0);
-    const sodaMat = std("#bfe8ff", { emissive: "#58c0ff", emissiveIntensity: 0.9, transparent: true, opacity: 0.75, depthWrite: false });
+    const sodaGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+    const sodaMat = new THREE.MeshBasicMaterial({ map: this.art.soda, transparent: true, depthWrite: false });
     this.soda = [new THREE.Mesh(sodaGeo, sodaMat), new THREE.Mesh(sodaGeo, sodaMat)];
     for (const b of this.soda) { b.visible = false; this.scene.add(b); }
     this.droplets = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.30, 0.30).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 12);
+      new THREE.MeshBasicMaterial({ map: this.art.bubble, transparent: true, depthWrite: false }), 12);
     this.droplets.count = 0;
     this.droplets.frustumCulled = false;
     this.scene.add(this.droplets);
-    // Syrup Vortex discs.
-    const swirlMat = new THREE.MeshBasicMaterial({ map: swirlTexture(), color: "#e8a33a", transparent: true, opacity: 0.8, depthWrite: false });
-    this.vortexPool = [];
-    // The swirl shrinks just before collapse. Keep the cube catch radius visible.
-    const rim = new THREE.RingGeometry(0.988, 1, 64).rotateX(-Math.PI / 2);
-    const sugar = new THREE.MeshBasicMaterial({ color: "#ff90d3", transparent: true, opacity: 0.8, depthWrite: false });
-    this.cycloneRims = [];
-    for (let i = 0; i < 4; i++) {
-      const d = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), swirlMat);
-      d.position.y = 0.03; d.visible = false;
-      this.scene.add(d); this.vortexPool.push(d);
-      const edge = new THREE.Mesh(rim, sugar);
-      edge.visible = false;
-      this.scene.add(edge); this.cycloneRims.push(edge);
-    }
+    this.vortexPool = Array.from({ length: 4 }, () => ({
+      field: stamp(this.scene, this.art.pull, 0, -3),
+      spiral: stamp(this.scene, this.art.ribbons, 0, -2),
+      center: stamp(this.scene, this.art.espresso, 0, -1),
+      edge: stamp(this.scene, this.art.collapse, 0, -1)
+    }));
     // Landing ring for the Jelly Mould.
-    this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.5, depthWrite: false }));
-    this.landRing.position.y = 0.025; this.landRing.visible = false;
-    this.scene.add(this.landRing);
+    this.landRing = stamp(this.scene, this.enemy.landing, 0, 3);
+    this.landClock = new THREE.Mesh(new THREE.RingGeometry(0.73, 0.82, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#91253d", transparent: true, depthWrite: false }));
+    this.landClock.position.y = 0.01;
+    this.landClock.renderOrder = 4;
+    this.landRing.add(this.landClock);
     // Crumb bits from kills: instanced, colour per instance.
     this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.09), std("#ffffff", { flatShading: true }), MAX_BITS);
     this.bits.count = 0;
@@ -1212,10 +1140,31 @@ export class Renderer {
   // ── events from the engine ──────────────────────────────────────
   handle(events, reduceMotion) {
     for (const e of events) {
+      if (e.type === "corner") this.corner = {x:e.x, y:e.y, at:this.clock};
+      if (e.kind === "noodle" && !reduceMotion && (e.type === "boss-part" || (e.type === "boss-down" && e.tip))) {
+        const strand = this.strands.find(q => this.clock-q.at >= 0.3);
+        if (strand) Object.assign(strand,{at:this.clock, x:e.centerX ?? e.x, y:e.centerY ?? e.y,
+          tx:e.tip?.x ?? e.x, ty:e.tip?.y ?? e.y});
+      }
+      if (e.type === "boss-hit") this.hitSpot = { x:e.hitX ?? e.x, y:e.hitY ?? e.y, at:this.clock };
+      if (e.type === "popper-fire") this.firedAt = this.clock;
+      if (e.type === "spit") this.recoil.set(e.id, this.clock);
+      const source = e.by || e.source;
+      if (source === "shock") this.burst(e.x, e.y, "#ffe477", reduceMotion ? 1 : 3);
+      if (e.type === "shield") this.burst(e.x, e.y, "#ffbd2c", reduceMotion ? 2 : 7);
+      if (e.type === "shield-up") this.sewnAt = this.clock;
+      if (e.type === "beat") this.beatAt = this.clock;
+      if (e.type === "lap") {
+        this.lapAt = this.clock;
+        this.lapStamp.position.set(sx(e.x) - 0.55, 0.46, sz(e.y) - 0.48);
+      }
+      if (!reduceMotion && (source === "soda" || source === "popcorn" || source === "vortex")) {
+        this.burst(e.x, e.y, source === "soda" ? "#95edff" : "#fff3b8", 2);
+      }
       if (e.type === "kill" || e.type === "poof") {
         const dx = e.x - this.heroX, dy = e.y - this.heroY, far = Math.hypot(dx, dy) || 1;
-        this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 14 : 7) : 3, dx / far, dy / far);
-        if (e.type === "kill" && !reduceMotion) {
+        this.burst(e.x, e.y, e.crumb === "blob" ? "#60223a" : e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 14 : 7) : 3, dx / far, dy / far);
+        if (e.type === "kill" && e.crumb !== "arrow" && e.crumb !== "mini" && !reduceMotion) {
           Object.assign(this.ghosts[this.ghostNext], { at: this.clock, type: e.crumb, x: e.x, y: e.y });
           this.ghostNext = (this.ghostNext + 1) % this.ghosts.length;
         }
@@ -1225,25 +1174,37 @@ export class Renderer {
         this.pulse(e.x, e.y, 1.3, COLORS[e.kind], 0.28);
         this.pickupAt = this.glowAt = this.squashAt = this.clock; this.squash = 0.18;
       }
-      else if (e.type === "shatter") this.burst(e.x, e.y, COLORS.frozen, 6);
-      else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 20);
+      else if (e.type === "implode") this.pulse(e.x, e.y, 0.65, "#fff", 0.12, this.art.glint);
+      else if (e.type === "shatter") {
+        this.burst(e.x, e.y, COLORS.frozen, reduceMotion ? 2 : 6);
+        if (!reduceMotion && e.fromX != null) {
+          const link = this.links.find(l => l.left <= 0);
+          if (link) Object.assign(link, { left: 0.18, x: e.fromX, y: e.fromY, dx: e.x - e.fromX, dy: e.y - e.fromY });
+        }
+      }
+      else if (e.type === "boss-part") {
+        const crumbs = e.kind === "meatball";
+        this.burst(e.x,e.y,crumbs ? "#da873f" : e.kind === "donut" ? "#ff76b2" : "#ffd86b",
+          reduceMotion ? 2 : crumbs ? 4 : e.kind === "donut" ? 2 : 7);
+      }
       else if (e.type === "boss-down") {
-        this.burst(e.x, e.y, "#ffb347", 40);
-        this.pulse(e.x, e.y, 9, "#ffd86b", 0.7);
+        const tint = { donut:"#ff9fc1", meatball:"#bd753a", centipede:"#a33365",
+          noodle:"#ffe294", mould:"#ee88ab", popper:"#ffc55b" };
+        this.burst(e.x,e.y,tint[e.kind],reduceMotion ? 2 : 10);
         this.bossFall = { kind: e.kind, x: e.x, y: e.y, at: this.clock };
       }
       else if (e.type === "kernel-pop") this.burst(e.x, e.y, COLORS.shot, 6);
-      else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35);
+      else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35, this.art.push);
       else if (e.type === "puff") {
-        this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+        this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3, this.art.puff);
         this.lastPuff = { x: e.x, y: e.y, at: this.clock };
       }
       else if (e.type === "hit") {
         this.pulse(e.x, e.y, 1.2, "#752e4b", 0.32);
         this.squashAt = this.clock; this.squash = 0.4;
       }
-      else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
-      else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8, this.fxTextures.shockwave_ring);
+      else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3, this.art.music);
+      else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.58, this.fxTextures.shockwave_ring);
       else if (e.type === "mould-land") this.pulse(e.x, e.y, 1.4, "#f07a8a", 0.35);
       if (!reduceMotion) {
         if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.11);
@@ -1319,22 +1280,20 @@ export class Renderer {
     }
   }
 
-  // A warning line from scene point (X, Z) along engine direction (dx, dy).
-  line(i, X, Z, dx, dy, len, width, opacity) {
+  warning(g, i, source, dx, dy, reach, width, locked, boss = false) {
     const l = this.lines[i];
-    l.material.color.set(this.colourSafe ? "#aa154b" : COLORS.warn);
-    l.visible = true; l.children[0].visible = opacity >= 0.58 && width > 0.5;
-    l.position.set(X, 0.02, Z);
+    const len = warningRange(g, source, dx, dy, reach, boss);
+    const ice = source.frozen > 0, held = source.frozen > 0.5;
+    const wide = width > 0.5;
+    l.visible = len > 0 && !!(dx || dy);
+    l.children[0].visible = wide && locked && !held;
+    l.material.map = held ? this.enemy.aim : wide ? (locked ? this.enemy.charge : this.enemy.tracking)
+      : (locked ? this.enemy.lock : this.enemy.aim);
+    l.material.color.set(ice ? "#187097" : this.colourSafe ? "#9c1349" : wide ? COLORS.warn : "#ba2637");
+    l.position.set(sx(source.x), 0.024, sz(source.y));
     l.rotation.y = Math.atan2(dy, dx);
-    l.scale.set(len, 1, width);
-    l.material.opacity = this.quietEffects ? Math.max(0.42, opacity) : opacity;
-  }
-
-  dashLine(i, x, z, dx, dy, range, radius, opacity) {
-    if (this.big) { this.line(i, x, z, dx, dy, range, radius * 2, opacity); return; }
-    const edgeX = dx ? (Math.sign(dx) * W / 2 - x) / dx : Infinity;
-    const edgeZ = dy ? (Math.sign(dy) * H / 2 + z) / dy : Infinity;
-    this.line(i, x, z, dx, dy, Math.max(0, Math.min(range, edgeX, edgeZ)), radius * 2, opacity);
+    l.scale.set(len, 1, held ? 0.22 : width);
+    l.material.opacity = held ? 0.54 : ice ? 0.62 : wide ? (locked ? 0.53 : 0.29) : (locked ? 0.94 : 0.65);
   }
 
   // ── per-frame drawing ───────────────────────────────────────────
@@ -1342,7 +1301,18 @@ export class Renderer {
   // steps. Drawing there keeps motion smooth at 30, 60, 90 or 120 frames a
   // second, instead of the hero holding still on frames with no step.
   render(g, frameDt, opts = {}) {
-    this.quietEffects = opts.reduceMotion;
+    if (this.effectRun !== g) {
+      this.effectRun = g;
+      this.bossFall = this.corner = this.hitSpot = null;
+      for (const strand of this.strands) strand.at = -10;
+      this.firedAt = -10;
+      this.recoil.clear();
+      this.lapAt = this.beatAt = this.sewnAt = this.grazeAt = -10;
+      this.lastPuff = null;
+      this.wasGrazing = false;
+      for (const l of this.links) l.left = 0;
+      for (const pulse of this.pulses) pulse.t = pulse.life;
+    }
     this.clock += frameDt;
     const t = this.clock, o = this.tmp, p = g.player;
     const a = opts.alpha == null ? 1 : opts.alpha;
@@ -1380,8 +1350,12 @@ export class Renderer {
     this.playerBody.rotation.x = this.lean;
     // A small, smooth trot. The old bounce hopped clear of the table and read as skipping.
     this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.009 * Math.min(1, speed / 3);
-    if (g.character === "panda" && g.special && g.special.t > 9) this.playerBody.rotation.z = (10 - g.special.t) * Math.PI * 2;
-    else this.playerBody.rotation.z = 0;
+    this.flip.visible = g.character === "panda" && g.special?.t > 9;
+    if (this.flip.visible) {
+      const count = Math.ceil(60 * (g.special.t - 9)) * 6;
+      this.flip.geometry.setDrawRange(0, count);
+      this.flip.children[0].geometry.setDrawRange(0, count);
+    }
     const stride = Math.sin(t * 16) * Math.min(1, speed / 2);
     this.legs.forEach((l, i) => {
       const side = i % 2 ? -1 : 1;
@@ -1393,7 +1367,13 @@ export class Renderer {
     this.poseHero(g, t, frameDt, Math.min(1, speed / 3), opts.reduceMotion);
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = true;
-    let iced = 0;
+    for (const mesh of this.batches) { mesh.visible = false; mesh.count = 0; }
+    for (const l of this.links) if (l.left > 0) {
+      const u = 1 - l.left / 0.18;
+      mark(this.iceChips, sx(l.x + l.dx*u), 0.4, sz(l.y + l.dy*u), 0.12);
+      l.left -= frameDt;
+    }
+    this.brackets.visible = g.glazeFrames > 0 && g.glazeFrames <= 30;
     this.glazeEdge.visible = this.glazeClock.visible = g.glazeFrames > 0;
     if (this.glazeClock.visible) {
       const count = Math.ceil(60 * g.glazeFrames / g.glazeDuration) * 6;
@@ -1402,7 +1382,20 @@ export class Renderer {
       this.glazeClock.material.color.set(g.glazeFrames <= 30 ? "#fffbee" : "#ffde36");
     }
     this.shieldMesh.visible = g.shield;
-    this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
+    this.shieldMesh.scale.setScalar(0.225);
+    if (g.shield && t - this.sewnAt < 0.35)
+      mark(this.accents, lx(p)+0.55, 0.88, lz(p)-0.55, 0.15);
+    this.lapStamp.visible = g.character === "waffle" && t - this.lapAt < 0.48;
+    this.lapStamp.scale.setScalar(0.26);
+    if (this.lapStamp.visible) this.lapStamp.material.opacity = Math.min(1, (0.48 - t + this.lapAt)*5);
+    if (g.character === "pork" && g.mode === "survivors") {
+      const filled = t - this.beatAt < 0.28 ? 4 : g.beat;
+      for (let j = 0; j < 4; j++) mark(j < filled ? this.beats : this.beatsLeft,
+        lx(p) + (j - 1.5)*0.21, 0.64, lz(p)+0.63, 0.095);
+    }
+    if (g.grazing && g.cards?.graze && !this.wasGrazing) this.grazeAt = t;
+    this.wasGrazing = g.grazing;
+    if (t - this.grazeAt < 0.2) mark(this.accents, lx(p)-0.5, 0.5, lz(p), 0.13);
     this.grazeRing.material.opacity = g.grazing ? opts.reduceMotion ? 0.65 : 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
@@ -1410,7 +1403,27 @@ export class Renderer {
     if (this.big) this.viewCone.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     const counts = this.crumbCounts;
     for (const k of this.crumbKinds) counts[k] = 0;
-    let rings = 0, lines = 0, champ = 0;
+    let rings = 0, lines = 0;
+    const fx = this.threats;
+    if (this.corner && t-this.corner.at < 0.55) {
+      const {x,y} = this.corner;
+      const a = Math.atan2(p.y-y,p.x-x);
+      mark(fx.launch,sx(x)+Math.cos(a),0.33,sz(y)-Math.sin(a),0.25,a);
+    }
+    for (const [id, start] of this.recoil) if (t - start > 0.18) this.recoil.delete(id);
+    // Allocate boss warnings first so a volley always has all of its rays.
+    for (const b of g.bosses || []) if (b.mode === "aim") {
+      if (b.kind === "popper") {
+        const n = 5 + Math.min(2, b.parts - b.partsLeft);
+        for (let i = 0; i < n && lines < this.lines.length; i++) {
+          const angle = b.a + (i - (n-1)/2)*0.22;
+          this.warning(g, lines++, b, Math.cos(angle), Math.sin(angle), 5.6, 0.19, b.mt <= b.lockTime, true);
+        }
+      } else if (lines < this.lines.length && (b.kind === "donut" || b.kind === "meatball")) {
+        this.warning(g, lines++, b, b.dx, b.dy, b.kind === "donut" ? 11.9 : 7.7,
+          contactRadius(p.r,b.r)*2, b.mt <= 0.45, true);
+      }
+    }
     const base = this.crumbColor, gold = this.championColor, frost = this.frostColor;
     for (const c of g.crumbs) {
       const m = this.inst[c.type];
@@ -1422,41 +1435,116 @@ export class Renderer {
         if (!this.viewCone.intersectsSphere(this.viewBall)) continue;
       }
       const spawning = c.state === "spawn";
+      const still = opts.reduceMotion || c.frozen > 0;
+      const dir = Math.atan2(c.dy, c.dx);
+      const speed = Math.hypot(c.vx, c.vy);
+      const travel = speed > 0.01 ? Math.atan2(c.vy,c.vx) : 0;
+      let motion = this.motion.get(c);
+      if (!motion || motion.id !== c.id) {
+        motion = { id:c.id, angle:travel, roll:c.id, bank:0, mode:c.mode };
+        this.motion.set(c,motion);
+      }
+      if (motion.mode === "dash" && c.mode === "wander") motion.recover = t;
+      motion.mode = c.mode;
+      const delta = Math.sin((travel-motion.angle)/2);
+      if (!still && frameDt > 0) {
+        motion.bank = Math.min(1, motion.bank*Math.exp(-frameDt*9) + Math.abs(delta));
+        motion.angle = travel;
+      } else if (opts.reduceMotion && !(c.frozen > 0)) motion.angle = travel;
       const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime))) : 1;
-      const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
+      const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + (still ? 0 : Math.sin(t * 5 + c.id) * 0.04) : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
       o.position.set(lx(c), lift * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - Math.max(0, c.t) / BALANCE.spawnTime) : 0), lz(c));
       let scale = grow * (c.champ ? 1.2 : 1);
-      if (c.type === "kernel" && c.mode === "swell") scale *= 1 + (1 - Math.max(0, c.mt)) * 0.7 + Math.sin(t * 30) * 0.05;
-      if (c.type === "jelly") scale *= 1 + Math.sin(t * 6 + c.id) * 0.04;
+      if (c.type === "kernel" && c.mode === "swell") scale *= 1 + (1 - Math.max(0, c.mt)) * 0.7 + (still ? 0 : Math.sin(t * 30) * 0.05);
+
       o.scale.setScalar(scale);
-      if (this.crumbArt[c.type] && (c.type === "roll" || c.type === "mini")) {
-        o.rotation.set(0, t * 2 + c.id, 0);
-      } else if (c.type === "roll" || c.type === "mini" || c.type === "shot") {
-        o.rotation.set(t * 3 + c.id, c.id * 1.7, t * 2.2 + c.id * 0.3);
-      } else if (c.type === "biscuit" || c.type === "flap" || c.type === "jelly" || c.type === "blob") {
-        o.rotation.set(0, t * (c.type === "flap" ? 2 : 0.6) + c.id, 0);
+      if (c.type === "roll") {
+        if (!still && !spawning) motion.roll += frameDt * speed / c.r * 0.43;
+        const formed = c.mode === "line" || c.mode === "ring";
+        if (formed && !still && !spawning && c.t < 0.18)
+          o.scale.z *= 1-0.1*Math.sin(Math.PI*c.t/0.18);
+        if (c.leader && c.mode === "spiral" && !spawning && c.t < 0.7 && !c.frozen)
+          mark(fx.launch,lx(c)+Math.cos(travel)*0.46,0.26,lz(c)-Math.sin(travel)*0.46,0.18,travel);
+        o.rotation.set(0, motion.roll, still ? 0 : motion.bank*0.16);
+      } else if (c.type === "biscuit" || c.type === "flap" || c.type === "jelly") {
+        o.rotation.set(0, c.type === "biscuit" ? c.id : motion.angle, 0);
       } else {
         const dx = c.dx || c.vx, dy = c.dy || c.vy;
         o.rotation.set(0, Math.atan2(dy, dx), 0);
-        if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim") o.position.y += Math.abs(Math.sin(t * 30)) * 0.08;
+        if (c.type === "sprinkle" || c.type === "spitter") o.rotation.y = dir;
       }
-      o.updateMatrix();
-      const slot = counts[c.type]++;
-      m.setMatrixAt(slot, o.matrix);
-      base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
-      if (c.mode === "aim" && !c.frozen) base.multiplyScalar(1.45);
-      if (c.champ) base.lerp(gold, 0.65);
+      if (c.type === "biscuit" && c.hp < c.maxHp)
+        mark(fx.crack,lx(c),0.44,lz(c),c.r,c.id);
+      if (c.type === "mini") {
+        // Reveal the three real fragments from their parent's split point.
+        const kick = !still && spawning && c.splitAngle != null
+          ? 0.31*Math.max(0,(BALANCE.spawnTime-c.t)/BALANCE.miniWarn) : 0;
+        const a = c.splitAngle ?? motion.angle;
+        mark(fx.shard,lx(c)-Math.cos(a)*kick,0.21,lz(c)+Math.sin(a)*kick,0.21*grow,a);
+      }
+      if (c.type === "jelly") {
+        const squeeze = still ? 0 : Math.max(motion.bank*0.14, (c.cd || 0)*0.75);
+        o.scale.x *= 1-squeeze; o.scale.z *= 1+squeeze*0.5;
+        mark(fx.gloss,lx(c),0.61,lz(c)+0.13,c.r*grow*0.83,motion.angle);
+        if (c.hp < c.maxHp) mark(fx.dent,lx(c),0.62,lz(c)+0.13,c.r*grow,motion.angle);
+      }
+      if (c.type === "flap") {
+        o.rotation.x = still ? 0 : 0.43*motion.bank;
+        mark(fx.wing,lx(c),0.51,lz(c),c.r*grow,motion.angle);
+      }
+      const flat = c.type === "shot" || c.type === "blob" || c.type === "arrow";
+      if (flat) {
+        const arrow = c.type === "arrow";
+        // A top-down silhouette avoids the edge-on frame of the spinning GLB.
+        mark(arrow ? fx.point : fx[c.type], lx(c), 0.26, lz(c),
+          arrow ? 0.29*grow : c.r+0.045, arrow ? dir : travel);
+        if (arrow && spawning && c.leader) mark(fx.launch, lx(c)+0.49*c.dx, 0.28, lz(c)-0.49*c.dy, 0.23, dir);
+        if (!still && !spawning && speed > 0.1 && (!arrow || c.t < 0.14)) {
+          mark(this.streaks, lx(c)-Math.cos(travel)*0.24, 0.12, lz(c)+Math.sin(travel)*0.24, 0.085, travel, 0.12);
+        }
+      } else if (c.type === "sprinkle" && !still) {
+        if (c.mode === "aim") o.scale.x *= 1-0.22*Math.min(1,(0.9-c.mt)/0.48);
+        if (c.mode === "dash" && speed > 0.1) {
+          o.scale.x *= 1.13;
+          mark(this.streaks,lx(c)-0.42*c.dx,0.14,lz(c)+0.42*c.dy,0.17,dir,0.27);
+        }
+        if (c.mode === "wander") {
+          o.rotation.y = travel;
+          if (t-motion.recover < 0.16) o.rotation.z = 0.23*(1-(t-motion.recover)/0.16);
+        }
+      } else if (c.type === "kernel" && c.mode === "swell") {
+        mark(fx.fuse,lx(c),0.68,lz(c),c.r*scale+0.18);
+      } else if (c.type === "spitter" && !spawning) {
+        const angle = c.mode === "aim" ? dir : Math.atan2(p.y-c.y,p.x-c.x);
+        const recoil = still ? 0 : Math.max(0, 0.18-t+(this.recoil.get(c.id) ?? -1));
+        mark(fx.nozzle,lx(c)+(c.r-recoil)*Math.cos(angle),0.44,lz(c)-(c.r-recoil)*Math.sin(angle),0.15,angle);
+        if (c.mode === "aim") mark(fx.blob,lx(c)+(c.r+0.16)*c.dx,0.46,lz(c)-(c.r+0.16)*c.dy,
+          0.06+0.085*Math.min(1,(0.8-c.mt)/0.45),dir);
+      }
+      if (!flat && c.type !== "mini") {
+        o.updateMatrix();
+        const slot = counts[c.type]++;
+        m.setMatrixAt(slot, o.matrix);
+        base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
+        if (c.mode === "aim" && !c.frozen) base.multiplyScalar(1.45);
+        if (c.champ) base.lerp(gold, 0.65);
+        if (c.frozen > 0) base.lerp(frost, 0.5 + 0.45 * Math.min(1,c.frozen*2));
+        else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
+        m.setColorAt(slot, base);
+      }
+      if (!c.frozen && (c.foam > 0 || c.slow < 1))
+        mark(this.drips, lx(c) + c.r * 0.8, 0.52, lz(c) + c.r * 0.7, 0.15);
       if (c.frozen > 0) {
         const thaw = Math.min(1, c.frozen * 2);
-        base.lerp(frost, 0.5 + 0.45 * thaw);
-        if (iced < 260) {
-          o.position.set(lx(c), 0.045, lz(c)); o.rotation.set(0, 0, 0);
-          o.scale.setScalar(c.r + 0.06 + 0.09 * thaw); o.updateMatrix();
-          this.iceMarks.setMatrixAt(iced++, o.matrix);
+        const radius = c.r + 0.14 + 0.04 * thaw;
+        mark(c.frozen <= 0.5 ? this.thawMarks : this.iceMarks, lx(c), 0.5, lz(c), radius);
+        // Static even in Reduced Motion. No invented heading for a stopped shot.
+        if (flat && !spawning && c.frozen <= 0.5 && speed > 0.01) {
+          const offset = (radius + 0.095) / speed;
+          mark(this.thawDirections, lx(c)+c.vx*offset, 0.52, lz(c)-c.vy*offset, 0.175, travel);
         }
       }
-      else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
-      m.setColorAt(slot, base);
+
       if (spawning && rings < 260) {
         o.position.set(lx(c), 0.02, lz(c));
         o.scale.setScalar(contactRadius(p.r, c.r)); o.rotation.set(0, 0, 0);
@@ -1471,17 +1559,17 @@ export class Renderer {
         this.rings.setMatrixAt(rings++, o.matrix);
       }
       if (c.champ && !spawning) {
-        for (let i = 0; i < Math.min(3, c.hp - 1) && champ < 120; i++) {
-          o.position.set(lx(c), 0.03, lz(c)); o.rotation.set(0, 0, 0);
-          o.scale.setScalar(c.r + 0.12 + i * 0.1); o.updateMatrix();
-          this.champRings.setMatrixAt(champ++, o.matrix);
-        }
+        const y = lz(c)-c.r-0.09;
+        mark(fx.crest,lx(c),0.56,y,0.195);
+        const extra = c.hp-1;
+        for (let i=0;i<extra;i++) mark(fx.pip,lx(c)+(i-(extra-1)/2)*0.16,0.56,lz(c)+c.r+0.11,0.081);
+        if (c.pack) mark(fx.order,lx(c)+c.r,0.56,y,0.18);
       }
       if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim" && lines < this.lines.length) {
         const lock = c.type === "sprinkle" ? 0.42 : 0.35;
-        const opacity = c.mt > lock ? 0.25 : 0.58;
-        if (c.type === "sprinkle") this.dashLine(lines++, lx(c), lz(c), c.dx, c.dy, 9.5 * 0.55, contactRadius(p.r, c.r), opacity);
-        else this.line(lines++, lx(c), lz(c), c.dx, c.dy, 6, 0.34, opacity);
+        const dash = c.type === "sprinkle";
+        this.warning(g, lines++, c, c.dx, c.dy, dash ? 9.5*0.55 : 6,
+          dash ? contactRadius(p.r,c.r)*2 : 0.25, c.mt <= lock);
       }
     }
     // A cleared crumb swells for a moment before its chips take over.
@@ -1495,49 +1583,94 @@ export class Renderer {
     }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
     this.flushInstances(this.rings, rings);
-    this.iceMarks.count = iced; if (iced) this.iceMarks.instanceMatrix.needsUpdate = true;
+
     this.flushInstances(this.arrivals, opts.arrivalGlow ? rings : 0);
-    this.flushInstances(this.champRings, champ);
+
 
     // Bosses.
     this.landRing.visible = false;
+    if (this.hitSpot && t-this.hitSpot.at < 0.18)
+      mark(fx.impact,sx(this.hitSpot.x),2.1,sz(this.hitSpot.y)+0.36,0.29);
     for (const k of Object.keys(this.bossModels)) this.bossModels[k].grp.visible = false;
     for (const s of this.segMeshes) s.visible = false;
     this.armMesh.count = 0; this.tipBases.count = 0;
     for (const b of g.bosses || []) {
       const model = this.bossModels[b.kind];
-      if (!model) continue;
+      if (!model || b.state === "dead") continue;
       const entering = b.state === "enter";
+      if (model.owner !== b) {
+        model.owner = b; model.pose = model.spin = 0; model.mode = ""; model.settle = -1;
+        model.grp.rotation.set(0,0,0);
+        if (b.kind === "meatball") model.grp.children[0].rotation.set(0,0,0);
+      }
+      if (entering) mark(fx.entry,lx(b),0.045,lz(b),b.r+0.34);
+      else if (b.t < 0.25) mark(fx.live,lx(b),0.045,lz(b),b.r+0.29);
+      const distance = Math.hypot(b.x-b.px,b.y-b.py);
+      const moving = !opts.reduceMotion && !entering && distance > 0 && distance < 0.4;
+      const step = moving ? distance * Math.min(4,frameDt*60) : 0;
       model.grp.visible = true;
       model.grp.position.set(lx(b), (b.z || 0) + (entering ? 0.6 * (1 - b.t / 1.6) : 0), lz(b));
       model.grp.scale.setScalar(look.boss * (entering ? 0.5 + 0.5 * (b.t / 1.6) : 1));
       model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
-      if (b.cd > 0.3) model.grp.scale.multiplyScalar(1.06);
+      if (b.cd > 0.3 && !opts.reduceMotion) model.grp.scale.multiplyScalar(1.06);
       // A boss crouches and trembles before it strikes, then stretches as it goes.
       const aiming = b.mode === "aim" || (b.kind === "mould" && b.mode === "sit" && b.mt < 0.55);
       const striking = b.mode === "dash" || b.mode === "roll" || b.mode === "air";
-      const pose = aiming ? -0.22 : striking ? 0.12 : opts.reduceMotion ? 0 : Math.sin(t * 4) * 0.025;
+      const pose = opts.reduceMotion ? 0 : aiming ? -0.22 : striking ? 0.12 : Math.sin(t * 4) * 0.025;
       model.pose = (model.pose || 0) + (pose - (model.pose || 0)) * Math.min(1, frameDt * 14);
       model.grp.scale.x *= 1 - model.pose * 0.5; model.grp.scale.z *= 1 - model.pose * 0.5; model.grp.scale.y *= 1 + model.pose;
-      if (aiming && !opts.reduceMotion) model.grp.position.x += Math.sin(t * 55) * 0.035;
-      if (b.kind === "donut") model.grp.rotation.y = -t * 3;
-      else if (b.kind === "meatball") model.grp.children[0].rotation.set(-t * 2, 0, t * 1.4);
+      const charge = b.kind === "donut" || b.kind === "meatball";
+      if (charge && aiming && !opts.reduceMotion) {
+        model.grp.rotation.x = -b.dy*0.12;
+        model.grp.rotation.z = -b.dx*0.12;
+      } else {
+        model.grp.rotation.x = 0;
+        model.grp.rotation.z = 0;
+      }
+      if (b.kind === "donut") {
+        model.spin -= step/0.82;
+        if (aiming && !opts.reduceMotion) model.spin = Math.atan2(b.dy,b.dx);
+        model.grp.rotation.y = model.spin;
+        if (b.mode === "back" && !opts.reduceMotion) model.grp.rotation.x = 0.17;
+        mark(fx.jam,lx(b),0.035,lz(b),0.48);
+      } else if (b.kind === "meatball") {
+        if (model.mode === "roll" && !striking) model.settle = t;
+        if (step > 0) {
+          this.rollAxis.set(b.py-b.y,0,b.px-b.x).normalize();
+          model.grp.children[0].rotateOnWorldAxis(this.rollAxis,step/b.r);
+        }
+        if (!opts.reduceMotion && t-model.settle < 0.22)
+          model.grp.scale.y *= 1-0.15*Math.sin((t-model.settle)*Math.PI/0.22);
+        for (let i=b.partsLeft;i<b.parts;i++) {
+          const a=i*2*Math.PI/b.parts;
+          mark(fx.crumb,lx(b)+Math.cos(a)*0.75,1.98,lz(b)+Math.sin(a)*0.75+0.31,0.205,a);
+        }
+      }
       else if (b.kind === "centipede") {
-        model.grp.rotation.y = -b.a;
+        // The head and each braid follow the same table-to-world convention.
+        model.grp.rotation.y = b.a;
+        if (!opts.reduceMotion) model.grp.rotation.x = Math.sin(b.t*5)*0.07;
         b.segs.forEach((segment, i) => {
           const mesh = this.segMeshes[i], tabletop = mesh.userData.tabletopSegment;
           mesh.visible = !entering;
-          mesh.position.set(sx(segment.x), (tabletop ? 0 : 0.3) + Math.abs(Math.sin(t * 6 + i)) * 0.05, sz(segment.y));
+          mesh.position.set(sx(segment.x), (tabletop ? 0 : 0.3) + (opts.reduceMotion ? 0 : Math.abs(Math.sin(t * 6 + i)) * 0.05), sz(segment.y));
           if (tabletop) {
-            const ahead = b.segs[i - 1] || b;
-            mesh.rotation.set(0, Math.atan2(ahead.y - segment.y, ahead.x - segment.x), 0);
-          } else mesh.rotation.set(Math.PI / 2, 0, t + i);
+            const ahead = b.segs[i-1] || b, behind = b.segs[i+1] || segment;
+            mesh.rotation.set(0, Math.atan2(ahead.y-behind.y, ahead.x-behind.x), 0);
+          } else mesh.rotation.set(Math.PI / 2, 0, opts.reduceMotion ? i : t+i);
         });
       } else if (b.kind === "noodle") {
-        model.grp.rotation.y = -b.rot;
+        model.grp.rotation.y = 0; // Keep the bowl face upright while the arms rotate.
+        const reversal = b.t % 8 > 7.4;
+        const sense = (Math.floor(b.t/8)%2 ? -1 : 1) * (reversal ? -1 : 1);
+        if (!entering) {
+          mark(fx.turn[sense > 0 ? 1 : 0],lx(b),1.6,lz(b),1.17);
+          if (reversal) mark(fx.reverse,lx(b),1.65,lz(b)+0.18,0.57);
+        }
         let n = 0;
         for (const arm of b.arms) if (arm.alive) for (const q of arm.pts) {
           if (n >= 24) break;
+          mark(fx.noodle,sx(q.x),0.042,sz(q.y),0.28);
           o.position.set(sx(q.x), 0.25, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix();
           this.armMesh.setMatrixAt(n++, o.matrix);
           if (q === arm.pts[arm.pts.length - 1] && this.tipBases.count < 6) {
@@ -1548,29 +1681,72 @@ export class Renderer {
         this.armMesh.count = n; this.armMesh.instanceMatrix.needsUpdate = true;
       } else if (b.kind === "mould") {
         model.grp.scale.y *= b.mode === "sit" ? 1 - Math.max(0, 0.3 - b.mt) * 0.4 : 1;
-        if (b.mode === "air") { this.landRing.visible = true; this.landRing.position.set(sx(b.tx), 0.025, sz(b.ty)); this.landRing.scale.setScalar(1.1 + Math.sin(t * 20) * 0.08); }
-      } else if (b.kind === "popper") model.grp.rotation.y = Math.sin(t * 2) * 0.1;
-      // Dash and aim warnings.
-      if ((b.kind === "donut" || b.kind === "meatball") && b.mode === "aim" && lines < this.lines.length) {
-        this.dashLine(lines++, lx(b), lz(b), b.dx, b.dy, b.kind === "donut" ? 8.5 * 1.4 : 7 * 1.1,
-          contactRadius(p.r, b.r), b.mt > 0.45 ? 0.25 : 0.58);
-      }
-      if (b.kind === "popper" && b.mode === "aim") {
-        const n = 5 + Math.min(2, b.parts - b.partsLeft);
-        for (let i = 0; i < n && lines < this.lines.length; i++) {
-          const ang = b.a + (i - (n - 1) / 2) * 0.22;
-          this.line(lines++, lx(b), lz(b), Math.cos(ang), Math.sin(ang), 5, 0.16, b.mt > 0.3 ? 0.18 : 0.4);
+        if (b.mode === "air") {
+          this.landRing.visible = true;
+          this.landRing.position.set(sx(b.tx), 0.08, sz(b.ty));
+          this.landRing.scale.setScalar(contactRadius(p.r,b.r)/0.93);
+          this.landClock.geometry.setDrawRange(0, Math.ceil(60*b.mt/0.95)*6);
+          mark(fx.float,lx(b),0.03,lz(b),0.92);
+          mark(fx.float,lx(b),b.z+1.8,lz(b),0.91);
+        } else if (b.t > 1.6 && !opts.reduceMotion) {
+          const since = Math.max(0.7,1.6-(b.parts-b.partsLeft)*0.25)-b.mt;
+          if (since >= 0 && since < 0.32) model.grp.scale.y *= 1-0.18*Math.cos(since*23)*(1-since/0.32);
         }
+      } else if (b.kind === "popper" && !entering) {
+        const kick = opts.reduceMotion ? 0 : Math.max(0,1-(t-this.firedAt)/0.24);
+        const rattle = !opts.reduceMotion && b.mode === "aim" && b.mt > b.lockTime ? Math.sin(b.mt*28)*0.05 : 0;
+        const angle = b.mode === "aim" || kick ? b.a : Math.atan2(p.y-b.y,p.x-b.x);
+        const reach = 0.74-kick*0.18;
+        mark(fx.chute,lx(b)+Math.cos(angle)*reach,2.25,lz(b)+0.4-Math.sin(angle)*reach,0.34,angle,0.39);
+        mark(fx.lid,lx(b),2.3,lz(b)+0.4,0.55*(1-kick*0.42),rattle);
+        model.grp.rotation.y = 0;
+      }
+      model.mode = b.mode;
+    }
+    // Decorative pale curls have no hostile edge and never feed collision.
+    if (!opts.reduceMotion) for (const q of this.strands) {
+      const u = (t-q.at)/0.3;
+      if (u >= 1) continue;
+      for (let j=1; j<=4; j++) {
+        const f = j*0.25*(1-u);
+        mark(fx.curl,sx(q.x+(q.tx-q.x)*f),0.24,sz(q.y+(q.ty-q.y)*f),0.19*(1-u),u*4);
       }
     }
-    if (this.bossFall && t - this.bossFall.at < 0.65) {
+    if (this.bossFall && t-this.bossFall.at < 0.65) {
       const fall = this.bossFall, model = this.bossModels[fall.kind];
-      const age = (t - fall.at) / 0.65;
-      const size = look.boss * (1 - age * 0.38);
-      model.grp.visible = true;
-      model.grp.position.set(sx(fall.x), 0.01, sz(fall.y));
-      model.grp.scale.set(size, opts.reduceMotion ? size * 0.4 : size * (0.65 - age * 0.27), size);
+      const u = (t-fall.at)/0.65, x = sx(fall.x), z = sz(fall.y);
+      const size = look.boss * (opts.reduceMotion ? 0.62 : 1-u*u);
+      model.grp.visible = !opts.reduceMotion || u < 0.32;
+      model.grp.position.set(x,0.01,z);
+      model.grp.rotation.set(0,model.spin || 0,0);
+      model.grp.scale.set(size,size*(0.66-0.45*u),size);
       for (const part of model.parts) part.visible = false;
+      if (!opts.reduceMotion) switch (fall.kind) {
+        case "donut":
+          for (let i=0; i<4; i++) {
+            const a = i*Math.PI/2+0.7;
+            mark(fx.icing,x+Math.cos(a)*u*0.95,0.35,z+Math.sin(a)*u*0.95,0.87*(1-u),0.7-a);
+          }
+          break;
+        case "meatball":
+          model.grp.scale.y *= 0.55+0.45*Math.exp(-6*u)*Math.cos(12*u);
+          model.grp.rotation.z = 0.32*u;
+          break;
+        case "centipede":
+          model.grp.rotation.y = (model.owner?.a || 0)+u*2.1;
+          model.grp.position.x += 0.23*Math.sin(u*Math.PI);
+          break;
+        case "noodle":
+          model.grp.rotation.y = u*1.4;
+          break;
+        case "mould":
+          model.grp.scale.y *= (1-u)**2;
+          model.grp.scale.x *= 1+0.28*Math.sin(u*Math.PI);
+          break;
+        case "popper":
+          mark(fx.seal,x,1.5*(1-u),z+0.24*(1-u),size*0.49);
+          break;
+      }
     }
     for (let i = lines; i < this.lines.length; i++) this.lines[i].visible = false;
 
@@ -1581,25 +1757,24 @@ export class Renderer {
       if (!tr) return;
       slot.group.position.set(sx(tr.x), 0, sz(tr.y));
       const pop = Math.min(1, tr.t / 0.25);
-      // Shrinks over its last 2.5 s before it leaves the table.
       const left = tr.life - tr.t;
-      const fade = left < 2.5 ? 0.55 + 0.45 * Math.max(0, left) / 2.5 : 1;
-      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade * look.tray);
-      const art = slot.art[tr.kind];
-      slot.fallbackPlate.visible = !art;
-      for (const model of Object.values(slot.art)) model.visible = model === art;
-      if (art) {
-        const snack = art.userData.snack;
-        if (snack) snack.rotation.y = opts.reduceMotion ? 0 : t * 2;
+      slot.group.scale.setScalar((opts.reduceMotion ? 1 : 0.4 + 0.6 * pop) * look.tray);
+      slot.food.material.map = snackMap(tr.kind);
+      slot.order.visible = g.mode === "survivors" && g.character === "fox" && tr.order != null;
+      if (slot.order.visible) {
+        let earlier = 0;
+        for (const other of g.trays) if (other.order < tr.order) earlier++;
+        slot.order.material.map = this.art.order[Math.min(3, earlier)];
       }
-      for (const k of Object.keys(slot.snacks)) {
-        const s = slot.snacks[k];
-        s.visible = !art && k === tr.kind;
-        if (s.visible && !opts.reduceMotion) { s.rotation.y = t * 2; s.position.y = 0.34 + Math.sin(t * 3 + tr.id) * 0.06; }
-      }
+      slot.food.rotation.y = opts.reduceMotion ? 0 : Math.sin(t * 2 + (tr.id || 0)) * 0.12;
+      slot.food.scale.setScalar(0.43);
+      if (g.cards?.radar && tr.t < 0.5) mark(this.accents, sx(tr.x)+0.5, 0.4, sz(tr.y)-0.5, 0.19);
+      slot.clock.visible = left < 2.5;
+      slot.clock.geometry.setDrawRange(0, Math.ceil(48 * Math.max(0, left) / 2.5) * 6);
       slot.glow.material.color.set(COLORS[tr.kind]);
       slot.glow.material.opacity = opts.reduceMotion ? 0.45 : 0.45 + Math.sin(t * 5) * 0.2;
-      slot.halo.visible = !!opts.trayHalo || this.colourSafe; slot.glow.visible = !slot.halo.visible;
+      slot.halo.visible = !!opts.trayHalo || this.colourSafe;
+      slot.glow.visible = !slot.halo.visible;
       slot.halo.material.map = this.enamel[this.colourSafe ? 1 : 0];
     });
 
@@ -1616,46 +1791,54 @@ export class Renderer {
       const b = g.blasts[i];
       ring.visible = !!b;
       if (!b) return;
-      const frostTexture = b.by === "freeze" ? this.fxTextures.freeze_frost : null;
+      const frostTexture = b.by === "freeze" ? this.fxTextures.freeze_frost : this.art.chili;
       this.setEffectDecal(ring, frostTexture, this.blastRingGeometry, b.by === "freeze" ? "#9adcff" : "#ffb347");
       ring.position.set(sx(b.x), 0.05, sz(b.y));
       ring.scale.setScalar(Math.max(0.05, b.r));
       ring.material.opacity = 0.95 * (1 - b.t / b.life);
     });
     for (const pl of this.pulses) {
-      pl.t += frameDt;
       const e = pl.t / pl.life;
+      if (e < 1) pl.t += frameDt;
       pl.ring.visible = e < 1;
       if (e >= 1) continue;
       this.setEffectDecal(pl.ring, pl.texture, this.pulseRingGeometry, pl.color);
       pl.ring.position.set(sx(pl.x), 0.06, sz(pl.y));
-      pl.ring.scale.setScalar(Math.max(0.05, pl.R * (1 - (1 - e) * (1 - e))));
+      pl.ring.scale.setScalar(Math.max(0.05, pl.R * (opts.reduceMotion ? 1 : pl.texture === this.art.glint ? 1 - e : 1 - (1 - e) * (1 - e))));
       pl.ring.material.opacity = 0.85 * (1 - e);
     }
     let ne = 0;
     for (const e of g.embers) {
       if (ne >= MAX_EMBERS) break;
-      o.position.set(lx(e), 0.25, lz(e)); o.rotation.set(this.fxTextures.ember ? 0 : t * 8, t * 6, 0);
-      o.scale.setScalar(1 - 0.5 * (e.t / e.life)); o.updateMatrix();
+      o.position.set(lx(e), 0.25, lz(e)); o.rotation.set(this.fxTextures.ember || opts.reduceMotion ? 0 : t * 8, Math.atan2(e.vy, e.vx), 0);
+      o.scale.setScalar(1.1 - 0.35 * (e.t / e.life)); o.updateMatrix();
       this.embers.setMatrixAt(ne++, o.matrix);
     }
     this.embers.count = ne; this.embers.instanceMatrix.needsUpdate = true;
-    let np = 0;
     for (const k of g.pops || []) {
-      if (np >= MAX_POPS) break;
-      o.position.set(lx(k), 0.3, lz(k)); o.rotation.set(t * 9, t * 7, 0); o.scale.setScalar(1); o.updateMatrix();
-      this.pops.setMatrixAt(np++, o.matrix);
+      const angle = Math.atan2(k.vy, k.vx);
+      mark(this.kernels, lx(k), 0.41, lz(k), 0.19);
+      if (!opts.reduceMotion) mark(this.streaks, lx(k) - Math.cos(angle)*0.23, 0.24,
+        lz(k) + Math.sin(angle)*0.23, 0.15, angle, 0.22);
     }
-    for (const q of (g.orbit && g.orbit.pts) || []) {
-      if (np >= MAX_POPS) break;
-      o.position.set(sx(q.x), 0.35, sz(q.y)); o.rotation.set(t * 5, t * 3, 0); o.scale.setScalar(1.15); o.updateMatrix();
-      this.pops.setMatrixAt(np++, o.matrix);
+    for (const q of g.orbit?.pts || []) {
+      mark(this.kernels, sx(q.x), 0.41, sz(q.y), 0.21);
+      if (!opts.reduceMotion) mark(this.orbitTails, sx(p.x), 0.1, sz(p.y), 1.05/0.9,
+        Math.atan2(q.y-p.y, q.x-p.x));
     }
-    this.pops.count = np; this.pops.instanceMatrix.needsUpdate = true;
     let nc = 0;
     for (const q of g.cubes || []) {
       if (nc >= MAX_CUBES) break;
-      const blink = q.t > TS.SURVIVORS.cubeLife - 3 && Math.floor(t * 8) % 2 === 0;
+      if (q.magnet && g.cycloneReady) mark(this.sugarMarks, lx(q), 0.38, lz(q), 0.25);
+      if (g.cards?.magnet && !q.magnet) {
+        const dist = Math.hypot(p.x-q.x, p.y-q.y);
+        if (dist < TS.SURVIVORS.magnet0 + 0.9*g.cards.magnet) {
+          if (!this.pulling.has(q)) this.pulling.set(q, t);
+          if (dist && t - this.pulling.get(q) < 0.18)
+            mark(this.accents, lx(q)+0.17*(p.x-q.x)/dist, 0.36, lz(q)-0.17*(p.y-q.y)/dist, 0.1);
+        } else this.pulling.delete(q);
+      }
+      const blink = !opts.reduceMotion && q.t > TS.SURVIVORS.cubeLife - 3 && Math.floor(t * 8) % 2 === 0;
       o.position.set(lx(q), 0.16 + Math.sin(t * 4 + q.id) * 0.04, lz(q)); o.rotation.set(0.6, t * 2 + q.id, 0.6);
       o.scale.setScalar(blink ? 0.6 : 1); o.updateMatrix();
       if (g.table === "freezer" || this.colourSafe) {
@@ -1668,13 +1851,11 @@ export class Renderer {
     this.cubeBases.count = g.table === "freezer" || this.colourSafe ? nc : 0;
     if (this.cubeBases.count) this.cubeBases.instanceMatrix.needsUpdate = true;
     this.cubeMesh.count = nc; this.cubeMesh.instanceMatrix.needsUpdate = true;
-    let nt = 0;
+    const trailRank = (g.cards?.syrup || 0) + (g.character === "waffle" ? 1 : 0);
+    const trailLife = 1.4 + 0.7 * Math.min(2, trailRank - 1);
     for (const q of g.trail || []) {
-      if (nt >= MAX_TRAIL) break;
-      o.position.set(sx(q.x), 0.011, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(Math.max(0.3, 1 - q.t * 0.4)); o.updateMatrix();
-      this.trailMesh.setMatrixAt(nt++, o.matrix);
+      mark(this.trailMesh, sx(q.x), 0.018, sz(q.y), 0.36 * (1 - 0.75 * q.t / trailLife));
     }
-    this.trailMesh.count = nt; this.trailMesh.instanceMatrix.needsUpdate = true;
     const steps = this.heroTrailAt, last = steps[steps.length - 1], hero = g.player;
     if (!this.heroTrail || this.heroTrailRun !== g) { steps.length = 0; this.heroTrailRun = g; }
     if (this.heroTrail) {
@@ -1692,27 +1873,31 @@ export class Renderer {
       d.visible = !!q;
       if (!q) return;
       d.position.set(sx(q.x), 0.012, sz(q.y));
-      d.scale.setScalar(q.r * Math.min(1, q.t / 0.2));
-      d.material.color.set(q.kind === "fire" ? "#ff7a2a" : "#e0607a");
-      d.material.opacity = (q.kind === "fire" ? 0.35 + Math.sin(t * 12) * 0.08 : 0.4) * Math.min(1, (q.life - q.t) / 0.6);
+      const fire = q.kind === "fire";
+      d.scale.setScalar(q.r);
+      this.setEffectDecal(d, fire ? this.art.fire : this.enemy.sticky, this.patchDisk, "#e0607a");
+      d.material.opacity = fire ? (opts.reduceMotion ? 0.9 : 0.88 + Math.sin(t * 10) * 0.1)
+        : 0.55 + 0.45 * Math.min(1, (q.life - q.t) / 0.6);
     });
     let droplets = 0;
     if (g.soda) {
       const s = g.soda;
-      const fade = Math.min(1, (s.life - s.t) / 0.4, s.t / 0.15);
+      const fade = Math.min(1, (s.life - s.t) / 0.25);
+      this.soda[0].material.map = s.float ? this.art.float : this.art.soda;
       this.soda.forEach((b, i) => {
         const dx = i ? -p.hx : p.hx, dy = i ? -p.hy : p.hy;
         // Distance from the player to the wall along this direction.
         const tx = dx > 0 ? (g.arena.w - p.x) / dx : dx < 0 ? -p.x / dx : 1e9;
         const ty = dy > 0 ? (g.arena.h - p.y) / dy : dy < 0 ? -p.y / dy : 1e9;
-        const len = Math.min(s.len, tx, ty) * Math.min(1, s.t / 0.15);
+        const gap = p.r + 0.1;
+        const len = Math.min(s.len, tx, ty) - gap;
         b.visible = len > 0.05;
-        b.position.set(lx(p), 0.3, lz(p));
+        b.position.set(lx(p) + dx*gap, 0.1, lz(p) - dy*gap);
         b.rotation.y = Math.atan2(dy, dx);
-        b.scale.set(Math.max(0.05, len), 1, (s.w * 2) * (0.8 + Math.sin(t * 40) * 0.2));
-        if (b.visible && this.fxTextures.soda_droplet) {
+        b.scale.set(Math.max(0.05, len), 1, s.w * 2);
+        if (len > 0.4) {
           for (let j = 0; j < 6; j++) {
-            const distance = len * ((t * 2 + j / 6) % 1);
+            const distance = gap + 0.13 + (len - 0.26) * (((opts.reduceMotion ? 0 : s.t * 1.65) + j / 6) % 1);
             o.position.set(lx(p) + dx * distance, 0.39, lz(p) - dy * distance);
             o.rotation.set(0, Math.atan2(dy, dx), 0);
             o.scale.setScalar(0.45 + 0.55 * fade);
@@ -1721,23 +1906,40 @@ export class Renderer {
           }
         }
       });
-      this.soda[0].material.opacity = 0.75 * fade;
+      this.soda[0].material.opacity = 0.62 + 0.24 * fade;
     } else for (const b of this.soda) b.visible = false;
     this.droplets.count = droplets;
     if (droplets) this.droplets.instanceMatrix.needsUpdate = true;
-    this.vortexPool.forEach((d, i) => {
-      const v = g.vortices[i], rim = this.cycloneRims[i];
-      rim.visible = !!v && !!g.cycloneReady;
-      if (rim.visible) {
-        rim.position.set(sx(v.x), 0.04, sz(v.y));
-        rim.scale.setScalar(v.R);
-      }
-      d.visible = !!v;
+    this.vortexPool.forEach(({ field, spiral, center, edge }, i) => {
+      const v = g.vortices[i];
+      // Near-coincident centers share their decoration, never their damage contour.
+      const merged = v && g.vortices.some((u, j) => j < i && Math.hypot(u.x-v.x, u.y-v.y) < 0.25);
+      field.visible = spiral.visible = center.visible = !!v && !merged;
+      edge.visible = !!v && v.life - v.t <= 0.45;
       if (!v) return;
-      d.position.set(sx(v.x), 0.03, sz(v.y));
-      const e = v.t / v.life;
-      d.scale.setScalar(v.R * (e < 0.85 ? Math.min(1, v.t / 0.3) : 1 - (e - 0.85) / 0.15 * 0.9));
-      d.rotation.y = -t * 5;
+      const x = sx(v.x), z = sz(v.y);
+      edge.position.set(x, 0.06, z);
+      edge.scale.setScalar(v.core / 0.97);
+      if (merged) return;
+      const closing = Math.min(1, (v.life - v.t) / 0.45);
+      const reach = v.R * (opts.reduceMotion ? 1 : Math.min(1, v.t / 0.3, 0.14 + closing));
+      field.position.set(x, 0.02, z);
+      field.scale.setScalar(v.R);
+      field.material.opacity = 0.55;
+      spiral.position.set(x, 0.03, z);
+      spiral.scale.setScalar(reach);
+      spiral.rotation.y = opts.reduceMotion ? 0 : v.t * 1.8;
+      spiral.material.opacity = g.vortices.length > 1 ? 0.5 : 0.84;
+      center.position.set(x, 0.05, z);
+      center.scale.setScalar(0.22 + 0.27 * closing);
+      if (opts.reduceMotion || this.qualityStep >= 3) return;
+      const n = Math.min(6, Math.floor(12 / g.vortices.length));
+      for (let j = 0; j < n; j++) {
+        const u = Math.sqrt(1 - (v.t * 0.95 + j / n) % 1);
+        const angle = spiral.rotation.y - 7 * u + (j % 2) * Math.PI;
+        const r = reach * (0.06 + 0.89 * u * u);
+        if (r > 0.45) mark(this.highlights, x + r * Math.cos(angle), 0.06, z - r * Math.sin(angle), 0.11);
+      }
     });
 
     // Keep only moving crumb bits in the instance buffers.

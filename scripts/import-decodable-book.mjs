@@ -54,7 +54,7 @@ const QUESTIONS = {
   "the-cat-and-the-rat": ["Where did the rat hide?", "In a can. Can you sound out c-a-n?"],
   "pip-and-the-red-hat": ["Where did Pip find the red hat?", "In the tin. Can you sound out t-i-n?"],
   "bug-in-a-cup": ["What did Pip get?", "A big cup. Can you sound out c-u-p?"],
-  "dog-in-the-fog": ["How did the dog find Nan in the fog?", "Nan hit a hot pot: bam, bam, bam! Can you sound out p-o-t?"],
+  "dog-in-the-fog": ["How did the dog find Nan in the fog?", "Nan hit a pot. Bam, bam, bam! Can you sound out p-o-t?"],
 };
 
 const esc = (s) =>
@@ -97,8 +97,16 @@ function parseBooks() {
   });
 }
 
+function wordHelp(words) {
+  if (!words.length) return "";
+  const names = words.map(w => `&ldquo;${esc(w === "i" ? "I" : w)}&rdquo;`);
+  const list = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+  const plural = words.length > 1;
+  return `<aside><strong>Grown-up help:</strong> ${list} ${plural ? "are tricky words" : "is a tricky word"} &mdash; read ${plural ? "them" : "it"} together if needed.</aside>`;
+}
+
 function preparation(book) {
-  return `<aside class="read-preparation" id="reading-preparation"><h2>Before reading together</h2><p>Prepare tricky words: ${esc(book.trickyWords.join(', ') || 'none')}. Words needing an extra skill: ${esc(book.bridgeWords.join(', ') || 'none')}.</p><details><summary>Adult preparation and reading support</summary><p>${esc(book.parentNote)}</p></details></aside>`;
+  return `<aside class="read-preparation" id="reading-preparation"><h2>Before reading together</h2><p>Prepare tricky words: ${esc(book.trickyWords.map(w => w === 'i' ? 'I' : w).join(', ') || 'none')}. Words needing an extra skill: ${esc(book.bridgeWords.join(', ') || 'none')}.</p><details><summary>Adult preparation and reading support</summary><p>${esc(book.parentNote)}</p></details></aside>`;
 }
 function buildHtml(book) {
   const existing = path.join(OUT_ROOT, book.id, "index.html");
@@ -108,15 +116,16 @@ function buildHtml(book) {
     if (articles.length !== book.pages.length) throw new Error(`${book.id}: page count changed; review the full book before re-import`);
     let i = 0;
     const plain = (s) => s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
-    const prepared = html.replace(/(<(?:h2|h3)[^>]*>For grown-ups<\/(?:h2|h3)>)[\s\S]*?<p>[\s\S]*?<\/p>/, '$1<p><a class="text-link" href="#reading-preparation">Review the preparation note and word lists above</a>.</p>').replace(/(<section class="story-title-section">[\s\S]*?<p class="lead">)[\s\S]*?(<\/p>)/, (_,start,end)=>start + `A ${book.pages.length}-page Stage ${book.stage} sound practice story. Prepare the declared exceptions together before your reader tries the words.` + end).replace(/<aside class="read-preparation"[^>]*>[\s\S]*?<\/aside>/g,'').replace('<a class="btn btn-primary" href="#page-1">Begin the story</a>', preparation(book) + '<a class="btn btn-primary" href="#page-1">Begin the story</a>');
-    return (prepared.includes('href="#reading-preparation"') ? prepared : prepared.replace('<p>SnackPack ABC', '<p><a class="text-link" href="#reading-preparation">Review the preparation note and word lists above</a>.</p><p>SnackPack ABC')).replace(/<article class="story-page-card"[^>]*>[\s\S]*?<\/article>/g, (article) => {
+    // Refresh the app note in place without moving links or rewriting the web introduction.
+    const prepared = html.replace(/<aside class="read-preparation"[^>]*>[\s\S]*?<\/aside>/, () => preparation(book));
+    return prepared.replace(/<article class="story-page-card"[^>]*>[\s\S]*?<\/article>/g, (article) => {
       const page = book.pages[i++];
-      return article.replace(/(<div class="story-page-copy">[\s\S]*?<p>)([\s\S]*?)(<\/p>)/, (whole, before, prose, after) => {
+      return article.replace(/(<div class="story-page-copy">[\s\S]*?<p>)([\s\S]*?)(<\/p>)(?:<aside><strong>Grown-up help:<\/strong>.*?<\/aside>)?/, (whole, before, prose, after) => {
         if (plain(prose) === page.text) return whole;
         // Retain reviewed word highlights where those exact words still occur.
         const marked = new Set([...prose.matchAll(/<mark>([^<]*)<\/mark>/g)].map(m => plain(m[1]).toLowerCase()));
         const fresh = esc(page.text).replace(/\b[A-Za-z]+\b/g, word => marked.has(word.toLowerCase()) ? `<mark>${word}</mark>` : word);
-        return before + fresh + after;
+        return before + fresh + after + wordHelp(page.tricky);
       });
     });
   }
@@ -129,13 +138,7 @@ function buildHtml(book) {
       const base = jpegName(p.file).replace(/\.jpg$/, "");
       // The illustration depicts the sentence, so the sentence is the honest alt.
       const alt = esc(p.text);
-      const aside = p.tricky.length
-        ? `<aside><strong>Grown-up help:</strong> ${p.tricky
-            .map((w) => `&ldquo;${esc(w)}&rdquo;`)
-            .join(" and ")} ${p.tricky.length > 1 ? "are tricky words" : "is a tricky word"} &mdash; read ${
-            p.tricky.length > 1 ? "them" : "it"
-          } together if needed.</aside>`
-        : "";
+      const aside = wordHelp(p.tricky);
       return `<article class="story-page-card" id="page-${i + 1}"><picture><source srcset="./pages/${base}.webp" type="image/webp"><img src="./pages/${jpegName(p.file)}" alt="${alt}" loading="lazy" width="1200" height="800"></picture><div class="story-page-copy"><span>Page ${i + 1} of ${n}</span><p>${esc(p.text)}</p>${aside}</div></article>`;
     })
     .join("\n");
@@ -239,7 +242,10 @@ function importBook(book) {
 }
 
 const books = parseBooks();
-const targets = ALL ? books : books.filter((b) => b.id === slugArg);
+// New app readers need their own review. Bulk imports update pinned web editions only.
+const published = new Set(PINS.map(pin => pin.book));
+const targets = books.filter(b => ALL ? published.has(b.id) : b.id === slugArg);
+if (ALL && targets.length !== published.size) throw new Error("Missing published decodable in app export");
 if (!targets.length) {
   console.error(`No book matched. Available: ${books.map((b) => b.id).join(", ")}`);
   process.exit(1);

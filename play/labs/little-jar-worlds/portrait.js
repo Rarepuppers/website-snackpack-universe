@@ -1,7 +1,7 @@
 import * as T from "./vendor/three.module.min.js";
 
 // The lights only exist during a close-up. The existing fill is enough on Fast.
-export function portrait(stage,subject,solids=[]){
+export function portrait(stage,subject,solids=[],guest=false){
   const {orbit,camera,jarFront,scene}=stage;
   subject.updateWorldMatrix(true,true);
   const bounds=new T.Box3().setFromObject(subject,true);
@@ -13,13 +13,31 @@ export function portrait(stage,subject,solids=[]){
   // Search from the player's view for an unobstructed line to the subject.
   const start=orbit.az, ray=new T.Raycaster();
   const origin=new T.Vector3(),direction=new T.Vector3();
+  // A clear centre can still leave most of a small guest behind a resident.
+  // Prefer clear shoulders too, keeping the first usable centre as a fallback.
+  let fallback;
+  const edge=new T.Vector3(), margin=.3*Math.max(size.x,size.z);
+  function blocked(target){
+    direction.subVectors(target,origin);
+    ray.far=direction.length()-.04;
+    ray.set(origin,direction.normalize());
+    return ray.intersectObjects(solids,false).length>0;
+  }
   for(const [turn,tilt] of [[0,1.08],[-.65,1.08],[.65,1.08],[0,.78],[-1.45,1],[1.45,1],[Math.PI,1]]){
     orbit.az=start+turn; orbit.pol=tilt;
     direction.setFromSphericalCoords(1,tilt,orbit.az);
     origin.copy(orbit.target).addScaledVector(direction,orbit.dist);
-    ray.set(origin,direction.negate());ray.far=orbit.dist-.04;
-    if(!ray.intersectObjects(solids,false).length)break;
+    if(blocked(orbit.target))continue;
+    if(!guest)break;
+    fallback??={az:orbit.az,pol:tilt};
+    const side=new T.Vector3(Math.cos(orbit.az),0,-Math.sin(orbit.az));
+    if(!blocked(edge.copy(orbit.target).addScaledVector(side,margin)) &&
+       !blocked(edge.copy(orbit.target).addScaledVector(side,-margin))){
+      fallback=null;
+      break;
+    }
   }
+  if(fallback)Object.assign(orbit,fallback);
   const previous=stage.blur;
   stage.closeSubject=true;
   // A soft key on Fast too, without adding another light to the shader.

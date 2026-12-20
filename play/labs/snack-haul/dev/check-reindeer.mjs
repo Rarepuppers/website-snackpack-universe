@@ -31,11 +31,10 @@ for (const delivery of SH.WINTER_ROUTES.concat(SH.WINTER_BONUS)) {
   const game = SH.createGame({ delivery, truck: "sleigh", upgrades: SH.rivalUpgrades(4) });
   for (let tick = 0; tick < 12000 && game.status === "driving"; tick++) {
     game.step(SH.botInput(game, 11));
-    if (tick % 6) continue;
     const { x, y } = game.truck.getPosition(), angle = game.truck.getAngle();
     a.root.position.set(x,y,0);
     a.root.rotation.z = angle;
-    paceTeam(a, game, { x, y, a: angle }, .1, false, null);
+    paceTeam(a, game, { x, y, a: angle }, 1 / 60, false, null);
     a.root.updateMatrixWorld(true);
     for (const rig of a.harness.rigs) {
       for (const leg of rig.legs) for (const i of leg.ids) {
@@ -66,3 +65,22 @@ assert.deepEqual(ghost.live.array, still);
 paceTeam(b, drive, pose, .016, false, null);
 assert.notDeepEqual(ghost.live.array, still);
 assert.deepEqual(ghost.rest.array, rest);
+
+// On flat snow the pose must change even without a slope or camera shake.
+// Track the body, head and each hoof independently so a frozen mesh fails.
+for (const rig of b.harness.rigs) {
+  const markers = rig.legs.map(leg => leg.ids.find(i => rig.rest.getY(i) < -.56));
+  const frames = [];
+  for (let tick = 0; tick < 60; tick++) {
+    paceTeam(b, drive, pose, 1 / 60, false, null);
+    frames.push([rig.node.position.y, rig.node.rotation.z, rig.live.getY(rig.head[0]),
+      ...markers.map(i => rig.live.getX(i))]);
+  }
+  const range = col => {
+    const values = frames.map(row => row[col]);
+    return Math.max(...values) - Math.min(...values);
+  };
+  assert.ok(range(0) > .1 && range(1) > .08, "shoulders move through the stride");
+  assert.ok(range(2) > .01, "head follows the stride");
+  for (let i = 0; i < 4; i++) assert.ok(range(3 + i) > .45, "hoof swings " + i);
+}

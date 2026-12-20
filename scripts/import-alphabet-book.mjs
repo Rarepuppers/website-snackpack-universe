@@ -1,12 +1,12 @@
 // Import a complete, quality-reviewed free A-Z book. Run from website root:
 // node scripts/import-alphabet-book.mjs --id=panda-cake-alphabet [--write]
-// Text is the app's exported sentence verbatim. Letters/words are rendered in
+// Use the app export and registered web edition differences. Letters/words are rendered in
 // HTML, never generated into artwork. No emoji or partial-alphabet fallback.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { loadAlphabetBook, validateAlphabetBook } from './lib/alphabet-book.mjs';
+import { loadAlphabetBook, validateAlphabetBook, webAlphabetEdition } from './lib/alphabet-book.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.resolve(ROOT, '../apps/snackpack-1-abcs-alphabet');
@@ -14,8 +14,16 @@ const id = (process.argv.find(a => a.startsWith('--id=')) || '').slice(5);
 const reviewFile = path.join(ROOT, 'scripts/data/alphabet-books-reviewed.json');
 const reviews = JSON.parse(fs.readFileSync(reviewFile, 'utf8'));
 if (!reviews[id]) throw new Error(`Choose a reviewed --id: ${Object.keys(reviews).join(', ')}`);
-const ed = reviews[id], data = loadAlphabetBook(APP, id);
-validateAlphabetBook(data, ed);
+const ed = reviews[id];
+let data = loadAlphabetBook(APP, id);
+if (id === 'panda-cake-alphabet') {
+  const { alphabet } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/read-edition-differences.json'), 'utf8'));
+  const { books } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/read-publication-evidence.json'), 'utf8'));
+  const { source_art } = books.find(b => b.source_id === id);
+  data = webAlphabetEdition(data, ed, alphabet, path.dirname(APP), source_art, path.join(ROOT, 'read', ed.slug, 'pages'));
+} else {
+  validateAlphabetBook(data, ed);
+}
 console.log(`${process.argv.includes('--write') ? 'write' : 'dry run'} ${ed.slug}: 26 illustrated pages, app text and reviewed art verified`);
 if (!process.argv.includes('--write')) process.exit(0);
 
@@ -27,7 +35,8 @@ fs.mkdirSync(path.join(dir, 'pages'), { recursive: true });
 // ImageMagick is also the website's existing image-build dependency.
 data.files.forEach((file, i) => {
   const name = `letter-${data.pages[i].letter.toLowerCase()}`;
-  fs.copyFileSync(file, path.join(dir, 'pages', `${name}.webp`));
+  const webp = path.join(dir, 'pages', `${name}.webp`);
+  if (file !== webp) fs.copyFileSync(file, webp);
   const jpeg = path.join(dir, 'pages', `${name}.jpg`);
   // 900px is sufficient for the home-print safe box and keeps 26 pages small.
   execFileSync('magick', [file, '-resize', '900x600', '-quality', '75', jpeg]);

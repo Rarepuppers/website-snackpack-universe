@@ -92,6 +92,7 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 .mode b { display: block; font-family: var(--serif); font-size: 1.35rem; }
 .mode small { display: block; font-weight: 700; font-size: .78rem; color: var(--ink); opacity: .8; margin-top: 2px; }
 .seg.three { grid-template-columns: 1fr 1fr 1fr; }
+.rush-rules button, .seg button[data-service] { padding-inline: 3px; font-size: .9rem; }
 .seg button.locked, .chips button.locked { opacity: .6; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chips button { border: 2px solid transparent; border-radius: 999px; padding: 6px 10px; background: #fff; box-shadow: 0 2px 0 var(--line); font-weight: 800; font-size: .8rem; }
@@ -444,6 +445,7 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
 .recipe-book span, .recipe-book strong { display: block; }
 .recipe-book strong, .card .recipe-hint { color: #643d85; font-weight: 800; }
 .glaze-time, .next .chip.glaze { color: #482709; background: #ffe37a; }
+.glaze-time.ending { background: #fff; outline: 2px solid #482709; border-radius: 4px; }
 .glaze-time { grid-column: 1 / -1; justify-self: center; padding: 3px 10px; border-radius: 16px; font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums; }
 
 /* Keep the lower edge visible while coaching. */
@@ -549,3 +551,30 @@ body:not(.banquet) #hud[data-table="freezer"] { background: linear-gradient(#f2f
 .landing.blocked::before, .landing.blocked::after { content: ""; position: absolute; inset: 11px 3px;
   background: currentColor; border-radius: 2px; transform: rotate(45deg); }
 .landing.blocked::after { transform: rotate(-45deg); }
+
+/* The same gold edge leads from the off-screen arrow to the order itself. */
+.bq-target { position: fixed; top: 0; left: 0; width: 44px; height: 44px; border: 3px dashed #ffd23f; border-radius: 50%; filter: drop-shadow(0 1px 2px #3b2314); pointer-events: none; }
+.bq-demo { border-color: #553524; background: #fff4c9ab; }
+.bq-demo i { background: #553524; transform: translate(14px, -14px); }
+@keyframes push-stick {
+  from { transform: translate(0, 0); }
+  to { transform: translate(20px, -20px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .bq-demo i { animation: push-stick .9s ease-in-out infinite alternate; }
+}
+
+.star-list .next-star { background: #fff4d6; box-shadow: inset 0 0 0 2px var(--sun); }
+.star-list .next-star i { color: #9b5808; }
+
+/* Keep the stored snack and the three forecast slots compact on small phones. */
+.held-snack { vertical-align: middle; pointer-events: none; }
+.next .chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; }
+.xp.sweet-pickup i { box-shadow: 0 0 0 2px #a72966; }
+.xp.sweet-pickup em { background: #ff52ac; }
+.reduce-motion .xp em { transition: none; }
+.bossbar i { position: relative; }
+.bossbar i::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(var(--boss-part) - 2px), #542836ba calc(var(--boss-part) - 2px) var(--boss-part));
+}

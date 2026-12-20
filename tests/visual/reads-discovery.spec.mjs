@@ -51,7 +51,7 @@ test.describe('saved shelf discovery',()=>{
  });
 });
 test('stage preparation preserves audited exceptions and Trail support',async({page})=>{
- for(const [slug,tricky,bridge] of [['pip-sits','a, is, the','sits, taps, tips, naps'],['nan-and-pip','a, and','pats, taps'],['ten-red-hens','a, is, the','hens, naps'],['the-cat-and-the-rat','a, is, the','none'],['bug-in-a-cup','a, to, the','spot'],['dog-in-the-fog','a, is, to, the','spot']]){
+ for(const [slug,tricky,bridge] of [['pip-sits','a, is, the','sits, taps, tips, naps'],['nan-and-pip','a, and','pats, taps'],['ten-red-hens','a, is, the','hens, naps'],['the-cat-and-the-rat','a, is, the, I, need, yes','and'],['pip-and-the-red-hat','a, the, is','none'],['bug-in-a-cup','a, to, the','spot'],['dog-in-the-fog','a, is, to, the, he, gone','spot, and']]){
   await page.goto('/read/'+slug+'/');const prep=page.locator('.read-preparation');await expect(prep).toContainText('Prepare tricky words: '+tricky);await expect(page.locator('.story-finish-card')).not.toContainText('every word is a plain three-sound word');await expect(page.locator('.story-finish-card a[href="#reading-preparation"]')).toHaveCount(1);await expect(prep).toContainText('Words needing an extra skill: '+bridge);
   expect(await prep.evaluate(e=>e.compareDocumentPosition(document.querySelector('a[href="#page-1"]'))&Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
  }
@@ -105,7 +105,9 @@ test('first-sound readers keep the printable sequence and offer an ordered blend
   const firstBook = page.locator('main ol').first().getByRole('heading').first();
   await expect(firstBook).toHaveText('Tap, Pip!');
   await firstBook.getByRole('link').click();
-  const words = (await page.locator('.story-page-copy > p').allTextContents()).join(' ').toLowerCase().match(/[a-z]+/g);
+  const lines = page.locator('.story-page-copy > p');
+  await expect(lines).toHaveCount(6);
+  const words = (await lines.allTextContents()).join(' ').toLowerCase().match(/[a-z]+/g);
   expect(words).toBeTruthy();
   expect(words.every(word => /^[satpin]{3}$/.test(word))).toBe(true);
 

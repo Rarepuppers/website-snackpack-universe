@@ -87,6 +87,20 @@
     threats: { arrow: 20, sprinkle: 65, biscuit: 125 }, forms: { ring: 40, corner: 80, crossfire: 130 }
   };
 
+  // Each course cycles its own orders. Bistro retains its continuous rotation.
+  const BANQUETS = {
+    bistro: { ...BANQUET, surface: "bistro", blocks: ["stand", "pot", "jar", "pot", "stand", "jar", "pot", "jar", "stand", "jar"],
+      rotation: ["cherries", "stand", "jars", "pack"] },
+    picnic: { ...BANQUET, surface: "picnic", blocks: ["jar", "stand", "pot", "jar", "stand", "jar", "pot", "stand"],
+      bosses: { 3: { kind: "centipede", hp: 8 }, 5: { kind: "noodle", hp: 14 } },
+      orders: [["stand", "cherries"], ["slide", "jars"], ["slide", "cherries"], ["cherries", "slide", "pack"], ["slide", "jars", "slide", "pack"]],
+      threats: { arrow: 22, flap: 72, biscuit: 130 }, forms: { sweep: 40, ring: 85, crossfire: 140 } },
+    freezer: { ...BANQUET, surface: "freezer", blocks: ["stand", "jar", "pot", "jar", "stand", "jar", "pot", "jar"],
+      bosses: { 3: { kind: "mould", hp: 8 }, 5: { kind: "popper", hp: 12 } },
+      orders: [["brake", "cherries"], ["bend", "jars"], ["brake", "cherries"], ["long", "short"], ["bend", "pack", "short"]],
+      threats: { arrow: 25, sprinkle: 75, jelly: 135 }, forms: { spiral: 42, corner: 86, ring: 135 } }
+  };
+
   // In Classic every hero is a look: one shared body, so scores compare.
   const CLASSIC_HERO = { r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75 };
   const TILT_ACCEL_SCALE = 0.88;
@@ -186,6 +200,10 @@
   // Short stages: one clear job each. `balance` replaces SURVIVORS values,
   // threats and forms replace the table's. Three stars: finish, the skill, and
   // losing no hearts. A stage ends on its clock, or when its boss falls.
+  function fastWin(seconds) {
+    return { text: "Win before " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0"),
+      short: "Fast win", need: 1, deadline: seconds, value: g => Number(g.cleared && g.clearTime < seconds) };
+  }
   const STAGES = [
     { id: "bistro-1", table: "bistro", name: "First Order", seconds: 45, cards: false,
       brief: "Steer into snack trays to clear the crumbs.", threats: {}, forms: {},
@@ -225,7 +243,7 @@
       balance: { specialFrom: 25, formGap0: 20, formGapMin: 18, specialGap: 18 } },
     { id: "bistro-10", table: "bistro", name: "Meatball Showdown", seconds: 75, boss: { kind: "meatball", hp: 20 },
       brief: "Lure the Meatball down a long lane, then turn across it to a tray.", threats: { arrow: 12 }, forms: { ring: 38 },
-      skill: { text: "Win before 2:30", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 150) },
+      skill: fastWin(150),
       balance: { bossTrayEvery: 2.8 } },
     { id: "picnic-1", table: "picnic", name: "Blanket Fold", seconds: 75, repeat: true,
       brief: "Slip through the stitched gap as each row sweeps past.", threats: {}, forms: { sweep: 3 },
@@ -245,7 +263,7 @@
       balance: { biscuitShare: 0.28, clusterBase: 5, trayEvery: 4 } },
     { id: "picnic-5", table: "picnic", name: "Licorice Loop", seconds: 45, boss: { kind: "centipede", hp: 8 },
       brief: "Leave room for the tail as you turn back for trays.", threats: { flap: 8 }, forms: { sweep: 15 },
-      skill: { text: "Win before 1:45", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 105) },
+      skill: fastWin(105),
       balance: { bossTrayEvery: 2.8 } },
     { id: "picnic-6", table: "picnic", name: "Basket Carousel", seconds: 105, spin: true,
       brief: "Meet a moving tray on the far side of the sweep.", threats: { flap: 16 }, forms: { sweep: 8 }, repeat: true,
@@ -265,12 +283,12 @@
       balance: { formGap0: 13, formGapMin: 12, rollGap0: 5, waveFrom: 1, waveLow: 1, wavePeak: 1 } },
     { id: "picnic-10", table: "picnic", name: "Pasta Picnic", seconds: 75, boss: { kind: "noodle", hp: 14 },
       brief: "Follow the opening between noodle arms to the next tray.", threats: { arrow: 15, biscuit: 30 }, forms: { sweep: 5, crossfire: 30 },
-      skill: { text: "Win before 2:30", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 150) },
+      skill: fastWin(150),
       balance: { bossTrayEvery: 2.8, formGap0: 25 } },
     { id: "freezer-1", table: "freezer", name: "Ice Break", seconds: 75, ice: true,
-      brief: "Take a blue tray and touch frozen crumbs to shatter them before they thaw.", threats: {}, forms: {},
+      brief: "Grab a blue tray near crumbs. Slide through the ice to shatter them.", threats: {}, forms: {},
       skill: { text: "Shatter 6 frozen crumbs", short: "Shatters", need: 6, value: g => g.track.shatters },
-      balance: { trayEvery: 3.5, clusterBase: 5 } },
+      balance: { trayEvery: 3.5, clusterBase: 5, freezeRadius: 4.2, guidedTrays: 3 } },
     { id: "freezer-2", table: "freezer", name: "Sprinkle Slide", seconds: 75,
       brief: "Brake early on the ice. Turn across a sprinkle’s dash.", threats: { sprinkle: 4 }, forms: {},
       skill: { text: "Clear 3 Dashing Sprinkles", short: "Sprinkles", need: 3, value: g => g.track.kinds.sprinkle || 0 },
@@ -285,10 +303,10 @@
       balance: { jellyShare: 0.22, trayEvery: 3.8 } },
     { id: "freezer-5", table: "freezer", name: "Wobble Watch", seconds: 45, boss: { kind: "mould", hp: 8 },
       brief: "Steer clear of the landing mark. Turn back for a tray after the bounce.", threats: { sprinkle: 8 }, forms: { spiral: 12 },
-      skill: { text: "Win before 1:45", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 105) },
+      skill: fastWin(105),
       balance: { bossTrayEvery: 2.8 } },
     { id: "freezer-6", table: "freezer", name: "Snow Globe", seconds: 105, spin: true, ice: true,
-      brief: "Catch the circling blue trays and slide through frozen groups.", threats: {}, forms: { spiral: 35 },
+      brief: "Cut ahead of a circling tray, then turn through the frozen group.", threats: {}, forms: { spiral: 35 },
       skill: { text: "Shatter 10 frozen crumbs", short: "Shatters", need: 10, value: g => g.track.shatters },
       balance: { trayEvery: 3, clusterBase: 4, rollGap0: 3.5 } },
     { id: "freezer-7", table: "freezer", name: "Cold Corners", seconds: 105,
@@ -305,8 +323,8 @@
       balance: { specialFrom: 22, specialGap: 22, formGap0: 19, formGapMin: 17 } },
     { id: "freezer-10", table: "freezer", name: "Pop Freeze", seconds: 60, boss: { kind: "popper", hp: 8 },
       brief: "Plan a wide turn around the kernels before diving for a tray.", threats: { sprinkle: 10 }, forms: { spiral: 6, corner: 30 },
-      skill: { text: "Win before 2:30", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 150) },
-      balance: { bossTrayEvery: 2.8, formGap0: 25 } }
+      skill: fastWin(150),
+      balance: { bossTrayEvery: 2.8, formGap0: 25, popperLock: 0.55 } }
   ];
 
   // Bosses: hp in damage points, parts break off as hp falls.
@@ -321,12 +339,12 @@
 
   // Survivors cards: 18 at 1.0, up to 3 ranks each. text[i] describes rank i+1.
   const CARDS = {
-    chili: { group: "tray", name: "Chili", text: ["More embers", "Bigger blast", "Leaves a hot patch"] },
-    soda: { group: "tray", name: "Soda", text: ["Longer spray", "Wider spray", "Sprays for longer"] },
-    vortex: { group: "tray", name: "Vortex", text: ["Wider pull", "Double coins", "A second core"] },
-    freeze: { group: "tray", name: "Brain Freeze", text: ["Longer freeze", "Shatters chain", "Wider freeze"] },
-    popcorn: { group: "tray", name: "Popcorn Scatter", text: ["More kernels", "Kernels pierce", "Faster kernels"] },
-    shock: { group: "tray", name: "Spice Shockwave", text: ["Shows up more", "Shows up even more", "Shows up most"] },
+    chili: { group: "tray", name: "Chili", text: ["6 → 9 embers", "29% wider blast", "Leaves a hot patch"] },
+    soda: { group: "tray", name: "Soda", text: ["29% longer reach", "54% wider spray", "3 → 4.5 seconds of spray"] },
+    vortex: { group: "tray", name: "Vortex", text: ["24% wider pull", "Double Vortex coins", "A second core"] },
+    freeze: { group: "tray", name: "Brain Freeze", text: ["3.2 → 4.6 seconds frozen", "Shatters trigger a chain", "Wider freeze radius"] },
+    popcorn: { group: "tray", name: "Popcorn Scatter", text: ["8 → 12 kernels", "Kernels pierce", "Faster kernels that last longer"] },
+    shock: { group: "tray", name: "Spice Shockwave", text: ["More likely · 70s minimum gap", "More likely · 50s minimum gap", "More likely · 35s minimum gap"] },
     orbit: { group: "helper", name: "Popcorn Orbit", text: ["2 kernels circle you", "3 kernels", "4 kernels"] },
     puff: { group: "helper", name: "Pepper Puff", text: ["A pulse every 4 s", "Every 3.2 s, wider", "Every 2.5 s, widest"] },
     syrup: { group: "helper", name: "Syrup Trail", text: ["Slows crumbs behind you", "A longer trail", "Slows them more"] },
@@ -400,26 +418,31 @@
 
   function createGame(opts = {}, saved = null) {
     const banquet = opts.mode === "banquet";
+    const service = banquet && BANQUETS[TABLE_IDS.includes(opts.table) ? opts.table : "bistro"];
     const survivors = banquet || opts.mode === "survivors";   // Banquet plays by Survivors rules
     // Training uses the real stage loop without adding campaign IDs or unlocks.
-    const training = survivors && !banquet && !opts.stage && ["weave", "donut"].includes(opts.training) ? opts.training : null;
+    const drill = survivors && !banquet && !opts.stage;
+    const lesson = drill && STAGES.find(s => s.id === opts.training || (s.boss && s.boss.kind === opts.training));
+    const training = lesson ? lesson.boss?.kind || "stage" : drill && opts.training === "weave" ? "weave" : null;
     const stage = training === "weave" ? {
       id: "weave", table: "bistro", name: "Thread the Needle", cards: false, seconds: 30,
       threats: {}, forms: {}, balance: { waveTime: 60 },
       skill: { short: "Gates", text: "Cross both stitched gates", need: 2, value: g => g.gaps || 0 }
-    } : training === "donut" ? {
-      ...STAGES.find(s => s.id === "bistro-5"), seconds: 3, cards: false, threats: {},
-      balance: { trayFirst: 4, bossTrayEvery: 3, waveTime: 60 }
+    } : training === "stage" ? { ...lesson, seconds: 30 } : lesson ? {
+      ...lesson, seconds: 3, cards: false, threats: {}, forms: {},
+      balance: { trayFirst: 4, bossTrayEvery: 3, waveTime: 60, popperLock: lesson.balance?.popperLock }
     } : survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
     const B = stage ? Object.assign({}, BALANCE, SURVIVORS, { specialFrom: Infinity, champFrom: Infinity }, stage.balance)
-      : banquet ? Object.assign({}, BALANCE, SURVIVORS, BANQUET) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
+      : banquet ? Object.assign({}, BALANCE, SURVIVORS, service) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
     const seed = (opts.seed >>> 0) || 1;
     let rand = rng(seed);
     const charId = survivors && CHARACTERS[opts.character] ? opts.character : "corgi";
-    const table = stage ? stage.table : survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
+    const table = banquet ? service.surface : stage ? stage.table : survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
     const T = stage ? Object.assign({}, TABLES[table], { threats: stage.threats, forms: stage.forms }) : banquet ? Object.assign({}, TABLES[table], { threats: B.threats, forms: B.forms }) : table ? TABLES[table] : null;
     const diffId = survivors && DIFFICULTY[opts.difficulty] ? opts.difficulty : "standard";
     const practice = !survivors && !!opts.practice;
+    const rushLevel = opts.mode === "classic" && !opts.daily && !practice && [4, 5].includes(opts.rushLevel) ? opts.rushLevel : 0;
+    const rushOffset = rushLevel ? (rushLevel - 1) * B.levelEvery : 0;
     const sideWrap = opts.mode === "classic" && opts.practice === true && !opts.daily && opts.sideWrap === true;
     const base = survivors ? CHARACTERS[charId] : CLASSIC_HERO;
     const perks = survivors ? (opts.perks || {}) : {};
@@ -430,7 +453,7 @@
     const V = { x0: 0, x1: W, y0: 0, y1: H };
     const course = survivors && !stage && !banquet;
     const pickupGrace = course && opts.pickupGrace === true;
-    const glaze = course && opts.glaze === true;
+    const glaze = course && !opts.daily && !opts.casual && opts.glaze === true;
     const spawnMul = survivors ? DIFFICULTY[diffId].spawn : 1;
     let nextId = 1;
     const pool = [];        // dead crumb objects, reused so play makes no garbage
@@ -444,7 +467,7 @@
       hearts, maxHearts: hearts, shield: survivors && (charId === "ted" || !!mastery.shield), invuln: B.startSafe,
       graceFrames: 0, glazeFrames: 0, glazeDuration: glaze && opts.shortGlaze ? 120 : GLAZE.frames, glazeId: 0, nextGlaze: 45,
       graze: 0, mult: 1, bestMult: 1, grazing: false, grazeTime: 0,
-      level: 1, chain: 0, chainT: 0, bestChain: 0,
+      rushLevel, level: rushLevel || 1, chain: 0, chainT: 0, bestChain: 0,
       stats: { rollSpeed: 0, cap: 0, gap: 0 },
       // px/py on the player, crumbs and embers hold the previous step, so the
       // renderer can draw between steps on any screen rate.
@@ -462,6 +485,7 @@
       W: JSON.parse(JSON.stringify(WEAPONS)),
       step, pick, reroll, overtimeStart, finish
     };
+    if (B.freezeRadius) g.W.freeze.R = B.freezeRadius;
     const track = g.track;
     // Character and perk stats, raised by stat cards.
     const hero = { maxSpeed: base.maxSpeed * (1 + 0.03 * (perks.speed || 0)), accel: base.accel * (1 + 0.03 * (perks.speed || 0)),
@@ -472,8 +496,10 @@
     const first = (k) => (plan.threats[k] == null ? Infinity : plan.threats[k]);
     const formFrom = Math.min(...Object.values(plan.forms));
     // Threat timers count down only once their threat has started.
-    const timers = { roll: training ? Infinity : 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
+    const timers = { roll: training && training !== "stage" ? Infinity : 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
       puff: 4, shieldCd: 45, trail: 0, pulse: 5, beat: 0, order: B.orderFirst };
+    // Stagger the first pattern so the two-second tray has an escape lane.
+    if (rushLevel) Object.assign(timers, { arrow: 1.5, sprinkle: 3.5, form: 5.5 });
     if (training) g.training = training;
     if (training === "weave") timers.tray = Infinity;
     let lastTray = null, lastTray2 = null, lastShock = -1e9, lastForm = null;
@@ -482,8 +508,10 @@
 
     // Experiments are limited to ordinary Full Course runs.
     const rampVortex = survivors && !stage && !banquet && opts.rampVortex;
-    const recipes = survivors && !stage && !banquet
+    const recipes = course && !opts.daily && !opts.casual
       ? RECIPES.filter(r => opts.recipes === true || opts.recipes === r.id) : [];
+    // The optional Auto trial breaks ties within the same card group only.
+    if (opts.autoPair && recipes.length) g.autoPairs = recipes;
     function activeRecipe(tray) {
       return recipes.find(r => r.tray === tray && recipeReady(r, g.cards));
     }
@@ -494,9 +522,8 @@
     // ── helpers ───────────────────────────────────────────────────
     function emit(type, data) { g.events.push(Object.assign({ type }, data)); }
     function rank(id) { return g.cards[id] || 0; }
-    // The clock that drives difficulty: real time in Classic, the table clock
-    // (paused for bosses) in Survivors.
-    function tnow() { return survivors ? g.clock : g.time; }
+    // Only the difficulty clock advances in Rush. Tray and scoring clocks start at zero.
+    function tnow() { return survivors ? g.clock : g.time + rushOffset; }
     function unlocked(kind) { return plan.threats[kind] != null && tnow() >= plan.threats[kind]; }
 
     function makeCrumb(type, x, y, champ) {
@@ -505,21 +532,21 @@
       c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
       c.r = C.r; c.state = C.proj ? "live" : "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
       c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.hp = C.hp; c.maxHp = C.hp; c.cd = 0;
-      c.glazeId = 0; c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
+      c.leader = false; c.splitAngle = null; c.glazeId = 0; c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
       if (champ) { c.champ = true; c.hp += 2 + (rand() < 0.4 ? 1 : 0); c.maxHp = c.hp; c.r *= 1.2; }
       g.crumbs.push(c);
       return c;
     }
 
-    function damage(c, amt, by) {
+    function damage(c, amt, by, activation) {
       if (c.state === "dead") return;
       if (c.cd > 0 && by !== "shock") return;
       c.hp -= amt; c.cd = B.hitCd;
-      if (c.hp <= 0) kill(c, true, by);
-      else emit("hurt", { x: c.x, y: c.y, crumb: c.type, champ: c.champ });
+      if (c.hp <= 0) kill(c, true, by, activation);
+      else emit("hurt", { by, x: c.x, y: c.y, crumb: c.type, champ: c.champ });
     }
 
-    function kill(c, scored, by) {
+    function kill(c, scored, by, activation) {
       if (c.state === "dead") return;
       c.state = "dead";
       const C = CRUMBS[c.type];
@@ -531,7 +558,10 @@
         if (by) {
           const k = damageSource(by);
           track.killsBy[k] = (track.killsBy[k] || 0) + 1;
-          if (g.useKills[k] != null) { g.useKills[k]++; if (g.useKills[k] > (track.bestUse[k] || 0)) track.bestUse[k] = g.useKills[k]; }
+          if (activation) {
+            activation.kills = (activation.kills || 0) + 1;
+            track.bestUse[k] = Math.max(track.bestUse[k] || 0, activation.kills);
+          }
         }
         if (survivors) {
           const n = stage && stage.cards === false ? 0 : c.champ ? 5 : rand() < C.cube ? 1 : 0;
@@ -545,14 +575,14 @@
           for (let i = 0; i < 3; i++) {
             const a = off + (i / 3) * TAU;
             const m = makeCrumb("mini", clamp(c.x + Math.cos(a) * 0.35, 0.3, W - 0.3), clamp(c.y + Math.sin(a) * 0.35, 0.3, H - 0.3));
-            m.t = B.spawnTime - B.miniWarn; m.vx = Math.cos(a) * 2; m.vy = Math.sin(a) * 2;
+            m.splitAngle = a; m.t = B.spawnTime - B.miniWarn; m.vx = Math.cos(a) * 2; m.vy = Math.sin(a) * 2;
           }
         }
       } else {
-        emit("poof", { x: c.x, y: c.y, crumb: c.type });
+        emit("poof", { by, x: c.x, y: c.y, crumb: c.type });
       }
     }
-    g.useKills = {};
+
 
     function dropCube(x, y) {
       if (g.cubes.length >= 120) g.cubes.shift();
@@ -573,7 +603,7 @@
         if (hyp(x - p.x, y - p.y) > 3.5) cells.push({ x, y, s: place() });
       }
       cells.sort((a, b) => a.s - b.s);
-      const kinds = ["stand", "pot", "jar", "pot", "stand", "jar", "pot", "jar", "stand", "jar"];
+      const kinds = service.blocks;
       cells.slice(0, kinds.length).forEach((c, i) => g.blocks.push({ id: nextId++, kind: kinds[i], x: c.x, y: c.y, r: kinds[i] === "stand" ? 1 : kinds[i] === "pot" ? 0.8 : 0.5 }));
     }
     function clearOfBlocks(x, y, gap) {
@@ -651,14 +681,48 @@
       g.blocks = g.blocks.filter((b) => !b.order);
       for (const c of g.crumbs) c.pack = false;
     }
+    function nearDelivery(q, o) {
+      if (o.kind === "slide") return legDistance(q, o.centre - o.span, o.y, o.centre + o.span, o.y) < 1.8;
+      if (o.brake) return legDistance(q, o.x, o.y, o.x + o.length * Math.cos(o.angle), o.y + o.length * Math.sin(o.angle)) < 1.8;
+      return o.kind === "stand" && hyp(q.x - o.x, q.y - o.y) < 1.8;
+    }
+    function delivery(kind, x, y, p, attempt) {
+      if (kind === "slide") {
+        // Leave both ends clear even when the hero cuts across the seam.
+        const span = g.course === 2 ? 1.35 : 1.8;
+        if (x < span + 1 || x > W - span - 1 ||
+            g.blocks.some(b => legDistance(b, x - span, y, x + span, y) < b.r + 1.1)) return null;
+        return { centre: x, span, direction: 1 };
+      }
+      if (!["brake", "bend", "long", "short"].includes(kind)) return {};
+      // Prefer a bend behind cover. A clear angled lane also works on sparse boards.
+      const angle = Math.atan2(p.y - y, p.x - x) + (kind === "bend" ? (attempt % 2 ? 1 : -1) * Math.PI / 3 : 0);
+      const length = kind === "short" ? 2.2 : 3.4;
+      const ax = x + length * Math.cos(angle), ay = y + length * Math.sin(angle);
+      if (ax < 1 || ax > W - 1 || ay < 1 || ay > H - 1 ||
+          g.blocks.some(b => legDistance(b, ax, ay, x, y) < b.r + 1.1)) return null;
+      if (kind === "bend" && attempt < 32 && !g.blocks.some(b => b.kind !== "jar" && legDistance(b, p.x, p.y, x, y) < b.r + 0.5)) return null;
+      return { angle, length, brake: true, held: 0 };
+    }
     function spawnOrder() {
       if (B.courseTime - g.courseT < 12 || g.bosses.length) return;
       const p = g.player, firstOne = !g.orderKind;
+      const sequence = service.orders?.[g.course - 1];
+      const kind = sequence ? sequence[(g.orderIndex || 0) % sequence.length]
+        : service.rotation[(service.rotation.indexOf(g.orderKind) + 1) % service.rotation.length];
+      const min = kind === "long" ? 11 : kind === "short" ? 4 : firstOne ? 6 : 8;
+      const max = kind === "short" ? 6 : firstOne ? 8 : 15;
       for (let i = 0; i < 40; i++) {
         const x = 2 + rand() * (W - 4), y = 2 + rand() * (H - 4), d = hyp(x - p.x, y - p.y);
-        if (d < (firstOne ? 6 : 8) || d > (firstOne ? 8 : 15) || !clearOfBlocks(x, y, 1.6)) continue;
-        const kinds = ["cherries", "stand", "jars", "pack"], kind = g.orderKind = kinds[(kinds.indexOf(g.orderKind) + 1) % kinds.length];
-        const o = g.order = { kind, x, y, t: 0, life: kind === "pack" ? B.packLife : B.orderLife, items: [], total: kind === "cherries" ? 6 : kind === "stand" ? 1 : 3, left: 3 };
+        if (d < min || d > max || !clearOfBlocks(x, y, 1.6)) continue;
+        const path = delivery(kind, x, y, p, i);
+        if (!path) continue;
+        if (sequence && g.trays.some(t => nearDelivery(t, { ...path, x, y, kind, centre: x }))) continue;
+        g.orderKind = kind;
+        if (sequence) g.orderIndex = (g.orderIndex || 0) + 1;
+        const life = kind === "pack" ? B.packLife : B.orderLife;
+        const o = g.order = { ...path, kind, x, y, t: 0, life: sequence ? Math.min(life, B.courseTime - g.courseT) : life,
+          items: [], total: kind === "cherries" ? 6 : ["pack", "jars"].includes(kind) ? 3 : 1, left: 3 };
         if (kind === "jars") for (let k = 0; k < 3; k++) { const at = orderSpot(x, y, 0.9); g.blocks.push({ id: nextId++, kind: "jar", order: true, x: at.x, y: at.y, r: 0.5 }); }
         if (kind === "pack") for (let k = 0; k < 3; k++) { const at = orderSpot(x, y, 0.5); makeCrumb("roll", at.x, at.y, true).pack = true; }
         if (kind === "cherries") {
@@ -681,7 +745,17 @@
       o.t += dt;
       if (o.t >= o.life) { clearOrder(); timers.order = B.orderGap; emit("order-miss", {}); return; }
       let done = false;
-      if (o.kind === "cherries") {
+      if (o.kind === "slide") {
+        // Point right for the first second, then follow a predictable round trip.
+        const phase = Math.max(0, o.t - 1) * (g.course === 2 ? 0.85 : 1.15);
+        o.x = o.centre + o.span * Math.sin(phase);
+        o.direction = Math.cos(phase) < 0 ? -1 : 1;
+        done = hyp(o.x - p.x, o.y - p.y) < p.r + 0.9;
+      } else if (o.brake) {
+        o.inside = hyp(o.x - p.x, o.y - p.y) <= 1.15;
+        o.held = o.inside && hyp(p.vx, p.vy) < 1.8 ? o.held + dt : 0;
+        done = o.held >= 0.25;
+      } else if (o.kind === "cherries") {
         let best = 1e9;
         for (let i = o.items.length - 1; i >= 0; i--) {
           const q = o.items[i], d = hyp(q.x - p.x, q.y - p.y);
@@ -720,6 +794,7 @@
       emit("course-end", { course: g.course });
       if (g.course >= B.courses) { g.cleared = true; g.clearTime = g.time; g.status = "cleared"; emit("cleared", {}); return; }
       g.course++;
+      if (service.orders) g.orderIndex = 0;
       if (g.hearts < g.maxHearts) g.hearts++;   // a breather gives one heart back
       g.picksLeft = B.picks + g.bars; g.bars = 0;
       g.offer = makeOffer(); g.status = "cards";
@@ -793,17 +868,23 @@
     }
 
     // ── spawning ──────────────────────────────────────────────────
-    function spawnCluster() {
+    // Reserve ordinary cluster slots for the skill. Natural spawns count too.
+    const jellyBy = stage?.id === "freezer-4" && !training ? [12, 25, 36, 44, 55, 65, 74] : null;
+    let jellies = 0, flyers = 0, sprinkles = 0;
+    const targetBy = !training && (stage?.id === "picnic-2" || stage?.id === "freezer-2")
+      ? [8, 26, 48, 62] : null;
+    function spawnCluster(forceJelly = false) {
       const t = tnow();
       let n = Math.min(B.clusterMax, Math.floor(B.clusterBase + t * B.clusterGrow));
       const cap = Math.min(B.maxAliveCap, B.maxAlive0 + t * B.maxAliveGrow);
-      if (liveCount() + n > cap) return;
+      if (!forceJelly && liveCount() + n > cap) return;
       const at = edgePoint(B.safeSpawn);
       if (!at) return;
       let type = "roll";
       const r = rand();
-      if (unlocked("jelly") && r < B.jellyShare) { type = "jelly"; n = Math.min(3, 1 + Math.floor(t / 150)); }
+      if (forceJelly || (unlocked("jelly") && r < B.jellyShare)) { type = "jelly"; n = Math.min(3, 1 + Math.floor(t / 150)); }
       else if (unlocked("biscuit") && r < B.jellyShare + B.biscuitShare) { type = "biscuit"; n = Math.max(2, Math.ceil(n / 2)); }
+      if (jellyBy && type === "jelly") jellies += n;
       const champs = rand() < champChance() ? 1 : 0;
       for (let i = 0; i < n; i++) {
         const a = rand() * TAU, d = Math.sqrt(rand()) * 0.95;
@@ -811,7 +892,17 @@
       }
     }
 
-    const arrowWatch = [];   // stages: groups still flying, and the hits taken before each
+    const arrowWatch = [];
+    // Consecutive IDs belong to one volley. Never infer a dodge from elapsed
+    // time. A frozen arrow can still cost a heart after the warning is gone.
+    function resolveArrows() {
+      for (let i = arrowWatch.length - 1; i >= 0; i--) {
+        const group = arrowWatch[i];
+        if (g.crumbs.some(c => c.id >= group.first && c.id < group.end && c.state !== "dead")) continue;
+        if (!group.hit) track.arrowsEscaped++;
+        arrowWatch.splice(i, 1);
+      }
+    }
     function spawnArrows(forceSide) {
       const p = g.player, t = tnow();
       const from = first("arrow") === Infinity ? t : first("arrow");
@@ -835,26 +926,28 @@
       for (let i = 0; i < n; i++) {
         const k = Math.ceil(i / 2), s = i === 0 ? 0 : i % 2 ? 1 : -1;
         const c = makeCrumb("arrow", lead.x - dx * k * gap - dy * s * k * gap, lead.y - dy * k * gap + dx * s * k * gap);
-        c.dx = dx; c.dy = dy; c.vx = dx * speed; c.vy = dy * speed;
+        c.leader = i === 0; c.dx = dx; c.dy = dy; c.vx = dx * speed; c.vy = dy * speed;
       }
-      if (stage) arrowWatch.push({ t: B.arrowWarn + 2, hits: g.hits });
+      if (stage) arrowWatch.push({ first: nextId - n, end: nextId, hit: false });
       emit("arrows", { x: lead.x, y: lead.y, dx, dy, n });
     }
 
-    function spawnSprinkle() {
+    function spawnSprinkle(due) {
       const allowed = Math.min(B.sprinkleMax, 1 + Math.floor((tnow() - first("sprinkle")) / 30));
-      if (countType("sprinkle") >= allowed) return;
+      if (countType("sprinkle") >= (due ? 3 : allowed)) return;
       const at = edgePoint(4);
       if (!at) return;
+      sprinkles++;
       const c = makeCrumb("sprinkle", at.x, at.y, rand() < champChance() * 0.5);
       c.mode = "wander"; c.mt = 1.5 + rand() * 1.5;
     }
 
-    function spawnFlap() {
+    function spawnFlap(due) {
       const allowed = Math.min(B.flapMax, 1 + Math.floor((tnow() - first("flap")) / 45));
-      if (countType("flap") >= allowed) return;
+      if (countType("flap") >= (due ? 3 : allowed)) return;
       const at = edgePoint(4);
       if (!at) return;
+      flyers++;
       const c = makeCrumb("flap", at.x, at.y, rand() < champChance() * 0.5);
       flapTurn(c, true);
     }
@@ -905,6 +998,7 @@
       const p = g.player;
       const n = Math.min(B.ringSizeMax, B.ringSize0 + 2 * Math.floor(Math.max(0, tnow() - plan.forms.ring) / 32));
       const gapAt = Math.floor(rand() * n), rr = B.ringRadius;
+      const arcs = [];
       for (let i = 0; i < n; i++) {
         if (i === gapAt || i === (gapAt + 1) % n || i === (gapAt + n - 1) % n) continue;
         const a = (i / n) * TAU;
@@ -912,9 +1006,56 @@
         if (x < 0.4 || x > W - 0.4 || y < 0.4 || y > H - 0.4) continue;
         const c = makeCrumb("roll", x, y);
         c.mode = "ring"; c.mt = B.ringTime; c.cx = p.x; c.cy = p.y;
+        arcs.push({ id: c.id, angle: a, radius: rr });
       }
-      g.ringWatch = { hits: g.hits, t: 0, x: p.x, y: p.y };
+      g.ringWatch = arcs.length ? { hits: g.hits, x: p.x, y: p.y, boundary: rr, arcs } : null;
       emit("ring", { x: p.x, y: p.y });
+    }
+
+    // Keep original angular slots so a shatter leaves an opening at the
+    // last radius of that crumb. Interpolate across gaps and clipped edges.
+    function ringBoundary(arcs, angle) {
+      let i = 0;
+      while (i < arcs.length && arcs[i].angle < angle) i++;
+      const left = arcs[i ? i - 1 : arcs.length - 1], right = arcs[i % arcs.length];
+      const start = left.angle - (i === 0 ? TAU : 0);
+      const end = right.angle + (i === arcs.length ? TAU : 0);
+      return left.radius + (right.radius - left.radius) * (angle - start) / (end - start);
+    }
+
+    // Score on the crossing frame, after contacts. Returning to the center
+    // or losing a heart later cannot undo a completed escape.
+    function checkRingExit(w, p, dt) {
+      // Ring IDs are allocated consecutively. Use IDs rather than pooled
+      // crumb references so this also survives a Full Course checkpoint.
+      let active = false, remaining = false;
+      const first = w.arcs[0].id;
+      for (const c of g.crumbs) {
+        if (c.id < first || c.id >= first + w.arcs.length || c.state === "dead") continue;
+        remaining = true;
+        if (c.mode !== "ring") continue;
+        const arc = w.arcs[c.id - first];
+        arc.radius = hyp(c.x - w.x, c.y - w.y);
+        active = true;
+      }
+      const before = hyp(p.px - w.x, p.py - w.y);
+      const distance = hyp(p.x - w.x, p.y - w.y);
+      const angle = Math.atan2(p.y - w.y, p.x - w.x);
+      const boundary = Math.max(1.5, ringBoundary(w.arcs, angle < 0 ? angle + TAU : angle));
+      if (distance > before + 1e-6 && before <= w.boundary && distance > boundary &&
+          (g.status === "playing" || g.status === "cards")) {
+        track.ringsEscaped++;
+        if (stage && g.hits === w.hits) g.cleanRings = (g.cleanRings || 0) + 1;
+        g.ringWatch = null;
+        return;
+      }
+      w.boundary = boundary;
+      // Allow time to finish crossing after the last shatter. Clearing
+      // the ring alone never gives credit. Retire a naturally closed ring.
+      if (!active) {
+        w.clearedFor = (w.clearedFor || 0) + dt;
+        if (remaining || w.clearedFor >= 1 || w.arcs.every(a => a.radius <= 1.5)) g.ringWatch = null;
+      }
     }
 
     // A line of crumbs across the table from the far end, with one gap.
@@ -936,12 +1077,14 @@
       const p = g.player;
       const per = Math.min(12, 8 + Math.floor(Math.max(0, tnow() - plan.forms.spiral) / 60));
       const a0 = rand() * TAU, dir = rand() < 0.5 ? 1 : -1;
+      const leaders = [false,false];
       for (let arm = 0; arm < 2; arm++) for (let i = 0; i < per; i++) {
         const a = a0 + arm * Math.PI + i * 0.32 * dir;
         const ex = W / 2 + Math.cos(a) * (W / 2 - 0.5), ey = H / 2 + Math.sin(a) * (H / 2 - 0.5);
         if (hyp(ex - p.x, ey - p.y) < 2.6) continue;
         const c = makeCrumb("roll", ex, ey);
         c.t = -i * 0.07;
+        c.leader = !leaders[arm]; leaders[arm] = true;
         c.mode = "spiral"; c.cx = p.x; c.cy = p.y; c.ang = Math.atan2(ey - p.y, ex - p.x); c.rad = hyp(ex - p.x, ey - p.y);
         c.mt = 9; c.dx = dir;
       }
@@ -967,6 +1110,12 @@
     // Spice Shockwave is rare: never before its start time or inside its gap.
     function shockAllowed() {
       return g.time >= (survivors ? 30 : B.shockFrom) && g.time - lastShock >= g.W.shock.gap;
+    }
+    function clearGlaze() {
+      if (!glaze) return;
+      g.glazeFrames = 0;
+      for (const tray of g.trays) if (tray.kind === "glaze") tray.kind = "chili";
+      g.trayQueue = g.trayQueue.map(kind => kind === "glaze" ? "chili" : kind);
     }
     function nextTrayKind() {
       if (stage?.ice) return "freeze";
@@ -998,6 +1147,7 @@
       g.trayQueue.push(nextTrayKind());
       if (kind === "shock" && !shockAllowed()) kind = TRAY_KINDS[Math.floor(rand() * (TRAY_KINDS.length - 1))];
       if (kind === "shock") lastShock = g.time;
+      const guided = (g.traysSpawned || 0) < (B.guidedTrays || 0);
       const near = rank("radar") ? 5.2 - rank("radar") * 0.8 : 0;
       for (let i = 0; i < 30; i++) {
         let x, y;
@@ -1010,7 +1160,14 @@
         if (x < 1.1 || x > W - 1.1 || y < 1.1 || y > H - 1.1) continue;
         if (hyp(x - p.x, y - p.y) < 2.6) continue;
         if (banquet && !clearOfBlocks(x, y, 0.9)) continue;
+        if (banquet && service.orders && g.order && nearDelivery({ x, y }, g.order)) continue;
         if (g.trays.some((tr) => hyp(tr.x - x, tr.y - y) < 2)) continue;
+        // Prefer a nearby target with room to approach. Reserve six ordinary
+        // attempts for sparse openings. Never relax the normal placement rules.
+        if (guided && i < 24 && !g.crumbs.some(c => {
+          const d = hyp(c.x - x, c.y - y);
+          return c.state === "live" && d > 1.6 && d < 3.2;
+        })) continue;
         g.trays.push({ id: nextId++, kind, x, y, t: 0, life: B.trayLife, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
         emit("tray-spawn", { x, y, kind });
         return;
@@ -1018,26 +1175,43 @@
     }
 
     // ── weapons ───────────────────────────────────────────────────
+    // Skip movement while frozen, but keep the launch vector for threats
+    // that cannot steer. The normal velocity fields survive checkpoints,
+    // repeat freezes and any later stop by a Vortex without a stale backup.
+    function holdInIce(c) {
+      if (c.type === "arrow" || CRUMBS[c.type].proj) return;
+      c.vx = c.vy = 0;
+      if (c.type === "roll" && (c.mode === "line" || c.mode === "burst")) {
+        // Break only the frozen part of a sweep or burst. Pursuit will
+        // accelerate from rest on thaw. Rings and spirals keep their paths.
+        c.mode = "";
+        c.mt = 0;
+      } else if (c.type === "sprinkle" && c.mode === "dash") {
+        c.mode = "wander";
+        c.mt = 1.5; // same recovery as a pulse interruption, starting at thaw
+      }
+    }
+
     function fire(kind, at) {
+      if (kind === "glaze" && (!glaze || g.glazeFrames || g.bosses.length || g.overtime)) return;
       const p = g.player, Wp = g.W;
       g.traysUsed++;
       if (training === "weave" && g.drillBeat === 5 && g.gaps === 2 && !g.hits) g.threaded = true;
       track.used = track.used || {};
       track.used[kind] = (track.used[kind] || 0) + 1;
-      g.useKills[kind] = 0;
       emit("tray", { x: at.x, y: at.y, kind });
       if (kind === "glaze" && glaze) {
         g.glazeFrames = g.glazeDuration;
         g.glazeId++;
       } else if (kind === "chili") {
-        const C = Wp.chili;
-        g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.3, R: C.R, r: 0, dmg: C.blastDmg, by: "blast" });
+        const C = Wp.chili, activation = { id: g.traysUsed };
+        g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.3, R: C.R, r: 0, dmg: C.blastDmg, by: "blast", activation });
         const off = rand() * TAU;
         for (let i = 0; i < C.embers; i++) {
           const a = off + (i / C.embers) * TAU;
-          g.embers.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * C.emberSpeed, vy: Math.sin(a) * C.emberSpeed, t: 0, life: C.emberLife, r: 0.22 });
+          g.embers.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * C.emberSpeed, vy: Math.sin(a) * C.emberSpeed, t: 0, life: C.emberLife, r: 0.22, activation });
         }
-        if (C.patch) g.patches.push({ kind: "fire", x: p.x, y: p.y, r: 1.4, t: 0, life: 3, tick: 0 });
+        if (C.patch) g.patches.push({ kind: "fire", activation, x: p.x, y: p.y, r: 1.4, t: 0, life: 3, tick: 0 });
         emit("blast", { x: p.x, y: p.y, big: true });
       } else if (kind === "soda") {
         g.soda = { t: 0, life: Wp.soda.life, len: Wp.soda.len, w: Wp.soda.w };
@@ -1054,7 +1228,11 @@
       } else if (kind === "freeze") {
         const F = Wp.freeze;
         let n = 0;
-        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < F.R) { c.frozen = F.life; c.vx = 0; c.vy = 0; n++; }
+        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < F.R) {
+          c.frozen = F.life;
+          holdInIce(c);
+          n++;
+        }
         g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.35, R: F.R, r: 0, dmg: 0, by: "freeze" });
         emit("freeze", { x: p.x, y: p.y, R: F.R, n });
       } else if (kind === "popcorn") {
@@ -1080,6 +1258,9 @@
         emit("shield", { x: p.x, y: p.y });
         clearAround(B.hitClear);
         return;
+      }
+      if (src === "arrow") {
+        for (const group of arrowWatch) if (from.id >= group.first && from.id < group.end) group.hit = true;
       }
       g.hearts--; g.hits++;
       g.graze = 0; g.mult = 1;
@@ -1214,6 +1395,7 @@
 
     // ── Survivors: bosses ─────────────────────────────────────────
     function spawnBoss(kind, final, hp) {
+      clearGlaze();
       if (g.gap) g.gap = null;
       const Bd = BOSSES[kind], p = g.player;
       const at = edgePoint(5) || { x: W / 2, y: p.y > H / 2 ? 1.5 : H - 1.5 };
@@ -1226,13 +1408,18 @@
       if (kind === "centipede") { b.a = Math.atan2(p.y - b.y, p.x - b.x); for (let i = 0; i < Bd.parts - 1; i++) b.segs.push({ x: b.x, y: b.y, r: 0.38 }); }
       if (kind === "noodle") for (let i = 0; i < Bd.parts; i++) b.arms.push({ alive: true, pts: [] });
       if (kind === "mould") { b.mode = "sit"; b.mt = 1.6; }
-      if (kind === "popper") { b.ty = p.y > H / 2 ? 1.6 : H - 1.6; b.y = b.ty; b.py = b.y; b.mt = 2.4; }
+      if (kind === "popper") {
+        b.lockTime = B.popperLock ?? 0.3;
+        b.ty = banquet ? clamp(p.y + (p.y > H / 2 ? -5 : 5), 1.6, H - 1.6) : p.y > H / 2 ? 1.6 : H - 1.6;
+        b.y = b.ty; b.py = b.y; b.mt = 2.4;
+      }
       g.bosses.push(b);
       updateTargets(b);
       emit("boss", { kind, final, name: Bd.name, x: b.x, y: b.y });
     }
 
-    function hurtBoss(b, amt, by, part) {
+    function hurtBoss(b, amt, by, target) {
+      const part = target?.part;
       if (b.state !== "live" || b.hp <= 0) return;
       if (b.cd > 0 && by !== "shock") return;
       if (b.kind === "mould" && b.mode === "air") return;
@@ -1240,8 +1427,9 @@
       track.bossDamage[source] = (track.bossDamage[source] || 0) + damage;
       b.lastDamage = damage;
       b.hp -= amt; b.cd = B.bossHitCd;
-      emit("boss-hit", { x: b.x, y: b.y, kind: b.kind, source, damage });
+      emit("boss-hit", { x: b.x, y: b.y, kind: b.kind, source, damage, hitX: target?.x ?? b.x, hitY: target?.y ?? b.y });
       const left = Math.max(0, Math.ceil((b.hp / b.maxHp) * b.parts));
+      let lastTip;
       while (b.partsLeft > left) {
         b.partsLeft--;
         let px = b.x, py = b.y;
@@ -1250,15 +1438,15 @@
           let idx = -1;
           if (part != null && b.arms[part] && b.arms[part].alive) idx = part;
           else for (let i = b.arms.length - 1; i >= 0; i--) if (b.arms[i].alive) { idx = i; break; }
-          if (idx >= 0) { b.arms[idx].alive = false; const tip = b.arms[idx].pts[b.arms[idx].pts.length - 1]; if (tip) { px = tip.x; py = tip.y; } }
+          if (idx >= 0) { b.arms[idx].alive = false; const tip = b.arms[idx].pts[b.arms[idx].pts.length - 1]; if (tip) { px = tip.x; py = tip.y; lastTip = tip; } }
         }
         if (b.kind === "meatball") for (let i = 0; i < 3; i++) { const m = makeCrumb("roll", clamp(b.x + (rand() - 0.5) * 2, 0.4, W - 0.4), clamp(b.y + (rand() - 0.5) * 2, 0.4, H - 0.4)); m.t = 0.2; }
-        if (b.partsLeft > 0) emit("boss-part", { x: px, y: py, kind: b.kind, left: b.partsLeft });
+        if (b.partsLeft > 0) emit("boss-part", { x: px, y: py, kind: b.kind, left: b.partsLeft, centerX: b.x, centerY: b.y });
       }
-      if (b.hp <= 0) bossDown(b);
+      if (b.hp <= 0) bossDown(b, lastTip);
     }
 
-    function bossDown(b) {
+    function bossDown(b, tip) {
       b.state = "dead";
       g.bossesBeaten++;
       const pts = (b.final ? 2500 : 1000) * g.mult;
@@ -1267,9 +1455,10 @@
       for (let i = 0; i < 12; i++) dropCube(b.x + (rand() - 0.5) * 2.4, b.y + (rand() - 0.5) * 2.4);
       for (const c of g.crumbs) if (c.state !== "dead" && CRUMBS[c.type].proj) kill(c, false);
       g.patches = g.patches.filter((q) => q.kind !== "sticky");
-      emit("boss-down", { x: b.x, y: b.y, kind: b.kind, final: b.final, pts: Math.round(pts), name: BOSSES[b.kind].name });
+      emit("boss-down", { x: b.x, y: b.y, tip, kind: b.kind, final: b.final, pts: Math.round(pts), name: BOSSES[b.kind].name });
       if (b.final && !g.cleared) {
         g.cleared = true; g.clearTime = g.time; g.coins += stage ? 0 : 100;
+        if (stage) g.skillDone = g.skillDone || stage.skill.value(g) >= stage.skill.need;
         g.status = "cleared";
         emit("cleared", {});
       }
@@ -1297,6 +1486,7 @@
     }
     // Teapots and stands stop a charge. A charge breaks a jar.
     function bossBlocks(b) {
+      if (b.kind === "mould" && b.mode === "air") return;
       for (let i = g.blocks.length - 1; i >= 0; i--) {
         const q = g.blocks[i], dx = b.x - q.x, dy = b.y - q.y, d = hyp(dx, dy) || 0.01, min = b.r + q.r;
         if (d >= min) continue;
@@ -1394,12 +1584,13 @@
         }
       } else if (b.kind === "popper") {
         // Sits at one end and fires spreads of popped kernels.
+        if (banquet && Math.abs(p.y - b.ty) > 5.5) b.ty = p.y + Math.sign(b.ty - p.y) * 5;
         b.y += clamp(b.ty - b.y, -1.2 * dt, 1.2 * dt);
         b.x += clamp(p.x - b.x, -(1.4 + 0.2 * lost) * dt, (1.4 + 0.2 * lost) * dt);
         if (b.mode === "") {
           if ((b.mt -= dt) <= 0) { b.mode = "aim"; b.mt = 0.7; b.a = toP; }
         } else if (b.mode === "aim") {
-          if (b.mt > 0.3) b.a = toP;
+          if (b.mt > b.lockTime) b.a = toP;
           if ((b.mt -= dt) <= 0) {
             const n = 5 + Math.min(2, lost);
             for (let i = 0; i < n; i++) {
@@ -1453,16 +1644,16 @@
 
     // Shattering a frozen crumb (by touching it) can chain to frozen neighbours.
     function shatter(c) {
-      const queue = [c];
+      const queue = [{ target: c, from: null }];
       while (queue.length) {
-        const q = queue.shift();
+        const { target: q, from } = queue.shift();
         if (q.state === "dead" || q.frozen <= 0) continue;
-        track.shatters++;
         q.cd = 0;
         damage(q, survivors ? g.W.freeze.shatter : 99, "shatter");
         if (q.state !== "dead") { q.frozen = 0; continue; }
-        emit("shatter", { x: q.x, y: q.y });
-        if (g.W.freeze.chain) for (const o of g.crumbs) if (o !== q && o.state !== "dead" && o.frozen > 0 && hyp(o.x - q.x, o.y - q.y) < 1.1) queue.push(o);
+        if (!CRUMBS[q.type].proj) track.shatters++;
+        emit("shatter", { x: q.x, y: q.y, fromX: from?.x, fromY: from?.y });
+        if (g.W.freeze.chain) for (const o of g.crumbs) if (o !== q && o.state !== "dead" && o.frozen > 0 && hyp(o.x - q.x, o.y - q.y) < 1.1) queue.push({ target: o, from: q });
       }
     }
 
@@ -1470,7 +1661,7 @@
     function hitBosses(x, y, r, amt, by) {
       for (const b of g.bosses) {
         if (b.state !== "live") continue;
-        for (const tg of b.targets) if (hyp(tg.x - x, tg.y - y) < tg.r + r) { hurtBoss(b, amt, by, tg.part); break; }
+        for (const tg of b.targets) if (hyp(tg.x - x, tg.y - y) < tg.r + r) { hurtBoss(b, amt, by, tg); break; }
       }
     }
 
@@ -1497,11 +1688,12 @@
       }
       if (g.status !== "playing") return g;
       const dt = DT, p = g.player;
-      g.time += dt; g.frame++;
+      g.frame++; g.time = g.frame / 60;
       if (g.graceFrames) g.graceFrames--;
       if (g.glazeFrames) g.glazeFrames--;
       const bossLive = g.bosses.some((b) => b.state !== "dead");
-      if (survivors && !(bossLive && !g.overtime && g.clock >= B.midAt - 0.01)) g.clock += dt;
+      if (stage) g.clock = (Math.round(g.clock * 60) + 1) / 60;
+      else if (survivors && !(bossLive && !g.overtime && g.clock >= B.midAt - 0.01)) g.clock += dt;
       if (!survivors) g.clock = g.time;
       if (g.overtime) g.overtimeScore = g.score - g.scoreAtClear;
       if (g.invuln > 0) g.invuln = Math.max(0, g.invuln - dt);
@@ -1513,6 +1705,7 @@
       const level = 1 + Math.floor(tnow() / B.levelEvery);
       if (level > g.level) {
         g.level = level;
+        if (!survivors && level === 5) track.tilt5 = !!g.tiltEligible;
         if (!survivors) emit("level", { level, text: LEVELS[level] || "Crumbs speed up" });
       }
       if (g.chainT > 0 && (g.chainT -= dt) <= 0) {
@@ -1540,13 +1733,6 @@
       // Survivors timeline.
       if (stage) {
         if (training === "weave" && g.clock < 30) runDrill();
-        for (let i = arrowWatch.length - 1; i >= 0; i--) {
-          const a = arrowWatch[i];
-          if ((a.t -= dt) > 0) continue;
-          arrowWatch.splice(i, 1);
-          if (a.hits === g.hits) track.arrowsEscaped++;
-        }
-        if (!g.skillDone && stage.skill.value(g) >= stage.skill.need) { g.skillDone = true; emit("skill", {}); }
         if (g.clock >= stage.seconds) {
           if (!stage.boss) { stageClear(); return g; }
           if (!g.bosses.length && !g.bossesBeaten) spawnBoss(stage.boss.kind, true, stage.boss.hp);
@@ -1695,7 +1881,10 @@
       if (g.gap && (g.gap.wait -= dt) <= 0) {
         const gap = g.gap, before = gap.y;
         gap.y += gap.dy * dt;
-        if ((p.py - before) * (p.y - gap.y) <= 0 && (gap.dy || p.py !== p.y) && Math.abs(p.x - gap.x) <= 0.72) {
+        // Intersect the player's path with the moving stitches within this tick.
+        const start = p.py - before, end = p.y - gap.y;
+        const fraction = start === end ? -1 : start / (start - end);
+        if (fraction >= 0 && fraction <= 1 && Math.abs(p.px + fraction * (p.x - p.px) - gap.x) <= 0.72) {
           g.gaps = (g.gaps || 0) + 1; g.gap = null;
           emit("banner", { text: "Gap crossed!" });
         } else if (gap.y < 0.5 || gap.y > H - 0.5) g.gap = null;
@@ -1704,16 +1893,25 @@
       // Spawning.
       const tt = tnow();
       const sm = spawnMul * (survivors && bossLive && !g.overtime ? B.bossSpawn : 1) * (banquet ? rushNow() : survivors && !bossLive && !g.overtime ? waveNow() : 1);
-      if ((timers.roll -= dt) <= 0) {
-        spawnCluster();
+      const dueJelly = jellyBy && tt >= jellyBy[jellies];
+      if ((timers.roll -= dt) <= 0 || dueJelly) {
+        spawnCluster(dueJelly);
         timers.roll = Math.max(B.rollGapMin, B.rollGap0 - tt * B.rollGapRamp) / sm;
       }
       if (unlocked("arrow") && (timers.arrow -= dt) <= 0) {
         spawnArrows();
         timers.arrow = Math.max(B.arrowGapMin, B.arrowGap0 - (tt - first("arrow")) * 0.03) / sm;
       }
-      if (unlocked("sprinkle") && (timers.sprinkle -= dt) <= 0) { spawnSprinkle(); timers.sprinkle = B.sprinkleGap / sm; }
-      if (unlocked("flap") && (timers.flap -= dt) <= 0) { spawnFlap(); timers.flap = B.flapGap / sm; }
+      const dueSprinkle = targetBy && tt >= targetBy[sprinkles];
+      if (unlocked("sprinkle") && ((timers.sprinkle -= dt) <= 0 || dueSprinkle)) {
+        spawnSprinkle(dueSprinkle);
+        timers.sprinkle = B.sprinkleGap / sm;
+      }
+      const dueFlap = targetBy && tt >= targetBy[flyers];
+      if (unlocked("flap") && ((timers.flap -= dt) <= 0 || dueFlap)) {
+        spawnFlap(dueFlap);
+        timers.flap = B.flapGap / sm;
+      }
       if (survivors && tt >= B.specialFrom && (timers.special -= dt) <= 0) { spawnSpecial(); timers.special = B.specialGap / sm; }
       if (tt >= formFrom && (timers.form -= dt) <= 0) {
         spawnFormation();
@@ -1741,7 +1939,7 @@
           if (c.type !== "arrow") continue;
           if (c.state === "spawn") continue;
         }
-        if (c.frozen > 0) { c.frozen -= dt; c.vx = 0; c.vy = 0; continue; }
+        if (c.frozen > 0) { c.frozen -= dt; holdInIce(c); continue; }
         if (c.foam > 0) c.foam -= dt;
         c.slow = c.foam > 0 ? slowTo : 1;
         if (trail.length && c.type !== "arrow" && !CRUMBS[c.type].proj) {
@@ -1820,7 +2018,7 @@
               const s = makeCrumb("blob", c.x + c.dx * 0.4, c.y + c.dy * 0.4);
               s.vx = c.dx * 3.2; s.vy = c.dy * 3.2; s.life = 5;
               c.mode = ""; c.mt = 3 + rand();
-              emit("spit", { x: c.x, y: c.y });
+              emit("spit", { id: c.id, x: c.x, y: c.y });
             }
           }
         } else if (CRUMBS[ty].proj) {
@@ -1857,14 +2055,14 @@
           if (c.type === "sprinkle" && c.mode === "dash") { c.mode = "wander"; c.mt = 1.5; }
         }
         if (v.t >= v.life) {
-          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - v.x, c.y - v.y) < v.core) { c.cd = 0; damage(c, g.W.vortex.dmg, "vortex"); }
+          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - v.x, c.y - v.y) < v.core) { c.cd = 0; damage(c, g.W.vortex.dmg, "vortex", v.activation); }
           hitBosses(v.x, v.y, v.core, g.W.vortex.dmg, "vortex");
           const cyclone = activeRecipe("vortex");
           if (cyclone) {
             for (const cube of g.cubes) if (hyp(cube.x - v.x, cube.y - v.y) < v.R) cube.magnet = true;
             if (!v.activation?.announced) {
               if (v.activation) v.activation.announced = true;
-              emit("recipe", { name: cyclone.name });
+              emit("recipe", { id: cyclone.id, name: cyclone.name });
             }
           }
           emit("implode", { x: v.x, y: v.y, big: true });
@@ -1877,7 +2075,7 @@
         const e = Math.min(1, b.t / b.life);
         b.r = b.R * (1 - (1 - e) * (1 - e));
         if (b.dmg) {
-          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - b.x, c.y - b.y) < b.r + c.r) { if (!c.blastHit || c.blastHit !== b) { c.blastHit = b; c.cd = 0; damage(c, b.dmg, b.by); } }
+          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - b.x, c.y - b.y) < b.r + c.r) { if (!c.blastHit || c.blastHit !== b) { c.blastHit = b; c.cd = 0; damage(c, b.dmg, b.by, b.activation); } }
           hitBosses(b.x, b.y, b.r, b.dmg, b.by);
         }
       }
@@ -1891,7 +2089,7 @@
         if (e.x > W - e.r) { e.x = W - e.r; e.vx = -Math.abs(e.vx); }
         if (e.y < e.r) { e.y = e.r; e.vy = Math.abs(e.vy); }
         if (e.y > H - e.r) { e.y = H - e.r; e.vy = -Math.abs(e.vy); }
-        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - e.x, c.y - e.y) < e.r + c.r) damage(c, g.W.chili.emberDmg, "ember");
+        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - e.x, c.y - e.y) < e.r + c.r) damage(c, g.W.chili.emberDmg, "ember", e.activation);
         hitBosses(e.x, e.y, e.r, g.W.chili.emberDmg, "ember");
       }
       g.embers = g.embers.filter((e) => e.t < e.life);
@@ -1920,7 +2118,7 @@
         }
         for (const b of g.bosses) {
           if (b.state !== "live" || k.t >= k.life) continue;
-          for (const tg of b.targets) if (hyp(tg.x - k.x, tg.y - k.y) < tg.r + k.r) { hurtBoss(b, P.dmg, "popcorn", tg.part); k.t = k.life; break; }
+          for (const tg of b.targets) if (hyp(tg.x - k.x, tg.y - k.y) < tg.r + k.r) { hurtBoss(b, P.dmg, "popcorn", tg); k.t = k.life; break; }
         }
       }
       g.pops = g.pops.filter((k) => k.t < k.life);
@@ -1934,12 +2132,12 @@
           return Math.abs(along) < s.len && across < s.w + r;
         };
         const float = activeRecipe("soda");
-        if (float && !s.float) { s.float = true; emit("recipe", { name: float.name }); }
+        if (float && !s.float) { s.float = true; emit("recipe", { id: float.id, name: float.name }); }
         for (const c of g.crumbs) if (c.state !== "dead" && inBeam(c.x, c.y, c.r)) {
           if (float) c.foam = 1.2;
-          damage(c, g.W.soda.dmg, "soda");
+          damage(c, g.W.soda.dmg, "soda", s);
         }
-        for (const b of g.bosses) if (b.state === "live") for (const tg of b.targets) if (inBeam(tg.x, tg.y, tg.r)) { hurtBoss(b, g.W.soda.dmg, "soda", tg.part); break; }
+        for (const b of g.bosses) if (b.state === "live") for (const tg of b.targets) if (inBeam(tg.x, tg.y, tg.r)) { hurtBoss(b, g.W.soda.dmg, "soda", tg); break; }
         if (s.t >= s.life) { g.soda = null; emit("soda-end", {}); }
       }
 
@@ -1948,12 +2146,16 @@
         if (q.kind === "fire") {
           if ((q.tick -= dt) <= 0) {
             q.tick = 0.4;
-            for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - q.x, c.y - q.y) < q.r + c.r) damage(c, 1, "patch");
+            for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - q.x, c.y - q.y) < q.r + c.r) damage(c, 1, "patch", q.activation);
             hitBosses(q.x, q.y, q.r, 1, "patch");
           }
         } else if (q.kind === "sticky" && hyp(p.x - q.x, p.y - q.y) < q.r) p.sticky = 1;
       }
       g.patches = g.patches.filter((q) => q.t < q.life);
+
+      // A lethal boss hit finalizes the result before late pickups and
+      // contact damage. Keep the defeat events and the boss rewards.
+      if (g.status === "cleared") return g;
 
       // Resolve after crumbs move so the preview cannot authorise a stale exit.
       let landing = null;
@@ -2006,6 +2208,8 @@
           else fire(tr.kind, tr);
         }
       }
+
+      if (g.status === "cleared") return g; // Shockwave pickup
 
       // Sugar Cubes.
       if (survivors) {
@@ -2064,7 +2268,7 @@
       if (g.grazing) {
         g.graze = Math.min(4.999, g.graze + dt * B.grazeRate * Math.min(3, grazers));
         g.score += B.grazePoints * g.mult * dt;
-        g.grazeTime += dt;
+        g.grazeTime = (Math.round(g.grazeTime * 60) + 1) / 60;
       } else {
         g.graze = Math.max(0, g.graze - dt * B.grazeDecay);
       }
@@ -2085,13 +2289,12 @@
       if (mult > g.mult) emit("mult", { mult, x: p.x, y: p.y });
       g.mult = mult;
       if (mult > g.bestMult) g.bestMult = mult;
-      if (mult >= 5) { track.x5Hold += dt; if (track.x5Hold > track.x5Best) track.x5Best = track.x5Hold; } else track.x5Hold = 0;
-      if (g.ringWatch && (g.ringWatch.t += dt) >= B.ringTime + 0.5) {
-        if (g.status === "playing") {
-          track.ringsEscaped++;
-          if (stage && g.hits === g.ringWatch.hits && hyp(p.x - g.ringWatch.x, p.y - g.ringWatch.y) > 1.5) g.cleanRings = (g.cleanRings || 0) + 1;
-        }
-        g.ringWatch = null;
+      if (mult >= 5) { track.x5Hold = (Math.round(track.x5Hold * 60) + 1) / 60; if (track.x5Hold > track.x5Best) track.x5Best = track.x5Hold; } else track.x5Hold = 0;
+      if (arrowWatch.length) resolveArrows();
+      if (g.ringWatch) checkRingExit(g.ringWatch, p, dt);
+      if (stage && !g.skillDone && stage.skill.value(g) >= stage.skill.need) {
+        g.skillDone = true;
+        if (g.status !== "over") emit("skill", {});
       }
 
       // Drop the dead into the pool.
@@ -2108,6 +2311,7 @@
     // After the final boss: keep playing for score, or finish.
     function overtimeStart() {
       if (g.status !== "cleared") return;
+      clearGlaze();
       g.overtime = true; g.scoreAtClear = g.score; g.status = "playing"; g.invuln = 2;
       clearAround(3);
       emit("banner", { text: "Overtime! Play on for score" });
@@ -2136,7 +2340,19 @@
         saved.partners.forEach(id => partnersSeen.add(id));
         Object.assign(track, saved.game.track);
         Object.assign(g, saved.game, { track });
+        // Old timers have no member IDs or crossing history. Keep earned
+        // counters and retire only that unverified in-progress ring.
+        if (g.ringWatch && !g.ringWatch.arcs) g.ringWatch = null;
         for (const c of g.crumbs) c.blastHit = g.blasts[c.blastHit] || null;
+        // JSON splits the shared blast, ember and patch counter.
+        const chili = new Map();
+        for (const effect of [...g.blasts, ...g.embers, ...g.patches]) {
+          const a = effect.activation;
+          if (a) {
+            if (!chili.has(a.id)) chili.set(a.id, a);
+            effect.activation = chili.get(a.id);
+          }
+        }
         g.vortices.forEach((v, i) => { v.activation = g.vortices[saved.links[i]].activation; });
       }
     }
@@ -2149,7 +2365,7 @@
   // with a pull toward the nearest tray (then Sugar Cubes). `skill` 0..1
   // shortens how far ahead it looks and adds a little dither, so a lower skill
   // plays more like a beginner.
-  function botInput(g, skill = 1) {
+  function botInput(g, skill = 1, pursueIce = false) {
     const p = g.player, W = g.arena.w, H = g.arena.h;
     const live = [];
     for (const c of g.crumbs) {
@@ -2165,6 +2381,16 @@
     for (const tr of g.trays) { const d = hyp(tr.x - p.x, tr.y - p.y); if (d < bd) { bd = d; best = tr; } }
     if (!best && g.cubes && g.cubes.length) for (const q of g.cubes) { const d = hyp(q.x - p.x, q.y - p.y); if (d < Math.min(bd, 4)) { bd = d; best = q; } }
     if (g.order && (!best || bd > 3)) { best = g.order; bd = hyp(best.x - p.x, best.y - p.y) || 0.01; }
+    // Optional campaign probe. The demo retains its usual tray strategy.
+    if (pursueIce && g.stage?.ice && !g.skillDone) {
+      let nearest = 4;
+      for (const c of g.crumbs) {
+        const d = hyp(c.x - p.x, c.y - p.y);
+        if (c.state === "live" && c.frozen > 0.35 + d / 5 && d < nearest) {
+          best = c; nearest = d; bd = d || 0.001;
+        }
+      }
+    }
     const reach = 0.9 + 1.1 * skill;
     let pick = null, pickScore = -1e9, crowd = 0;
     for (const c of live) if (hyp(c.x - p.x, c.y - p.y) < 2.5) crowd++;
@@ -2197,7 +2423,7 @@
         if (edge < 1.6) score -= (1.6 - edge) * 2.5;
         for (const q of g.patches || []) if (q.kind === "sticky" && hyp(x - q.x, y - q.y) < q.r) score -= 1.5;
       }
-      if (best && !g.soda) score += ((ux * (best.x - p.x) + uy * (best.y - p.y)) / bd) * 1.6;
+      if (best && !g.soda) score += ((ux * (best.x - p.x) + uy * (best.y - p.y)) / bd) * (best.frozen ? 4 : 1.6);
       else score += ((ux * (W / 2 - p.x) + uy * (H / 2 - p.y)) / (hyp(W / 2 - p.x, H / 2 - p.y) + 1)) * 0.4;
       if (g.soda) score += (ux * -p.hy + uy * p.hx) * 0.8;
       const sp = hyp(p.vx, p.vy);
@@ -2212,11 +2438,20 @@
   // that is offered. Hearts and shields come first.
   function autoCard(g) {
     if (!g.offer) return null;
-    for (const id of CARD_ORDER) if (g.offer.indexOf(id) >= 0) return id;
+    for (const id of CARD_ORDER) {
+      if (!g.offer.includes(id)) continue;
+      if (g.autoPairs && id !== "heart" && id !== "lucky") {
+        for (const { tray, helper } of g.autoPairs) {
+          const want = !g.cards[helper] && g.cards[tray] ? helper : g.cards[helper] ? tray : null;
+          if (want && g.offer.includes(want) && CARDS[want].group === CARDS[id].group) return want;
+        }
+      }
+      return id;
+    }
     return g.offer[0];
   }
 
-  const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
+  const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, BANQUETS, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
     TRAYS, TRAY_KINDS, GLAZE, trayName, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, RECIPES, recipeReady, rng, dailySeed, createGame, restoreCourse, botInput, botPick: autoCard };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;

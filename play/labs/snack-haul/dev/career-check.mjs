@@ -316,6 +316,28 @@ try {
   }
 
   // Preserve a previous explicit choice and let Device default resume live tracking.
+  const fresh = await open({}, { viewport: { width: 667, height: 320 } });
+  await fresh.locator('[data-nav="settings"]').click();
+  const full = fresh.locator('[data-set="shake"][data-val="1"]');
+  const steady = fresh.locator('[data-set="cameraShake"][data-val="0"]');
+  assert.equal(await full.getAttribute("aria-pressed"), "true");
+  await steady.click();
+  const motionState = () => fresh.evaluate(() => {
+    const w = window.__snackHaul.world();
+    return [w.reduceMotion, w.cameraShake];
+  });
+  assert.deepEqual(await motionState(), [false, false]);
+  await fresh.reload();
+  await fresh.waitForFunction(() => window.__snackHaul?.world()?.cameraShake === false);
+  assert.deepEqual(await motionState(), [false, false]);
+  await fresh.emulateMedia({ reducedMotion: "reduce" });
+  await fresh.waitForFunction(() => window.__snackHaul.world().reduceMotion);
+  assert.deepEqual(await motionState(), [true, false]);
+  await fresh.emulateMedia({ reducedMotion: "no-preference" });
+  await fresh.waitForFunction(() => !window.__snackHaul.world().reduceMotion);
+  assert.deepEqual(await motionState(), [false, false]);
+  await fresh.context().close();
+
   const motion = await open({ shake: false, motionPicked: true });
   await motion.waitForFunction(() => window.__snackHaul.world().assetStamp);
   const cameraX = page => page.evaluate(() => window.__snackHaul.world().camera.position.x);

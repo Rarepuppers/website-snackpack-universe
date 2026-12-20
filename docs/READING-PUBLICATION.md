@@ -17,9 +17,9 @@ The verifier checks actual app exports against every published story,
 prompt and primary quiz/maths answer; art hashes; metadata; real printable
 text; collection source PDF hashes and copied text; responsive images,
 social cards, shelf, site integrity, contrast and syntax. The optional round
-trip imports the six decodables and proves reviewed HTML/50 image hashes
-remain unchanged. Changed app art fails for review and revisioned web URLs.
-The existing six decodables retain their approved free-web status even where
+trip imports the seven pinned decodables and verifies that their HTML and
+59 image hashes remain unchanged. Changed app art fails for review and revisioned web URLs.
+The original six decodables retain their approved free-web status even where
 the app edition is Pro; no additional Pro book is admitted by that exception.
 
 `test-read-publication.mjs` mutates copies of actual outputs and confirms
