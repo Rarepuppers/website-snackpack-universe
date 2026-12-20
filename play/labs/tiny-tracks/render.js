@@ -226,6 +226,7 @@ function rock(x, y, base, seed) {
 function waterMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
+      uShoal: { value: new THREE.Vector4(99,99,1,1) },
       uMooring: { value: new THREE.Vector4(99,99,99,99) }, uTint: { value: new THREE.Vector3(1,1,1) }, uBaked: { value: false }, uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
       uSky: { value: PAL.sky.clone() }, uCentre: { value: new THREE.Vector2() }, uRadius: { value: 10 }
     },
@@ -240,7 +241,7 @@ function waterMaterial() {
       }`,
     fragmentShader: `
       varying vec3 vW;
-      uniform vec4 uMooring; uniform vec3 uTint; uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
+      uniform vec4 uShoal; uniform vec4 uMooring; uniform vec3 uTint; uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
       uniform vec3 uSky; uniform vec2 uCentre; uniform float uRadius;
       void main() {
         vec2 uv = (vW.xz - uRect.xy) / uRect.zw;
@@ -266,7 +267,7 @@ function waterMaterial() {
           col *= .76 + .24*smoothstep(.0,.17,shadow);
           col = mix(col, vec3(.025,.28,.44), .38*smoothstep(.5,3.6,d));
         }
-        if (uMooring.x < 90.) {
+        if (uMooring.z < 90.) {
           // Reuse the sea pass for hull contact, a broken reflection and buoy rings.
           vec2 q = vW.xz - uMooring.xy;
           vec2 local = mat2(.857,.514,-.514,.857)*q;
@@ -277,6 +278,13 @@ function waterMaterial() {
           col += vec3(.24,.24,.19)*(1.-smoothstep(.008,.068,rim));
           float mirror = length((q-vec2(wave*.085,.27))*vec2(3.1,2.2));
           col = mix(col,vec3(.095,.37,.44),.34*(1.-smoothstep(.16,1.,mirror)));
+        }
+        if (uShoal.x < 90.) {
+          vec2 delta = (vW.xz-uShoal.xy)/uShoal.zw;
+          float surf = length(delta) + .09*wave;
+          col *= .65+.35*smoothstep(.75,1.24,surf);
+          float wash = 1.-smoothstep(.02,.125,abs(surf-1.-.055*ripple));
+          col += vec3(.35,.39,.34)*wash*(.63+.37*sin(7.*delta.x+uTime));
         }
         float sp = sin(vW.x * 9.0 + uTime * 1.3) * sin(vW.z * 8.0 - uTime * 1.1);
         col += smoothstep(0.985, 1.0, sp) * 0.08 * smoothstep(0.6, 2.0, d);
@@ -432,6 +440,8 @@ export class Diorama {
     this.L = L;
     this.derailed = null;
     this.toys.group.visible = false;
+    this.toys.enter(L);
+    this.water.material.uniforms.uShoal.value.set(99,99,1,1);
     this.water.material.uniforms.uMooring.value.set(99,99,99,99);
     if (this.baked) {
       this.baked.map.dispose();
@@ -660,9 +670,16 @@ export class Diorama {
     this.ghost.position.y = 0.06;
     this.scene.add(this.ghost);
   }
+  // These overlays own both buffers and materials. Kit ghosts share materials.
+  releaseOverlay(mesh) {
+    if (!mesh) return;
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
   // Hint glow on a cell.
   setHint(cell) {
-    if (this.hint) { this.scene.remove(this.hint); this.hint = null; }
+    this.releaseOverlay(this.hint); this.hint = null;
     if (!cell) return;
     const g = this.pieceShape(cell.x,cell.y,cell.p,cell.r);
     this.hint = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.6, depthWrite: false }));
@@ -671,8 +688,8 @@ export class Diorama {
   }
   // Dotted preview of the route so far, with a marker where it breaks.
   setPreview(trace) {
-    if (this.preview) { this.scene.remove(this.preview); this.preview.geometry.dispose(); this.preview = null; }
-    if (this.breakMark) { this.scene.remove(this.breakMark); this.breakMark = null; }
+    this.releaseOverlay(this.preview); this.preview = null;
+    this.releaseOverlay(this.breakMark); this.breakMark = null;
     if (!trace) return;
     const path = TT.buildPath(this.L, Object.assign({}, trace, { end: 'dock' }));
     const dots = [];
@@ -946,12 +963,13 @@ export class Diorama {
     return c.h * H;
   }
 
-  update(dt) {
+  update(dt, idle=true) {
     this.time += dt;
-    this.signals?.update(dt);
+    const active = idle && !this.hint && !reducedMotion.matches;
+    this.signals?.update(dt,active);
     const seaTime = reducedMotion.matches ? 0 : this.time;
     this.water.material.uniforms.uTime.value = seaTime;
-    if (this.toys.group.visible) this.toys.update(seaTime, this.L, this.water.material.uniforms.uMooring.value);
+    if (this.toys.group.visible) this.toys.update(seaTime, this, this.water.material.uniforms.uMooring.value,dt,active);
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i]; p.age += dt;
       const k = p.age / p.life;
@@ -1038,6 +1056,7 @@ export class Diorama {
     this.camera.lookAt(target);
     // Shift the island into the space between the top bar and the tray.
     const shift = ((this.insetBottom || 0) - (this.insetTop || 0)) / 2;
+    this.camera.updateMatrixWorld();
     if (this.viewW) this.camera.setViewOffset(this.viewW, this.viewH, 0, shift, this.viewW, this.viewH);
     this.post.material.uniforms.uFocus.value = 0.5 + shift / (this.viewH || 1) * 0.0 + 0.02;
   }

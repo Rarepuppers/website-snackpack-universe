@@ -129,6 +129,18 @@ try {
   // Exercise in-place transitions as well as fresh entry. Use a small render
   // target for software WebGL. Draw counts are independent of pixel density.
   await page.evaluate(() => TTDebug.view.renderer.setPixelRatio(.5));
+  await page.evaluate(() => {
+    const {view:v} = TTDebug;
+    const trace = TT.tracePath(v.L, {});
+    const sample = () => {
+      v.setPreview(trace);
+      if (!v.breakMark) throw Error('Expected unfinished route');
+      v.render();
+      return v.renderer.info.memory.geometries;
+    };
+    const initial = sample();
+    for (let i=0; i<10; i++) if (sample() !== initial) throw Error('Preview geometry leaked');
+  });
   for (const mood of ['day','gold']) for (const [index,id] of ids.entries()) {
     await page.evaluate(([n,mood]) => {
       history.replaceState(null,'','?mood='+mood+'&level='+n);
