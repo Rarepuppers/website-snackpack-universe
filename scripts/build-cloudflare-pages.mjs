@@ -20,7 +20,7 @@ const excludedDirectories = [
 const excludedFiles = new Set(["CNAME", "package.json", "package-lock.json"]);
 const trackedFiles = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
 const publicFiles = trackedFiles.split("\0").filter((file) => file
-  && !file.split("/").some((part) => part.startsWith(".") || part.startsWith("_"))
+  && (file === "_redirects" || !file.split("/").some((part) => part.startsWith(".") || part.startsWith("_")))
   && !file.startsWith("playwright.")
   && !excludedFiles.has(file)
   && !excludedDirectories.some((dir) => file.startsWith(`${dir}/`)));
