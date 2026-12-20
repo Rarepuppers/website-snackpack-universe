@@ -155,20 +155,28 @@ export const swimTime = { value: 0 };
 
 export function swimMaterial(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide });
+  m.forceSinglePass=true;
   const u = { uTime: swimTime, uRate: { value: o.rate || 6 }, uAmp: { value: o.amp ?? 0.06 }, uRim: { value: new THREE.Color(o.rim || "#cfefff") }, uGlow: { value: o.glow || 0 } };
+  u.uWave={value:new THREE.Vector4(6.28318/(o.waveLength||.9),o.tailBoost||2.2,o.headYaw??.012,o.finFlutter??.015)};
+  u.uPause={value:o.pause||0};
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = "attribute vec3 lightMask; varying vec3 vLightMask; uniform float uTime, uRate, uAmp;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+    sh.vertexShader = "attribute vec3 lightMask; varying vec3 vLightMask; uniform vec4 uWave; uniform float uTime, uRate, uAmp, uPause;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
       vLightMask = lightMask;
       float tw = clamp(0.42 - position.x, 0.0, 1.0);
       float ph = modelMatrix[3].x * 0.9 + modelMatrix[3].y * 1.7;
       #ifdef USE_INSTANCING
         ph += instanceMatrix[3].x * .9 + instanceMatrix[3].y * 1.7;
       #endif
-      float wv = sin(position.x * 7.0 - uTime * uRate + ph);
-      transformed.z += wv * uAmp * (0.25 + 2.2 * tw * tw);
-      transformed.z += sin(uTime * uRate * 0.5 + ph) * uAmp * 0.25 * position.x;`);
+      float beat=uTime*uRate+ph;
+      float glide=1.-min(.85,uPause)*smoothstep(.3,.95,sin(beat*.3));
+      float wv = sin(position.x * uWave.x - uTime * uRate + ph)*glide;
+      #ifdef USE_COLOR_ALPHA
+        transformed.y += (1.-color.a)*uWave.w*sin(beat*1.4)*step(.001,uAmp);
+      #endif
+      transformed.z += wv * uAmp * (0.25 + uWave.y * tw * tw);
+      transformed.z += sin(uTime * uRate * 0.5 + ph) * step(.001,uAmp) * uWave.z * position.x;`);
     sh.fragmentShader = "varying vec3 vLightMask; uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
       float fr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6);
       #ifdef USE_COLOR_ALPHA

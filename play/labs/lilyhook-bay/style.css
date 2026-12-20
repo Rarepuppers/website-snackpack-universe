@@ -176,3 +176,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 body.big .sheet { zoom: 1.18; max-height: 73vh; }
 body.big .toast, body.big .drag-hint, body.big .cast-hint, body.big .tank-hint { font-size: 1.15em; }
 .tag i { font-style: normal; letter-spacing: -1px; }
+.specimen { display:block; margin:auto; padding:0; width:100%; background:transparent; box-shadow:none; }
+.turn { display:block; margin:auto; width:min(100%,256px); }
+.portrait { width:65px; height:65px; vertical-align:middle; margin-right:6px; }
+.tank-hint { background:rgba(22,51,54,.72); width:fit-content; max-width:90%; margin:auto; padding:6px 12px; border-radius:18px; }

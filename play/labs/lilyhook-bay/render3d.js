@@ -33,9 +33,9 @@ export function createRenderer(canvas, opts = {}) {
   const art = lilyArt(window.LilyhookArt);
   const fishGeo = {}, fishMat = {}, glowMats = [];
   function speciesKey(sp, rare) { return sp + (rare ? ":rare" : ""); }
-  function geoFor(sp, rare) {
-    const k = speciesKey(sp, rare);
-    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = art.geometry(sp, rare) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), rare); }
+  function geoFor(sp, rare, animate=false) {
+    const k = speciesKey(sp, rare)+(animate?":tank":"");
+    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = art.geometry(sp, rare, animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), rare); }
     return fishGeo[k];
   }
   // Glowing fish draw after the darkness veil, so they shine in the deep.
@@ -43,7 +43,7 @@ export function createRenderer(canvas, opts = {}) {
     const k = sp + (caught ? ":c" : "");
     if (!fishMat[k]) {
       const s = BB.BY_ID[sp];
-      fishMat[k] = swimMaterial({ rate: (caught ? 16 : art.swim(sp)?.rate ?? 4 + s.speed * 2.5), amp: caught ? 0.09 : art.swim(sp)?.amp ?? 0.05, glow: s.look.glow ? 0.3 : 0, rim: s.look.glow ? "#fff1b0" : "#cdeeff" });
+      fishMat[k] = swimMaterial({ ...art.swim(sp), rate: (caught ? 16 : art.swim(sp)?.rate ?? 4 + s.speed * 2.5), amp: caught ? 0.09 : art.swim(sp)?.amp ?? 0.05, glow: s.look.glow ? 0.3 : 0, rim: s.look.glow ? "#fff1b0" : "#cdeeff" });
       if (s.look.glow) { fishMat[k].transparent = true; fishMat[k].fog = false; glowMats.push(fishMat[k]); }
     }
     return fishMat[k];
@@ -242,7 +242,33 @@ export function createRenderer(canvas, opts = {}) {
   const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12), std("#d9dde0", { metalness: 0.6, roughness: 0.3 }));
   reel.position.copy(rodBase).lerp(ROD_TIP, 0.12); reel.rotation.x = Math.PI / 2; pier.add(reel);
   pond.add(pier);
-  if (art.pier) pond.add(art.pier);
+  const docks={}, pending=new Set();
+  let dock, currentWeather;
+  function visit(id){
+    if(!docks[id]) {
+      const group=art.pier(id);
+      if(group){
+        const host=art.model("host-"+id);
+        if(host){
+          host.position.set(4.12,1.59,.38);
+          host.rotation.y=-.48;
+          group.add(host);
+        }
+        docks[id]=group;
+        pond.add(group);
+      }else if(!pending.has(id) && !window.LilyhookArt?.["pier_"+id] && !location.protocol.startsWith("file")){
+        pending.add(id);
+        const script=document.createElement("script");
+        script.src="assets/pier-"+id+".js";
+        script.onload=()=>{ if(water.id===id)setWater(id,currentWeather); };
+        script.onerror=()=>pending.delete(id);
+        document.head.append(script);
+      }
+    }
+    if(dock)dock.visible=false;
+    dock=docks[id];
+    if(dock)dock.visible=true;
+  }
 
   // A preview school only on the idle dock. Never participates in a cast.
   const school = new THREE.Group();
@@ -331,7 +357,22 @@ export function createRenderer(canvas, opts = {}) {
     const weather = water.dark ? "clear" : (wx || "clear");
     const L = water.look, night = weather === "night" || water.dark, wet = weather === "rain";
     dark = water.dark || weather === "night";
-    const kit = water.id === "lily" && art.water;
+    currentWeather=weather;
+    const previousDock=dock;
+    visit(water.id);
+    const kit=art.water;
+    if(kit)kit.palette=window.LilyhookArt["water_"+water.id]?.stops ? window.LilyhookArt["water_"+water.id] : window.LilyhookArt.water_lily.palette;
+    const preview={
+      lily:["koi","goldie","perch","minnow","minnow"],
+      kelp:["wrasse","damsel","snapper","sprat","sprat"],
+      lantern:["lanterngold","teacarp","inkloach","blossom","blossom"],
+      deep:["lanternfish","hatchet","grouper","smelt","smelt"]
+    };
+    school.children.forEach((m,i)=>{
+      const sp=preview[water.id][i];
+      m.geometry=geoFor(sp,false);
+      m.material=matFor(sp,false);
+    });
     skyU.uPondSky.value = !!kit;
     const sky3 = night ? ["#2a3470", "#161c46", "#070a1c"] : kit ? ["#ffcf85","#f38464","#6c98c8"] : L.sky;
     skyU.uA.value.set(sky3[0]); skyU.uB.value.set(sky3[1]); skyU.uC.value.set(sky3[2]);
@@ -382,22 +423,21 @@ export function createRenderer(canvas, opts = {}) {
     weeds.instanceMatrix.needsUpdate = true; weeds.instanceColor.needsUpdate = true;
     lilies.visible = water.id === "lily" || water.id === "lantern";
     reedStems.visible = reedTops.visible = water.id !== "deep";
-    if (art.pier) {
-      const usePier = water.id === "lily";
-      art.pier.visible = usePier;
+    {
+      const usePier = !!dock;
       for (const mesh of [pier,hills,crowns,trunks,rocks,floor]) mesh.visible = !usePier;
       if (usePier) {
         lilies.visible = reedStems.visible = reedTops.visible = false;
-        for (const mesh of art.pier.children)
-          mesh.geometry.setAttribute("color",mesh.userData.weather[night ? 2 : wet ? 1 : 0]);
+        dock.userData.target=new THREE.Vector3(night||wet?0:1,wet?1:0,night?1:0);
+        if(previousDock!==dock || calm)dock.userData.weights.copy(dock.userData.target);
       }
     }
     hookMetal.color.set(kit ? "#ffbc26" : "#e8eef2");
     hookMetal.emissive.set(kit ? "#bf6715" : "#000000");
     sinker.material.color.set(kit ? "#ff5138" : "#7d8790");
     sinker.material.emissive.set(kit ? "#aa2412" : "#000000");
-    shoreLanterns.visible = water.id === "lantern";
-    ruins.visible = water.id === "deep";
+    shoreLanterns.visible = !dock && water.id === "lantern";
+    ruins.visible = !dock && water.id === "deep";
     const treeCols = { lily: ["#4f7d47", "#f4b6c6"], kelp: ["#3f8a5a", "#5aa86a"], lantern: ["#f4b6c6", "#e88aa8"], deep: ["#1c2448", "#2a3460"] }[water.id];
     for (let i = 0; i < TREES; i++) crowns.setColorAt(i, col(treeCols[i % 5 === 2 ? 1 : 0]));
     crowns.instanceColor.needsUpdate = true;
@@ -412,7 +452,11 @@ export function createRenderer(canvas, opts = {}) {
     darkU.uTint.value.set(water.dark ? L.deep : "#05081a");
     snowMat.color.set(water.id === "deep" ? "#b8c8ff" : "#e8fff4");
   }
-  function setBobber(colours) { bTopMat.color.set(colours[0]); bBotMat.color.set(colours[1]); }
+  function setBobber(colours) {
+    const sculpt=art.model("float-"+BB.BOBBERS.find(b=>b.colours[0]===colours[0])?.id);
+    bobber.clear();
+    if(sculpt)bobber.add(sculpt);else bobber.add(bTop,bBot,bStick);
+    bTopMat.color.set(colours[0]); bBotMat.color.set(colours[1]); }
 
   // Per-cast objects.
   const castGroup = new THREE.Group(); pond.add(castGroup);
@@ -428,13 +472,14 @@ export function createRenderer(canvas, opts = {}) {
   const eelMat = swimMaterial({ rate: 9, amp: 0.12, rim: "#b0ffe0" });
   const eelGeo = buildFishGeometry({ depth: 0.09, body: "#2a5a4a", belly: "#8ac0a0", accent: "#e8f060", pattern: "spots", tail: "round", seed: 3 }, false);
   const currentMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: waterU.uTime, uDir: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTiles: waterU.uTiles, uTime: waterU.uTime, uDir: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: VS_UV,
-    fragmentShader: "uniform float uTime, uDir; varying vec2 vu; void main(){ float s = fract(vu.x*6. - uTime*.9*uDir + sin(vu.y*9.)*.08); float a = smoothstep(.0,.15,s)*smoothstep(.45,.15,s) * sin(vu.y*3.14159) * .22; gl_FragColor=vec4(vec3(.8,1.,.95)*a,1.); }"
+    fragmentShader: "uniform sampler2D uTiles; uniform float uTime, uDir; varying vec2 vu; void main(){ float s = fract(vu.x*6. - uTime*.9*uDir + sin(vu.y*9.)*.08); float a = smoothstep(.0,.15,s)*smoothstep(.45,.15,s) * sin(vu.y*3.14159) * (.22+.12*texture2D(uTiles,vec2(s,vu.y)).r); gl_FragColor=vec4(vec3(.8,1.,.95)*a,1.); }"
   });
   const relicGeo = {}; // shared shapes for relic stand-ins
 
   function relicModel(id) {
+    const model=art.model(id); if(model){model.children[0].renderOrder=930;return model;}
     const g = new THREE.Group();
     const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
     if (id === "teacup") {
@@ -476,6 +521,19 @@ export function createRenderer(canvas, opts = {}) {
   void relicGeo;
 
   function hazardModel(z) {
+    const model=art.model(z.kind==="log" && water.id==="lantern" ? "log-lantern" : z.kind);
+    if(model){
+      model.userData.z=z;
+      model.position.set(z.x,-z.d,0);
+      if(z.kind==="log")model.scale.x=z.w;
+      if(z.kind==="pillar")model.scale.set(z.w,z.h,1);
+      if(z.kind==="turtle")model.userData.fl=[];
+      if(z.kind==="eel"){
+        model.scale.setScalar(z.len);
+        model.children[0].material=eelMat;
+      }
+      return model;
+    }
     const o = new THREE.Group();
     if (z.kind === "log") {
       const body = new THREE.Mesh(logGeo, logMat); body.scale.y = z.w; body.rotation.z = Math.PI / 2;
@@ -571,13 +629,14 @@ export function createRenderer(canvas, opts = {}) {
   [[7.4, 0.25, -4.5, 7.9], [7.4, 0.25, -4.5, 2.5], [0.25, 5.6, -8.1, 5.2], [0.25, 5.6, -0.9, 5.2], [0.18, 5.4, -4.5, 5.2]].forEach(([w2, h2, x2, y2], i) => winFrames.setMatrixAt(i, m4.compose(v3.set(x2, y2, -5.85), q.identity(), s3.set(w2, h2, 1))));
   room.add(winFrames);
   const desk = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 9), std("#b5804e")); desk.position.set(0, -2.6, -1); room.add(desk);
+  const scenery=art.model("room"); if(scenery)room.add(scenery);
   const tankG = new THREE.Group(); room.add(tankG);
 
   /* Each tank: a glass shape, a floor, a water line, decoration spots, and
    * an inside() test the fish swim within. */
-  const glassMat = new THREE.MeshStandardMaterial({ color: col("#e9fbff"), transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const glassMat = new THREE.MeshStandardMaterial({ color: col("#e9fbff"), transparent: true, opacity: .08, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
   glassMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "float fr = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0); outgoingLight += vec3(1.)*fr*.9; diffuseColor.a = clamp(diffuseColor.a + fr*.6, 0., 1.);\n#include <opaque_fragment>"); };
-  const waterInMat = new THREE.MeshStandardMaterial({ color: col("#6cc3c0"), transparent: true, opacity: 0.22, roughness: 0.1, depthWrite: false });
+  const waterInMat = new THREE.MeshStandardMaterial({ color: col("#6cc3c0"), transparent: true, opacity: 0.12, roughness: 0.1, depthWrite: false });
   const waterTopMat = new THREE.MeshStandardMaterial({ color: col("#9fe0da"), transparent: true, opacity: 0.45, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
   let shape = null;
   function boxShape(w, h, d, trim, extra) {
@@ -652,6 +711,7 @@ export function createRenderer(canvas, opts = {}) {
 
   /* Decorations: code-built stand-ins, about 1 unit across, sitting on y 0. */
   function decoModel(id) {
+    const model=art.model(id); if(model)return model;
     const d = BB.DECO_BY_ID[id], c = d.colour, g = new THREE.Group(), M = std(c);
     const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat || M); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
     const glowMat = new THREE.MeshStandardMaterial({ color: col(c), emissive: col(c), emissiveIntensity: 0.6, roughness: 0.2 });
@@ -682,8 +742,21 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   function setTank(id, fishList, decoList) {
+    // Food belongs to this tank. Never lure the next tank into the previous meal.
+    for(let i=0;i<FLAKES;i++)flakePos[i*3+1]=-99;
     tankG.clear(); tankFish.length = 0;
     shape = SHAPES[id]();
+    const shell=art.model(id);
+    if(shell){
+      shape.group.remove(shape.glass);
+      for(const obj of [...shape.group.children]){
+        if(obj.material===waterTopMat || obj.isInstancedMesh && obj.count===12)shape.group.remove(obj);
+      }
+      shape.glass=shell.getObjectByName("Glass");
+      shape.glass.material=glassMat;
+      shell.getObjectByName("WaterTop").material=waterTopMat;
+      shape.group.add(shell);
+    }
     tankG.add(shape.group);
     const cols = GRAVEL[id].map(col), N = 240;
     const gravel = new THREE.InstancedMesh(gravelGeo, std("#ffffff", { flatShading: true }), N);
@@ -712,10 +785,23 @@ export function createRenderer(canvas, opts = {}) {
     (fishList || []).forEach((f, i) => {
       const sp = BB.BY_ID[f.sp];
       if (!sp) return;
-      const m = new THREE.Mesh(geoFor(f.sp, f.rare), matFor(f.sp, false));
+      const swim=art.swim(f.sp);
+      const personality=BB.PERSONALITIES[f.pers];
+      const style=f.sp+":"+personality.id;
+      if(!fishMat[style])fishMat[style]=swimMaterial({
+        ...swim,rate:(swim?.rate??6)*personality.speed,
+        pause:swim?.pausePers?.[personality.id]??(personality.id==="sleepy"?.86:swim?.pause),
+        amp:personality.id==="shy"?.067:swim?.amp,glow:sp.look.glow?.27:0
+      });
+      const m = new THREE.Mesh(geoFor(f.sp, f.rare, true),fishMat[style]);
       const len = Math.min(1.35, 0.7 + sp.len * 0.32) * BB.SIZES[f.size].scale * (id === "bowl" ? 1 : 0.9);
       m.scale.setScalar(len);
-      const pos = new THREE.Vector3((i - fishList.length / 2) * 0.4, shape.floorY + 1 + (i % 3) * 0.4, 0);
+      const lanes=Math.min(5,fishList.length);
+      const pos=new THREE.Vector3(
+        ((i%lanes+.5)/lanes-.5)*shape.size[0]*.84,
+        shape.floorY+.82+(i*2%5)/5*(shape.waterY-shape.floorY-1.21),
+        (Math.floor(i/5)-.7)*.49
+      );
       if (!shape.inside(pos, 0.3)) pos.set(0, shape.floorY + 1.2, 0);
       const pers = BB.PERSONALITIES[f.pers];
       tankFish.push({ m, pos, vel: new THREE.Vector3(0.3, 0, 0), target: pos.clone(), speed: 0.35 * pers.speed + 0.15, pers, len, t: rand() * 4, loop: 2 + rand() * 6, spin: 0 });
@@ -736,7 +822,15 @@ export function createRenderer(canvas, opts = {}) {
       f.vel.add(away.normalize().multiplyScalar(f.pers.id === "curious" ? -0.8 : 2.4));
       f.t = 0;
     }
-    if (hitFish >= 0) tankFish[hitFish].spin = 1;
+    if(hitFish>=0){
+      const fish=tankFish[hitFish];
+      fish.spin=1;fish.gesture="hello";
+      for(let i=0;i<3;i++){
+        const ring=rings[ringNext++%rings.length];
+        ring.life=1-i*.12;ring.m.visible=true;
+        ring.m.position.set(fish.pos.x+.15*i,0,fish.pos.z);
+      }
+    }
     return { glass: !!hit, fish: hitFish };
   }
   /* Surface ripples: drag on the water top. Rings spread and fade, and the
@@ -798,10 +892,16 @@ export function createRenderer(canvas, opts = {}) {
   let shake = 0;
   const hookScreen = new THREE.Vector3(), tmpCol = new THREE.Color();
   function renderPond(view, dt) {
+    tankStats=null;
     swimTime.value += dt; waterU.uTime.value += dt;
     const g = view.g;
     castGroup.visible = !!g;
-    school.visible = !g && !!art.pier && water.id === "lily";
+    school.visible = !g && !!dock;
+    if(dock){
+      dock.userData.weights.lerp(dock.userData.target,calm?1:1-Math.exp(-dt*7));
+      const kelp=dock.getObjectByName("KelpTall");
+      if(kelp)kelp.position.x=calm?0:.17*Math.sin(swimTime.value*.83);
+    }
     if (school.visible) for (const m of school.children) {
       const {x,y,dir} = m.userData;
       const a = calm ? x : swimTime.value*.36+x;
@@ -872,11 +972,17 @@ export function createRenderer(canvas, opts = {}) {
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 1.3 + z.d) * 0.15, -0.1);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;
           o.userData.fl.forEach((f, i) => { f.rotation.y = Math.sin(swimTime.value * 4 + i * 1.6) * 0.5; });
-          o.scale.setScalar(z.hitT > 1.2 ? 1.15 : 1);
+          const morph=o.children[0].morphTargetInfluences;
+          if(morph){
+            morph[0]=calm?0:.5+.5*Math.sin(swimTime.value*4);
+            morph[1]=THREE.MathUtils.smoothstep(z.hitT,.95,1.4);
+          }else o.scale.setScalar(z.hitT > 1.2 ? 1.15 : 1);
         } else if (z.kind === "puffer") {
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 1.7 + z.d) * 0.2, -0.05);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;
-          o.scale.setScalar(z.hitT > 0.8 ? 1.6 : 1 + Math.sin(swimTime.value * 2 + z.d) * 0.04);
+          const morph=o.children[0].morphTargetInfluences;
+          if(morph)morph[0]=THREE.MathUtils.smoothstep(z.hitT,.34,1.12);
+          else o.scale.setScalar(z.hitT>.8?1.6:1);
         } else if (z.kind === "eel") {
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 2 + z.d) * 0.1, 0.05);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;
@@ -939,15 +1045,61 @@ export function createRenderer(canvas, opts = {}) {
     renderer.render(pond, camera);
   }
 
+  // Focus on the fish. Blur only the outer desk and room at display resolution.
+  const focusTarget=new THREE.WebGLRenderTarget(1,1,{samples:low?0:2,type:renderer.extensions.has("EXT_color_buffer_float")?THREE.HalfFloatType:THREE.UnsignedByteType});
+  const focusScene=new THREE.Scene(), focusCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  const focusMat=new THREE.ShaderMaterial({
+    uniforms:{frameTex:{value:focusTarget.texture},pixel:{value:new THREE.Vector2()},dim:{value:1}},
+    vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader:`varying vec2 v;uniform sampler2D frameTex;uniform vec2 pixel;uniform float dim;
+      void main(){
+        vec2 d=pixel*smoothstep(.225,.5,abs(v.y-.5))*3.;
+        vec3 c=texture2D(frameTex,v).rgb*4.;
+        c+=texture2D(frameTex,v+d).rgb+texture2D(frameTex,v-d).rgb;
+        d.y=-d.y;
+        c+=texture2D(frameTex,v+d).rgb+texture2D(frameTex,v-d).rgb;
+        gl_FragColor=vec4(c*dim*.125,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  focusScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),focusMat));
+  // Reuse the focus texture instead of re-rendering the entire tank for transmission.
+  const glassScene=new THREE.Scene();
+  const lens=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({
+    uniforms:focusMat.uniforms,
+    side:THREE.FrontSide,
+    vertexShader:`varying vec3 n;varying vec3 view;
+      void main(){
+        n=normalMatrix*normal;
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        view=-p.xyz;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`varying vec3 n;varying vec3 view;
+      uniform sampler2D frameTex; uniform vec2 pixel;uniform float dim;
+      void main(){
+        vec3 N=normalize(n);
+        float edge=pow(1.-abs(dot(N,normalize(view))),2.6);
+        vec2 uv=gl_FragCoord.xy*pixel;
+        vec3 base=texture2D(frameTex,uv-(N.xy+normalize(view).xy)*(.004+.011*edge)).rgb;
+        gl_FragColor=vec4((base+vec3(.56,.93,1.)*(edge*.55+.012))*dim,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  }));
+  lens.matrixAutoUpdate=false;
+  glassScene.add(lens);
+  let tankStats=null;
   function renderTank(dt) {
     swimTime.value += dt; waterU.uTime.value += dt;
     const t = swimTime.value;
-    if (relax) tankYaw = Math.sin(t * 0.08) * 0.35;
+    if (relax && !calm) tankYaw = Math.sin(t * 0.08) * 0.35;
     // Fit the whole tank: height in landscape, width in portrait.
     const tv = Math.tan(THREE.MathUtils.degToRad(tankCam.fov / 2));
     const fit = Math.max(shape.fit, (shape.half[0] + 0.45) / (tv * tankCam.aspect) + shape.half[2], (shape.half[1] + 1.1) / tv + shape.half[2]);
     // Sit a little above the waterline so the surface (and its ripples) reads.
-    const camY = Math.max(1.6, shape.group.position.y + shape.waterY + 1.1);
+    const camY = Math.max(2.2, shape.group.position.y + shape.waterY + fit*.155);
     tankCam.position.set(Math.sin(tankYaw) * fit, camY, Math.cos(tankYaw) * fit);
     tankCam.lookAt(0, -0.2, 0);
     if (shape.neon) shape.neon.forEach((r, i) => r.material.color.setHSL((t * 0.05 + i * 0.5) % 1, 1, 0.55));
@@ -966,11 +1118,22 @@ export function createRenderer(canvas, opts = {}) {
       for (let i = 0; i < FLAKES; i++) { if (flakePos[i * 3 + 1] < -50) continue; const d = Math.hypot(flakePos[i * 3] - f.pos.x, flakePos[i * 3 + 1] - f.pos.y, flakePos[i * 3 + 2] - f.pos.z); if (d < best) { best = d; food = i; } }
       if (food >= 0) {
         f.target.set(flakePos[food * 3], flakePos[food * 3 + 1], flakePos[food * 3 + 2]);
-        if (best < 0.22) flakePos[food * 3 + 1] = -99;
+        if(best<.22){
+          flakePos[food*3+1]=-99;
+          f.spin=1;f.gesture="feed";
+        }
       } else if (f.t <= 0 || f.pos.distanceTo(f.target) < 0.2) {
         let tries = 0;
         do { f.target.set((Math.random() - 0.5) * sw, shape.floorY + 0.6 + Math.random() * (shape.waterY - shape.floorY - 0.8), (Math.random() - 0.5) * sd); } while (!shape.inside(f.target, 0.6) && ++tries < 30);
         if (tries >= 30) f.target.set(0, (shape.floorY + shape.waterY) / 2, 0);
+        const goal=f.target.clone();
+        switch(f.pers.id){
+          case "sleepy":goal.y=shape.floorY+.66;break;
+          case "showoff":goal.z=sd*.28;break;
+          case "zoomies":goal.x=(f.pos.x<0?1:-1)*sw*.34;break;
+          case "shy":case "grumpy":goal.z=-sd*.26;goal.y=shape.floorY+.71;break;
+        }
+        if(shape.inside(goal,.45))f.target.copy(goal);
         f.t = (f.pers.id === "sleepy" ? 5 : 2) + Math.random() * 3;
       }
       const want = f.target.clone().sub(f.pos); const dist = want.length();
@@ -983,23 +1146,56 @@ export function createRenderer(canvas, opts = {}) {
       const yaw = Math.atan2(-f.vel.z, f.vel.x);
       f.m.rotation.y += (((yaw - f.m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 4);
       // Harmony: happy fish do a loop now and then; a tapped fish does one now.
+      if(calm)f.spin=0;
       f.loop -= dt;
-      if (harmony && f.loop <= 0 && f.spin <= 0) { f.spin = 1; f.loop = 6 + Math.random() * 6; }
-      if (f.spin > 0) { f.spin = Math.max(0, f.spin - dt * 1.2); f.m.rotation.z = (1 - f.spin) * Math.PI * 2; }
+      if (!calm && harmony && f.loop <= 0 && f.spin <= 0) { f.spin = 1; f.gesture="harmony"; f.loop = 6 + Math.random() * 6; }
+      const morph=f.m.morphTargetInfluences;
+      if(morph)morph[0]=0;
+      if(f.spin>0 && !calm){
+        f.spin=Math.max(0,f.spin-dt*(f.gesture==="feed"?2.6:1.1));
+        const curve=window.LilyhookArt?.gestures?.[f.gesture];
+        if(curve){
+          const phase=(1-f.spin)*32, i=Math.min(31,Math.floor(phase));
+          const sample=k=>THREE.MathUtils.lerp(curve[i][k],curve[i+1][k],phase-i);
+          v3.copy(f.pos);v3.x+=sample(0);v3.y+=sample(1);
+          if(shape.inside(v3,.22))f.m.position.copy(v3);
+          f.m.rotation.z=sample(2);
+          if(morph)morph[0]=sample(3);
+        }
+      }
       else f.m.rotation.z = THREE.MathUtils.clamp(f.vel.y * 0.6, -0.5, 0.5);
     }
-    renderer.render(room, tankCam);
+    if(low){renderer.render(room,tankCam);return;}
+    focusTarget.setSize(canvas.width,canvas.height);
+    focusMat.uniforms.pixel.value.set(1/canvas.width,1/canvas.height);
+    focusMat.uniforms.dim.value=relax?.68:1;
+    shape.glass.visible=false;
+    renderer.setRenderTarget(focusTarget);
+    renderer.render(room,tankCam);
+    tankStats={calls:renderer.info.render.calls+1,tris:renderer.info.render.triangles+2};
+    renderer.setRenderTarget(null);
+    renderer.render(focusScene,focusCam);
+    shape.glass.visible=true;
+    lens.geometry=shape.glass.geometry;
+    lens.matrix.copy(shape.glass.matrixWorld);
+    lens.matrixWorldNeedsUpdate=true;
+    renderer.autoClear=false;
+    renderer.clearDepth();
+    renderer.render(glassScene,tankCam);
+    renderer.autoClear=true;
+    tankStats.calls+=renderer.info.render.calls;
+    tankStats.tris+=renderer.info.render.triangles;
   }
 
   /* Thumbnails for cards and the Guide, rendered once per species on one
    * shared offscreen renderer (one WebGL context, not one per fish). */
   const thumbs = {};
   let thumbR = null, thumbScene = null, thumbCam = null, thumbMat = null;
-  function thumb(sp, rare) {
+  function thumb(sp, rare, angle, target) {
     const k = speciesKey(sp, rare);
-    if (thumbs[k]) return thumbs[k];
+    if (!target && thumbs[k]) return thumbs[k];
     if (!thumbR) {
-      const c = document.createElement("canvas"); c.width = 220; c.height = 150;
+      const c = document.createElement("canvas"); c.width = 256; c.height = 176;
       thumbR = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
       thumbR.outputColorSpace = THREE.SRGBColorSpace; thumbR.toneMapping = THREE.ACESFilmicToneMapping;
       thumbScene = new THREE.Scene(); thumbScene.add(new THREE.HemisphereLight(col("#fff4dc"), col("#5a8a8a"), 1.6));
@@ -1007,9 +1203,20 @@ export function createRenderer(canvas, opts = {}) {
       thumbMat = swimMaterial({ amp: 0 });
       thumbCam = new THREE.PerspectiveCamera(30, 220 / 150, 0.1, 10); thumbCam.position.set(0, 0.05, 2.1); thumbCam.lookAt(-0.04, 0, 0);
     }
-    const m = new THREE.Mesh(geoFor(sp, rare), thumbMat); m.rotation.y = -0.35; thumbScene.add(m);
+    const portrait=sp.startsWith("host-");
+    const m = portrait ? art.model(sp) : new THREE.Mesh(geoFor(sp, rare), thumbMat);
+    if(!m)return "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+    if(thumbR.domElement.width!==(portrait?512:256))thumbR.setSize(portrait?512:256,portrait?512:176,false);
+    thumbCam.aspect=portrait?1:256/176;
+    thumbCam.updateProjectionMatrix();
+    if(portrait)m.scale.setScalar(.76);
+    m.rotation.y = angle ?? (portrait?-.12:-.35); thumbScene.add(m);
     thumbR.render(thumbScene, thumbCam);
-    thumbs[k] = thumbR.domElement.toDataURL("image/png");
+    if(target) {
+      const ctx=target.getContext("2d");
+      ctx.clearRect(0,0,256,176);
+      ctx.drawImage(thumbR.domElement,0,0);
+    } else thumbs[k] = thumbR.domElement.toDataURL("image/png");
     thumbScene.remove(m);
     return thumbs[k];
   }
@@ -1029,6 +1236,6 @@ export function createRenderer(canvas, opts = {}) {
     yaw(d) { if (!relax) tankYaw = THREE.MathUtils.clamp(tankYaw + d, -0.6, 0.6); },
     renderPond, renderTank, ROD_TIP,
     get harmony() { return harmony; },
-    stats() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
+    stats() { return tankStats || { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
   };
 }

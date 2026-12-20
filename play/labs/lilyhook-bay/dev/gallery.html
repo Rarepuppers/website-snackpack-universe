@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lilyhook Bay · Lily Pond gallery</title>
+<title>Lilyhook Bay · Four waters gallery</title>
 <style>
 body{background:#063644;color:#fff3cf;font:16px system-ui;margin:4vw auto;width:min(92%,1024px)}
 h1{font: bold 2em Georgia;margin-bottom:0}
@@ -10,13 +10,16 @@ main{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(280p
 section{background:linear-gradient(162deg,#259f99,#084555);padding:16px;border-radius:22px}
 h2{font: bold 1.3em Georgia;margin:0}img{width:50%;vertical-align:middle}small{color:#ddffff}
 </style>
-<h1>Lilyhook Bay</h1><p>Lily Pond · standard and rare palettes</p>
-<main></main>
+<h1>Lilyhook Bay</h1><p>Four waters · standard and rare palettes</p>
+<script src="../assets/fish-kelp.js"></script>
+<script src="../assets/fish-lantern.js"></script>
+<script src="../assets/fish-deep.js"></script>
+<script src="../assets/pier-lily.js"></script><main></main>
 <script src="../engine.js"></script><script src="../assets/fish-lily.js"></script>
 <script type="module">
 import {createRenderer} from "../render3d.js";
 const r=createRenderer(document.createElement("canvas"));
-for(const id of Object.keys(window.LilyhookArt.fish)){
+for(const id of window.LilyhookBay.SPECIES.map(s=>s.id)){
   const section=document.createElement("section");
   const s=window.LilyhookBay.BY_ID[id];
   section.innerHTML='<h2>'+s.name+'</h2>';

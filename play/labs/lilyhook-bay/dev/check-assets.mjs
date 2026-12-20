@@ -11,12 +11,12 @@ assert(dir,"Expected the Blender output directory");
 const game = join(dirname(fileURLToPath(import.meta.url)), "..");
 const window = {};
 let size = 0;
-for (const category of ["fish","pier","water"]) {
-  const js = fs.readFileSync(join(game,"assets",category+"-lily.js"),"utf8");
+for (const category of fs.readdirSync(join(game,"assets")).filter(f=>f.endsWith(".js"))) {
+  const js = fs.readFileSync(join(game,"assets",category),"utf8");
   size += Buffer.byteLength(js);
   runInNewContext(js,{window});
 }
-const {fish,pier,water} = window.LilyhookArt;
+const art=window.LilyhookArt, water=art.water_lily;
 function original(file,str) {
   const buf = Buffer.from(str,"base64");
   assert(buf.equals(fs.readFileSync(join(dir,file))),file+" pack is stale");
@@ -39,16 +39,16 @@ function measure(id,str) {
     const p=m.primitives[0],a=p.attributes;
     const pos=doc.accessors[a.POSITION],idx=data(p.indices);
     for(let i=0;i<idx.length;i+=2) assert(idx.readUInt16LE(i)<pos.count);
-    for(const key of ["NORMAL","COLOR_0","COLOR_1"])assert.equal(doc.accessors[a[key]].count,pos.count);
+    for(const key of ["NORMAL","COLOR_0"])assert.equal(doc.accessors[a[key]].count,pos.count);
     assert.equal(idx.length%6,0);
     tris+=idx.length/6;
     if(m.name.startsWith("Bank_"))banks+=idx.length/6;
-    if(id==="pier-lily") {
+    if(id.startsWith("pier-")) {
       assert.equal(doc.accessors[a.COLOR_2].count,pos.count);
       if(m.name==="Bank_L")assert(pos.max[0]<=-6.4);
       if(m.name==="Bank_R")assert(pos.min[0]>=6.4);
       if(m.name==="Floor")assert(Math.abs(pos.max[1]+60.6)<.12);
-    } else {
+    } else if(BB.BY_ID[id]) {
       assert.equal(m.name,"Fish_"+id);
       assert(Math.abs(pos.max[0]-.50)<.02 && pos.min[0]>=-.76);
       assert.equal(doc.materials[p.material].name,"fish");
@@ -58,17 +58,43 @@ function measure(id,str) {
       if(BB.BY_ID[id].look.glow)assert(data(a.COLOR_2).some(v=>v>0));
     }
   }
-  if(id==="pier-lily"){
+  if(id.startsWith("pier-")){
     assert(tris<=40000 && banks<=12000 && doc.meshes.length<=14 && doc.materials.length<=6);
     assert.deepEqual(doc.nodes.find(n=>n.name==="RodTip").translation,[2.3,4.1,.3]);
-  }else{
+  }else if(id.startsWith("tank-")){
+    const tank=BB.TANK_BY_ID[id.slice(5)];
+    assert.deepEqual(doc.meshes.map(m=>m.name),["Glass","Trim","Floor","WaterTop"]);
+    assert.equal(doc.nodes.length,4+tank.spots);
+    assert(tris<=6000 && doc.materials.length<=4);
+  }else if(BB.DECO_BY_ID[id]){
+    assert.equal(doc.meshes[0].name,"Deco_"+id);
+    assert(tris<=1500 && doc.materials.length===1);
+  }else if(BB.WATERS.some(w=>w.relics.some(r=>r.id===id))){
+    assert(tris<=800);
+  }else if(BB.BY_ID[id]){
     assert(doc.meshes.length===1 && doc.materials.length===1);
     assert(tris>=800 && tris<=(BB.BY_ID[id].rarity==="legend"?2000:1500));
   }
   console.log(id,tris,"triangles,",doc.meshes.length,"mesh draws,",b.length,"bytes");
 }
-for(const id of ["minnow","perch","carp","koi","goldie","marigold"])measure(id,fish[id].glb);
-measure("pier-lily",pier);
+for(const w of BB.WATERS){
+  const school=art["fish_"+w.id];
+  assert.equal(Object.keys(school).length,10);
+  for(const id of w.species){
+    assert(school[id].swim.rate>0);
+    measure(id,school[id].glb);
+  }
+  measure("pier-"+w.id,art["pier_"+w.id]);
+  for(const id of ["host-"+w.id,...w.relics.map(r=>r.id)])measure(id,art.props[id]);
+  const pal=w.id==="lily"?water.palette:art["water_"+w.id];
+  assert.equal(pal.stops.length,4);
+  for(const wx of ["clear","rain","night"])assert(Number.isFinite(pal[wx].beam));
+}
+for(const id of ["log","log-lantern","pillar","puffer","turtle","eel",...BB.BOBBERS.map(b=>"float-"+b.id)])measure(id,art.props[id]);
+for(const d of BB.DECOS)measure(d.id,art["decos_"+d.set][d.id]);
+for(const t of BB.TANKS)measure("tank-"+t.id,art.tanks[t.id]);
+measure("room",art.tanks.room);
+assert.equal(JSON.stringify(art.gestures),JSON.stringify(JSON.parse(fs.readFileSync(join(dir,"gestures.json")))));
 let textures=0;
 for(const [name,w,h] of [["beam",128,512],["particle",64,64],["caustic",512,512]]) {
   const b=original(name+".ktx2",water[name]);
@@ -78,4 +104,4 @@ for(const [name,w,h] of [["beam",128,512],["particle",64,64],["caustic",512,512]
 }
 assert(textures<=8*1024*1024);
 assert(size<25*1024*1024);
-console.log("Lily Pond OK:",textures,"texture bytes,",size,"packed bytes");
+console.log("Lilyhook Bay OK:",textures,"texture bytes,",size,"packed bytes");

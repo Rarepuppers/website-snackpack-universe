@@ -468,7 +468,7 @@ function openGuide(wid) {
     const s = BB.BY_ID[id], e = save.guide[id];
     const where = `${s.min}–${s.max} m · ${s.rarity}${s.only ? " · " + s.only + " only" : ""}`;
     if (!e) return `<div class="entry locked"><img alt="" src="${R.thumb(id, false)}"><b>???</b><span class="hint">${open ? where : "Full Game"}</span></div>`;
-    return `<div class="entry"><img alt="" src="${R.thumb(id, e.rare)}"><b>${esc(s.name)}</b><span class="hint">Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare ? " · ✦" : ""}</span><div class="hint">${esc(s.note)}</div></div>`;
+    return `<div class="entry"><button class="specimen" data-fish="${id}" aria-label="Inspect ${esc(s.name)}"><img alt="" src="${R.thumb(id, e.rare)}"></button><b>${esc(s.name)}</b><span class="hint">Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare ? " · ✦" : ""}</span><div class="hint">${esc(s.note)}</div></div>`;
   }).join("");
   const relics = w.relics.map((r) => `<div class="relic ${save.relics[r.id] ? "" : "locked"}"><b>${save.relics[r.id] ? esc(r.name) : "???"}</b><br>${save.relics[r.id] ? esc(r.note) : `Somewhere near ${r.d} m`}</div>`).join("");
   const count = BB.guideCount(save, w.id), relicN = w.relics.filter((r) => save.relics[r.id]).length;
@@ -477,6 +477,29 @@ function openGuide(wid) {
     <p class="sub">${count} of 10 fish · relics ${relicN}/3 · finish it for the ${esc(bob.name)} bobber</p>
     ${open ? "" : `<button class="lockbar" data-store="${w.id}">Full Game opens ${esc(w.name)}</button>`}
     <div class="guide">${entries}</div><div class="relics">${relics}</div>${closeRow}`);
+  sheet.querySelectorAll("[data-fish]").forEach(button=>button.onclick=()=>{
+    const id=button.dataset.fish, s=BB.BY_ID[id], e=save.guide[id];
+    const scroll=sheet.scrollTop;
+    openSheet(`<h2>${esc(s.name)}</h2><canvas class="turn" width="256" height="176"></canvas>
+      <p class="sub">${esc(w.name)} · ${s.min}–${s.max} m · ${s.rarity}${s.only?" · "+s.only+" only":""}</p>
+      <p>Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare?" · rare colour found":""}</p>
+      <p>${esc(s.note)}</p><button class="ghost" data-close>Back to Guide</button>`,()=>{
+        openGuide(w.id);sheet.scrollTop=scroll;
+        sheet.querySelector('[data-fish="'+id+'"]').focus({preventScroll:true});
+    });
+    const canvas=sheet.querySelector(".turn");
+    const start=performance.now();
+    let last=-Infinity;
+    function turn(now){
+      if(veil.hidden||!canvas.isConnected)return;
+      if(now-last>75){
+        R.thumb(id,e.rare,save.settings.calm?-.35:(now-start)*Math.PI/1000-.35,canvas);
+        last=now;
+      }
+      if(!save.settings.calm)requestAnimationFrame(turn);
+    }
+    turn(start);
+  });
   sheet.querySelectorAll("[data-gw]").forEach((b) => b.onclick = () => { sfx.tap(); openGuide(b.dataset.gw); });
   sheet.querySelectorAll("[data-store]").forEach((b) => b.onclick = () => openStore(b.dataset.store));
 }
@@ -508,7 +531,7 @@ function openOrders() {
   const rows = BB.WATERS.map((w) => {
     const i = save.orders[w.id], o = BB.orderOf(w.id, i), open = waterOpen(w.id);
     const reward = o ? [o.pearls.toLocaleString() + " pearls", o.deco && BB.DECO_BY_ID[o.deco].name, o.lure && BB.LURE_BY_ID[o.lure].name].filter(Boolean).join(" · ") : "";
-    return `<div class="order ${open ? "" : "locked"}" style="--who:${w.local.colour}"><div class="who"><b>${esc(w.local.name)}</b> ${esc(w.local.role)} · ${esc(w.name)}</div>
+    return `<div class="order ${open ? "" : "locked"}" style="--who:${w.local.colour}"><div class="who"><img class="portrait" alt="" src="${R.thumb('host-'+w.id,false)}"><b>${esc(w.local.name)}</b> ${esc(w.local.role)} · ${esc(w.name)}</div>
       ${!open ? `<button class="lockbar" data-store="${w.id}">Full Game</button>` : o ? `<p>“${esc(o.text)}”</p><div class="want"><img alt="" src="${R.thumb(o.sp, false)}"><span><b>${esc(orderLine(o))}</b><br><small>Reward: ${esc(reward)}</small></span></div>` : "<p>All six orders done. Thank you!</p>"}
       <div class="pips">${[0, 1, 2, 3, 4, 5].map((k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div></div>`;
   }).join("");
@@ -611,6 +634,21 @@ function drawFrame(x, W2, H2, pad, foot, f) {
     }
   } else if (f.id === "deep") {
     for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(207,232,255,${0.3 + rnd() * 0.7})`; x.beginPath(); x.arc(rnd() * W2, rnd() * H2, 0.8 + rnd() * 1.8, 0, Math.PI * 2); x.fill(); }
+  }
+  // Enamel medallions stay within the mat, clear of the caption and photo.
+  for (const side of [-1,1]) {
+    x.save();
+    x.translate(side<0?pad*.5:W2-pad*.5,pad*.52);
+    x.scale(side*pad*.43,pad*.43);
+    const dot=(a,b,r,c)=>{x.beginPath();x.arc(a,b,r,0,2*Math.PI);x.fillStyle=c;x.fill();};
+    dot(0,0,1,ink);dot(0,0,.89,"#ffce76");dot(0,0,.76,bg);
+    const points={cream:3,lily:6,kelp:5,lantern:8,deep:4}[f.id];
+    for(let j=0;j<points;j++){
+      x.rotate(2*Math.PI/points);
+      x.fillStyle={cream:"#ef7854",lily:"#ffb6cf",kelp:"#9aebe2",lantern:"#ffe3a0",deep:"#bfeaff"}[f.id];
+      x.beginPath();x.ellipse(0,.34,.145,.33,0,0,2*Math.PI);x.fill();
+    }
+    dot(0,0,.194,"#fff8da");x.restore();
   }
   x.strokeStyle = ink; x.globalAlpha = 0.25; x.lineWidth = 2; x.strokeRect(pad - 4, pad - 4, W2 - pad * 2 + 8, H2 - pad - foot + 8); x.globalAlpha = 1;
 }
