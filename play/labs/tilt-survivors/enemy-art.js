@@ -19,6 +19,15 @@ function lane(solid, wide) {
 export function enemyArt() {
   return {
     aim: lane(false,false), lock: lane(true,false), tracking: lane(false,true), charge: lane(true,true),
+    curl: paint(c=>{
+      arc(c,68,0.4,5.8,"#fff1a4",15);
+      arc(c,42,0,4.9,"#fff1a4",12);
+    }),
+    icing: paint(c=>arc(c,65,0.1,1.3,"#ff92b8",35)),
+    seal: paint(c=>{
+      dot(c,0,0,84,plum); arc(c,71,0,tau,"#ec8a28",12);
+      c.fillStyle=cream; c.fillRect(-40,-9,80,18);
+    }),
     crest: paint(c=>{
       shape(c,"M-90 -46L-37 -12L0 -67L37 -12L90 -46L67 42H-67Z","#ffcd27",plum,15);
       dot(c,0,7,12,"#fffde0");

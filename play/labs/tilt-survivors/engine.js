@@ -1003,12 +1003,14 @@
       const p = g.player;
       const per = Math.min(12, 8 + Math.floor(Math.max(0, tnow() - plan.forms.spiral) / 60));
       const a0 = rand() * TAU, dir = rand() < 0.5 ? 1 : -1;
+      const leaders = [false,false];
       for (let arm = 0; arm < 2; arm++) for (let i = 0; i < per; i++) {
         const a = a0 + arm * Math.PI + i * 0.32 * dir;
         const ex = W / 2 + Math.cos(a) * (W / 2 - 0.5), ey = H / 2 + Math.sin(a) * (H / 2 - 0.5);
         if (hyp(ex - p.x, ey - p.y) < 2.6) continue;
         const c = makeCrumb("roll", ex, ey);
         c.t = -i * 0.07;
+        c.leader = !leaders[arm]; leaders[arm] = true;
         c.mode = "spiral"; c.cx = p.x; c.cy = p.y; c.ang = Math.atan2(ey - p.y, ex - p.x); c.rad = hyp(ex - p.x, ey - p.y);
         c.mt = 9; c.dx = dir;
       }
@@ -1319,6 +1321,7 @@
       b.hp -= amt; b.cd = B.bossHitCd;
       emit("boss-hit", { x: b.x, y: b.y, kind: b.kind, source, damage, hitX: target?.x ?? b.x, hitY: target?.y ?? b.y });
       const left = Math.max(0, Math.ceil((b.hp / b.maxHp) * b.parts));
+      let lastTip;
       while (b.partsLeft > left) {
         b.partsLeft--;
         let px = b.x, py = b.y;
@@ -1327,15 +1330,15 @@
           let idx = -1;
           if (part != null && b.arms[part] && b.arms[part].alive) idx = part;
           else for (let i = b.arms.length - 1; i >= 0; i--) if (b.arms[i].alive) { idx = i; break; }
-          if (idx >= 0) { b.arms[idx].alive = false; const tip = b.arms[idx].pts[b.arms[idx].pts.length - 1]; if (tip) { px = tip.x; py = tip.y; } }
+          if (idx >= 0) { b.arms[idx].alive = false; const tip = b.arms[idx].pts[b.arms[idx].pts.length - 1]; if (tip) { px = tip.x; py = tip.y; lastTip = tip; } }
         }
         if (b.kind === "meatball") for (let i = 0; i < 3; i++) { const m = makeCrumb("roll", clamp(b.x + (rand() - 0.5) * 2, 0.4, W - 0.4), clamp(b.y + (rand() - 0.5) * 2, 0.4, H - 0.4)); m.t = 0.2; }
-        if (b.partsLeft > 0) emit("boss-part", { x: px, y: py, kind: b.kind, left: b.partsLeft });
+        if (b.partsLeft > 0) emit("boss-part", { x: px, y: py, kind: b.kind, left: b.partsLeft, centerX: b.x, centerY: b.y });
       }
-      if (b.hp <= 0) bossDown(b);
+      if (b.hp <= 0) bossDown(b, lastTip);
     }
 
-    function bossDown(b) {
+    function bossDown(b, tip) {
       b.state = "dead";
       g.bossesBeaten++;
       const pts = (b.final ? 2500 : 1000) * g.mult;
@@ -1344,7 +1347,7 @@
       for (let i = 0; i < 12; i++) dropCube(b.x + (rand() - 0.5) * 2.4, b.y + (rand() - 0.5) * 2.4);
       for (const c of g.crumbs) if (c.state !== "dead" && CRUMBS[c.type].proj) kill(c, false);
       g.patches = g.patches.filter((q) => q.kind !== "sticky");
-      emit("boss-down", { x: b.x, y: b.y, kind: b.kind, final: b.final, pts: Math.round(pts), name: BOSSES[b.kind].name });
+      emit("boss-down", { x: b.x, y: b.y, tip, kind: b.kind, final: b.final, pts: Math.round(pts), name: BOSSES[b.kind].name });
       if (b.final && !g.cleared) {
         g.cleared = true; g.clearTime = g.time; g.coins += stage ? 0 : 100;
         g.status = "cleared";
