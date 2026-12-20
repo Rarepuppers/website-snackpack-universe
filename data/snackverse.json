@@ -229,6 +229,15 @@
       ],
       "company": "Crumb & Co",
       "bio": "Basil is an otter who delivers warm loaves for Mabel Crumb. He leaves a striped rectangle free behind the Crumb Wagon so he can lift out the bread crates."
+    },
+    {
+      "id": "bea-orchard",
+      "name": "Bea",
+      "role": "Corgi’s friend in the sunflower hat",
+      "place": "bakery-hills",
+      "appearances": [
+        "whos-hiding"
+      ]
     }
   ],
   "otherCharacters": [
@@ -313,6 +322,33 @@
       "appearances": [
         "little-jar-worlds"
       ]
+    },
+    {
+      "id": "crumb-moth",
+      "name": "Crumb Moth",
+      "role": "Winged raider at Drawbridge Pass",
+      "place": "chilli-ridge",
+      "appearances": [
+        "pantry-ramparts"
+      ]
+    },
+    {
+      "id": "lantern-sapper",
+      "name": "Lantern Sapper",
+      "role": "Tower jammer at Baron Outpost",
+      "place": "chilli-ridge",
+      "appearances": [
+        "pantry-ramparts"
+      ]
+    },
+    {
+      "id": "giant-meatball",
+      "name": "Giant Meatball",
+      "role": "Final boss of Bistro Counter",
+      "place": "bistro",
+      "appearances": [
+        "tilt-survivors"
+      ]
     }
   ],
   "places": [
@@ -329,9 +365,14 @@
         "Bakery Bridge",
         "Cider Turn",
         "Fruit Stand",
-        "Morning Bread Run"
+        "Morning Bread Run",
+        "Spaghetti Junction",
+        "Breakfast Bell",
+        "Crumble Ridge",
+        "Bakery Hills orchard"
       ],
       "appearances": [
+        "snack-karts",
         "snack-haul",
         "oven-to-order",
         "tabletop-hole",
@@ -350,7 +391,8 @@
         "Farmer Dot’s farmhouse",
         "Dairy Shed",
         "Creamery Track",
-        "Grand Hotel"
+        "Grand Hotel",
+        "Cheese Fair"
       ],
       "appearances": [
         "snack-haul",
@@ -370,7 +412,9 @@
         "Honey Harbour Boardwalk",
         "Sandcastle beach",
         "Boardwalk shops",
-        "Fish Market"
+        "Fish Market",
+        "Lighthouse Laps",
+        "Skewer Skyway"
       ],
       "appearances": [
         "snack-haul",
@@ -408,7 +452,9 @@
         "Cook-off stage",
         "Rooftop lanterns",
         "Chilli Shack",
-        "Ridge Pizzeria"
+        "Ridge Pizzeria",
+        "Drawbridge Pass",
+        "Baron Outpost"
       ],
       "appearances": [
         "snack-haul",
@@ -446,7 +492,8 @@
       "description": "Night Owl Nora tends the lantern-lit market. The roads are wet, with cobbles and speed bumps.",
       "landmarks": [
         "Night Kiosk",
-        "Market Sushi"
+        "Market Sushi",
+        "Checkout Express"
       ],
       "appearances": [
         "snack-haul",
@@ -516,7 +563,9 @@
         "Sink Spiral",
         "Toaster Alley",
         "Stovetop Circuit",
-        "Lunchbox Loop"
+        "Lunchbox Loop",
+        "Hundred Stack",
+        "Pie Dish Speedway"
       ]
     },
     {
@@ -531,7 +580,8 @@
         "Checkered Meadow",
         "Watermelon Canyon",
         "Ant Hill Expressway",
-        "Pit Lane Fountain"
+        "Pit Lane Fountain",
+        "Melon Bowl"
       ]
     },
     {
@@ -545,7 +595,8 @@
         "Aisle 4 Sprint",
         "Slushie Freeze",
         "Snack Shelf Ascent",
-        "Checkout Blitz"
+        "Checkout Blitz",
+        "Slushie Switchback"
       ]
     },
     {
@@ -681,6 +732,45 @@
       ],
       "appearances": [
         "good-luck-parking"
+      ]
+    },
+    {
+      "id": "pretzel-park",
+      "name": "Pretzel Park",
+      "description": "Panda-Cake hosts Pretzel Pass. Watch the karts cross above you as the track loops back on itself.",
+      "landmarks": [
+        "Pretzel Pass"
+      ],
+      "appearances": [
+        "snack-karts"
+      ]
+    },
+    {
+      "id": "cosmic-journey",
+      "name": "Cosmic Journey",
+      "description": "Start on Mabel’s breakfast plate in Bakery Hills. Swallow the kitchen, then the city, and keep growing until whole galaxies fit inside the hole.",
+      "landmarks": [
+        "Breakfast plate",
+        "Mabel’s counter",
+        "Kitchen",
+        "Bakery",
+        "Market street",
+        "Bakery Hills city",
+        "Countryside",
+        "Islands",
+        "Countries",
+        "Continents",
+        "Planet Earth",
+        "Orbit",
+        "Asteroid belt",
+        "Solar system",
+        "Stellar nursery",
+        "Milky Way",
+        "Galaxy cluster",
+        "Black hole"
+      ],
+      "appearances": [
+        "tabletop-hole"
       ]
     }
   ],

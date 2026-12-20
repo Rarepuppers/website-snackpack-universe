@@ -4,17 +4,17 @@
 
 ## App directory
 
-- [Atlas Quest Offline](https://www.snackpackuniverse.com/apps/atlas-quest/) (Coming soon). Spin a globe and test your knowledge of flags, capitals and coastlines.
-- [Little Jar Worlds](https://www.snackpackuniverse.com/apps/little-jar-worlds/) (Coming soon). Grow moss, meet tiny visitors and decorate a terrarium with Fern.
-- [Brain Games Vol 1](https://www.snackpackuniverse.com/apps/snackpack-brain-games/) (Google Play and App Store). Play Solitaire, Sudoku and Mahjong offline. Every game has a free mode. 25 games on Android, 26 on iPhone and iPad.
-- [Snack Haul](https://www.snackpackuniverse.com/apps/snack-haul/) (Google Play and App Store). Can you drive a wobbling cake over a hill in one piece? Drive Bakery Hills. Android also includes the first two Dairy Dunes roads.
+- [Atlas Quest Offline](https://www.snackpackuniverse.com/apps/atlas-quest/) (Google Play and App Store). Spin a globe and test your knowledge of flags, capitals and coastlines. All 194 country cards, practice sets and journeys are free.
+- [Little Jar Worlds](https://www.snackpackuniverse.com/apps/little-jar-worlds/) (Google Play and App Store). Grow moss, meet tiny visitors and decorate a terrarium with Fern. Follow Fern’s six letters and build your Woodland garden offline.
+- [Brain Games Vol 1](https://www.snackpackuniverse.com/apps/snackpack-brain-games/) (Google Play and App Store). Play Solitaire, Sudoku and Mahjong offline. Try 300 Kakuro puzzles on iPhone and iPad. Every game has a free mode. 25 games on Android, 26 on iPhone and iPad.
+- [Snack Haul](https://www.snackpackuniverse.com/apps/snack-haul/) (Google Play and App Store). Can you drive a wobbling cake over a hill in one piece? Drive Bakery Hills and the first two Dairy Dunes roads. Earn Hop-Tart Bunny with eight Bakery Hills stars.
 - [Good Luck Parking](https://www.snackpackuniverse.com/apps/good-luck-parking/) (Google Play and App Store). Dodge traffic and solve 3D parking puzzles in this ad-free game for iPhone, iPad and Android. Play 12 jobs on each route free, even offline.
-- [Tabletop Hole](https://www.snackpackuniverse.com/apps/tabletop-hole/) (Google Play and App Store). Grow a hole from crumb-sized to truck-sized in this ad-free arcade game. Play 12 Bakery Hills levels free and earn Zen play.
+- [Tabletop Hole](https://www.snackpackuniverse.com/apps/tabletop-hole/) (Google Play and App Store). Swallow breakfast crumbs and grow big enough to eat a galaxy. Try three Cosmic Journey areas and 12 Bakery Hills tables free in Tabletop Hole.
 - [Pantry Ramparts](https://www.snackpackuniverse.com/apps/pantry-ramparts/) (Google Play and App Store). Change the enemy route and defend your pantry from the Rat King in this ad-free tower defense game. Play six Bakery Hills battles free.
 - [Zoo World](https://www.snackpackuniverse.com/apps/snackpack-12-zoo-world/) (Google Play). Hear animal calls and take on Keeper Adventures. Meet 39 animals across four areas and try five adventures.
-- [Who’s Hiding?](https://www.snackpackuniverse.com/apps/whos-hiding/) (Google Play and App Store). Find the pink pig at the Harvest Fair in this hidden object game for iPhone, iPad and Android. Try Daily Hunt and four Storybook hunts free. No ads.
+- [Who’s Hiding?](https://www.snackpackuniverse.com/apps/whos-hiding/) (Google Play and App Store). Find the pink pig at the Harvest Fair in this hidden object game for iPhone, iPad and Android. Try Daily Hunt and six Storybook hunts free. No ads.
 - [Oven to Order](https://www.snackpackuniverse.com/apps/oven-to-order/) (App Store). Run Mabel’s Bakery for free in this idle bakery game. Bake bread, stock shelves and hire helpers. No ads or subscriptions.
-- [Snack Karts](https://www.snackpackuniverse.com/apps/snack-karts/) (Google Play and App Store). Drift around kitchen counters in this ad-free kart racing game. Race four Kitchen Counter Cup tracks with two starter karts for free.
+- [Snack Karts](https://www.snackpackuniverse.com/apps/snack-karts/) (Google Play and App Store). Race up to 100 karts in Quick Race. Climb Spaghetti Junction for free or drift through the Kitchen Counter Cup on Android, iPhone and iPad.
 - [Neat Pack](https://www.snackpackuniverse.com/apps/neat-pack/) (Google Play and App Store). Fit snacks into a bento box in this cozy 3D packing puzzle. Try 20 Morning Bento levels and the Daily Puzzle free. No ads or subscriptions.
 - [Brain Games Vol 3](https://www.snackpackuniverse.com/apps/snackpack-brain-games-vol-3/) (Google Play). Play a full game of Chess or settle in with Sudoku. Try all 24 games offline, including Backgammon.
 - [Brain Games Vol 2](https://www.snackpackuniverse.com/apps/snackpack-brain-games-vol-2/) (Google Play). Deal a hand of Thirteen, race in Ludo or solve Picross. Play free modes in all 23 games offline.
@@ -22,9 +22,9 @@
 - [Tilt Survivors](https://www.snackpackuniverse.com/apps/tilt-survivors/) (Google Play and App Store). Play a survival game with tilt or touch controls. Dodge crumbs and trigger snack trays in Classic and Bistro Counter for free. No ads or subscriptions.
 - [Prehistoric Pals](https://www.snackpackuniverse.com/apps/snackpack-11-prehistoric-pals/) (Google Play). Dig for fossils and use the evidence to identify dinosaurs. Explore five expeditions and 11 permanent species guides.
 - [Garden World](https://www.snackpackuniverse.com/apps/snackpack-13-garden-world/) (Google Play). Grow a garden and discover which creatures visit after dark. Grow 31 plants in four habitats.
-- [SnackPack ABC](https://www.snackpackuniverse.com/apps/snackpack-1-abcs-alphabet/) (Google Play and App Store). Trace letters with Ted-E-Bear and read Pip Sits. Start with six First Letters sessions. Find it as ABC Read on Google Play.
+- [SnackPack ABC](https://www.snackpackuniverse.com/apps/snackpack-1-abcs-alphabet/) (Google Play and App Store). Trace letters with Ted-E-Bear and read Pip Sits. Start with six First Letters sessions. On iPhone and iPad, try four card games and five illustrated themes. Look for ABC Read on Google Play.
 - [SnackPack 123](https://www.snackpackuniverse.com/apps/snackpack-2-123s-counting/) (Google Play). Count with the SnackPack crew and learn number shapes. Explore all 30 number cards, from 1 to 30.
-- [Sentences & Spelling](https://www.snackpackuniverse.com/apps/snackpack-3-spelling-sentences/) (Google Play and App Store). Build words and turn them into sentences. Try spelling activities in Spelling & Sentence Games.
+- [Sentences & Spelling](https://www.snackpackuniverse.com/apps/snackpack-3-spelling-sentences/) (Google Play and App Store). Build words and turn them into sentences. Build words in Spelling & Sentence Games. On iPhone and iPad, read four free Christmas stories and try five illustrated themes.
 - [Basic Math](https://www.snackpackuniverse.com/apps/snackpack-4-math-arithmetic/) (Google Play). Practise addition, subtraction and fractions through stories. Read 11 illustrated maths books.
 - [Mathematics](https://www.snackpackuniverse.com/apps/snackpack-7-mathematics/) (Google Play). Explore maths through games and riddles for ages 8–12. Try guided maths practice for Years 3–6.
 - [Earth Science](https://www.snackpackuniverse.com/apps/snackpack-8-earth-science/) (Google Play). Follow a field observation with a quiz for Years 4–8. Try six expeditions, 26 books and 266 questions.
@@ -36,7 +36,7 @@
 
 - [Cargo hauling or kart racing?](https://www.snackpackuniverse.com/guides/cargo-hauling-and-racing-games/) — Snack Haul, Snack Karts, Good Luck Parking
 - [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Snack Stacker, Neat Pack
-- [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors
+- [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors, Atlas Quest Offline, Little Jar Worlds
 - [Which offline Brain Games volume should I try?](https://www.snackpackuniverse.com/guides/offline-brain-games/) — Brain Games Vol 1, Brain Games Vol 2, Brain Games Vol 3
 - [Alphabet and counting apps for early learners](https://www.snackpackuniverse.com/guides/alphabet-and-counting-apps/) — SnackPack ABC, SnackPack 123, Sentences & Spelling
 - [Maths apps by skill and school level](https://www.snackpackuniverse.com/guides/maths-practice-apps/) — Basic Math, Mathematics, Space Math
@@ -115,7 +115,7 @@ Original SnackPack browser soccer games plus a 2026 tournament tracker (schedule
 - [Free two-player games on one device](https://www.snackpackuniverse.com/guides/two-player-games-one-device/): Share a keyboard for a fast Table Tennis match, pass a phone for Snakes and Ladders or take turns on a Connect 4 board. All three work in a browser without ads.
 - [How to choose a hidden object game without ads](https://www.snackpackuniverse.com/guides/hidden-object-games-without-ads/): Try a picture hunt for free, check how much you can replay and look for a clear list of paid scenes. Here is a hunt you can play together before downloading anything.
 - [Tower defense without a subscription](https://www.snackpackuniverse.com/guides/tower-defense-without-subscriptions/): In Pantry Ramparts you can play six Bakery Hills battles on Android, iPhone or iPad for free. Try changing the route on a board with switches before buying any extra battles.
-- [Plan a tiny terrarium in Little Jar Worlds](https://www.snackpackuniverse.com/guides/plan-a-terrarium-game/): Little Jar Worlds is a relaxing terrarium game coming to Android, iPhone and iPad. While you wait, use this design exercise to sketch a woodland jar on paper.
+- [Plan a tiny terrarium in Little Jar Worlds](https://www.snackpackuniverse.com/guides/plan-a-terrarium-game/): Sketch a woodland jar on paper, then plant it in Little Jar Worlds, a relaxing terrarium game for Android, iPhone and iPad.
 - [How to teach SATPIN](https://www.snackpackuniverse.com/guides/phonics-sound-order-satpin/): Practise blending and changing one letter at a time.
 - [Free printable decodable readers](https://www.snackpackuniverse.com/guides/free-printable-decodable-readers/): Match a first book to the sounds a child knows.
 

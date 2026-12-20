@@ -3,19 +3,23 @@
     "slug": "atlas-quest",
     "name": "Atlas Quest Offline",
     "category": "Games",
-    "comingSoon": true,
     "image": "icon.png",
     "pitch": "Spin a globe and test your knowledge of flags, capitals and coastlines.",
-    "free": "All 194 country cards, practice sets and journeys are free."
+    "free": "All 194 country cards, practice sets and journeys are free.",
+    "play": "atlasquest",
+    "apple": "https://apps.apple.com/us/app/atlas-quest-offline/id6847930018",
+    "extra": "On Android, Explorer adds 388 missions, 300 more puzzles and pass-and-play for two to four people."
   },
   {
     "slug": "little-jar-worlds",
     "name": "Little Jar Worlds",
     "category": "Games",
-    "comingSoon": true,
-    "image": "icon.png",
+    "image": "feature.jpg",
     "pitch": "Grow moss, meet tiny visitors and decorate a terrarium with Fern.",
-    "free": "Play the Woodland garden for free."
+    "free": "Follow Fern’s six letters and build your Woodland garden offline.",
+    "play": "littlejarworlds",
+    "apple": "https://apps.apple.com/us/app/little-jar-worlds/id6847136282",
+    "extra": "Open six more homes, from Rainy Reading Nook to Cloud Forest."
   },
   {
     "slug": "snackpack-brain-games",
@@ -24,7 +28,7 @@
     "play": "braingames",
     "apple": "https://apps.apple.com/us/app/snackpack-brain-games/id6837927540",
     "image": "assets/offline-game-collection.webp",
-    "pitch": "Play Solitaire, Sudoku and Mahjong offline.",
+    "pitch": "Play Solitaire, Sudoku and Mahjong offline. Try 300 Kakuro puzzles on iPhone and iPad.",
     "free": "Every game has a free mode. {vol1} games on Android, {vol1Ios} on iPhone and iPad.",
     "extra": "Try tougher boards and new rules, including Grandmaster Sudoku and Vegas Draw 3.",
     "previews": [
@@ -41,8 +45,8 @@
     "apple": "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643",
     "image": "assets/feature-graphic-1024-500.webp",
     "pitch": "Can you drive a wobbling cake over a hill in one piece?",
-    "free": "Drive Bakery Hills. Android also includes the first two Dairy Dunes roads.",
-    "extra": "Open all six regions and take on 48 routes."
+    "free": "Drive Bakery Hills and the first two Dairy Dunes roads. Earn Hop-Tart Bunny with eight Bakery Hills stars.",
+    "extra": "Explore all six regions, deliver cheese for Brie and add the Roo Ute to your garage."
   },
   {
     "slug": "good-luck-parking",
@@ -53,20 +57,20 @@
     "apple": "https://apps.apple.com/us/app/good-luck-parking-car-park-3d/id6847515869",
     "image": "trailer.jpg",
     "pitch": "Dodge traffic and park the SnackPack fleet in 3D.",
-    "free": "Play 12 jobs on each of two routes, Driving School, Daily Park and two Valet Cup events.",
-    "extra": "Open another 24 jobs on each route and four more Cup events."
+    "free": "Play 12 jobs on each of two routes, Driving School, Daily Park and two Valet Cup events. On iPhone and iPad, try 13 bonus puzzles with loaner cars.",
+    "extra": "Open another 24 jobs on each route and four more Cup events. On iPhone and iPad, solve 12 more bonus puzzles."
   },
   {
     "slug": "tabletop-hole",
-    "searchDescription": "Grow a hole from crumb-sized to truck-sized in this ad-free arcade game. Play 12 Bakery Hills levels free and earn Zen play.",
+    "searchDescription": "Swallow breakfast crumbs and grow big enough to eat a galaxy. Try three Cosmic Journey areas and 12 Bakery Hills tables free in Tabletop Hole.",
     "name": "Tabletop Hole",
     "category": "Games",
     "play": "tabletophole",
     "apple": "https://apps.apple.com/us/app/tabletop-hole-eat-it-all/id6843481209",
     "image": "assets/feature-graphic.webp",
-    "pitch": "Swallow crumbs, then mugs, then an entire truck.",
-    "free": "Play 12 Bakery Hills levels and earn Zen play.",
-    "extra": "Add 24 levels in Honey Harbour and Chilli Ridge."
+    "pitch": "Grow from breakfast crumbs to galaxies in Cosmic Journey.",
+    "free": "Play the first three Cosmic Journey areas and 12 Bakery Hills tables. Clear Bakery Hills to try The Sticky Shortcut.",
+    "extra": "Explore all 18 Cosmic Journey areas and add 23 tables across Honey Harbour and Chilli Ridge."
   },
   {
     "slug": "pantry-ramparts",
@@ -76,9 +80,9 @@
     "play": "pantryramparts",
     "apple": "https://apps.apple.com/us/app/pantry-ramparts-tower-defense/id6844840293",
     "image": "assets/bakery-bridge.webp",
-    "pitch": "Change the route and defend your pantry from the Rat King.",
+    "pitch": "Defend the pantry from the Rat King. Choose a Siege Cannon or Stone Lobber for your Bombard.",
     "free": "Defend Bakery Hills in six battles.",
-    "extra": "Add 12 battles, two heroes and more tower upgrades."
+    "extra": "Add 12 battles, two heroes and more upgrades. Watch for Crumb Moths and stop Lantern Sappers before they jam a tower."
   },
   {
     "slug": "snackpack-12-zoo-world",
@@ -93,15 +97,15 @@
   },
   {
     "slug": "whos-hiding",
-    "searchDescription": "Find the pink pig at the Harvest Fair in this hidden object game for iPhone, iPad and Android. Try Daily Hunt and four Storybook hunts free. No ads.",
+    "searchDescription": "Find the pink pig at the Harvest Fair in this hidden object game for iPhone, iPad and Android. Try Daily Hunt and six Storybook hunts free. No ads.",
     "name": "Who’s Hiding?",
     "category": "Games",
     "play": "whoshiding",
     "apple": "https://apps.apple.com/app/id6846215690",
     "image": "poster.jpg",
-    "pitch": "Can you spot the pink pig at the Harvest Fair?",
-    "free": "Explore Bakery Hills, Daily Hunt and four Storybook hunts.",
-    "extra": "Visit Honey Harbour, Chilli Ridge and Snackville."
+    "pitch": "Follow clues across four towns with the World Map and Seeker’s Notebook.",
+    "free": "Find seven picnic clues in Bakery Hills with the Seeker’s Notebook. Try Daily Hunt and six Storybook hunts.",
+    "extra": "Follow the World Map to 12 more hunts and nine more notebook finds in Honey Harbour, Chilli Ridge and Snackville."
   },
   {
     "slug": "oven-to-order",
@@ -111,21 +115,21 @@
     "play": null,
     "apple": "https://apps.apple.com/us/app/oven-to-order-idle-tycoon/id6843783063",
     "image": "assets/feature-graphic.webp",
-    "pitch": "Bake bread, stock shelves and hire your first helpers.",
+    "pitch": "Check the Recipe Book, track ingredients and serve special orders to VIP guests.",
     "free": "Run all of Mabel’s Bakery.",
     "extra": "Open Pete’s Popcorn Diner and the Snack Haul Depot, and get the Golden Tray."
   },
   {
     "slug": "snack-karts",
-    "searchDescription": "Drift around kitchen counters in this ad-free kart racing game. Race four Kitchen Counter Cup tracks with two starter karts for free.",
+    "searchDescription": "Race up to 100 karts in Quick Race. Climb Spaghetti Junction for free or drift through the Kitchen Counter Cup on Android, iPhone and iPad.",
     "name": "Snack Karts",
     "category": "Games",
     "play": "snackkarts",
     "apple": "https://apps.apple.com/us/app/snack-karts-mini-drift-racing/id6843791834",
     "image": "assets/feature-graphic.webp",
     "pitch": "Drift around kitchen counters and boost out of corners.",
-    "free": "Race four Kitchen Counter Cup tracks with two starter karts.",
-    "extra": "Race eight more tracks in the Picnic and Midnight Cups."
+    "free": "Race the Kitchen Counter Cup and try Spaghetti Junction in Quick Race with up to 100 karts.",
+    "extra": "Race 15 more tracks across Picnic, Midnight and Big 100 Cups and unlock 13 more karts."
   },
   {
     "slug": "neat-pack",
@@ -136,8 +140,8 @@
     "apple": "https://apps.apple.com/us/app/neat-pack-cozy-3d-puzzle/id6843532176",
     "image": "assets/feature-graphic.webp",
     "pitch": "Turn and tuck each snack into the perfect spot.",
-    "free": "Pack 20 Morning Bento levels and try the Daily Puzzle.",
-    "extra": "Finish Fridge and Pantry and take on Depot Dispatch."
+    "free": "Pack 20 Morning Bento levels, 12 Little Lunch Lessons, six Weekend Away bags and two Big Table puzzles.",
+    "extra": "Finish Fridge and Pantry and Depot Dispatch and try six more Big Table puzzles."
   },
   {
     "slug": "snackpack-brain-games-vol-3",
@@ -192,8 +196,8 @@
     "apple": "https://apps.apple.com/us/app/tilt-survivors-snack-dodge/id6842694663",
     "image": "assets/store-feature.webp",
     "pitch": "Tilt or drag to dodge runaway crumbs and set off snack trays.",
-    "free": "Play Classic and survive the Bistro Counter.",
-    "extra": "Unlock Picnic Blanket, Frosty Freezer, extra heroes and Pro difficulty."
+    "free": "Play Classic, serve five courses in Bistro Banquet and take on ten Bistro Counter stages. Watch out for the Giant Meatball.",
+    "extra": "Add a stage each on Picnic Blanket and Frosty Freezer, three more heroes and Pro difficulty."
   },
   {
     "slug": "snackpack-11-prehistoric-pals",
@@ -225,7 +229,7 @@
     "apple": "https://apps.apple.com/us/app/snackpack-abc-learn-to-read/id6839158143",
     "image": "screenshots/first-letters-2026-11.webp",
     "pitch": "Trace letters with Ted-E-Bear and read Pip Sits.",
-    "free": "Start with six First Letters sessions. Find it as ABC Read on Google Play.",
+    "free": "Start with six First Letters sessions. On iPhone and iPad, try four card games and five illustrated themes. Look for ABC Read on Google Play.",
     "extra": "Open the full library of reading activities and books."
   },
   {
@@ -247,7 +251,7 @@
     "apple": "https://apps.apple.com/us/app/spelling-sentence-games/id6840190050",
     "image": "assets/feature-graphic-1024-500.webp",
     "pitch": "Build words and turn them into sentences.",
-    "free": "Try spelling activities in Spelling & Sentence Games.",
+    "free": "Build words in Spelling & Sentence Games. On iPhone and iPad, read four free Christmas stories and try five illustrated themes.",
     "extra": "Get the full library of vocabulary, writing activities and stories."
   },
   {

@@ -19,13 +19,15 @@
   ],
   "short-break-games": [
     "Games for a short break",
-    "We recommend Tilt Survivors for a quick reflex challenge. If you have time for one small goal, find a hidden character, hire a bakery helper or defend the pantry.",
+    "We recommend Tilt Survivors for a quick reflex challenge. If you have time for one small goal, find a hidden character, hire a bakery helper or defend the pantry. Try a flag quiz in Atlas Quest Offline or plant a jar of moss in Little Jar Worlds.",
     "Which game can we play together on one screen?",
     "For informal shared play, try Who’s Hiding? One person describes a detail in the scene and the other points it out. Swap roles after each find.",
     "whos-hiding",
     "oven-to-order",
     "pantry-ramparts",
-    "tilt-survivors"
+    "tilt-survivors",
+    "atlas-quest",
+    "little-jar-worlds"
   ],
   "offline-brain-games": [
     "Which offline Brain Games volume should I try?",
