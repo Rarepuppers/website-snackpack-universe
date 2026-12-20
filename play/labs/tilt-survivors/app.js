@@ -69,7 +69,10 @@ const save = (() => {
   d.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   return d;
 })();
-// Tilt is the game's name, so phones with a motion sensor start on Tilt.
+// Previous versions could accumulate runs without an explicit choice.
+if (save.runs || save.survRuns || save.totals.runs || save.daily.official != null ||
+    [save.records, save.bests, save.stages].some(data => Object.keys(data).length)) save.controlChosen = true;
+// Suggest a control on a new profile, then ask before the first run.
 // Drag stays one tap away; desktops start on Drag. A player's own pick sticks.
 if (!save.controlChosen) {
   const phone = matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window;
@@ -365,7 +368,7 @@ function repeatTilt() {
   const v = heldReading.repeat(performance.now());
   if (v) receiveTilt(v.x, v.y, v.z);
 }
-function requestTilt() {
+async function requestTilt() {
   const native = window.TiltSurvivorsNative;
   if (native?.motionSource === "native") {
     native.send("motion", true);
@@ -413,6 +416,8 @@ canvas.addEventListener("pointerdown", (e) => {
   Sound.init(); Sound.resume();
   if (state !== "play") return;
   if (game.banquet && runControl !== "tilt") {
+    if (!save.stickLearned) { save.stickLearned = true; persist(); }
+    banquet.hintSide = null;
     banquet.press(e);
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     return;
@@ -525,7 +530,11 @@ window.addEventListener("orientationchange", () => {
 });
 function resumeRun() {
   verifyGrip = false;
+  banquet.radius = save.stickSize;
   resetInputs();
+  if (game.banquet && runControl === "drag" && !save.stickLearned && !BOT) {
+    banquet.hintSide = save.stickSide;
+  } else banquet.hintSide = null;
   Sound.resume();
   hide();
   last = lastRender = liveRunSince = performance.now();
@@ -770,7 +779,7 @@ function react(events) {
       case "lap": Sound.play("waffle_chirp", "mult"); pop(e.x, e.y, "Lap +" + e.pts); break;
       case "pattern": Sound.play("fox_yip", "mult"); toast(`Pattern bonus! +${e.pts}`); break;
       case "go": toast(game.banquet ? `Course ${game.course} of ${TS.BANQUET.courses}!` : "Go!", game.banquet ? "level" : ""); break;
-      case "order": toast("Order up: " + ({ cherries: "six cherries!", stand: "reach the gold bell!", jars: "break three jars!", pack: "beat three champions!" })[e.kind], "order"); Sound.play("order_up", "tray"); break;
+      case "order": Sound.play("order_up", "tray"); break;
       case "order-done": toast(`Order served! +${e.pts}`, "level"); Sound.play("order_done", "chime"); haptic("success", 60); renderer.heroGlow(); break;
       case "order-miss": toast("Order missed"); break;
       case "cherry": Sound.play("cube_collect", "cube"); haptic("tick", 10); break;
@@ -801,7 +810,8 @@ function stageClock(g) {
     const goal = g.clock < 10 ? `Gates ${g.gaps || 0}/2` : `Trays ${g.traysUsed}/4`;
     return `${mmss(Math.max(0, Math.ceil(30 - g.clock)))} · ${goal}`;
   }
-  if (g.training === "donut") return "Donut practice";
+  if (g.training === "stage") return "Practice · " + mmss(Math.max(0, Math.ceil(30 - g.clock)));
+  if (g.training) return "Boss practice";
   const st = g.stage, n = Math.min(st.skill.need, Math.floor(st.skill.value(g)));
   const time = st.boss && g.clock >= st.seconds ? "Boss" : mmss(Math.max(0, Math.ceil(st.seconds - g.clock)));
   return `${time} · ${st.skill.short} ${n}/${st.skill.need}${g.skillDone ? " ★" : ""}`;
@@ -1036,6 +1046,15 @@ function stageOpen(st) {
   return index === 0 || !!stageStars(list[index - 1].id).finish;
 }
 const starRow = (n) => `<span class="stars" role="img" aria-label="${n} of 3 stars"><i>${"★".repeat(n)}</i>${"★".repeat(3 - n)}</span>`;
+function stageGoals(st, fresh = []) {
+  const stars = stageStars(st.id);
+  const labels = Object.entries(starLabels(st));
+  const next = labels.find(([key]) => !stars[key])?.[0];
+  return `<ul class="star-list">${labels.map(([key, text]) => `<li class="${stars[key] ? "got-star" : key === next ? "next-star" : ""}">
+    <i aria-hidden="true">★</i><span>${esc(text)}</span>
+    <small>${fresh.includes(key) ? "New!" : stars[key] ? "Earned" : key === next ? "Next" : ""}</small>
+  </li>`).join("")}</ul>${next && next !== "finish" ? '<p class="note">Finish the stage to keep new stars.</p>' : ""}`;
+}
 const starLabels = (st) => ({ finish: st.boss ? `Beat ${TS.BOSSES[st.boss.kind].name}` : `Last ${mmss(st.seconds)}`, skill: st.skill.text, clean: "Lose no hearts" });
 // A new player starts on the first stage. Anyone with runs behind them starts
 // on the Full Course they already know.
@@ -1165,23 +1184,26 @@ function masteryProgress(g) {
   const next = MASTERY[masteryLevel(save, g.character)];
   return next ? `<p class="note">${esc(next.name)} · ${mmss(save.mastery[g.character])} / ${mmss(next.at)} with ${esc(TS.CHARACTERS[g.character].name)}</p>` : "";
 }
-function trainingIntro(kind, back) {
+function trainingIntro(kind, back, st = null) {
   const weave = kind === "weave";
   const hero = weave ? "corgi" : save.character;
-  const name = weave ? "Thread the Needle" : "Runaway Donut";
+  const table = st?.table || "bistro";
+  const name = weave ? "Thread the Needle" : st.boss ? TS.BOSSES[st.boss.kind].name : st.name;
   const instructions = weave ? "Cross the two stitched gates, reverse for the trays, then dodge the dash. Take the last tray without a hit to earn a clean finish." :
-    "The Donut arrives in three seconds. Step across its locked lane, then collect a damaging tray. Freeze only stops crumbs.";
+    st.boss ? "Boss in three seconds. " + (kind === "donut" ? "Step across its locked lane, then collect a damaging tray." : st.brief) :
+    "Practise the first 30 seconds. " + st.brief;
   function startTraining() {
-    if (!open("character", hero)) return menu("survivors");
+    if (!open("character", hero) || (st && !stageOpen(st))) return menu("survivors");
     runDaily = null; runTod = false;
-    renderer.setTable("bistro"); renderer.setHero(hero, paintColor(save));
+    renderer.setTable(table); renderer.setHero(hero, paintColor(save));
+    runOpts = null;
     const run = TS.createGame({ mode: "survivors", character: hero, seed: 101, training: kind });
     run.exitTraining = back;
     run.retryTraining = () => playButton(startTraining, back);
     begin(run);
-    coach(weave ? "Cross the dark stitches." : "Watch for the dash. Step sideways.", 2800, true);
+    coach(weave ? "Cross the dark stitches." : st.boss ? "Steer into trays to attack." : "Practice · 30 seconds", 2800, true);
   }
-  show(`<p class="kicker">Bistro practice · ${esc(TS.CHARACTERS[hero].name)}</p>
+  show(`<p class="kicker">${esc(TS.TABLES[table].name)} practice · ${esc(TS.CHARACTERS[hero].name)}</p>
     <h2 id="sheet-title">${name}</h2><p>${instructions}</p>
     <p class="note">No coins, stars or records. Retry as often as you like.</p>
     <button class="btn primary" id="begin-training">Start practice</button>`, false, back);
@@ -1191,11 +1213,11 @@ function trainingIntro(kind, back) {
 function trainingOver(g) {
   const weave = g.training === "weave";
   const clean = g.threaded && !g.hits;
-  const title = weave ? clean ? "Thread the Needle!" : "Practice complete" : g.cleared ? "Donut beaten!" : "Try another route";
+  const title = weave ? clean ? "Thread the Needle!" : "Practice complete" : g.cleared ? "Practice complete!" : "Try another route";
   const tip = weave ? (g.gaps || 0) < 2 ? "Cross the stitches before they move." :
     g.hits ? "Wait for the chevrons, then cut sideways." : !clean ? "Catch the last tray at the top right." : "Both gates and a clean escape!" :
-    g.cleared ? "Ready for Donut Dash." : "Save a damaging tray for the end of the dash.";
-  show(`<p class="kicker">Bistro practice</p><h2 id="sheet-title">${title}</h2>
+    g.cleared ? `Ready for ${g.stage.name}.` : g.stage.boss ? "Leave a path to your next damaging tray." : g.stage.brief;
+  show(`<p class="kicker">${esc(g.stage.name)} · Practice</p><h2 id="sheet-title">${title}</h2>
     <p>${weave ? `${g.gaps || 0}/2 gates · ${g.traysUsed}/4 trays` : `Trays used · ${g.traysUsed}`} · Hits taken · ${g.hits}</p>
     <p class="note">${tip}</p>
     <button class="btn primary" id="again">Retry practice</button>
@@ -1225,7 +1247,7 @@ function stageOver() {
       <p class="kicker">Stage ${i + 1} · ${esc(st.name)}</p>
       <h2 id="sheet-title">${g.cleared ? "Stage cleared!" : "Out of hearts!"}</h2>
       ${!g.cleared ? lastHit(g) : ""}
-      <ul class="star-list">${Object.entries(labels).map(([k, text]) => `<li class="${stars[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span><small>${fresh.includes(k) ? "New!" : stars[k] ? "Earned" : ""}</small></li>`).join("")}</ul>
+      ${stageGoals(st, fresh)}
       ${!stars.skill ? `<p class="note">${esc(st.skill.short)} · ${Math.min(st.skill.need, Math.floor(st.skill.value(g)))}/${st.skill.need} this run. ${esc(st.brief)}</p>` : ""}
       ${beforeStars < TRAIL_STARS && earnedStars(st.table) >= TRAIL_STARS ? `<p class="won">${TRAILS[st.table].name} trail unlocked!</p>` : ""}
       ${st.table === "bistro" && beforeStars < 15 && earnedStars() >= 15 ? '<p class="won">Chef’s hat unlocked! Equip it beside your hero.</p>' : ""}
@@ -1235,11 +1257,11 @@ function stageOver() {
       ${last ? '<button type="button" class="btn primary" id="full-course">Play the Full Course</button>'
         : next && st.id === "bistro-5" ? '<button type="button" class="btn" id="full-course">Try the full Bistro</button>' : ""}
       <button type="button" class="btn${g.cleared ? "" : " primary"}" id="again">${g.cleared ? "Play again" : "Retry"}</button>
-      ${POLISH && st.id === "bistro-5" ? '<button class="btn" id="rematch">Practise Runaway Donut</button>' : ""}
+      ${st.boss || !g.cleared ? `<button class="btn" id="rematch">${st.boss ? "Practise " + esc(TS.BOSSES[st.boss.kind].name) : "Practice · 30 seconds"}</button>` : ""}
       ${POLISH ? `<button class="btn" id="result-jar">Sugar Jar · ${earnedStars(st.table)}/30</button>` : ""}
       <button type="button" class="btn" id="tomenu">Menu</button>`);
     if ($("result-jar")) $("result-jar").onclick = () => jarPage(st.table, g.character, result);
-    if ($("rematch")) $("rematch").onclick = () => trainingIntro("donut", result);
+    if ($("rematch")) $("rematch").onclick = () => trainingIntro(st.boss?.kind || st.id, result, st);
     if (next) $("next-stage").onclick = () => playButton(() => startStage(next.id));
     if ($("full-course")) $("full-course").onclick = () => { save.stage = ""; save.table = open("table", st.table) ? st.table : "bistro"; persist(); playButton(() => startSurvivors(false)); };
     $("again").onclick = () => playButton(() => startStage(st.id));
@@ -1249,10 +1271,13 @@ function stageOver() {
 }
 
 function settingsPage() {
+  const paused = state === "paused";
+  const done = paused ? () => returnToPause("pause-settings") : parentMenu;
   const focus = sheet.contains(document.activeElement) && document.activeElement.id;
   const option = (key, label, values) => `<div class="choose"><span>${label}</span><div class="seg ${values.length === 3 ? "three" : ""}">${values.map(([v, name]) =>
     `<button type="button" id="${key}-${v}" data-pref="${key}" data-value="${v}" aria-pressed="${save[key] === v}">${name}</button>`).join("")}</div></div>`;
   show(`<p class="kicker">Tilt Survivors</p><h2 id="sheet-title">Game settings</h2>
+    <button class="btn primary" id="settings-controls">Controls · ${controlName(paused ? runControl : save.control)}</button>
       <div class="toggles">
         <button type="button" id="mute">${uiIcon("sound")}${save.mute ? "Effects off" : "Effects on"}</button>
         <button type="button" id="music">${uiIcon("music")}${save.musicMuted ? "Music off" : "Music on"}</button>
@@ -1263,11 +1288,13 @@ function settingsPage() {
     ${option("resumeSeconds", "Countdown after a card", [[0, "Off"], [1, "1 second"], [3, "3 seconds"]])}
     ${option("stickSize", "Banquet thumbstick", [[44, "Small"], [56, "Medium"], [70, "Large"]])}
     ${option("stickSide", "Thumb hint", [["left", "Left"], ["right", "Right"]])}
-    <button type="button" class="btn" id="back">Done</button>`);
-  $("back").onclick = parentMenu;
+    <button type="button" class="btn" id="back">Done</button>`, false, done);
+  $("back").onclick = done;
+  $("settings-controls").onclick = () => controlsPage(settingsPage);
   sheet.querySelectorAll("[data-pref]").forEach(b => b.onclick = () => {
     const { pref, value } = b.dataset;
     save[pref] = pref === "stickSide" ? value : Number(value);
+    if (paused && runOpts && pref === "resumeSeconds") runOpts.resumeSeconds = save.resumeSeconds;
     persist(); settingsPage();
   });
   $("mute").onclick = () => { save.mute = !save.mute; persist(); settingsPage(); };
@@ -1333,13 +1360,86 @@ function menu(page) {
 function menuBack() {
   return requestBack();
 }
+function controlName(control) {
+  return control === "tilt" ? "Tilt" : (state === "paused" ? game.banquet : menuPage === "banquet") ? "Thumbstick" : "Drag";
+}
+function returnToPause(id = "pause-controls") {
+  state = "paused";
+  pause();
+  $(id)?.focus();
+}
+function chooseControl(control) {
+  save.control = control;
+  save.controlChosen = true;
+  persist();
+}
+function switchControl(control) {
+  if (control !== runControl) controlSwitched = true;
+  runControl = control;
+  chooseControl(control);
+  lastHud = "";
+  resetInputs();
+  returnToPause();
+}
+function confirmSwitch(control, back) {
+  if (game.practice || game.training || game.stage || controlSwitched) return switchControl(control);
+  show(`<h2 id="sheet-title">Switch to ${controlName(control)}?</h2>
+    <p>Changing controls now means this run won’t count toward a best score.${runDaily ? " It won’t set your official Daily score either." : ""}</p>
+    <button class="btn primary" id="switch-now">Switch now</button>
+    <button class="btn" id="switch-next">Use next run</button>
+    <button class="btn" id="switch-cancel">Cancel</button>`, false, back);
+  $("switch-now").onclick = () => switchControl(control);
+  $("switch-next").onclick = () => { chooseControl(control); returnToPause(); };
+  $("switch-cancel").onclick = back;
+}
+function controlsPage(back, start = null) {
+  const parent = state, paused = parent === "paused" && !start;
+  const current = paused ? runControl : save.control;
+  const touch = controlName("drag");
+  const again = () => { state = parent; controlsPage(back, start); };
+  function select(control) {
+    state = parent;
+    if (paused && control !== runControl) return confirmSwitch(control, again);
+    chooseControl(control);
+    if (start) start(); else back();
+  }
+  show(`<p class="kicker">Controls</p>
+    <h2 id="sheet-title">${start ? "How do you want to steer?" : "Choose controls"}</h2>
+    <button class="btn ${current === "drag" ? "primary" : ""}" id="choose-touch">Touch · ${touch}</button>
+    <p class="note">${touch === "Thumbstick" ? "Press anywhere and slide your thumb to roam." : "Drag anywhere to steer your hero."}</p>
+    <button class="btn ${current === "tilt" ? "primary" : ""}" id="choose-tilt">${!start && current === "tilt" ? "Tilt · Recenter & tune" : "Tilt"}</button>
+    <p class="note">Hold still at your playing angle, then tilt to steer. Requires a motion sensor.</p>
+    ${start ? '<p>Change anytime in Pause → Controls or Home → Game settings.</p>' : ""}`, false, back);
+  $("choose-touch").onclick = () => select("drag");
+  $("choose-tilt").onclick = () => calibrateScreen(() => select("tilt"), {
+    practice: !start, cancel: again, touch: () => select("drag")
+  });
+}
 function playButton(start, cancel) {
   playRequestedAt = performance.now();
   Sound.init(); Sound.resume();
+  if (!BOT && !save.controlChosen) return controlsPage(cancel || rememberMenu(), start);
   if (save.control !== "tilt" || BOT || tilt.restore(rememberedTilt(), tilt.stableNeutral(performance.now()), motionSettings.dead)) start();
   else calibrateScreen(start, { reuse: true, cancel });
 }
 
+function trayGuide(back) {
+  const tips = {
+    chili: "Blast a crowd and send embers outwards.",
+    soda: "Sweep a spray across the table.",
+    vortex: "Pull nearby crumbs into the syrup.",
+    freeze: "Freeze crumbs, then run through them to shatter them.",
+    popcorn: "Send kernels chasing nearby targets.",
+    shock: "Hit the whole table. Rare after the first minute."
+  };
+  show(`<h2 id="sheet-title">Tray guide</h2>
+    <p>Steer into a tray to use it.</p>
+    <div class="cards">${TS.TRAY_KINDS.map(id => `<div class="card">
+      ${illustration(cardIllustration(id), null, 48, 48, "card-art")}
+      <b>${esc(TS.trayName(id))}</b><span>${tips[id]}</span></div>`).join("")}</div>
+    <button class="btn primary" id="guide-done">Back to practice</button>`, false, back);
+  $("guide-done").onclick = back;
+}
 function classicPage() {
   if (!open("character", save.look)) save.look = "corgi";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
@@ -1362,6 +1462,7 @@ function classicPage() {
     </div></div>
     <p class="note">${save.sideWrap ? "Cross either side to appear opposite. A paw marks the exit. A cross means it’s blocked. Top and bottom still bounce." : "Bounce off all four walls."}</p>` : ""}
     <button type="button" class="btn primary" id="play">${save.practice ? "Play practice" : "Play"}</button>
+    ${save.practice ? '<button class="btn" id="tray-guide">Tray guide</button>' : ""}
     <button type="button" class="btn" id="daily">${uiIcon("daily")}Daily Classic · ${d && d.official != null ? `today ${Math.floor(d.official).toLocaleString()}${dailyBest != null && dailyBest !== d.official ? ` · best ${Math.floor(dailyBest).toLocaleString()}` : ""}` : "not played today"}</button>
     <p class="note">${best ? `${save.control === "tilt" ? "Tilt" : "Drag"} best ${Math.floor(best.score).toLocaleString()} · ${mmss(best.time)} · level ${best.level}` : "Graze close to crumbs to raise your multiplier."}</p>
     ${previous ? `<p class="note">Previous tilt rules · best ${Math.floor(previous.score).toLocaleString()}</p>` : ""}
@@ -1376,6 +1477,7 @@ function classicPage() {
   sheet.querySelectorAll("[data-look]").forEach((b) => b.onclick = () => { if (!open("character", b.dataset.look)) return lockedPreview("character", b.dataset.look); save.look = b.dataset.look; persist(); menu(); });
   sheet.querySelectorAll("[data-paint]").forEach((b) => b.onclick = () => { save.paint = b.dataset.paint; persist(); menu(); });
   $("play").onclick = () => playButton(() => startClassic(false));
+  if ($("tray-guide")) $("tray-guide").onclick = () => trayGuide(rememberMenu());
   $("daily").onclick = () => playButton(() => startClassic(true));
   $("goals").onclick = () => menu("goals");
   $("back").onclick = () => menu("home");
@@ -1454,9 +1556,9 @@ function survivorsPage() {
     <h2 id="sheet-title">${st ? esc(st.name) : "Survive 10 minutes"}</h2>
     <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>
     ${stagePicker(st)}
-    ${st ? `<p class="table-brief"><span>${esc(st.brief)}</span></p>
+    ${st ? `<p class="table-brief"><span>${st.ice ? "Only Brain Freeze trays appear. " : ""}${esc(st.brief)}</span></p>
     <button type="button" class="btn primary" id="play">Play stage ${stagesFor(st.table).indexOf(st) + 1}</button>
-    <ul class="star-list">${Object.entries(starLabels(st)).map(([k, text]) => `<li class="${stageStars(st.id)[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
+    ${stageGoals(st)}` : ""}
     ${st ? "" : `<p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
       <span>${esc(TABLE_ROUTE[save.table].hint)} Beat the final boss to clear the table.</span></p>
     ${pending ? `<button type="button" class="btn primary" id="recover" ${canResume(pending) ? "" : "disabled"}>Resume ${esc(TS.TABLES[pending.table].name)}<br>${mmss(pending.clock)}</button>
@@ -1561,7 +1663,7 @@ function shopDetail(item, back, purchased = false) {
   };
 }
 
-function calibrateScreen(then, { practice = false, reuse = false, cancel } = {}) {
+function calibrateScreen(then, { practice = false, reuse = false, cancel, touch } = {}) {
   const prev = state, parent = menuPage;
   const back = cancel || (() => {
     if (prev === "paused") pause();
@@ -1571,7 +1673,8 @@ function calibrateScreen(then, { practice = false, reuse = false, cancel } = {})
   meterCheckAt = 0;
   state = "calibrate";
   const remembered = reuse && rememberedTilt();
-  const allowed = requestTilt();
+  const allowed = requestTilt().catch(() => false);
+  const retry = () => { state = prev; calibrateScreen(then, { practice, reuse, cancel, touch }); };
   show(`
     <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
     <p id="cal-grip">Hold your phone still in <b>portrait</b> at your usual playing angle.</p>
@@ -1581,7 +1684,8 @@ function calibrateScreen(then, { practice = false, reuse = false, cancel } = {})
     <p class="cal-sideways" id="cal-sideways" role="status"></p>
     <button type="button" class="btn primary" id="cal" disabled>Calibrate</button>
     <button type="button" class="btn" id="cal-continue" hidden>${practice ? "Done" : "Play"}</button>
-    <button type="button" class="btn" id="cal-drag">Use Drag instead</button>
+    <button type="button" class="btn" id="cal-drag">Use Touch instead</button>
+    <button class="btn" id="cal-retry" hidden>Retry motion</button>
     <details class="tilt-options" ${practice ? "open" : ""}>
       <summary>Tilt settings</summary>
       <label>Preset <select id="tilt-preset">${Object.keys(tiltPresets).map((id) =>
@@ -1595,9 +1699,16 @@ function calibrateScreen(then, { practice = false, reuse = false, cancel } = {})
     </details>`, false, back);
   const note = $("cal-note"), cal = $("cal");
   trySavedTilt = null;
+  function unavailable() {
+    if (!note.isConnected || !cal.disabled || !$("cal-continue").hidden) return;
+    note.textContent = "No steady motion reading. Check permissions, retry or use Touch.";
+    $("cal-retry").hidden = false;
+  }
+  $("cal-retry").onclick = retry;
+  setTimeout(unavailable, 5000);
   allowed.then((ok) => {
     if (!note.isConnected) return;
-    if (!ok) note.textContent = "Tilt data is unavailable. Check motion permissions or use Drag.";
+    if (!ok) unavailable();
     else if (remembered) trySavedTilt = (sample) => {
       if (tilt.restore(rememberedTilt(), sample, motionSettings.dead)) {
         trySavedTilt = null;
@@ -1623,8 +1734,12 @@ function calibrateScreen(then, { practice = false, reuse = false, cancel } = {})
   };
   $("cal-drag").onclick = () => {
     trySavedTilt = null;
-    save.control = "drag"; save.controlChosen = true; persist();
-    if (prev === "paused" && runControl === "tilt") { controlSwitched = true; runControl = "drag"; }
+    if (touch) return touch();
+    if (prev === "paused") {
+      state = "paused";
+      return confirmSwitch("drag", returnToPause);
+    }
+    chooseControl("drag");
     hide(); then();
   };
   const update = () => {
@@ -1666,7 +1781,8 @@ function meter(now) {
     const sideways = (tilt.raw && heldSideways(tilt.raw)) || screenSideways();
     const warning = sideways ? "Your phone is sideways. Turn it to portrait, or calibrate here if you're lying down." : "";
     if ($("cal-sideways").textContent !== warning) $("cal-sideways").textContent = warning;
-    if (ready && $("cal-note").textContent.startsWith("Waiting")) $("cal-note").textContent = "Phone steady. Tap Calibrate.";
+    if (ready) $("cal-retry").hidden = true;
+    if (ready && /^(Waiting|No steady)/.test($("cal-note").textContent)) $("cal-note").textContent = "Phone steady. Tap Calibrate.";
     meterCheckAt = now + 80;
   }
   if (!$("cal-continue").hidden && tilt.needsCalibration) {
@@ -1721,7 +1837,6 @@ function begin(g, { guide = false } = {}) {
   if (diagnosticsOn()) diagnostics.begin({ mode: g.mode, table: g.table, difficulty: g.difficulty, control: runControl, seed: g.seed });
   playReadyMs = playRequestedAt === null ? null : performance.now() - playRequestedAt;
   playRequestedAt = null;
-  if (g.banquet && runControl === "drag") coach(`Drag anywhere. Try your ${save.stickSide === "left" ? "left" : "right"} thumb near the bottom.`, 2600);
   if (!g.training) { save.runs++; persist(); }
 }
 
@@ -1827,13 +1942,13 @@ function cardsScreen() {
     const C = TS.CARDS[id], r = g.cards[id] || 0;
     const pair = runOpts?.recipes && recipeList.find(p => p.tray === id || p.helper === id);
     const hint = pair ? `<span class="recipe-hint">${pair.name} · ${recipeStep(pair, { ...g.cards, [id]: r + 1 })}</span>` : "";
-    return `<button type="button" class="card ${C.group}" data-card="${id}">${art}<small>${C.group === "tray" ? "Tray card" : C.group === "helper" ? "Helper" : "Stat"} · ${r ? "Upgrade" : "New"} ${r + 1}/3</small><b>${esc(C.name)}</b><span>${esc(C.text[r])}</span>${hint}</button>`;
+    return `<button type="button" class="card ${C.group}" data-card="${id}">${art}<small>${C.group === "tray" ? "Tray card" : C.group === "helper" ? "Helper" : "Stat"} · ${r ? "Same slot" : "1 slot"} · ${r + 1}/3</small><b>${esc(C.name)}</b><span>Next · ${esc(C.text[r])}</span>${hint}</button>`;
   }).join("");
   show(`
     <p class="kicker">${g.banquet ? `Course ${g.course - 1} cleared!${g.picksLeft > 1 ? ` ${g.picksLeft} cards to pick` : ""}` : `Sugar rush! Card ${g.cardsTaken + 1}`}</p>
     <h2 id="sheet-title">Pick a card</h2>
     <p class="note">${slotNote(g)}</p>
-    ${bistroGuide ? '<p class="note">Tray cards improve a pickup. Helpers and stats change how you play this run.</p>' : ""}
+    ${!g.stage && g.offer.some(id => TS.CARDS[id]?.group === "tray") ? '<p class="note">All trays can appear. Cards improve them for this run.</p>' : ""}
     <div class="cards">${cards}</div>
     ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">${uiIcon("reroll")}Reroll (${g.rerolls} left)</button>` : ""}
     ${save.survRuns > 2 ? '<button type="button" class="btn" id="autopick">Auto-pick from now on</button>' : ""}`);
@@ -1896,13 +2011,16 @@ function pause(message) {
     ${g.practice ? `<p class="note">Classic practice · ${g.sideWrap ? "Side wrap" : "Solid walls"}</p>` : ""}
     ${typeof message === "string" ? `<p role="status">${esc(message)}</p>` : ""}
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
-    ${g.training ? `<p>Practice · ${esc(g.stage.name)}</p>` : g.stage ? `<ul class="star-list">${Object.values(starLabels(g.stage)).map((text) => `<li><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
+    <button type="button" class="btn primary" id="resume">Resume</button>
+    <button class="btn" id="pause-controls">Controls · ${controlName(runControl)}</button>
+    ${save.control !== runControl ? `<p class="note">Next run · ${controlName(save.control)}</p>` : ""}
+    <button class="btn" id="pause-settings">Game settings</button>
+    ${g.training ? `<p>Practice · ${esc(g.stage.name)}</p>` : g.stage ? stageGoals(g.stage) : ""}
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}
     ${runOpts?.recipes ? recipeBook(g.cards) : ""}
-    <button type="button" class="btn primary" id="resume">Resume</button>
     ${surv && !g.training ? `<button type="button" class="btn" id="picks">Card picks: ${save.picks === "auto" ? "Auto" : "Choose"}</button>` : ""}
     ${sightButtons("btn")}
-    ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
+    ${runControl === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     ${bistroGuide ? '<button type="button" class="btn" id="skip-tips">Hide Bistro tips</button>' : ""}
     ${diagnosticsOn() ? '<button type="button" class="btn" id="qa-report">Performance report</button>' : ""}
     ${g.banquet ? '<button type="button" class="btn" id="restart">Start again</button>' : ""}
@@ -1911,9 +2029,11 @@ function pause(message) {
   if (g.training) $("restart-training").onclick = g.retryTraining;
   if ($("restart")) $("restart").onclick = () => { recordBanquet(g); playButton(startBanquet); };
   $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun, { reuse: true }) : resumeRun();
+  $("pause-controls").onclick = () => controlsPage(returnToPause);
+  $("pause-settings").onclick = settingsPage;
   wireSight(pause);
   if ($("picks")) $("picks").onclick = () => { setPicks(save.picks === "auto" ? "choose" : "auto"); pause(); $("picks").focus(); };
-  if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
+  if ($("recal")) $("recal").onclick = () => calibrateScreen(returnToPause, { practice: true });
   if ($("skip-tips")) $("skip-tips").onclick = () => { finishBistroGuide(); pause(); $("resume").focus(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(pause);
   $("quit").onclick = () => { if (g.training) return g.exitTraining(); if (g.checkpoint) { delete save.casual; persist(); } if (g.banquet) recordBanquet(g); menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic"); };
@@ -2043,7 +2163,7 @@ async function startBanquet() {
   begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: hero, difficulty: pro ? "pro" : "standard" }));
   if (BOT) return;
   game.surprise = save.surprise; persist();
-  coach(`${save.surprise ? `Surprise! You are ${TS.CHARACTERS[hero].name}. ` : ""}${save.control === "tilt" ? "Tilt to roam." : "Push anywhere to roam."} Follow the gold arrow.`);
+  coach(`${save.surprise ? `Surprise! You are ${TS.CHARACTERS[hero].name}. ` : ""}${runControl === "tilt" ? "Tilt to roam." : "Press and slide anywhere."} Follow the gold arrow.`, 2900);
 }
 function banquetOver() {
   const g = game, score = Math.floor(g.score), had = platesWon(), { before, isBest } = recordBanquet(g), best = before.bestScore;
@@ -2135,7 +2255,7 @@ function survivorsOver() {
       <div><b>${g.bossesBeaten}</b><small>Bosses beaten</small></div>
       <div><b>+${coins}</b><small class="coins-earned">${coinArt(18)} Coins</small></div>
     </div>
-    ${!controlSwitched && !tod ? `<p class="note course-target"><b>${targetAfter !== targetBefore ? "✓ Target reached · Next" : "Your target"}</b> · ${esc(targetAfter)}</p>` : ""}
+    ${!controlSwitched && !tod ? `<p class="note course-target"><b>${isBest ? "New best" : "Best score"} · ${Math.floor(rec.bestScore).toLocaleString()}</b><br>${targetAfter !== targetBefore ? "✓ Target reached · " : ""}Next · ${esc(targetAfter)}</p>` : ""}
     ${unlockedNow.length ? `<div class="won"><b>${esc(TS.CHARACTERS[g.character].name)} mastery</b>${unlockedNow.map((m) => `<span>✓ ${esc(m.name)}: ${esc(m.text)}</span>`).join("")}</div>` : ""}
     ${newStamps.length ? `<div class="won"><b>${uiIcon("star")}Table stamps earned</b>${newStamps.map((id) => `<span>✓ ${esc(labels[id])}</span>`).join("")}</div>` : ""}
     ${offer}

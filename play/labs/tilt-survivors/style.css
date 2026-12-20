@@ -549,3 +549,18 @@ body:not(.banquet) #hud[data-table="freezer"] { background: linear-gradient(#f2f
 .landing.blocked::before, .landing.blocked::after { content: ""; position: absolute; inset: 11px 3px;
   background: currentColor; border-radius: 2px; transform: rotate(45deg); }
 .landing.blocked::after { transform: rotate(-45deg); }
+
+/* The same gold edge leads from the off-screen arrow to the order itself. */
+.bq-target { position: fixed; top: 0; left: 0; width: 44px; height: 44px; border: 3px dashed #ffd23f; border-radius: 50%; filter: drop-shadow(0 1px 2px #3b2314); pointer-events: none; }
+.bq-demo { border-color: #553524; background: #fff4c9ab; }
+.bq-demo i { background: #553524; transform: translate(14px, -14px); }
+@keyframes push-stick {
+  from { transform: translate(0, 0); }
+  to { transform: translate(20px, -20px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .bq-demo i { animation: push-stick .9s ease-in-out infinite alternate; }
+}
+
+.star-list .next-star { background: #fff4d6; box-shadow: inset 0 0 0 2px var(--sun); }
+.star-list .next-star i { color: #9b5808; }

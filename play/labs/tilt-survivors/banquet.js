@@ -77,6 +77,9 @@ export class Banquet {
     const el = (cls, text = "") => { const d = document.createElement("div"); d.className = cls; d.textContent = text; d.hidden = true; document.body.appendChild(d); return d; };
     this.pill = el("bq-pill");
     this.arrow = el("bq-arrow", "➤");
+    this.target = el("bq-target");
+    this.hint = el("bq-stick bq-demo");
+    this.hint.appendChild(document.createElement("i"));
     this.radius = 56;
     this.warnings = [];
     this.addWarning = () => el("dash-warning", "!");
@@ -215,7 +218,7 @@ export class Banquet {
     r.sun.position.copy(this.sunAt); r.sun.target.position.set(0, 0, 0);
     r.big = null;
     r.updateTableArt();
-    this.pill.hidden = this.arrow.hidden = this.base.hidden = true;
+    this.target.hidden = this.hint.hidden = this.pill.hidden = this.arrow.hidden = this.base.hidden = true;
     this.dashWarnings(null, false);
     this.release();
   }
@@ -251,16 +254,26 @@ export class Banquet {
   overlay(g, live) {
     this.dashWarnings(g, live && this.on && g.banquet);
     const o = g.order, show = live && this.on && g.banquet && !!o;
+    this.hint.hidden = !(live && this.on && this.hintSide && g.banquet && g.time < 5);
+    if (!this.hint.hidden) {
+      const x = this.hintSide === "left" ? 74 : innerWidth - 74;
+      this.hint.style.transform = `translate(${x - 56}px, ${innerHeight - 188}px) scale(${this.radius / 56})`;
+    }
+    this.target.hidden = true;
     this.pill.hidden = !show;
     if (!show) { this.arrow.hidden = true; return; }
-    const text = `${o.kind === "cherries" ? `Cherries ${o.total - o.items.length}/${o.total}` : o.kind === "jars" ? `Sugar jars ${o.total - o.left}/${o.total}` : o.kind === "pack" ? `Champions ${o.total - o.left}/${o.total}` : "Reach the gold bell"} · ${Math.ceil(o.life - o.t)}s`;
+    const text = `${o.kind === "cherries" ? `Collect cherries ${o.total - o.items.length}/${o.total}` : o.kind === "jars" ? `Break jars ${o.total - o.left}/${o.total}` : o.kind === "pack" ? `Beat champions ${o.total - o.left}/${o.total}` : "Reach the gold bell"} · ${Math.ceil(o.life - o.t)}s`;
     if (this.pill.textContent !== text) this.pill.textContent = text;
     // Measuring the page is slow, so check the score bar's height now and then.
     if (!(this.measured++ % 30)) { this.hudBottom = document.getElementById("hud").getBoundingClientRect().bottom; this.pill.style.top = `${this.hudBottom + 6}px`; }
     const w = innerWidth, h = innerHeight, s = this.r.project(o.x, o.y, 0.3), top = this.hudBottom + 60, m = 34;
     const inside = s.x > m && s.x < w - m && s.y > top && s.y < h - m;
     this.arrow.hidden = inside;
-    if (inside) return;
+    if (inside) {
+      this.target.hidden = false;
+      this.target.style.transform = `translate(${s.x - 22}px, ${s.y - 22}px)`;
+      return;
+    }
     const cx = w / 2, cy = (top + h) / 2, dx = s.x - cx, dy = s.y - cy;
     const k = Math.min((w / 2 - m) / Math.max(1, Math.abs(dx)), ((h - top) / 2 - m) / Math.max(1, Math.abs(dy)));
     // Bigger as the target nears, with a pulse when an order starts.

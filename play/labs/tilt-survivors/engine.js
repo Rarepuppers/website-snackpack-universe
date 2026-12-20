@@ -321,12 +321,12 @@
 
   // Survivors cards: 18 at 1.0, up to 3 ranks each. text[i] describes rank i+1.
   const CARDS = {
-    chili: { group: "tray", name: "Chili", text: ["More embers", "Bigger blast", "Leaves a hot patch"] },
-    soda: { group: "tray", name: "Soda", text: ["Longer spray", "Wider spray", "Sprays for longer"] },
-    vortex: { group: "tray", name: "Vortex", text: ["Wider pull", "Double coins", "A second core"] },
-    freeze: { group: "tray", name: "Brain Freeze", text: ["Longer freeze", "Shatters chain", "Wider freeze"] },
-    popcorn: { group: "tray", name: "Popcorn Scatter", text: ["More kernels", "Kernels pierce", "Faster kernels"] },
-    shock: { group: "tray", name: "Spice Shockwave", text: ["Shows up more", "Shows up even more", "Shows up most"] },
+    chili: { group: "tray", name: "Chili", text: ["6 → 9 embers", "29% wider blast", "Leaves a hot patch"] },
+    soda: { group: "tray", name: "Soda", text: ["29% longer reach", "54% wider spray", "3 → 4.5 seconds of spray"] },
+    vortex: { group: "tray", name: "Vortex", text: ["24% wider pull", "Double Vortex coins", "A second core"] },
+    freeze: { group: "tray", name: "Brain Freeze", text: ["3.2 → 4.6 seconds frozen", "Shatters trigger a chain", "33% wider freeze"] },
+    popcorn: { group: "tray", name: "Popcorn Scatter", text: ["8 → 12 kernels", "Kernels pierce", "Faster kernels that last longer"] },
+    shock: { group: "tray", name: "Spice Shockwave", text: ["More likely · 70s minimum gap", "More likely · 50s minimum gap", "More likely · 35s minimum gap"] },
     orbit: { group: "helper", name: "Popcorn Orbit", text: ["2 kernels circle you", "3 kernels", "4 kernels"] },
     puff: { group: "helper", name: "Pepper Puff", text: ["A pulse every 4 s", "Every 3.2 s, wider", "Every 2.5 s, widest"] },
     syrup: { group: "helper", name: "Syrup Trail", text: ["Slows crumbs behind you", "A longer trail", "Slows them more"] },
@@ -402,13 +402,15 @@
     const banquet = opts.mode === "banquet";
     const survivors = banquet || opts.mode === "survivors";   // Banquet plays by Survivors rules
     // Training uses the real stage loop without adding campaign IDs or unlocks.
-    const training = survivors && !banquet && !opts.stage && ["weave", "donut"].includes(opts.training) ? opts.training : null;
+    const drill = survivors && !banquet && !opts.stage;
+    const lesson = drill && STAGES.find(s => s.id === opts.training || (s.boss && s.boss.kind === opts.training));
+    const training = lesson ? lesson.boss?.kind || "stage" : drill && opts.training === "weave" ? "weave" : null;
     const stage = training === "weave" ? {
       id: "weave", table: "bistro", name: "Thread the Needle", cards: false, seconds: 30,
       threats: {}, forms: {}, balance: { waveTime: 60 },
       skill: { short: "Gates", text: "Cross both stitched gates", need: 2, value: g => g.gaps || 0 }
-    } : training === "donut" ? {
-      ...STAGES.find(s => s.id === "bistro-5"), seconds: 3, cards: false, threats: {},
+    } : training === "stage" ? { ...lesson, seconds: 30 } : lesson ? {
+      ...lesson, seconds: 3, cards: false, threats: {}, forms: {},
       balance: { trayFirst: 4, bossTrayEvery: 3, waveTime: 60 }
     } : survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
     const B = stage ? Object.assign({}, BALANCE, SURVIVORS, { specialFrom: Infinity, champFrom: Infinity }, stage.balance)
@@ -472,7 +474,7 @@
     const first = (k) => (plan.threats[k] == null ? Infinity : plan.threats[k]);
     const formFrom = Math.min(...Object.values(plan.forms));
     // Threat timers count down only once their threat has started.
-    const timers = { roll: training ? Infinity : 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
+    const timers = { roll: training && training !== "stage" ? Infinity : 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
       puff: 4, shieldCd: 45, trail: 0, pulse: 5, beat: 0, order: B.orderFirst };
     if (training) g.training = training;
     if (training === "weave") timers.tray = Infinity;
