@@ -2177,12 +2177,12 @@ function banquetPage() {
         { bistro: "Original", picnic: "Moving bell", freezer: "Ice stops" }[id], !open("table", id))).join("")}
     </div></div>` : ""}
     <p>Follow the gold arrow. ${serviceHints[table]}</p>
-    <p class="note">Serve orders for Sugar Cubes and trays. ${trial("banquet") ? "Bosses · " + Object.values(rules.bosses).map(b => TS.BOSSES[b.kind].name).join(" &amp; ") : "Bump sugar jars to break them."}</p>
     <div class="choose"><span>Controls</span><div class="seg">
       ${seg("control", "drag", "Thumbstick", "Thumb anywhere")}
       ${seg("control", "tilt", "Tilt", "Calibrate first")}
     </div></div>
     <button type="button" class="btn primary" id="play">Play Banquet</button>
+    <p class="note">Serve orders for Sugar Cubes and trays. ${trial("banquet") ? "Bosses · " + Object.values(rules.bosses).map(b => TS.BOSSES[b.kind].name).join(" &amp; ") : "Bump sugar jars to break them."}</p>
     <div class="choose"><span>Hero</span><div class="chips">${heroChips("character", save.surprise ? null : save.character)}${surpriseChip()}</div>${save.surprise ? '<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>' : ""}</div>
     <div class="choose"><span>Difficulty</span><div class="seg">
       <button type="button" data-pro="0" aria-pressed="${!save.banquetPro}">Standard<small>3 hearts</small></button>
