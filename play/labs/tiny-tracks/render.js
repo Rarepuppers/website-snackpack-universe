@@ -670,9 +670,16 @@ export class Diorama {
     this.ghost.position.y = 0.06;
     this.scene.add(this.ghost);
   }
+  // These overlays own both buffers and materials. Kit ghosts share materials.
+  releaseOverlay(mesh) {
+    if (!mesh) return;
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
   // Hint glow on a cell.
   setHint(cell) {
-    if (this.hint) { this.scene.remove(this.hint); this.hint = null; }
+    this.releaseOverlay(this.hint); this.hint = null;
     if (!cell) return;
     const g = this.pieceShape(cell.x,cell.y,cell.p,cell.r);
     this.hint = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.6, depthWrite: false }));
@@ -681,8 +688,8 @@ export class Diorama {
   }
   // Dotted preview of the route so far, with a marker where it breaks.
   setPreview(trace) {
-    if (this.preview) { this.scene.remove(this.preview); this.preview.geometry.dispose(); this.preview = null; }
-    if (this.breakMark) { this.scene.remove(this.breakMark); this.breakMark = null; }
+    this.releaseOverlay(this.preview); this.preview = null;
+    this.releaseOverlay(this.breakMark); this.breakMark = null;
     if (!trace) return;
     const path = TT.buildPath(this.L, Object.assign({}, trace, { end: 'dock' }));
     const dots = [];
