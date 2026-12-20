@@ -569,7 +569,7 @@ function frame(now) {
   }
   if (S.running) stepRun(Math.min(0.1, (now - (frame.prev || now)) / 1000) * (S.fast ? 2 : 1));
   frame.prev = now;
-  view.update(dt);
+  view.update(dt, !S.running && !S.finished && !document.hidden);
   view.render();
   requestAnimationFrame(frame);
 }
