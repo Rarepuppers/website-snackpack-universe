@@ -25,13 +25,31 @@ export function postOffice(api){
     click("post-back",go);
   }
   function open(from=closeSheet){parent=from;inbox();}
+  function printGoal(list){
+    if(!full()||!routes.some(r=>r.to&&current(r)))return;
+    const stamps=routes.reduce((n,r)=>n+count(current(r)?.bits),0);
+    const read=routes.filter(r=>current(r)?.read).length;
+    const total=routes.reduce((n,r)=>n+r.forms.length,0);
+    if(stamps===total&&read===routes.length)return {complete:true};
+    // Finish deliveries before suggesting another planting. Opening a letter
+    // never sends it or marks its reply read on the player's behalf.
+    const send=list.find(r=>r.to&&current(r)?.bits&&!current(r).sent);
+    const reply=list.find(pending);
+    const next=send||reply||list.find(r=>current(r)?.bits!==3)||routes.find(r=>!ready(r,state().jars));
+    const action=send?"Send a copy":reply?"Read reply":ready(next,state().jars)?"Find a stamp":"Unlock letter";
+    const progress=stamps+"/"+total+" stamps · "+read+"/"+routes.length+" replies read";
+    return {next,action,progress,delivery:!!(send||reply)};
+  }
   function inbox(){
     const list=routes.filter(r=>allowed(r)&&ready(r,state().jars));
+    const goal=printGoal(list);
     const goals=list.flatMap(r=>r.forms.map((name,i)=>({r,i,name})));
     const todo=goals.filter(({r,i})=>!(current(r)?.bits&(1<<i)));
     const pick=todo.length?todo:goals;
     const tip=pick[Math.floor(Date.now()/86400000)%pick.length];
     sheet("post",'<p class="eyebrow">Letters between gardens</p><h2>Seed Post</h2>'+
+      (goal?.complete?button("post-print","Four letters · Make a print","primary"):
+        goal?button("post-progress","Four letters · "+goal.action+"<small>"+goal.progress+"</small><small>"+goal.next.title+" →</small>","ghost post-link"):"")+
       routes.map(r=>{
         const l=current(r);
         const status=!allowed(r)?"🔒 Full Game · View price":!ready(r,state().jars)?
@@ -41,11 +59,11 @@ export function postOffice(api){
           l.bits===3?"Both stamps · "+r.border+" border":count(l.bits)+" of 2 stamps";
         return button("mail-"+r.id,mailIcon(r,l)+'<span>'+r.title+'<small>'+status+'</small></span>',"post-row");
       }).join("")+
-      (tip?button("post-day","Post Day · "+(todo.length?"Discover ":"Frame a picture of ")+tip.name):"")+
-      (routes.every(r=>allowed(r)&&current(r)?.bits===3&&current(r).read)?button("post-print","Four letters · Make a print","primary"):"")+
+      (tip&&!goal?.delivery?button("post-day","Post Day · "+(todo.length?"Discover ":"Frame a picture of ")+tip.name):"")+
       back());
     for(const r of routes)click("mail-"+r.id,()=>letter(r));
     click("post-day",()=>letter(tip.r,tip.i));
+    click("post-progress",()=>letter(goal.next));
     click("post-print",composite);
     click("post-back",()=>parent?.());
   }
