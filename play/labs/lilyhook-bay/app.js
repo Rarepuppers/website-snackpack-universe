@@ -135,12 +135,13 @@ function applyComfort() {
   if (R) R.setCalm(!!save.settings.calm);
 }
 const toasts = [];
+let toastTimer;
 function toast(html, cls = "", ms = 1400) { toasts.push([html, cls, ms]); if (toasts.length === 1) nextToast(); }
 function nextToast() {
   if (!toasts.length) return;
   const [html, cls, ms] = toasts[0], t = $("#toast");
   t.innerHTML = html; t.className = "toast show " + cls;
-  setTimeout(() => { t.className = "toast " + cls; setTimeout(() => { toasts.shift(); nextToast(); }, 220); }, ms);
+  toastTimer=setTimeout(() => { t.className = "toast " + cls; toastTimer=setTimeout(() => { toasts.shift(); nextToast(); }, 220); }, ms);
 }
 function tankCount(id) { return save.tanks[id].fish.length; }
 function tankRoom(id) { return BB.TANK_BY_ID[id].size - tankCount(id); }

@@ -1,4 +1,4 @@
-import {cove} from "./cove.js";
+import {cove,scenery as waterShader} from "./cove.js";
 import { habitat } from "./habitat.js";
 /* Lilyhook Bay renderer (phase 2). Two scenes share one WebGL renderer:
  *   pond  the pier and a cutaway slice of the current water. World x is the
@@ -315,9 +315,17 @@ export function createRenderer(canvas, opts = {}) {
   // the hook and bursts draw after it.
   const darkU = { uHook: { value: new THREE.Vector2() }, uR: { value: 100 }, uDark: { value: 0 }, uTint: { value: col("#04040f") } };
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: darkU, transparent: true, depthTest: false, depthWrite: false, fog: false,
-    vertexShader: "void main(){ gl_Position = vec4(position.xy, 0., 1.); }",
-    fragmentShader: "uniform vec2 uHook; uniform float uR, uDark; uniform vec3 uTint; void main(){ float d = distance(gl_FragCoord.xy, uHook); float a = smoothstep(uR*.55, uR*1.15, d) * uDark * .93; gl_FragColor = vec4(uTint, a); }"
+    uniforms: {...darkU,...reef.uniforms}, transparent: true, depthTest: false, depthWrite: false, fog: false,
+    vertexShader: "varying vec2 screen; void main(){screen=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader: `varying vec2 screen;uniform vec2 uHook;uniform float uR,uDark;uniform vec3 uTint;uniform bool abyss;
+    ${waterShader}
+    void main(){
+      float d=distance(gl_FragCoord.xy,uHook);
+      float a=smoothstep(uR*.55,uR*1.15,d)*uDark*.93;
+      // Only scenery contributes to the outer blue light. Preserve fish attenuation.
+      vec3 tint=abyss?scenery(screen)*vec3(.41,.52,.63):uTint;
+      gl_FragColor=vec4(tint,a);
+    }`
   }));
   veil.frustumCulled = false; veil.renderOrder = 900; pond.add(veil);
 
@@ -523,12 +531,49 @@ export function createRenderer(canvas, opts = {}) {
   }
   void relicGeo;
 
+  // Shared driftwood profiles use the same width and half-height as the log collider.
+  const timber=new Map(), bark=std("#ffffff",{vertexColors:true,side:THREE.DoubleSide});
+  function driftwood(garden){
+    if(timber.has(garden))return timber.get(garden);
+    const points=[],colors=[],triangles=[],sides=low?10:16;
+    function tube(rows){
+      let base=points.length/3;
+      for(const [x,y,z,r,hue] of rows){
+        for(let j=0;j<sides;j++){
+          const a=j*2*Math.PI/sides,groove=1+.06*Math.sin(7*a+x*5),c=new THREE.Color(hue);
+          const k=base+j,n=base+(j+1)%sides;
+          points.push(x+r*.083*Math.sin(a),y+r*groove*Math.cos(a),z+r*groove*Math.sin(a));
+          colors.push(...c.multiplyScalar(.79+.19*Math.sin(a*7+x)+.14*Math.cos(a)).toArray());
+          if(x!==rows[0][0])triangles.push(k-sides,n-sides,k,k,n-sides,n);
+        }
+        base+=sides;
+      }
+    }
+    const dark=garden?"#673441":"#793e24",light=garden?"#a95449":"#b76a38";
+    tube([[-.501,0,0,0,dark],[-.5,0,0,.12,"#ffca71"],[-.499,0,0,.15,light],[-.498,0,0,.21,"#ffc262"],
+      [-.49,0,0,.249,dark],[-.36,.028,.02,.21,light],[-.22,.007,.03,.225,dark],[-.06,-.04,0,.192,light],
+      [.13,-.02,0,.218,dark],[.29,.035,.03,.195,light],[.49,.02,0,.176,dark],[.5,.02,0,.15,"#ebaa65"],[.501,.02,0,0,light]]);
+    tube([[.04,.1,0,.084,dark],[.12,.29,.04,.068,light],[.145,.38,.08,.04,dark],[.15,.4,.08,0,"#ffe097"]]);
+    for(let i=0;i<5;i++){
+      const x=-.38+i*.046,y=.208+.04*Math.sin(i);
+      tube([[x-.04,y,0,0,"#38603b"],[x,y,.02,.064+i%2*.045,garden?"#ff8f9d":"#8faf41"],[x+.04,y,.06,0,"#a3bf4d"]]);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+    geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+    geo.setIndex(triangles);geo.computeVertexNormals();timber.set(garden,geo);
+    return geo;
+  }
   function hazardModel(z) {
     const model=art.model(z.kind==="log" && water.id==="lantern" ? "log-lantern" : z.kind);
     if(model){
       model.userData.z=z;
       model.position.set(z.x,-z.d,0);
-      if(z.kind==="log")model.scale.x=z.w;
+      if(z.kind==="log"){
+        model.scale.x=z.w;
+        const wood=new THREE.Mesh(driftwood(water.id==="lantern"),bark);
+        model.add(wood);model.userData.wood=wood;
+      }
       if(z.kind==="pillar")model.scale.set(z.w,z.h,1);
       if(z.kind==="turtle")model.userData.fl=[];
       if(z.kind==="eel"){
@@ -952,12 +997,13 @@ export function createRenderer(canvas, opts = {}) {
     camLook.set(camTarget.x, camTarget.y - 0.2, 0);
     camera.lookAt(camLook);
     camera.updateMatrixWorld();
-    const live=reef(water.id==="kelp"&&!view.classic,camera,swimTime.value,currentWeather,calm);
+    const live=reef.update(view.classic?null:water.id,camera,swimTime.value,currentWeather,calm);
     shores(water,g,swimTime.value,calm,live);
     weeds.visible=!live;
     back.visible=!live;
-    if(water.id==="kelp"){
-      for(const mesh of dock?.children||[])if(["KelpTall","Bank_L","Bank_R","Floor"].includes(mesh.name))mesh.visible=!live;
+    {
+      ruins.visible=!live&&!dock&&water.id==="deep";
+      for(const mesh of dock?.children||[])if(["KelpTall","Bank_L","Bank_R","Floor","Ruins","DeepGlow"].includes(mesh.name))mesh.visible=!live;
       floor.visible=rocks.visible=!live&&!dock;
     }
     const depthK = THREE.MathUtils.clamp(-camTarget.y / SLICE, 0, 1);
@@ -1027,6 +1073,10 @@ export function createRenderer(canvas, opts = {}) {
       eelMat.emissive.multiplyScalar(Math.exp(-dt*8));
       for (const o of hazardMeshes) {
         const z = o.userData.z;
+        if(o.userData.wood){
+          for(const part of o.children)part.visible=live===(part===o.userData.wood);
+          o.rotation.y=live?.26:0;
+        }
         if (z.kind === "turtle") {
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 1.3 + z.d) * 0.15, -0.1);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;

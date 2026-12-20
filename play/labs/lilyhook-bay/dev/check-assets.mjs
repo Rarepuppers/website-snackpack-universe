@@ -107,15 +107,22 @@ for(const [name,w,h] of [["beam",128,512],["particle",64,64],["caustic",512,512]
   assert.equal(Number(b.readBigUInt64LE(80))+w*h,b.length);
   textures+=b.length;
 }
-assert.equal(window.LilyCove.length,3);
-for(const plate of window.LilyCove){
+assert.deepEqual(Object.keys(window.LilyWaters).sort(),["deep","lantern","lily"]);
+let peak=0;
+for(const [water,plates] of Object.entries({...window.LilyWaters,kelp:window.LilyCove})){
+ assert.equal(plates.length,3);
+ let bytes=0;
+ for(const plate of plates){
   assert(plate.startsWith("data:image/webp;base64,"));
   const buf=Buffer.from(plate.split(",")[1],"base64");
   assert.equal(buf.toString("ascii",8,16),"WEBPVP8 ");
   const width=buf.readUInt16LE(26)&16383,height=buf.readUInt16LE(28)&16383;
-  assert(width===576 && height>900 && height<=1100);
-  textures+=width*height*4;
+  assert(water==="kelp"?width===576 && height>900 && height<=1100:width===504 && height===1024);
+  bytes+=width*height*4;
+ }
+ peak=Math.max(peak,bytes);
 }
+textures+=peak;
 assert(textures<=8*1024*1024);
 assert(size<25*1024*1024);
 console.log("Lilyhook Bay OK:",textures,"texture bytes,",size,"packed bytes");

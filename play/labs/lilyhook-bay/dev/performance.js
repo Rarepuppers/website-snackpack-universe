@@ -8,12 +8,15 @@ async function measureLilyhook(cove=false){
   Object.assign(b.save.up,{line:8,hook:5,lantern:5});
   await b.wantTilt(true);
   const bands=["shelf","forest","wreck"];
-  for(let i=0;i<(cove?bands.length:8);i++){
+  const tour=cove==="waters";
+  for(let i=0;i<(tour?9:cove?bands.length:8);i++){
     let fixture;
-    const t=lib.TANKS[i-4], w=lib.WATERS[cove?1:i], id=cove?bands[i]:(w||t).id;
+    const band=tour?i%3:i;
+    const t=lib.TANKS[i-4], w=lib.WATERS[tour?[0,2,3][Math.floor(i/3)]:cove?1:i];
+    const id=tour?w.id+[6,27,54][band]*w.scale:cove?bands[i]:(w||t).id;
     if(w){
-      b.setWater(w.id,["clear","rain","night","clear"][i]);
-      const d=cove?[6,27,54][i]:54;
+      b.setWater(w.id,["clear","rain","night","clear"][band]);
+      const d=cove?[6,27,54][band]:54;
       fixture=b.benchmark(w.id,d);
       if(cove)for(const f of fixture.fish)if(f.id>=10000)f.d=d-5+(f.id-10000)*.45;
     }else{

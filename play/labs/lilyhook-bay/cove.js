@@ -1,17 +1,9 @@
-// Kelp Cove. Distant paint, three-dimensional fronds and tide-lit rock.
+// Four waters. Distant paint, three-dimensional fronds and tide-lit rock.
 import * as T from "./vendor/three.module.min.js";
-export function cove(scene,low){
-  const u={shelf:{value:null},forest:{value:null},wreck:{value:null},depth:{value:0},aspect:{value:1},
-    tide:{value:0},sunlight:{value:1},pan:{value:0},rim:{value:0}};
-  const back=new T.Mesh(new T.PlaneGeometry(54,86),new T.ShaderMaterial({
-    uniforms:u,
-    vertexShader:`varying vec4 clip;
-      void main(){clip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clip;}`,
-    fragmentShader:`varying vec4 clip;
+export const scenery=`
     uniform sampler2D shelf,forest,wreck;
     uniform float depth,aspect,tide,sunlight,pan;
-    void main(){
-      vec2 p=.5+.5*clip.xy/clip.w;
+    vec3 scenery(vec2 p){
       vec2 scale=vec2(min(.99,aspect*1.85),min(.91,.54/aspect));
       vec2 uv=(p-.5)*scale+.5;
       uv.x+=pan*.009;
@@ -19,7 +11,20 @@ export function cove(scene,low){
       vec3 a=texture2D(shelf,uv+vec2(0.,.038-.005*depth)).rgb;
       vec3 b=texture2D(forest,uv+vec2(0.,.004*(27.-depth))).rgb;
       vec3 c=texture2D(wreck,uv+vec2(0.,.004*(54.-depth))).rgb;
-      vec3 rgb=mix(mix(a,b,smoothstep(9.,22.,d)),c,smoothstep(32.,48.,d));
+      return mix(mix(a,b,smoothstep(9.,22.,d)),c,smoothstep(32.,48.,d));
+    }`;
+export function cove(scene,low){
+  const u={shelf:{value:null},forest:{value:null},wreck:{value:null},depth:{value:0},aspect:{value:1},
+    tide:{value:0},sunlight:{value:1},pan:{value:0},rim:{value:0},abyss:{value:false}};
+  const back=new T.Mesh(new T.PlaneGeometry(54,86),new T.ShaderMaterial({
+    uniforms:u,
+    vertexShader:`varying vec4 clip;
+      void main(){clip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clip;}`,
+    fragmentShader:`varying vec4 clip;
+    ${scenery}
+    void main(){
+      vec2 p=.5+.5*clip.xy/clip.w;
+      vec3 rgb=scenery(p);
       float x=p.x-.33*p.y;
       float rays=pow(.5+.5*sin(29.*x+.78*sin(tide*.35+9.*x)),5.);
       rgb+=vec3(.05,.065,.04)*rays*sunlight*p.y*(1.-smoothstep(11.,40.,depth));
@@ -28,11 +33,19 @@ export function cove(scene,low){
     }`
   }));
   back.position.set(0,-43,-3.15);scene.add(back);
-  let ready=0,requested=false;
-  function load(){
-    requested=true;
-    for(const [i,key] of ["shelf","forest","wreck"].entries()){
-      const tex=new T.TextureLoader().load(window.LilyCove[i],()=>ready++);
+  const maps=["shelf","forest","wreck"];
+  let current=null,ready=0,generation=0;
+  function load(id){
+    const token=++generation;
+    current=id;ready=0;
+    const plates=id==="kelp"?window.LilyCove:window.LilyWaters?.[id];
+    for(const key of maps){
+      u[key].value?.dispose();
+      u[key].value=null;
+    }
+    if(plates?.length!==3)return;
+    for(const [i,key] of maps.entries()){
+      const tex=new T.TextureLoader().load(plates[i],()=>{if(token===generation)ready++});
       tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
       tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
       u[key].value=tex;
@@ -40,7 +53,7 @@ export function cove(scene,low){
   }
 
   // Each blade has a curved spine, raised midrib and a zero-weight holdfast.
-  const group=new T.Group();scene.add(group);
+  const groups={};
   const material=new T.ShaderMaterial({
     side:T.DoubleSide,vertexColors:true,uniforms:u,
     vertexShader:`attribute float bend;uniform float tide,rim;varying vec3 paint;
@@ -56,7 +69,7 @@ export function cove(scene,low){
       void main(){gl_FragColor=vec4(paint*mix(vec3(.28,.39,.56),vec3(1.),sunlight),1.);}`
   });
   const rng=window.LilyhookBay.mulberry32(451);
-  function grove(side,y,height,n,deep){
+  function grove(id,group,side,y,height,n,deep){
     const pos=[],color=[],bend=[],indices=[];
     // Taper the supporting rock into the side wall below each holdfast.
     for(let layer=0;layer<3;layer++){
@@ -70,7 +83,8 @@ export function cove(scene,low){
           const x=4.14+.17*layer+t*3.8+f*f*(1.14+.42*Math.sin(y));
           pos.push(side*x,top-length*f+.08*Math.sin(t*9+layer)+.24*t,-1.09+layer*.11-.69*f*f);
           const k=(1-f*.74)*(1-t*.44)*(1-.13*layer);
-          color.push((deep?.39:.35)*k,(deep?.37:.52)*k,(deep?.49:.43)*k);
+          const rock=id==="lily"?[.46,.45,.21]:id==="lantern"?[.39,.46,.42]:id==="deep"?[.17,.27,.51]:deep?[.39,.37,.49]:[.35,.52,.43];
+          color.push(...rock.map(v=>v*k));
           bend.push(0);
           if(j&&row){
             const n=start+row*13+j;
@@ -100,10 +114,38 @@ export function cove(scene,low){
         }
       }
     }
+    // Flared sponge with a rolled lip, recessed throat and shaded inner wall.
+    function sponge(x,z,h,lean){
+      const count=low?7:12;
+      const first=pos.length/3;
+      const profile=[[0,.11],[.36,.12],[.87,.19],[1,.24],[.99,.19],[.83,.14],[.81,0]];
+      profile.forEach(([f,r],j)=>{
+        const c=new T.Color(["#22274f","#564598","#886ec5","#83eee9","#52acae","#2e2b60","#161537"][j]).convertLinearToSRGB();
+        for(let i=0;i<count;i++){
+          const a=i*2*Math.PI/count,light=.75+.23*Math.sin(a+.7);
+          pos.push(x+lean*f*f+r*Math.cos(a),y+h*f+r*.26*Math.sin(3*a),z+r*Math.sin(a));
+          color.push(c.r*light,c.g*light,c.b*light);bend.push(.12*f*f);
+          const l=first+j*count+i,m=first+j*count+(i+1)%count;
+          if(j)indices.push(l-count,m-count,l,l,m-count,m);
+        }
+      });
+    }
     for(let i=0;i<n;i++){
       const x=side*(4.75+rng()*1.25), z=-1.26+rng()*.23;
       const h=height*(.52+.48*rng()),lean=-side*(.12+rng()*.82);
-      if(height>4){
+      if(id==="deep"){
+        sponge(x,z,h,lean*.65);
+      }else if(id==="lily"){
+        blade(x,y,z,lean,h,.13+rng()*.15,deep?"#bf8a39":i%2?"#aabc44":"#61974b");
+        if(i%3===0)blade(x,y,z,-lean*.7,h*.59,.22,"#c0b63b");
+      }else if(id==="lantern"){
+        blade(x,y,z,lean,h,.043,"#638774");
+        for(let j=0;j<5;j++){
+          const f=.4+j*.12;
+          blade(x+lean*f,y+h*f,z+.06,(j%2?1:-1)*(.26+rng()*.25),.28+rng()*.38,.13,
+            j===4?"#f6959c":deep?"#ac587a":"#71997e");
+        }
+      }else if(height>4){
         blade(x,y,z,lean,h,.065,"#958040");
         for(let j=1;j<8;j++){
           const f=j/9;
@@ -119,14 +161,25 @@ export function cove(scene,low){
     geo.boundingSphere.radius+=2;
     group.add(new T.Mesh(geo,material));
   }
-  for(const side of [-1,1]){
-    for(const d of [10,17,25,33,41,50,60])grove(side,-d, d<18?2.1:d<45?9:2.5,d<18?23:d<45?4:11,d>=45);
+  for(const id of ["kelp","lily","lantern","deep"]){
+    const group=groups[id]=new T.Group();scene.add(group);group.visible=false;
+    for(const side of [-1,1]){
+      for(const d of [10,17,25,33,41,50,60]){
+        const [h,n]=id==="kelp"?[d<18?2.1:d<45?9:2.5,d<18?23:d<45?4:11]:
+          id==="deep"?[d<35?1.2:2.2,d<35?3:6]:id==="lantern"?[d<20?4:2.3,5]:[d<30?2.7:1.6,10];
+        const offset=id==="kelp"?0:rng()*3-1.5;
+        grove(id,group,side,-d+offset,h,n,d>=45);
+      }
+    }
   }
-  back.visible=group.visible=false;
-  return (active,cam,time,weather,calm)=>{
-    if(active&&!requested&&window.LilyCove)load();
-    back.visible=group.visible=active&&ready===3;
+  back.visible=false;
+  function update(id,cam,time,weather,calm){
+    if(id&&id!==current)load(id);
+    back.visible=!!id&&ready===3;
+    for(const key in groups)groups[key].visible=back.visible&&key===id;
+    u.abyss.value=back.visible&&id==="deep";
     if(!back.visible)return false;
+    const group=groups[id];
     u.depth.value=Math.max(0,-cam.position.y+2.2);
     const edge=(cam.position.z+1.3)*Math.tan(cam.fov*Math.PI/360)*cam.aspect;
     u.rim.value=Math.max(0,edge-5.55);
@@ -134,7 +187,8 @@ export function cove(scene,low){
     // Rim displacement is outward only. The original bounds still allow vertical culling.
     u.aspect.value=cam.aspect;u.pan.value=cam.position.x;
     u.tide.value=calm?0:time;
-    u.sunlight.value=weather==="night"?.18:weather==="rain"?.68:1;
+    u.sunlight.value=id==="deep"?.8:weather==="night"?.18:weather==="rain"?.68:1;
     return true;
-  };
+  }
+  return {update,uniforms:u};
 }
