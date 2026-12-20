@@ -443,6 +443,7 @@ export function createRenderer(canvas, opts = {}) {
     ()=>new THREE.Mesh(bubbleShell,waterTopMat),
     ()=>new THREE.Mesh(bubbleShell,glassMat),
     ()=>rooms.backdrop,
+    ()=>rooms.accessory,
     ...(low?[]:[()=>focusScene,()=>glassScene]),
   ] : [];
   let compiling=false, warmStep=0;

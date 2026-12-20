@@ -102,34 +102,41 @@ export function aquarium(low){
   }
   // Screen-aligned desk pieces sit outside the swimming lane, including during orbit.
   const deskPieces={};
+  // Build lightweight materials for idle compilation. Images stay lazy until equipped.
+  for(const key of ["lamp","fern"]){
+    const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+      transparent:true,depthTest:false,depthWrite:false,
+      uniforms:{image:{value:null},place:{value:new T.Vector4()},lamp:{value:Number(key==="lamp")}},
+      vertexShader:`varying vec2 v;uniform vec4 place;
+      void main(){v=uv;gl_Position=vec4(position.xy*place.zw+place.xy,0.,1.);}`,
+      fragmentShader:`varying vec2 v;uniform sampler2D image;uniform float lamp;
+      void main(){
+        vec4 c=texture2D(image,v);
+        vec2 p=(v-vec2(.5,.04))*vec2(4.,29.);
+        float shadow=.67*exp(-dot(p,p));
+        float aura=lamp*.25*exp(-12.*dot(v-.5,v-.5));
+        gl_FragColor=vec4(mix(vec3(1.,.44,.075)*aura/(aura+shadow+.001),c.rgb,c.a),max(c.a,aura+shadow));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+    }));
+    m.frustumCulled=false;
+    m.renderOrder=999;
+    m.visible=false;
+    deskPieces[key]=m;
+  }
   function decorate(items={}){
     const {shape,id}=active;
-    for(const key of ["lamp","fern"]){
-      if(items[key] && !deskPieces[key]){
+    for(const [key,m] of Object.entries(deskPieces)){
+      if(items[key] && !m.parent){
         const map=loader.load(paintings[key]);
         map.colorSpace=T.SRGBColorSpace;
-        const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-          transparent:true,depthTest:false,depthWrite:false,
-          uniforms:{image:{value:map},place:{value:new T.Vector4()},lamp:{value:Number(key==="lamp")}},
-          vertexShader:`varying vec2 v;uniform vec4 place;
-          void main(){v=uv;gl_Position=vec4(position.xy*place.zw+place.xy,0.,1.);}`,
-          fragmentShader:`varying vec2 v;uniform sampler2D image;uniform float lamp;
-          void main(){
-            vec4 c=texture2D(image,v);
-            vec2 p=(v-vec2(.5,.04))*vec2(4.,29.);
-            float shadow=.67*exp(-dot(p,p));
-            float aura=lamp*.25*exp(-12.*dot(v-.5,v-.5));
-            gl_FragColor=vec4(mix(vec3(1.,.44,.075)*aura/(aura+shadow+.001),c.rgb,c.a),max(c.a,aura+shadow));
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }`
-        }));
-        m.frustumCulled=false;
-        m.renderOrder=999;
+        map.generateMipmaps=false;
+        map.minFilter=T.LinearFilter;
+        m.material.uniforms.image.value=map;
         active.room.add(m);
-        deskPieces[key]=m;
       }
-      if(deskPieces[key])deskPieces[key].visible=!!items[key];
+      m.visible=!!items[key];
     }
     if(!shape.display){
       const circular=!!shape.floor.r;
@@ -201,7 +208,7 @@ export function aquarium(low){
   }
   backdrop.visible=false;
   return {
-    backdrop,prime,light,decorate,
+    backdrop,accessory:deskPieces.lamp,prime,light,decorate,
     setup(scene,evening,items){
       active=scene;
       const {room,shape,id}=scene;
