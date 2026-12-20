@@ -165,6 +165,10 @@ function questionsFor(html) {
   }
   const fin = html.match(/<div class="shell story-finish-card">([\s\S]*?)<!-- read-next:generated -->/);
   if (fin) {
+    const discussion = fin[1].match(/<ol class="story-discussion">([\s\S]*?)<\/ol>/);
+    for (const q of discussion?.[1].matchAll(/<li>([\s\S]*?)<\/li>/g) ?? []) {
+      items.push({ head: "Talk about it", text: strip(q[1]), end: true });
+    }
     const questions = [...fin[1].matchAll(/<h[23](?:\s[^>]*)?>([\s\S]*?)<\/h[23]>\s*<details class="story-answer">[\s\S]*?<p>([\s\S]*?)<\/p>/g)];
     for (const [i,q] of questions.entries()) {
       const heading = questions.length > 1 ? `After reading ${i+1}` : 'After reading';

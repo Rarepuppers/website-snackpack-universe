@@ -2154,6 +2154,87 @@
       "pdf_sha256": "118c495cf432e2b3cede9d8a1f28659148e8d2b9f48ff45a1118f572b12d1bbb"
     },
     {
+      "slug": "dough-mino-and-the-last-slice",
+      "source_id": "web-dough-mino-and-the-last-slice",
+      "source_art": {
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/cover.png": "cae8b290b04575a06420aba7ff3df0111b43b7bb89a412d0bd50d66aa82d3a4a",
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p1.png": "a0dca2e4940482bdb748e66b88900dac062a39215774e057ba3a7100c182f707",
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p2.png": "d4d09418cb74f4c4b2bb06c0083a898e8f1130a60983746b892e99e9532b0142",
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p3.png": "5e9a64cfb3b261d735f0a249cb4fa42aa28f1a14810ecd0263f32c49fde4677e",
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p4.png": "18bfa00a09ff08ae70e584735b667fd1a2ac99bf14a209b3eb38175dbce31aeb",
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p5.png": "f4db0cb91edc01b3216d061dcd022f4cbc47311d0749f8d05321757e8321b7a3",
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p6.png": "16590c3580d4938a1fee66d238ca5bb0ba452d64b81e76e7559ced95e046c161",
+        "../docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p7.png": "f708540a880d189a75ea8f55fe9f1c731fb9049e4870452def446fce1c7b5b4d"
+      },
+      "text": [
+        "It is picnic day. Dough Mino bakes one long loaf and cuts it into 8 equal slices, as neat as tiles in a row. He presses sunflower seeds into half of the loaf. Then he checks his list: Pita-Pan, Luckybug, Hen-Berry, Cluck O'Clock and Coop-Accino. \"Five friends,\" he says. \"Everyone will get a fair share.\"",
+        "Pita-Pan carries the basket, and it is heavy. By the garden gate, he is hungry already. Dough Mino gives him 2 slices of the loaf. Luckybug is waiting there, so she gets 1 slice. \"Aren't you having any?\" asks Pita-Pan. \"Not yet,\" says Dough Mino. His tummy gives a small growl.",
+        "The sun is hot, so they stop for a drink. Their two flasks are the same size. Pita-Pan's flask is 5/8 full and Dough Mino's is 3/4 full. \"Five is more than three, so I have more water,\" says Pita-Pan. Dough Mino shakes his head. \"Eighths are smaller than quarters. Let's change my quarters into eighths, then compare.\"",
+        "Dough Mino pours some of his water into Pita-Pan's flask, and they climb on. White stones mark the path: 24 of them from the gate to the top. \"We have passed 2/3 of the stones!\" calls Luckybug from the handle of the basket. Just then, something rumbles. Pita-Pan looks up at the clear blue sky. \"Was that thunder?\" Dough Mino covers his tummy and says nothing.",
+        "Hen-Berry and the twins are waiting at the top. The five slices of bread are soon gone, so Hen-Berry brings out two honey cakes. The big cake has 8 slices and the little cake has 4. Every slice is the same size. \"I'll have half of the big cake, and Coop can have half of the little one,\" says Cluck O'Clock. \"Half each. That's fair!\" Coop-Accino looks from one cake to the other. \"Is it?\"",
+        "\"Let's put the cakes in the middle and share every slice,\" says Cluck O'Clock, and Coop-Accino grins. While they eat the little cake, Hen-Berry cuts some apples into quarters. Luckybug counts 11 quarters in the bowl. Dough Mino passes it to his friends, one by one. When the bowl comes back to him, it is empty.",
+        "The friends eat 1/2 of the big cake, fly their kites, and then eat another 3/8 of it. Dough Mino starts to tidy up. \"Did everyone get a fair share?\" he asks. His tummy growls so loudly that the twins jump. \"That was never thunder!\" says Pita-Pan. He looks at the list. \"You counted five friends, but there are six of us here. You forgot yourself.\" Then he lifts a napkin. Underneath is the last slice of honey cake. \"We didn't forget you.\""
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [
+        "The loaf has 8 equal slices. Half of the loaf has seeds. How many slices have seeds?",
+        "Half of 8 is 4, so 4 slices out of 8 have seeds. That means 1/2 and 4/8 are the same amount. They are called equivalent fractions.",
+        "The friends have eaten 3/8 of the loaf. How many eighths are left?",
+        "The whole loaf is 8/8. Take away the 3/8 they ate: 8/8 − 3/8 = 5/8. The slices stay the same size, so the 8 on the bottom does not change.",
+        "3/4 is the same as how many eighths?",
+        "Each quarter is the same as 2 eighths, so 3 quarters are 3 × 2 = 6 eighths. 6/8 is more than 5/8, so Dough Mino’s flask has more water.",
+        "There are 24 stones. The friends have passed 2/3 of them. How many stones have they passed?",
+        "Find one third first: 24 ÷ 3 = 8. Two thirds are twice as many: 2 × 8 = 16.",
+        "How many more slices would Cluck O’Clock get than Coop-Accino?",
+        "Half of 8 slices is 4. Half of 4 slices is 2. So Cluck O’Clock would get 4 − 2 = 2 more slices. A half is only equal to another half when the wholes are the same size.",
+        "There were 11 quarters of apple. How many whole apples could you make from them?",
+        "4 quarters make 1 whole apple, so 8 quarters make 2 whole apples. There are 3 quarters left over, which is not enough for another whole one. 11/4 = 2 3/4.",
+        "The friends ate 1/2 of the cake and then 3/8 of it. How many eighths did they eat altogether?",
+        "Change 1/2 into 4/8 so that both fractions are in eighths. Then 4/8 + 3/8 = 7/8. That leaves 1/8: one slice, saved for Dough Mino."
+      ],
+      "quizzes": [],
+      "art": {
+        "read/dough-mino-and-the-last-slice/pages/page-1.jpg": "32ea143b040acfc32bc37b1186bc071a5e10f00432f4ac5ae9764cb4458f431b",
+        "read/dough-mino-and-the-last-slice/pages/page-2.jpg": "76e54ad1115462aa2508d362d97bced2bf1d5e3e28034912f4d4fb3ac217e5e4",
+        "read/dough-mino-and-the-last-slice/pages/page-3.jpg": "cc963be872a8029a66ebb27b3a0ff70aef0b581cbdd0b338f243720dc8f93ef1",
+        "read/dough-mino-and-the-last-slice/pages/page-4.jpg": "a54979a6bd3c117f4e4e2faba54439e28040d456d17a5249317a0eaa124a870b",
+        "read/dough-mino-and-the-last-slice/pages/page-5.jpg": "211aded625720d5134e4342c3f9cf8cf8fe3813068c1e047eb792035fb1c83fc",
+        "read/dough-mino-and-the-last-slice/pages/page-6.jpg": "1948e447d2773932c71935489cee8a9ddb28d6a8aad0c08c09d21d1d1140f57e",
+        "read/dough-mino-and-the-last-slice/pages/page-7.jpg": "a595b1537b49ee7ccaf330735a4f22f00b9db9940f98ed14a22a58f373d480af"
+      },
+      "pdf": "read/dough-mino-and-the-last-slice/dough-mino-and-the-last-slice.pdf",
+      "pdf_sha256": "e19d20f48a901cabf7b4decae795ace39f0b47ccad4f02b7179e3f5da602265f"
+    },
+    {
       "slug": "dough-mino-and-the-parcel-mix-up",
       "source_id": "web-christmas-dough-mino-and-the-parcel-mix-up",
       "source_art": {

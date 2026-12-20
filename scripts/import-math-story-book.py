@@ -1,10 +1,11 @@
-"""Import a free SnackPack Basic Math story into /read/ as a "Number story".
+"""Import a free app or website maths story into /read/ as a "Number story".
 
     python scripts/import-math-story-book.py                     # dry run, all approved books
     python scripts/import-math-story-book.py --write
     python scripts/import-math-story-book.py --id=hop-tart-stepping-stone-switch --write
 
-Nothing here writes prose or art. Title, page text, question, choices, answer
+For website originals use --id=web-dough-mino-and-the-last-slice with data/web-books.json.
+For app stories, nothing here writes prose or art. Title, page text, question, choices, answer
 and explanation come from apps/snackpack-4-math-arithmetic/constants/*.ts;
 page art is resolved exactly the way the app's reader does it
 (getBookPageImage(illustrationId ?? page.id) in constants/bookPageImages.ts).
@@ -283,6 +284,15 @@ def render(book_id, book, ed, template):
         '"%s"' % book["topic"], url, page_name(ed, 1), url)
     first, _, rest = title.partition(" and ")
     h1 = ("%s<br>and %s" % (first, rest)) if rest else title
+    finish = "Try the story again without peeking, or print it and work the questions on paper. SnackPack Basic Math has the rest of the story shelf, daily practice and number games."
+    credit = "Story from SnackPack Basic Math."
+    if book_id.startswith("web-"):
+        finish = '<h2>Talk about it</h2><ol class="story-discussion">' + "".join(
+            "<li>%s</li>" % esc(question) for question in book["discussion"]) + "</ol>"
+        credit = "A SnackPack Studios story for the web."
+    else:
+        finish = "<h2>%s questions, one story.</h2><p>%s</p>" % (
+            ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n], finish)
     return """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -296,18 +306,18 @@ def render(book_id, book, ed, template):
 <!-- breadcrumbs:generated -->
 <!-- /breadcrumbs:generated -->
 %(shared)s</head>
-<body class="story-reader-page story-long-copy">
+<body class="story-reader-page %(layout)sstory-long-copy">
 %(header)s<main>
-<section class="story-title-section"><div class="shell story-title-grid"><div><span class="eyebrow">Number story · %(year)s · Free</span><h1>%(h1)s</h1><p class="lead">%(lead)s</p><div class="tag-row"><span class="tag">%(year)s (UK) · %(grade)s (US)</span><span class="tag">%(topic)s</span></div><a class="btn btn-primary" href="#page-1">Begin the story</a></div><picture><source srcset="./pages/cover.webp" type="image/webp"><img src="./pages/cover.jpg" alt="%(cover_alt)s" width="1024" height="%(cover_height)s"%(cover_flag)s></picture></div></section>
+<section class="story-title-section"><div class="shell story-title-grid"><div><span class="eyebrow">Number story · %(year)s · Free</span><h1>%(h1)s</h1><p class="lead">%(lead)s</p><div class="tag-row"><span class="tag">%(year)s (UK) · %(grade)s (US)</span><span class="tag">%(topic)s</span></div><a class="btn btn-primary" href="#page-1">Begin the story</a></div><picture><source srcset="./pages/cover.webp" type="image/webp"><img src="./pages/cover.jpg" alt="%(cover_alt)s" width="%(cover_width)s" height="%(cover_height)s"%(cover_flag)s></picture></div></section>
 
 <section class="story-pages story-pages-landscape" aria-label="Story pages">
 %(cards)s
 </section>
 
-<section><div class="shell story-finish-card"><span class="eyebrow">The end · Great maths</span><h2>%(n)s questions, one story.</h2><p>Try the story again without peeking, or print it and work the questions on paper. SnackPack Basic Math has the rest of the story shelf, daily practice and number games.</p><!-- read-next:generated -->
+<section><div class="shell story-finish-card"><span class="eyebrow">The end · Great maths</span>%(finish)s<!-- read-next:generated -->
 <!-- /read-next:generated --><div class="stack-inline"><a class="btn btn-primary" href="%(play)s" target="_blank" rel="noopener">Get the app on Google Play</a><a class="btn btn-secondary" href="../../apps/snackpack-4-math-arithmetic/">Explore the app</a><a class="btn btn-secondary" href="./%(slug)s.pdf" download>Print this book (PDF)</a><a class="btn btn-secondary" href="../">Back to the bookshelf</a></div></div></section>
 </main>
-<footer class="foot"><div class="shell foot-wrap"><p class="foot-note">Story from SnackPack Basic Math.</p><div class="footer-links"><a class="text-link" href="../">Bookshelf</a><a class="text-link" href="../../privacy/snackpack-4-math-arithmetic/">Privacy</a></div></div></footer>
+<footer class="foot"><div class="shell foot-wrap"><p class="foot-note">%(credit)s</p><div class="footer-links"><a class="text-link" href="../">Bookshelf</a><a class="text-link" href="../../privacy/snackpack-4-math-arithmetic/">Privacy</a></div></div></footer>
   <!-- Cloudflare Web Analytics -->
   <script defer src="/cloudflareinsights.js"
           data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94", "spa": false}'></script>
@@ -321,7 +331,8 @@ def render(book_id, book, ed, template):
         "grade": book["grade"], "topic": esc(book["topic"]), "h1": html.escape(h1).replace("&lt;br&gt;", "<br>"),
         "lead": esc(ed["lead"]), "cover_alt": esc(ed.get("cover_alt", "%s book cover." % title)),
         "cover_height": ed.get("cover_height", 1536), "cover_flag": " data-print-cover-title" if "cover_alt" in ed else "", "cards": "\n".join(cards),
-        "n": ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n],
+        "layout": "story-hero-landscape " if ed.get("cover_width", 1024) > ed.get("cover_height", 1536) else "",
+        "finish": finish, "credit": credit, "cover_width": ed.get("cover_width", 1024),
         "play": PLAY, "slug": slug}
 
 
@@ -346,24 +357,31 @@ def main():
     sources, arts = read_sources(), art_map()
     template = open(os.path.join(ROOT, "read", "hen-berrys-digraph-dash", "index.html"), encoding="utf-8").read()
     for book_id in ids:
-        ed, book = BOOKS[book_id], parse(book_id, sources)
-        if len(book["pages"]) != len(ed["alts"]):
-            raise SystemExit("%s: %d pages but %d alt texts" % (book_id, len(book["pages"]), len(ed["alts"])))
-        files = []
-        for p in book["pages"]:
-            key = p["illustration"] or p["id"]
-            fn = arts.get(key)
-            path = os.path.join(APP, "assets", "book-page-images", fn) if fn else None
-            if not path or not os.path.exists(path):
-                raise SystemExit("%s: page %s has no art (%s)" % (book_id, p["id"], key))
-            files.append(path)
-        cover = os.path.join(APP, "assets", "book-covers", book_id + ".webp")
+        if book_id.startswith("web-"):
+            with open(os.path.join(ROOT, "data", "web-books.json"), encoding="utf-8") as src:
+                ed = book = next(b for b in json.load(src)["books"] if b["id"] == book_id)
+            cover, *files = [os.path.join(ROOT, "..", rel) for rel in book["art"]]
+            if len(files) != len(book["pages"]) or len(files) != len(ed["alts"]):
+                raise SystemExit("Website story pages, illustrations and alt text must match")
+        else:
+            ed, book = BOOKS[book_id], parse(book_id, sources)
+            if len(book["pages"]) != len(ed["alts"]):
+                raise SystemExit("%s: %d pages but %d alt texts" % (book_id, len(book["pages"]), len(ed["alts"])))
+            files = []
+            for p in book["pages"]:
+                key = p["illustration"] or p["id"]
+                fn = arts.get(key)
+                path = os.path.join(APP, "assets", "book-page-images", fn) if fn else None
+                if not path or not os.path.exists(path):
+                    raise SystemExit("%s: page %s has no art (%s)" % (book_id, p["id"], key))
+                files.append(path)
+            cover = os.path.join(APP, "assets", "book-covers", book_id + ".webp")
         print("%s read/%s/  %s, %d pages, \"%s\"" % ("write" if write else "dry  ", ed["slug"], book["year"], len(files), book["title"]))
         if not write:
             continue
         d = os.path.join(ROOT, "read", ed["slug"], "pages")
         os.makedirs(d, exist_ok=True)
-        save_jpg(cover, os.path.join(d, "cover-r2.jpg" if book_id == 'hop-tart-stepping-stone-switch' else "cover.jpg"), (1024, ed.get("cover_height", 1536)))
+        save_jpg(cover, os.path.join(d, "cover-r2.jpg" if book_id == 'hop-tart-stepping-stone-switch' else "cover.jpg"), (ed.get("cover_width", 1024), ed.get("cover_height", 1536)))
         for i, f in enumerate(files, 1):
             save_jpg(f, os.path.join(d, page_name(ed, i) + ".jpg"), (1200, ed.get("page_height", 800)), ed.get("quality", 84))
         models = json.load(open(os.path.join(APP, 'constants', 'storyTeachingModels.json'), encoding='utf-8'))

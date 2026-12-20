@@ -1,7 +1,7 @@
 {
  "version": 2,
- "books": 80,
- "bytes": 231572652,
+ "books": 81,
+ "bytes": 233797888,
  "shared": [
   "/read/",
   "/read/offline-manifest.json",
@@ -557,7 +557,7 @@
     "/read/rosas-copan-report/pages/rosa-copan-report-p5.webp",
     "/read/rosas-copan-report/pages/rosa-copan-report-p6.webp"
    ],
-   "html_sha256": "3e69e92640cc6605e5eb68566eb1e8b439109d5af097347836d347901ee9d4d7",
+   "html_sha256": "2e5d2877adad9afe46c6e005bf9d6eb768b8bc553b6636c6d8d703c1ced8bfc6",
    "bytes": 1431630
   },
   {
@@ -570,7 +570,7 @@
     "/read/baby-bulldogs-at-the-playground/pages/baby-bulldogs-playground-p3-r2.webp",
     "/read/baby-bulldogs-at-the-playground/pages/baby-bulldogs-playground-p4-r2.webp"
    ],
-   "html_sha256": "f9a6b586afc3b0e21b81b066a1d7b8c775b3980d5e730599339f470c2385e9c3",
+   "html_sha256": "5312bde6609ae4397f5c6408581ef8a62c50927ea01d7fcb33040a03c8987d79",
    "bytes": 704440
   },
   {
@@ -583,7 +583,7 @@
     "/read/fe-line-mignons-moonlit-cafe/pages/fe-line-mignon-moonlit-cafe-p3-r2.webp",
     "/read/fe-line-mignons-moonlit-cafe/pages/fe-line-mignon-moonlit-cafe-p4-r2.webp"
    ],
-   "html_sha256": "b912457f8f0af9bf7e1a234a0f147327a80fda0d4c2c5d8f63404bb1cea533ed",
+   "html_sha256": "29406b4dea1db36c724e30fefee9efb699ff9bf14617ffb15bd918749bb4dd0d",
    "bytes": 519118
   },
   {
@@ -596,7 +596,7 @@
     "/read/octo-pops-ocean-adventure/pages/octo-pop-ocean-adventure-p3.webp",
     "/read/octo-pops-ocean-adventure/pages/octo-pop-ocean-adventure-p4.webp"
    ],
-   "html_sha256": "46e5f6159f8173f0dd57cb96972991cc364616edcefd837254a85334b484982a",
+   "html_sha256": "8c919b3885cd61c2a56076f2dbcdd88f36cc0989e2aa2812a76baa63660825e7",
    "bytes": 546078
   },
   {
@@ -609,7 +609,7 @@
     "/read/hen-berrys-helping-day/pages/hen-berry-helping-day-p3.webp",
     "/read/hen-berrys-helping-day/pages/hen-berry-helping-day-p4.webp"
    ],
-   "html_sha256": "4925442fb764eb65960e593f8b9704b3ef82ec865dd62581106fd50f954ff5ef",
+   "html_sha256": "0a7350e154e1667358944b73d44cd11af4a89d60081f879ec8cf88bdb373acf8",
    "bytes": 759970
   },
   {
@@ -622,7 +622,7 @@
     "/read/stripe-scouts-trail-clues/pages/stripe-scout-trail-p3.webp",
     "/read/stripe-scouts-trail-clues/pages/stripe-scout-trail-p4.webp"
    ],
-   "html_sha256": "a3ad0f971ee69ee22c1fd1a7c1d819aaa57ffc572625e353df7ca3713f261649",
+   "html_sha256": "a8946dafddcc3578d07cc29197edd648eb34accd1cc1e740e87c4d46f8a6af8c",
    "bytes": 740304
   },
   {
@@ -635,7 +635,7 @@
     "/read/lionnaise-and-the-dragon/pages/lionnaise-dragon-quest-p3.webp",
     "/read/lionnaise-and-the-dragon/pages/lionnaise-dragon-quest-p4.webp"
    ],
-   "html_sha256": "fc80cf5b7a58dbcc211b66379d963b0df67cd4f33740f7880b5aae3f18e4c32f",
+   "html_sha256": "aafbf509141f7cc99695eb272a19774a87e3038e1a4f3d9fe44abaec4fb85c32",
    "bytes": 512746
   },
   {
@@ -648,7 +648,7 @@
     "/read/polly-rogers-pirate-cove/pages/polly-roger-pirate-cove-p3.webp",
     "/read/polly-rogers-pirate-cove/pages/polly-roger-pirate-cove-p4.webp"
    ],
-   "html_sha256": "c78fc30b96e20e3e95bbc153208f6d4a68ee59b137c1d5d4f52f60e13316f3b7",
+   "html_sha256": "9d4b43d92e36e69bbc31851a7b4c6e2e7f291a5306f1541e53fd58315d98a558",
    "bytes": 640332
   },
   {
@@ -661,7 +661,7 @@
     "/read/ham-and-cheeses-big-maze/pages/ham-and-cheese-maze-p3.webp",
     "/read/ham-and-cheeses-big-maze/pages/ham-and-cheese-maze-p4.webp"
    ],
-   "html_sha256": "e7a19d767871e3a1e9eaa01a6de8caabdd55275b8dbfe3b377152624c0319617",
+   "html_sha256": "073e9ab26304ff4aa3e8a98139bbe6a76f24a65d3ab88dd5abe764641dd3ae4d",
    "bytes": 351670
   },
   {
@@ -674,7 +674,7 @@
     "/read/foxy-loxs-mystery-trail/pages/foxy-lox-mystery-trail-p3.webp",
     "/read/foxy-loxs-mystery-trail/pages/foxy-lox-mystery-trail-p4.webp"
    ],
-   "html_sha256": "5b528f7d62ba798b1c2aec158f7658abd4266e2bf629d5f5e165839c0077d564",
+   "html_sha256": "f29de0bb7f8c1341f97a1cdf40935568f1bd57e7f40ace4681ec72b7eb5a8264",
    "bytes": 570774
   },
   {
@@ -687,7 +687,7 @@
     "/read/nutmegs-garden-morning/pages/nutmeg-garden-morning-p3.webp",
     "/read/nutmegs-garden-morning/pages/nutmeg-garden-morning-p4.webp"
    ],
-   "html_sha256": "d6d3e6a19d81dfedf79dbc228d97d47fabe9ebebdc1fb01821ef6b743b33b081",
+   "html_sha256": "a84d63dd39a80b617718e917a83ca812ea8de72f3f15203844b65e500e131be4",
    "bytes": 486528
   },
   {
@@ -700,7 +700,7 @@
     "/read/captain-beakons-star-watch/pages/captain-beakon-star-watch-p3.webp",
     "/read/captain-beakons-star-watch/pages/captain-beakon-star-watch-p4.webp"
    ],
-   "html_sha256": "48b476c639bb0373545b4966841bd2af3ff3268ee5a9a78e29a303d00eb43d52",
+   "html_sha256": "1aacff99427b8147bcfe4bb633747c7e4c5cac87ec4b5cf412218f9c70a49d76",
    "bytes": 370700
   },
   {
@@ -713,7 +713,7 @@
     "/read/nutmegs-four-seasons/pages/nutmeg-four-seasons-p3.webp",
     "/read/nutmegs-four-seasons/pages/nutmeg-four-seasons-p4.webp"
    ],
-   "html_sha256": "151018b4476c2c7ddd3e43b776b195b6caafffcfa86176e9f118cef5cd119963",
+   "html_sha256": "94e3f9dfd7974cc306c24e26e5ef18deda377a8e96002a0b652d7f687fba6f8d",
    "bytes": 836102
   },
   {
@@ -726,7 +726,7 @@
     "/read/ted-e-bears-blanket-fort/pages/ted-blanket-fort-p3-r2.webp",
     "/read/ted-e-bears-blanket-fort/pages/ted-blanket-fort-p4-r2.webp"
    ],
-   "html_sha256": "34472dcedc2779a7018868b6329767c05b98c6097b495b844763c589801121d4",
+   "html_sha256": "5f613cd8ecfd05ea383108262f84157da633cfb9cf44b5ef199e84566d5000ad",
    "bytes": 448912
   },
   {
@@ -739,7 +739,7 @@
     "/read/wise-owls-library-day/pages/wise-owl-library-day-p3-r2.webp",
     "/read/wise-owls-library-day/pages/wise-owl-library-day-p4-r2.webp"
    ],
-   "html_sha256": "f78e741615991a16898e2c9869eff7bc767235bc76e2fbb8c13203808a0b60d8",
+   "html_sha256": "5c68bafc94a191e792b36be33e2ddb1544287a64110210a5ceb2f10261d9ed39",
    "bytes": 520758
   },
   {
@@ -752,7 +752,7 @@
     "/read/meow-inaras-moonlight-story/pages/meow-inara-moonlight-p3-r2.webp",
     "/read/meow-inaras-moonlight-story/pages/meow-inara-moonlight-p4-r2.webp"
    ],
-   "html_sha256": "2a77e2391ca36555336ae4d15c6755608cbdd7a1f57848c51c135b691ca473fc",
+   "html_sha256": "da5cd5e15d2a30e61ed77f6b79bb36779b27d351757d3d28df895117ddb50cd8",
    "bytes": 432206
   },
   {
@@ -765,7 +765,7 @@
     "/read/centi-peeds-garden-race/pages/centi-peed-garden-race-p3-r2.webp",
     "/read/centi-peeds-garden-race/pages/centi-peed-garden-race-p4-r2.webp"
    ],
-   "html_sha256": "cd6ebc8eca5f48cd65b299cec4b2ca1719350d0ab63bde10940bce17bc51626d",
+   "html_sha256": "1c544fdee839385c99862180134493e37a5923b95320135c4b49b87595941f5c",
    "bytes": 667014
   },
   {
@@ -778,7 +778,7 @@
     "/read/pita-pans-mountain-climb/pages/pita-pan-mountain-climb-p3-r2.webp",
     "/read/pita-pans-mountain-climb/pages/pita-pan-mountain-climb-p4-r2.webp"
    ],
-   "html_sha256": "30f51274a85752dee2ad57962b18a2d3060d1a748766469f2f3e3857d254e2aa",
+   "html_sha256": "37fb389ed03aff4490974032ce54bf0911529b96d582ff2e3f2be6f5be0fb6c7",
    "bytes": 493156
   },
   {
@@ -791,7 +791,7 @@
     "/read/octo-pops-coral-reef/pages/octo-pop-coral-reef-p3-r2.webp",
     "/read/octo-pops-coral-reef/pages/octo-pop-coral-reef-p4-r2.webp"
    ],
-   "html_sha256": "c0db682e7740e88213491cd0a46306c4f124dfafff51125ddbabb618759de956",
+   "html_sha256": "309a967aef8bcd233b0ad1cd7ec6c4c88b544db7a4ef25545987f74e96932178",
    "bytes": 651064
   },
   {
@@ -804,7 +804,7 @@
     "/read/shelly-pops-slow-and-steady/pages/shelly-pop-slow-and-steady-p3-r2.webp",
     "/read/shelly-pops-slow-and-steady/pages/shelly-pop-slow-and-steady-p4-r2.webp"
    ],
-   "html_sha256": "f3cdb03088c442e15ea28361444c0e1234c7908d75ef0311cd88e03dad9daa6a",
+   "html_sha256": "d03a40751a85ca33e55b52fa27b3cb52be6dd8023734d6e15a054332afebefa9",
    "bytes": 676352
   },
   {
@@ -817,7 +817,7 @@
     "/read/luckybugs-art-gallery/pages/luckybug-art-gallery-p3.webp",
     "/read/luckybugs-art-gallery/pages/luckybug-art-gallery-p4.webp"
    ],
-   "html_sha256": "60300de27d71eb050805413152e77aeb0ed808166c4e173594fef22113a5f784",
+   "html_sha256": "4b58aa9977fa399f1c3f95fe393cd3b191261a2cabac85137fb0876ecb2c8fb5",
    "bytes": 552774
   },
   {
@@ -830,7 +830,7 @@
     "/read/corgi-on-the-cobs-countryside-run/pages/corgi-on-the-cob-countryside-p3.webp",
     "/read/corgi-on-the-cobs-countryside-run/pages/corgi-on-the-cob-countryside-p4.webp"
    ],
-   "html_sha256": "2e16bdc7a96623574a1525ee9d044b4756a8332287f1cdff692720ea4bd4a02d",
+   "html_sha256": "1f77e5488ec06d7fed285c4e8497090ca6cf9d395db0eca1b9dff6e2770ff5cb",
    "bytes": 560330
   },
   {
@@ -843,7 +843,7 @@
     "/read/pork-uleles-picnic-song/pages/pork-ulele-picnic-song-p3-r2.webp",
     "/read/pork-uleles-picnic-song/pages/pork-ulele-picnic-song-p4.webp"
    ],
-   "html_sha256": "b75218e9b8de7df126b6556e32451b41a6c2c83ae1532ce3757d25c8dd67cd95",
+   "html_sha256": "8b275da7bd32f9fe8d0671c01a37bd853a245bbb2e605df32f8eafbc19f18b61",
    "bytes": 702920
   },
   {
@@ -856,7 +856,7 @@
     "/read/captain-beakons-air-show/pages/captain-beakon-air-show-p3.webp",
     "/read/captain-beakons-air-show/pages/captain-beakon-air-show-p4.webp"
    ],
-   "html_sha256": "21763e1d2b34d3d4758d8d9c2b381dc4c8a05a86baf3044d95bf1d34aeb582cb",
+   "html_sha256": "0f0e7a169c1ec00456d571eb29a337d6c5640d067caad9b2db72aae63685afe2",
    "bytes": 555444
   },
   {
@@ -1083,8 +1083,25 @@
     "/read/wise-owl-festival-of-factors/pages/page-3.webp",
     "/read/wise-owl-festival-of-factors/pages/page-4.webp"
    ],
-   "html_sha256": "56f28de331c907e9c0104c6132884ae3180f55ed34a09e52d3a70827894bb1cd",
+   "html_sha256": "269e3ea46b201b0b738e000ee2c5906bdfc493b703f3b2daac79b5f2745c6b79",
    "bytes": 676320
+  },
+  {
+   "slug": "dough-mino-and-the-last-slice",
+   "title": "Dough Mino and the Last Slice",
+   "urls": [
+    "/read/dough-mino-and-the-last-slice/",
+    "/read/dough-mino-and-the-last-slice/pages/cover.webp",
+    "/read/dough-mino-and-the-last-slice/pages/page-1.webp",
+    "/read/dough-mino-and-the-last-slice/pages/page-2.webp",
+    "/read/dough-mino-and-the-last-slice/pages/page-3.webp",
+    "/read/dough-mino-and-the-last-slice/pages/page-4.webp",
+    "/read/dough-mino-and-the-last-slice/pages/page-5.webp",
+    "/read/dough-mino-and-the-last-slice/pages/page-6.webp",
+    "/read/dough-mino-and-the-last-slice/pages/page-7.webp"
+   ],
+   "html_sha256": "4a3323a902a064858507e46d36016474cc2ef8944cb4c0f5e6a2cc91fce97226",
+   "bytes": 2225236
   },
   {
    "slug": "vincent-van-mouse-and-the-mural",
@@ -1115,7 +1132,7 @@
     "/read/cereal-swimmer-and-the-number-line-lagoon/pages/page-5.webp",
     "/read/cereal-swimmer-and-the-number-line-lagoon/pages/page-6.webp"
    ],
-   "html_sha256": "8eefc1ecd6b86eceded0f1ad411c4df2a4d03fe0213657d95a98e24648cb9193",
+   "html_sha256": "dd3d1c9bb79bd39cc11dd4f76e321342b0b66c4f12d04dbad35f89ed7030c03d",
    "bytes": 1504588
   },
   {
@@ -1148,7 +1165,7 @@
     "/read/ted-e-bear-and-the-pocketful-of-sounds/pages/page-7.webp",
     "/read/ted-e-bear-and-the-pocketful-of-sounds/pages/page-8.webp"
    ],
-   "html_sha256": "cb6e7b77b757fa787b2edbcf727a26ab61b968bfc3fb3565b37175fd4e59824a",
+   "html_sha256": "61b848cc4afb3a1806f1e049c30dee242266aef8b3a8c9361aa97fd338dfb1a6",
    "bytes": 1807350
   },
   {
@@ -1218,7 +1235,7 @@
     "/read/corgi-on-the-cob-and-the-harvest-table/pages/p23.webp",
     "/read/corgi-on-the-cob-and-the-harvest-table/pages/p24.webp"
    ],
-   "html_sha256": "71d900da937e3d92cc8824fcac5e0bbdb316343fd42896d1c0838e4997e62902",
+   "html_sha256": "8177d2efcfdfc27a40c006c0d7daf1ace414ed4c9cad816afca79061cbfc648f",
    "bytes": 8102354
   },
   {
@@ -1288,7 +1305,7 @@
     "/read/cluck-oclock-and-the-midnight-that-came-early/pages/p23.webp",
     "/read/cluck-oclock-and-the-midnight-that-came-early/pages/p24.webp"
    ],
-   "html_sha256": "a8daaa30c486f1ed412571c84f93802a389626da12074d848f0fae891320459c",
+   "html_sha256": "fe867904b39ddf0007d7b0e14f4d0d850eafa109be30249164577d8314509d88",
    "bytes": 6167296
   },
   {
@@ -1322,7 +1339,7 @@
     "/read/twenty-four-letters-before-christmas/pages/p23.webp",
     "/read/twenty-four-letters-before-christmas/pages/p24.webp"
    ],
-   "html_sha256": "d1b0a31bcc61dff73fa6277325254cdfa944fd933b1bcdfe1bc6f55f27437f96",
+   "html_sha256": "bccaa3628d3abd2783b1c0e23fb5cfb297774b4952f369e0101cb134413e89ee",
    "bytes": 7487070
   },
   {
@@ -1356,7 +1373,7 @@
     "/read/the-angel-on-the-small-tree/pages/p23.webp",
     "/read/the-angel-on-the-small-tree/pages/p24.webp"
    ],
-   "html_sha256": "588f3cb6f31ac84acdd05f89973f849d66d5a257b9d8d68ff4bd08645472531e",
+   "html_sha256": "c0b1c8f3884e68ad24b98211a92859f0bb4fc465538f5f36c72eb4acdd09f4ca",
    "bytes": 9479402
   },
   {
@@ -1392,7 +1409,7 @@
     "/read/biscuit-bouncer-and-the-great-sledge-race/pages/p25.webp",
     "/read/biscuit-bouncer-and-the-great-sledge-race/pages/p26.webp"
    ],
-   "html_sha256": "426c4ca71316eb08e474f7dc7b0f8a63e360fc34d94ff6bd7eac1a1e9a007f23",
+   "html_sha256": "d7609429a61e955d96bd46e541d209916d9a342869e85d7565e65bbaed74a541",
    "bytes": 10463982
   },
   {
@@ -1514,7 +1531,7 @@
     "/read/dough-mino-and-the-parcel-mix-up/pages/p29.webp",
     "/read/dough-mino-and-the-parcel-mix-up/pages/p30.webp"
    ],
-   "html_sha256": "787f2db9ecd1360b6f5df29d3725b1996d2240419012bb450ef24bc124a102af",
+   "html_sha256": "8e45bb8e54859e04e9aa6432acbfe476be7237654f15674808a41a97ce0fe86d",
    "bytes": 11513550
   },
   {
@@ -1556,7 +1573,7 @@
     "/read/bark-b-q-and-the-long-christmas-table/pages/p31.webp",
     "/read/bark-b-q-and-the-long-christmas-table/pages/p32.webp"
    ],
-   "html_sha256": "5386998e13699b93835ad63e8537dd397fa7546c2a86ac3bbddb6ce6930e86c0",
+   "html_sha256": "989adc222e54ad7195bb6edfaaff58f519da744baad3d70eb55ba0e6ae9a47ef",
    "bytes": 11426006
   },
   {
@@ -1572,7 +1589,7 @@
     "/read/tap-pip/pages/tap-pip-page-5.webp",
     "/read/tap-pip/pages/tap-pip-page-6.webp"
    ],
-   "html_sha256": "a09f3a409e38a84d42a12ee8c22a3eb2d61e6948a618bb466dff41e60674b57f",
+   "html_sha256": "44dc3ba851952ff914ce45e49e42ead758ca31160c5343e1343363e66248bc9e",
    "bytes": 1317028
   },
   {
@@ -1590,7 +1607,7 @@
     "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.webp",
     "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.webp"
    ],
-   "html_sha256": "834f849f8bfe1faa210cbd88d9fc2f82ffaa3b953ba431ab2c074199ac42a2f4",
+   "html_sha256": "cd49024ebbb95d02b0993f8f1359bb6dd90e33767c32752de2383e681c92a4a3",
    "bytes": 892108
   },
   {
@@ -1610,7 +1627,7 @@
     "/read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-8.webp",
     "/read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-9.webp"
    ],
-   "html_sha256": "86d5982eeb5db50626a3a5dca392364848b2b8a4749a036b573e5d005817c50a",
+   "html_sha256": "09f9859baab941f42771e1c7fb3f2b7af8be74e46cf62938cca6dfca64d62f0c",
    "bytes": 3296016
   },
   {
@@ -1634,7 +1651,7 @@
     "/read/the-little-lantern-that-stayed-awake/pages/p13.webp",
     "/read/the-little-lantern-that-stayed-awake/pages/p14.webp"
    ],
-   "html_sha256": "1eb08fa555050adf1b5903bbb3ce4b1e2c7967289e348284861e2b569e2fb937",
+   "html_sha256": "b0a2cc7e2bce5df70043386c87e8a7b929aa88cd188deb96b2db6209dfd0bba7",
    "bytes": 3756618
   },
   {
@@ -1658,7 +1675,7 @@
     "/read/the-littlest-christmas-jar/pages/p11.webp",
     "/read/the-littlest-christmas-jar/pages/p12.webp"
    ],
-   "html_sha256": "3c5d4e7265b6fb05d90a09dfbd84243141ebc54c6bfc12cfb4f572017bad498f",
+   "html_sha256": "055fe067f53d5de9397260a3c35ae8d6eb4cbb0131eb9020150e6d39ba89dd0e",
    "bytes": 1755486
   }
  ],
@@ -2225,6 +2242,15 @@
   "/read/wise-owl-festival-of-factors/pages/page-2.webp",
   "/read/wise-owl-festival-of-factors/pages/page-3.webp",
   "/read/wise-owl-festival-of-factors/pages/page-4.webp",
+  "/read/dough-mino-and-the-last-slice/",
+  "/read/dough-mino-and-the-last-slice/pages/cover.webp",
+  "/read/dough-mino-and-the-last-slice/pages/page-1.webp",
+  "/read/dough-mino-and-the-last-slice/pages/page-2.webp",
+  "/read/dough-mino-and-the-last-slice/pages/page-3.webp",
+  "/read/dough-mino-and-the-last-slice/pages/page-4.webp",
+  "/read/dough-mino-and-the-last-slice/pages/page-5.webp",
+  "/read/dough-mino-and-the-last-slice/pages/page-6.webp",
+  "/read/dough-mino-and-the-last-slice/pages/page-7.webp",
   "/read/vincent-van-mouse-and-the-mural/",
   "/read/vincent-van-mouse-and-the-mural/pages/cover.webp",
   "/read/vincent-van-mouse-and-the-mural/pages/page-1.webp",
