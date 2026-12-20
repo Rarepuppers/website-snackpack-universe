@@ -538,7 +538,7 @@
       if (c.cd > 0 && by !== "shock") return;
       c.hp -= amt; c.cd = B.hitCd;
       if (c.hp <= 0) kill(c, true, by);
-      else emit("hurt", { x: c.x, y: c.y, crumb: c.type, champ: c.champ });
+      else emit("hurt", { by, x: c.x, y: c.y, crumb: c.type, champ: c.champ });
     }
 
     function kill(c, scored, by) {
@@ -571,7 +571,7 @@
           }
         }
       } else {
-        emit("poof", { x: c.x, y: c.y, crumb: c.type });
+        emit("poof", { by, x: c.x, y: c.y, crumb: c.type });
       }
     }
     g.useKills = {};

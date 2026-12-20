@@ -3,10 +3,10 @@
 // Crumbs, embers, kernels and crumb bits are instanced, one draw call per
 // kind, and every effect comes from a fixed pool, so a busy screen makes no
 // garbage.
-import { weaponArt, stamp, mark } from "./weapon-art.js";
+import { weaponArt, stamp, mark, snackMap } from "./weapon-art.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
-import { assetBytes, assetURL, crumbModels, heroModels, tableArt, trayModels } from "./assets.js";
+import { assetBytes, assetURL, crumbModels, heroModels, tableArt } from "./assets.js";
 
 const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
@@ -466,18 +466,7 @@ export class Renderer {
       this.crumbArt[id] = true;
     });
 
-    for (const id of trayModels) add(`models/trays/tray_${id}.glb`, glb, (scene) => {
-      for (const slot of this.trayPool) {
-        const tray = scene.clone();
-        tray.visible = false;
-        tray.userData.snack = tray.getObjectByName("snack");
-        slot.art[id] = tray;
-        slot.group.add(tray);
-      }
-    });
-
     add("models/pickups/sugar_cube.glb", glb, (scene) => installInstance(this.cubeMesh, scene));
-    add("models/pickups/orbit_kernel.glb", glb, (scene) => installInstance(this.pops, scene));
     add("models/pickups/pepper_puff.glb", glb, (scene) => {
       this.puffArt = scene;
       scene.visible = false;
@@ -841,76 +830,6 @@ export class Renderer {
     const plate = new THREE.CylinderGeometry(0.46, 0.4, 0.06, 28);
     const plateMat = std("#f4f1ea", { roughness: 0.35, metalness: 0.1 });
     const glowGeo = new THREE.RingGeometry(0.5, 0.66, 32).rotateX(-Math.PI / 2);
-    const snack = {
-      chili: () => {
-        const g = new THREE.Group();
-        const pod = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.38, 4, 10), std(COLORS.chili, { emissive: "#a01a08", emissiveIntensity: 0.5, roughness: 0.3 }));
-        pod.rotation.z = Math.PI / 2.4; pod.castShadow = true; g.add(pod);
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 8), std("#4f9a3a"));
-        stem.position.set(-0.22, 0.12, 0); stem.rotation.z = 0.9; g.add(stem);
-        return g;
-      },
-      soda: () => {
-        const g = new THREE.Group();
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 18), std(COLORS.soda, { emissive: "#1068a8", emissiveIntensity: 0.45, roughness: 0.3 }));
-        cup.castShadow = true; g.add(cup);
-        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 18), std("#ffffff"));
-        lid.position.y = 0.19; g.add(lid);
-        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 8), std("#ff6f91"));
-        straw.position.set(0.04, 0.32, 0); straw.rotation.z = -0.25; g.add(straw);
-        return g;
-      },
-      vortex: () => {
-        const g = new THREE.Group();
-        const swirl = new THREE.Mesh(new THREE.TorusKnotGeometry(0.13, 0.05, 48, 8, 2, 3), std(COLORS.vortex, { emissive: "#a5600c", emissiveIntensity: 0.5, roughness: 0.2 }));
-        swirl.castShadow = true; g.add(swirl);
-        return g;
-      },
-      freeze: () => {
-        // An ice-blue slush cup with a frosty dome.
-        const g = new THREE.Group();
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 16), std("#9adcff", { emissive: "#2a8ac0", emissiveIntensity: 0.45, roughness: 0.25 }));
-        cup.castShadow = true; g.add(cup);
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std("#e8f8ff", { emissive: "#8fd8ff", emissiveIntensity: 0.4, roughness: 0.2 }));
-        dome.position.y = 0.13; g.add(dome);
-        return g;
-      },
-      popcorn: () => {
-        // A striped bucket heaped with popcorn.
-        const g = new THREE.Group();
-        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.13, 0.3, 12), std("#e8412c", { emissive: "#7a1408", emissiveIntensity: 0.3 }));
-        bucket.castShadow = true; g.add(bucket);
-        const pop = std("#fff3cf", { emissive: "#d9b45a", emissiveIntensity: 0.25 });
-        const k = new THREE.IcosahedronGeometry(0.07, 0);
-        for (const [x, z] of [[0, 0], [0.08, 0.05], [-0.07, 0.06], [0.04, -0.08], [-0.06, -0.05]]) { const m = new THREE.Mesh(k, pop); m.position.set(x, 0.18, z); g.add(m); }
-        return g;
-      },
-      glaze: () => {
-        const g = new THREE.Group();
-        const gold = std("#ffba0d", { emissive: "#ef7600", emissiveIntensity: 0.45, roughness: 0.22 });
-        const icing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.10, 10, 28), gold);
-        icing.rotation.x = -Math.PI / 2;
-        icing.castShadow = true;
-        g.add(icing);
-        const sugar = std("#fff5ce"), sprinkle = new THREE.BoxGeometry(0.08, 0.035, 0.035);
-        for (let i = 0; i < 7; i++) {
-          const a = i * Math.PI * 2 / 7, bit = new THREE.Mesh(sprinkle, sugar);
-          bit.position.set(Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19);
-          bit.rotation.y = a;
-          g.add(bit);
-        }
-        return g;
-      },
-      shock: () => {
-        // A spice jar with a red lid.
-        const g = new THREE.Group();
-        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.34, 14), std("#d9572b", { emissive: "#8a2a08", emissiveIntensity: 0.5 }));
-        jar.castShadow = true; g.add(jar);
-        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 14), std("#5a2a14"));
-        lid.position.y = 0.2; g.add(lid);
-        return g;
-      }
-    };
     for (let i = 0; i < 4; i++) {
       const group = new THREE.Group();
       const p = new THREE.Mesh(plate, plateMat); p.position.y = 0.04; p.castShadow = true; p.receiveShadow = true;
@@ -920,11 +839,15 @@ export class Renderer {
       const halo = new THREE.Mesh(rim, new THREE.MeshBasicMaterial({ map: this.enamel[0], transparent: true, depthWrite: false }));
       halo.position.y = 0.018;
       halo.visible = false; group.add(halo);
-      const snacks = {};
-      for (const k of Object.keys(snack)) { const s = snack[k](); s.position.y = 0.32; s.visible = false; group.add(s); snacks[k] = s; }
+      const food = stamp(group, snackMap("chili"), 0, 3);
+      food.visible = true;
+      food.position.y = 0.22;
+      const clock = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.61, 48).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: "#65314b", transparent: true, depthWrite: false }));
+      clock.position.y = 0.05; clock.renderOrder = 2; group.add(clock);
       group.visible = false;
       this.scene.add(group);
-      this.trayPool.push({ group, glow, halo, snacks, fallbackPlate: p, art: {} });
+      this.trayPool.push({ group, glow, halo, food, clock });
     }
   }
 
@@ -953,9 +876,6 @@ export class Renderer {
     this.embers.count = 0;
     this.scene.add(this.embers);
     // Popcorn kernels from the tray, and the Popcorn Orbit helper.
-    this.pops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 0), std("#fff6d8", { emissive: "#e8c060", emissiveIntensity: 0.5 }), MAX_POPS);
-    this.pops.count = 0;
-    this.scene.add(this.pops);
     // Sugar Cubes.
     this.cubeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), std("#fff7fb", { emissive: "#ff9fd0", emissiveIntensity: 0.35, roughness: 0.4 }), MAX_CUBES);
     this.cubeMesh.count = 0;
@@ -973,6 +893,9 @@ export class Renderer {
       this.batches.push(mesh);
       return mesh;
     };
+    this.kernels = batch(this.art.kernel, MAX_POPS, 3);
+    this.streaks = batch(this.art.streak, MAX_POPS, 1);
+    this.drips = batch(this.art.drip, 260);
     this.iceMarks = batch(this.art.ice, 260);
     this.thawMarks = batch(this.art.thaw, 260);
     this.sugarMarks = batch(this.art.sugar, MAX_CUBES);
@@ -995,19 +918,20 @@ export class Renderer {
     this.scene.add(this.heroTrailMesh);
     // Patches: chili hot patches and Jelly Mould sticky patches.
     this.patchPool = [];
+    this.patchDisk = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
     for (let i = 0; i < 12; i++) {
-      const d = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ff7a2a", transparent: true, opacity: 0.35, depthWrite: false }));
+      const d = new THREE.Mesh(this.patchDisk, new THREE.MeshBasicMaterial({ color: "#ff7a2a", transparent: true, opacity: 0.35, depthWrite: false }));
       d.position.y = 0.012; d.visible = false;
       this.scene.add(d); this.patchPool.push(d);
     }
     // Soda spray: one long beam through the player, front and back.
     // Built along +X from the player, so it can be cut off at the wall.
-    const sodaGeo = new THREE.BoxGeometry(1, 0.16, 1).translate(0.5, 0, 0);
-    const sodaMat = std("#bfe8ff", { emissive: "#58c0ff", emissiveIntensity: 0.9, transparent: true, opacity: 0.75, depthWrite: false });
+    const sodaGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+    const sodaMat = new THREE.MeshBasicMaterial({ map: this.art.soda, transparent: true, depthWrite: false });
     this.soda = [new THREE.Mesh(sodaGeo, sodaMat), new THREE.Mesh(sodaGeo, sodaMat)];
     for (const b of this.soda) { b.visible = false; this.scene.add(b); }
     this.droplets = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.30, 0.30).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 12);
+      new THREE.MeshBasicMaterial({ map: this.art.bubble, transparent: true, depthWrite: false }), 12);
     this.droplets.count = 0;
     this.droplets.frustumCulled = false;
     this.scene.add(this.droplets);
@@ -1196,6 +1120,10 @@ export class Renderer {
   // ── events from the engine ──────────────────────────────────────
   handle(events, reduceMotion) {
     for (const e of events) {
+      const source = e.by || e.source;
+      if (!reduceMotion && (source === "soda" || source === "popcorn" || source === "vortex")) {
+        this.burst(e.x, e.y, source === "soda" ? "#95edff" : "#fff3b8", 2);
+      }
       if (e.type === "kill" || e.type === "poof") {
         const dx = e.x - this.heroX, dy = e.y - this.heroY, far = Math.hypot(dx, dy) || 1;
         this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 14 : 7) : 3, dx / far, dy / far);
@@ -1443,6 +1371,8 @@ export class Renderer {
       base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
       if (c.mode === "aim" && !c.frozen) base.multiplyScalar(1.45);
       if (c.champ) base.lerp(gold, 0.65);
+      if (!c.frozen && (c.foam > 0 || c.slow < 1))
+        mark(this.drips, lx(c) + c.r * 0.8, 0.52, lz(c) + c.r * 0.7, 0.15);
       if (c.frozen > 0) {
         const thaw = Math.min(1, c.frozen * 2);
         base.lerp(frost, 0.5 + 0.45 * thaw);
@@ -1575,25 +1505,17 @@ export class Renderer {
       if (!tr) return;
       slot.group.position.set(sx(tr.x), 0, sz(tr.y));
       const pop = Math.min(1, tr.t / 0.25);
-      // Shrinks over its last 2.5 s before it leaves the table.
       const left = tr.life - tr.t;
-      const fade = left < 2.5 ? 0.55 + 0.45 * Math.max(0, left) / 2.5 : 1;
-      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade * look.tray);
-      const art = slot.art[tr.kind];
-      slot.fallbackPlate.visible = !art;
-      for (const model of Object.values(slot.art)) model.visible = model === art;
-      if (art) {
-        const snack = art.userData.snack;
-        if (snack) snack.rotation.y = opts.reduceMotion ? 0 : t * 2;
-      }
-      for (const k of Object.keys(slot.snacks)) {
-        const s = slot.snacks[k];
-        s.visible = !art && k === tr.kind;
-        if (s.visible && !opts.reduceMotion) { s.rotation.y = t * 2; s.position.y = 0.34 + Math.sin(t * 3 + tr.id) * 0.06; }
-      }
+      slot.group.scale.setScalar((opts.reduceMotion ? 1 : 0.4 + 0.6 * pop) * look.tray);
+      slot.food.material.map = snackMap(tr.kind);
+      slot.food.rotation.y = opts.reduceMotion ? 0 : Math.sin(t * 2 + (tr.id || 0)) * 0.12;
+      slot.food.scale.setScalar(0.43);
+      slot.clock.visible = left < 2.5;
+      slot.clock.geometry.setDrawRange(0, Math.ceil(48 * Math.max(0, left) / 2.5) * 6);
       slot.glow.material.color.set(COLORS[tr.kind]);
       slot.glow.material.opacity = opts.reduceMotion ? 0.45 : 0.45 + Math.sin(t * 5) * 0.2;
-      slot.halo.visible = !!opts.trayHalo || this.colourSafe; slot.glow.visible = !slot.halo.visible;
+      slot.halo.visible = !!opts.trayHalo || this.colourSafe;
+      slot.glow.visible = !slot.halo.visible;
       slot.halo.material.map = this.enamel[this.colourSafe ? 1 : 0];
     });
 
@@ -1610,7 +1532,7 @@ export class Renderer {
       const b = g.blasts[i];
       ring.visible = !!b;
       if (!b) return;
-      const frostTexture = b.by === "freeze" ? this.fxTextures.freeze_frost : null;
+      const frostTexture = b.by === "freeze" ? this.fxTextures.freeze_frost : this.art.chili;
       this.setEffectDecal(ring, frostTexture, this.blastRingGeometry, b.by === "freeze" ? "#9adcff" : "#ffb347");
       ring.position.set(sx(b.x), 0.05, sz(b.y));
       ring.scale.setScalar(Math.max(0.05, b.r));
@@ -1629,23 +1551,18 @@ export class Renderer {
     let ne = 0;
     for (const e of g.embers) {
       if (ne >= MAX_EMBERS) break;
-      o.position.set(lx(e), 0.25, lz(e)); o.rotation.set(this.fxTextures.ember ? 0 : t * 8, t * 6, 0);
-      o.scale.setScalar(1 - 0.5 * (e.t / e.life)); o.updateMatrix();
+      o.position.set(lx(e), 0.25, lz(e)); o.rotation.set(this.fxTextures.ember || opts.reduceMotion ? 0 : t * 8, Math.atan2(e.vy, e.vx), 0);
+      o.scale.setScalar(1.1 - 0.35 * (e.t / e.life)); o.updateMatrix();
       this.embers.setMatrixAt(ne++, o.matrix);
     }
     this.embers.count = ne; this.embers.instanceMatrix.needsUpdate = true;
-    let np = 0;
     for (const k of g.pops || []) {
-      if (np >= MAX_POPS) break;
-      o.position.set(lx(k), 0.3, lz(k)); o.rotation.set(t * 9, t * 7, 0); o.scale.setScalar(1); o.updateMatrix();
-      this.pops.setMatrixAt(np++, o.matrix);
+      const angle = Math.atan2(k.vy, k.vx);
+      mark(this.kernels, lx(k), 0.41, lz(k), 0.19);
+      if (!opts.reduceMotion) mark(this.streaks, lx(k) - Math.cos(angle)*0.23, 0.24,
+        lz(k) + Math.sin(angle)*0.23, 0.15, angle, 0.22);
     }
-    for (const q of (g.orbit && g.orbit.pts) || []) {
-      if (np >= MAX_POPS) break;
-      o.position.set(sx(q.x), 0.35, sz(q.y)); o.rotation.set(t * 5, t * 3, 0); o.scale.setScalar(1.15); o.updateMatrix();
-      this.pops.setMatrixAt(np++, o.matrix);
-    }
-    this.pops.count = np; this.pops.instanceMatrix.needsUpdate = true;
+    for (const q of g.orbit?.pts || []) mark(this.kernels, sx(q.x), 0.41, sz(q.y), 0.21);
     let nc = 0;
     for (const q of g.cubes || []) {
       if (nc >= MAX_CUBES) break;
@@ -1687,27 +1604,31 @@ export class Renderer {
       d.visible = !!q;
       if (!q) return;
       d.position.set(sx(q.x), 0.012, sz(q.y));
-      d.scale.setScalar(q.r * Math.min(1, q.t / 0.2));
-      d.material.color.set(q.kind === "fire" ? "#ff7a2a" : "#e0607a");
-      d.material.opacity = (q.kind === "fire" ? 0.35 + Math.sin(t * 12) * 0.08 : 0.4) * Math.min(1, (q.life - q.t) / 0.6);
+      const fire = q.kind === "fire";
+      d.scale.setScalar(fire ? q.r : q.r * Math.min(1, q.t / 0.2));
+      this.setEffectDecal(d, fire ? this.art.fire : null, this.patchDisk, "#e0607a");
+      d.material.opacity = fire ? (opts.reduceMotion ? 0.9 : 0.88 + Math.sin(t * 10) * 0.1)
+        : 0.4 * Math.min(1, (q.life - q.t) / 0.6);
     });
     let droplets = 0;
     if (g.soda) {
       const s = g.soda;
-      const fade = Math.min(1, (s.life - s.t) / 0.4, s.t / 0.15);
+      const fade = Math.min(1, (s.life - s.t) / 0.25);
+      this.soda[0].material.map = s.float ? this.art.float : this.art.soda;
       this.soda.forEach((b, i) => {
         const dx = i ? -p.hx : p.hx, dy = i ? -p.hy : p.hy;
         // Distance from the player to the wall along this direction.
         const tx = dx > 0 ? (g.arena.w - p.x) / dx : dx < 0 ? -p.x / dx : 1e9;
         const ty = dy > 0 ? (g.arena.h - p.y) / dy : dy < 0 ? -p.y / dy : 1e9;
-        const len = Math.min(s.len, tx, ty) * Math.min(1, s.t / 0.15);
+        const gap = p.r + 0.1;
+        const len = Math.min(s.len, tx, ty) - gap;
         b.visible = len > 0.05;
-        b.position.set(lx(p), 0.3, lz(p));
+        b.position.set(lx(p) + dx*gap, 0.1, lz(p) - dy*gap);
         b.rotation.y = Math.atan2(dy, dx);
-        b.scale.set(Math.max(0.05, len), 1, (s.w * 2) * (0.8 + Math.sin(t * 40) * 0.2));
-        if (b.visible && this.fxTextures.soda_droplet) {
+        b.scale.set(Math.max(0.05, len), 1, s.w * 2);
+        if (len > 0.4) {
           for (let j = 0; j < 6; j++) {
-            const distance = len * ((t * 2 + j / 6) % 1);
+            const distance = gap + 0.13 + (len - 0.26) * (((opts.reduceMotion ? 0 : s.t * 1.65) + j / 6) % 1);
             o.position.set(lx(p) + dx * distance, 0.39, lz(p) - dy * distance);
             o.rotation.set(0, Math.atan2(dy, dx), 0);
             o.scale.setScalar(0.45 + 0.55 * fade);
@@ -1716,7 +1637,7 @@ export class Renderer {
           }
         }
       });
-      this.soda[0].material.opacity = 0.75 * fade;
+      this.soda[0].material.opacity = 0.62 + 0.24 * fade;
     } else for (const b of this.soda) b.visible = false;
     this.droplets.count = droplets;
     if (droplets) this.droplets.instanceMatrix.needsUpdate = true;

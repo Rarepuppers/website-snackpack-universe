@@ -1,3 +1,4 @@
+import { snackIcon } from "./weapon-art.js";
 // Tilt Survivors page: menus, Drag and Tilt input, the fixed-step loop,
 // sound, vibration and saved progress, for Classic and Survivors.
 // ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
@@ -160,10 +161,11 @@ function tableNews(id) {
   return { crumbs, bosses: [TS.BOSSES[T.mid].name, TS.BOSSES[T.final].name] };
 }
 const countWord = (n) => ["no", "one", "two", "three", "four", "five"][n] || String(n);
+const cardImage = id => snackIcon(id) || cardIllustration(id);
 function illustration(file, fallback, width, height, className) {
   if (!file) return "";
   const backup = fallback ? ` data-art-fallback="${esc(assetURL(fallback))}"` : "";
-  return `<img class="${className}" src="${esc(assetURL(file))}"${backup} width="${width}" height="${height}" alt="">`;
+  return `<img class="${className}" src="${esc(file.startsWith("data:image/") ? file : assetURL(file))}"${backup} width="${width}" height="${height}" alt="">`;
 }
 const uiIcon = (id) => illustration(menuIcon(id), null, 18, 18, "label-icon");
 const modeTile = (id) => illustration(menuIcon(`mode_${id}`), null, 600, 400, "mode-art");
@@ -915,7 +917,7 @@ function nextGot() {
   gotTimer = 0;
   if (!card) { got.classList.remove("on"); return; }
   const C = TS.CARDS[card.id];
-  got.innerHTML = `${illustration(cardIllustration(card.id), null, 44, 44, "got-art")}<span><b>${C ? `${esc(C.name)} ${card.rank}/3` : "Picnic Treat"}</b><small>${C ? esc(C.text[card.rank - 1]) : "A heart and 20 coins"}</small></span>`;
+  got.innerHTML = `${illustration(cardImage(card.id), null, 44, 44, "got-art")}<span><b>${C ? `${esc(C.name)} ${card.rank}/3` : "Picnic Treat"}</b><small>${C ? esc(C.text[card.rank - 1]) : "A heart and 20 coins"}</small></span>`;
   // Stay clear of a hero at the top of the table.
   const low = renderer.project(game.player.x, game.player.y).y < innerHeight * .32;
   got.className = `got on ${C ? C.group : ""}${low ? " low" : ""}`;
@@ -1461,7 +1463,7 @@ function trayGuide(back) {
   show(`<h2 id="sheet-title">Tray guide</h2>
     <p>Steer into a tray to use it.</p>
     <div class="cards">${TS.TRAY_KINDS.map(id => `<div class="card">
-      ${illustration(cardIllustration(id), null, 48, 48, "card-art")}
+      ${illustration(cardImage(id), null, 48, 48, "card-art")}
       <b>${esc(TS.trayName(id))}</b><span>${tips[id]}</span></div>`).join("")}</div>
     <button class="btn primary" id="guide-done">Back to practice</button>`, false, back);
   $("guide-done").onclick = back;
@@ -1943,7 +1945,7 @@ function recipeBook(cards) {
   return `<details class="table-stamps recipe-book"><summary>Recipe book · ${count}/${recipeList.length} discovered</summary>
     <ul>${recipeList.map(r => {
       const found = save.recipes?.[r.id];
-      return `<li>${illustration(cardIllustration(r.tray), null, 42, 42, "rank-art")}
+      return `<li>${illustration(cardImage(r.tray), null, 42, 42, "rank-art")}
         <div><b>${found ? "✓ " : ""}${r.name}</b>
         <span>${TS.CARDS[r.tray].name} ${cards[r.tray] || 0}/3 · ${TS.CARDS[r.helper].name} ${cards[r.helper] ? "✓" : "needed"}</span>
         ${found ? `<span>${r.effect}</span>` : ""}
@@ -1967,7 +1969,7 @@ function cardsScreen() {
   if (BOT) { setTimeout(() => { game.pick(TS.botPick(game)); state = "play"; last = performance.now(); }, 250); return; }
   const g = game;
   const cards = g.offer.map((id) => {
-    const art = illustration(cardIllustration(id), null, 56, 56, "card-art");
+    const art = illustration(cardImage(id), null, 56, 56, "card-art");
     if (id === "treat") return `<button type="button" class="card" data-card="treat">${art}<small>Snack</small><b>Picnic Treat</b><span>Heal a heart and gain 20 coins</span></button>`;
     const C = TS.CARDS[id], r = g.cards[id] || 0;
     const pair = runOpts?.recipes && recipeList.find(p => p.tray === id || p.helper === id);
@@ -2318,7 +2320,7 @@ function survivorsOver() {
     ${newStamps.length ? `<div class="won"><b>${uiIcon("star")}Table stamps earned</b>${newStamps.map((id) => `<span>✓ ${esc(labels[id])}</span>`).join("")}</div>` : ""}
     ${offer}
     ${retryTip ? `<p class="note">${esc(retryTip)}</p>` : ""}
-    ${g.cardsTaken ? `<div class="run-build">${Object.entries(g.cards).map(([id, rank]) => `<span>${illustration(cardIllustration(id), null, 24, 24, "rank-art")}${esc(TS.CARDS[id].name)} ×${rank}</span>`).join("")}</div>` : ""}
+    ${g.cardsTaken ? `<div class="run-build">${Object.entries(g.cards).map(([id, rank]) => `<span>${illustration(cardImage(id), null, 24, 24, "rank-art")}${esc(TS.CARDS[id].name)} ×${rank}</span>`).join("")}</div>` : ""}
     ${masteryNote ? `<p class="note">${esc(masteryNote)}</p>` : ""}
     ${g.checkpoint ? '<p class="note">Casual run · Coins and mastery saved. No record.</p>' : controlSwitched ? '<p class="note">Controls changed during this run. Coins and mastery were saved.</p>' : g.overtime ? `<p class="note">Overtime score ${Math.floor(g.overtimeScore).toLocaleString()}</p>` : !g.cleared ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}</p>` : ""}
     ${tod && !owner ? `<button type="button" class="btn primary" id="tod-full">See the full game</button>` : `<button type="button" class="btn primary" id="again">Play again</button>`}
