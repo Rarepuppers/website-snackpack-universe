@@ -1,5 +1,5 @@
 import {activeClock,selectedSlot,webKey} from './playtime.js';
-import {trails,trailPage,mountTrail} from './trails.js';
+import {trails,trailPage,trailMenu,mountTrail} from './trails.js';
 import {names,switchLocal,seekerPage} from './seekers.js';
 import {record,rowsFor,findsPage,fillThumbs} from './finds.js';
 import {page} from './ui.js';
@@ -42,8 +42,6 @@ const boot = native && new Promise(resolve => {
   postNative('hydrate');
 });
 const initial = boot ? await boot : null;
-// Keep untested maps off public menus until the five-player pilot is signed off.
-const pilot=fullPlaceReview || initial?.trailTest===true;
 const storyPages = ['index','honey-harbour','bakery-hills-grand','honey-harbour-grand','festival','festival-detective'];
 const storyPage = storyPages.includes(initial?.storyPage) ? initial.storyPage : storyPages[0];
 nativePaid = initial?.fullGame === true;
@@ -779,7 +777,9 @@ function chooseSlot(id,reset=false){
   try { switchLocal(activeSlot,id,save.settings,reset); }
   catch {navigate('detail',{title:'Unable to switch',body:'Check device storage and try again.'});}
 }
+let closeTrail;
 function screen() {
+  closeTrail?.();closeTrail=null;
   if(atlas.open) atlas.close();
   if(orchard.card.open)orchard.card.close();
   setExploring(false);
@@ -815,7 +815,7 @@ function screen() {
     detail:()=>noticeScreen(data.title,data.body),
   };
   sheet(pages[name](), name==='locked'||name==='hunt-locked'||name==='detail');
-  if(name==='trail')mountTrail(data,save,store,()=>{fanfare();haptic([20,50,20])});
+  if(name==='trail')closeTrail=mountTrail(data,save,store,()=>{fanfare();haptic([20,50,20])});
   if(name==='finds'){
     $('Collection').onchange=e=>{sourceIndex=+e.target.value;groupIndex=0;screen();$('Collection').focus()};
     $('Type').onchange=e=>{groupIndex=+e.target.value;screen();$('Type').focus()};
@@ -825,17 +825,15 @@ function screen() {
     $('sheet').querySelector('[data-a=start-daily]').textContent='Resume Daily Hunt';
   }
   if(name==='districts'){
-    if(pilot && canPlay(data)){
-      for(const t of trails.filter(t=>t.town===data.id)){
-        const button=document.createElement('button');
-        button.className='button honey';
-        button.dataset.a='trail';
-        button.dataset.id=t.id;
-        button.disabled=!fullPlaceReview && !regionProgress(data).best[t.requires];
-        const n=save.trails?.[t.id]?.found?.length??0;
-        button.textContent='Side trip · '+t.title+(button.disabled?' · Clear Hunt '+t.requires:n?' · '+n+'/'+(t.targets.length+1):'');
-        $('sheet').querySelector('.actions').append(button);
-      }
+    if(canPlay(data))$('sheet').querySelector('.page').insertAdjacentHTML('beforeend',
+      trailMenu(data,regionProgress(data).best,save,fullPlaceReview));
+    const trips=$('sheet').querySelector('.side-trips');
+    if(trips){
+      const shortcut=document.createElement('button');
+      shortcut.className='button';
+      shortcut.textContent='Side trips ↓';
+      shortcut.onclick=()=>trips.scrollIntoView({block:'end'});
+      $('sheet').querySelector('.topbar').append(shortcut);
     }
     if(pending(data,'shuffle'))$('sheet').querySelector('[data-a=shuffle]').textContent='Resume Shuffle';
     if(pending(data,'tour'))$('sheet').querySelector('[data-a=tour]').textContent='Resume Grand Tour';
@@ -955,7 +953,7 @@ $('sheet').addEventListener('click',event=>{
     trail:()=>{
       const t=trails.find(t=>t.id===control.dataset.id);
       const town=stack.at(-1).data;
-      if(pilot && t && town.id===t.town && canPlay(town) && (fullPlaceReview || regionProgress(town).best[t.requires]))navigate('trail',t);
+      if(t && town?.id===t.town && canPlay(town) && (fullPlaceReview || regionProgress(town).best[t.requires]))navigate('trail',t);
     },
     seekers:()=>navigate('seekers'),
     'choose-slot':()=>chooseSlot(index),
@@ -1170,7 +1168,7 @@ if (native) {
     } else if (pauseSettings) showPauseSettings();
     else if (!playing && ['home','places','placeList','result','settings'].includes(page.name)) screen();
   };
-  window.whosHidingVisibility = active => { if (!active) pause(); };
+  window.whosHidingVisibility = active => { if (!active) {if(stack.at(-1).name==='trail')store();else pause();} };
   window.whosHidingBack = () => {
     if(journal.dialog.open)return journal.dialog.close();
     if(orchard.card.open)return orchard.card.close();

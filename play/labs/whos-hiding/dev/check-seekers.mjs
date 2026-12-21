@@ -46,7 +46,10 @@ try{
   await page.selectOption('#Type','2');
   for(const [town,id] of [['honey-harbour','beach'],['honey-harbour','market'],['chilli-ridge','cookoff']]){
     await page.goto(base+'g3a.html?place='+town);
-    const open=()=>page.locator('[data-id="'+id+'"]').click();
+    const open=async()=>{
+      await page.locator('[data-id="'+id+'"]').click();
+      await page.locator('.picture img').evaluate(el=>el.decode());
+    };
     await open();
     await snap(id);
     const targets=page.locator('[data-piece]');
@@ -56,6 +59,7 @@ try{
     await page.reload();
     await open();
     assert.equal(await page.locator('.found[data-piece]').count(),1);
+    await page.locator('#magnify').click();
     await page.locator('#magnify').click();
     for(let i=n-2;i>=0;i--)await targets.nth(i).tap();
     assert.match(await page.locator('.trail footer').textContent(),/stamp.*Rare find/);

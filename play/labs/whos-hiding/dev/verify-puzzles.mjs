@@ -11,7 +11,8 @@ import {chapters} from '../storybook/chapters.js';
 import {pickTarget} from '../storybook/targets.js';
 import {errandFor} from '../errands.js';
 import {windowsFor} from '../cuckoos.js';
-import {pieces,trails} from '../trails.js';
+import {existsSync} from 'node:fs';
+import {pieces,trails,progress} from '../trails.js';
 import {localSecrets} from '../data/secret-clues.js';
 import {rowsFor} from '../finds.js';
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
@@ -66,7 +67,18 @@ for(const c of chapters){
 }
 for(const t of trails){
   const cards=pieces(t);
-  assert.equal(new Set(cards.map(c=>c.col+','+c.row)).size,cards.length);
-  for(const c of cards)add(t.id,'pilot',c.id,c.name,c.clue,c.id===t.rare[0],{requires:[t.requires]});
+  assert.ok(existsSync('assets/trails/'+t.id+'.webp'));
+  assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
+  const found=[];
+  for(const c of cards){
+    assert.ok(c.x>=c.w/2 && c.x+c.w/2<=t.width && c.y>=c.h/2 && c.y+c.h/2<=t.height);
+    for(const other of cards)if(c!==other)assert.ok(Math.abs(c.x-other.x)>(c.w+other.w)/2 ||
+      Math.abs(c.y-other.y)>(c.h+other.h)/2,t.title+' '+c.name+' overlaps '+other.name);
+    found.push(c.id);
+    const status=progress(t,JSON.parse(JSON.stringify({found})));
+    assert.equal(status.complete,found.length>=t.targets.length);
+    assert.equal(status.rare,c.id===t.rare[0]);
+    add(t.id,'full',c.id,c.name,c.clue,c.id===t.rare[0],{requires:[t.requires],rules:'pass',resume:'pass'});
+  }
 }
 console.log(JSON.stringify({revision,count:rows.length,rows},null,2));
