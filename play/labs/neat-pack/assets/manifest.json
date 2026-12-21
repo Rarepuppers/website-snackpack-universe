@@ -10,7 +10,7 @@
       "shape": null,
       "material": "soft",
       "tags": [],
-      "tris": 822,
+      "tris": 914,
       "variants": [
         "glb/onigiri_b.glb"
       ]
@@ -25,7 +25,7 @@
       "shape": null,
       "material": "soft",
       "tags": [],
-      "tris": 648,
+      "tris": 696,
       "variants": [
         "glb/cheese_b.glb"
       ]
@@ -40,8 +40,10 @@
       "shape": null,
       "material": "soft",
       "tags": [],
-      "tris": 1356,
-      "variants": ["glb/sandwich_b.glb"]
+      "tris": 1434,
+      "variants": [
+        "glb/sandwich_b.glb"
+      ]
     },
     "banana": {
       "file": "glb/banana.glb",
@@ -53,7 +55,7 @@
       "shape": null,
       "material": "soft",
       "tags": [],
-      "tris": 800,
+      "tris": 908,
       "variants": []
     },
     "croissant": {
@@ -87,7 +89,7 @@
       ],
       "material": "soft",
       "tags": [],
-      "tris": 1028,
+      "tris": 1162,
       "variants": []
     },
     "juice": {
@@ -102,7 +104,7 @@
       "tags": [
         "upright"
       ],
-      "tris": 600,
+      "tris": 646,
       "variants": []
     },
     "muffin": {
@@ -118,7 +120,7 @@
       "variants": [
         "glb/muffin_b.glb"
       ],
-      "tris": 1372
+      "tris": 1468
     },
     "yoghurt": {
       "file": "glb/yoghurt.glb",
@@ -131,7 +133,7 @@
       "material": "paper",
       "tags": [],
       "variants": [],
-      "tris": 740
+      "tris": 786
     },
     "apple": {
       "file": "glb/apple.glb",
@@ -146,7 +148,7 @@
       "variants": [
         "glb/apple_b.glb"
       ],
-      "tris": 712
+      "tris": 750
     },
     "carrots": {
       "file": "glb/carrots.glb",
@@ -159,7 +161,7 @@
       "material": "soft",
       "tags": [],
       "variants": [],
-      "tris": 744
+      "tris": 792
     },
     "granola": {
       "file": "glb/granola.glb",
@@ -172,7 +174,7 @@
       "material": "paper",
       "tags": [],
       "variants": [],
-      "tris": 998
+      "tris": 1046
     },
     "grapes": {
       "file": "glb/grapes.glb",
@@ -185,7 +187,7 @@
       "material": "soft",
       "tags": [],
       "variants": [],
-      "tris": 1248
+      "tris": 1298
     },
     "wrap": {
       "file": "glb/wrap.glb",
@@ -198,7 +200,7 @@
       "material": "soft",
       "tags": [],
       "variants": [],
-      "tris": 1016
+      "tris": 1196
     },
     "cookiebox": {
       "file": "glb/cookiebox.glb",
@@ -211,7 +213,7 @@
       "material": "paper",
       "tags": [],
       "variants": [],
-      "tris": 1628
+      "tris": 1846
     },
     "sushi": {
       "file": "glb/sushi.glb",
@@ -224,7 +226,7 @@
       "material": "soft",
       "tags": [],
       "variants": [],
-      "tris": 2268
+      "tris": 2556
     },
     "pretzel": {
       "file": "glb/pretzel.glb",
@@ -258,27 +260,102 @@
       "material": "soft",
       "tags": [],
       "variants": [],
-      "tris": 2452
+      "tris": 2560
     },
     "fried_egg": {
       "file": "glb/fried_egg.glb",
-      "cells": [3, 2, 1],
-      "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0]],
+      "cells": [
+        3,
+        2,
+        1
+      ],
+      "shape": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0
+        ]
+      ],
       "material": "soft",
       "tags": [],
       "variants": [],
       "modelHeight": 0.41,
-      "tris": 952
+      "tris": 1192
     },
     "doughnut": {
       "file": "glb/doughnut.glb",
-      "cells": [3, 3, 1],
-      "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0]],
+      "cells": [
+        3,
+        3,
+        1
+      ],
+      "shape": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          0
+        ]
+      ],
       "material": "soft",
       "tags": [],
       "variants": [],
       "modelHeight": 0.44,
-      "tris": 1008
+      "tris": 1236
     },
     "eggs": {
       "file": "glb/eggs.glb",
@@ -293,7 +370,7 @@
         "fragile"
       ],
       "variants": [],
-      "tris": 1736
+      "tris": 2024
     },
     "cupcakes": {
       "file": "glb/cupcakes.glb",
@@ -308,7 +385,7 @@
         "fragile"
       ],
       "variants": [],
-      "tris": 1900
+      "tris": 2134
     },
     "milk": {
       "file": "glb/milk.glb",
@@ -324,7 +401,7 @@
         "upright"
       ],
       "variants": [],
-      "tris": 1084
+      "tris": 1130
     },
     "melon": {
       "file": "glb/melon.glb",
@@ -339,7 +416,7 @@
         "heavy"
       ],
       "variants": [],
-      "tris": 612
+      "tris": 734
     },
     "jam": {
       "file": "glb/jam.glb",
@@ -354,7 +431,7 @@
         "upright"
       ],
       "variants": [],
-      "tris": 1460
+      "tris": 1498
     },
     "butter": {
       "file": "glb/butter.glb",
@@ -367,7 +444,7 @@
       "material": "paper",
       "tags": [],
       "variants": [],
-      "tris": 716
+      "tris": 764
     },
     "wedge": {
       "file": "glb/wedge.glb",
@@ -396,7 +473,7 @@
       "material": "soft",
       "tags": [],
       "variants": [],
-      "tris": 708
+      "tris": 732
     },
     "soda": {
       "file": "glb/soda.glb",
@@ -409,7 +486,7 @@
       "material": "glass",
       "tags": [],
       "variants": [],
-      "tris": 792
+      "tris": 838
     },
     "pickles": {
       "file": "glb/pickles.glb",
@@ -424,7 +501,7 @@
         "upright"
       ],
       "variants": [],
-      "tris": 1648
+      "tris": 1694
     },
     "lettuce": {
       "file": "glb/lettuce.glb",
@@ -437,7 +514,7 @@
       "material": "soft",
       "tags": [],
       "variants": [],
-      "tris": 2876
+      "tris": 2990
     },
     "carrotbag": {
       "file": "glb/carrotbag.glb",
@@ -450,7 +527,7 @@
       "material": "paper",
       "tags": [],
       "variants": [],
-      "tris": 612
+      "tris": 660
     },
     "leftovers": {
       "file": "glb/leftovers.glb",
@@ -463,7 +540,7 @@
       "material": "glass",
       "tags": [],
       "variants": [],
-      "tris": 648
+      "tris": 712
     },
     "ketchup": {
       "file": "glb/ketchup.glb",
@@ -478,7 +555,7 @@
         "upright"
       ],
       "variants": [],
-      "tris": 664
+      "tris": 710
     },
     "cereal": {
       "file": "glb/cereal.glb",
@@ -491,7 +568,7 @@
       "material": "paper",
       "tags": [],
       "variants": [],
-      "tris": 900
+      "tris": 1018
     },
     "c_bread": {
       "file": "glb/c_bread.glb",
@@ -506,7 +583,7 @@
         "dry"
       ],
       "variants": [],
-      "tris": 1008
+      "tris": 1138
     },
     "c_eggs": {
       "file": "glb/c_eggs.glb",
@@ -522,7 +599,7 @@
         "fresh"
       ],
       "variants": [],
-      "tris": 460
+      "tris": 636
     },
     "c_icecream": {
       "file": "glb/c_icecream.glb",
@@ -538,7 +615,7 @@
         "upright"
       ],
       "variants": [],
-      "tris": 340
+      "tris": 354
     },
     "c_honey": {
       "file": "glb/c_honey.glb",
@@ -554,7 +631,7 @@
         "upright"
       ],
       "variants": [],
-      "tris": 1220
+      "tris": 1266
     },
     "c_chilli": {
       "file": "glb/c_chilli.glb",
@@ -569,7 +646,7 @@
         "dry"
       ],
       "variants": [],
-      "tris": 692
+      "tris": 816
     },
     "c_cheese": {
       "file": "glb/c_cheese.glb",
@@ -585,7 +662,7 @@
         "heavy"
       ],
       "variants": [],
-      "tris": 726
+      "tris": 766
     },
     "c_popcorn": {
       "file": "glb/c_popcorn.glb",
@@ -600,7 +677,7 @@
         "dry"
       ],
       "variants": [],
-      "tris": 492
+      "tris": 574
     },
     "c_lantern": {
       "file": "glb/c_lantern.glb",
@@ -632,7 +709,7 @@
         "upright"
       ],
       "variants": [],
-      "tris": 772
+      "tris": 842
     },
     "c_melon": {
       "file": "glb/c_melon.glb",
@@ -648,7 +725,7 @@
         "heavy"
       ],
       "variants": [],
-      "tris": 272
+      "tris": 394
     },
     "parcel_111": {
       "file": "glb/parcel_111.glb",
@@ -662,7 +739,9 @@
       "tags": [
         "dry"
       ],
-      "variants": ["glb/parcel_111_b.glb"],
+      "variants": [
+        "glb/parcel_111_b.glb"
+      ],
       "tris": 732
     },
     "parcel_211": {
@@ -1084,7 +1163,8 @@
   "art": {
     "title_logo": "webp/art/title_logo.webp",
     "menu_bg": "webp/art/menu_bg.webp",
-    "home_bento": "webp/launch/home_bento.webp",
+    "home_bento": "webp/launch/home_bento_b.webp",
+    "picnic_bento": "webp/launch/home_bento.webp",
     "home_farmhouse": "webp/launch/home_farmhouse.webp",
     "home_depot": "webp/launch/home_depot.webp"
   },
@@ -1318,7 +1398,7 @@
     "items": {
       "secret_pick": {
         "file": "glb/secret_pick.glb",
-        "name": "Pork-ulele\u2019s pick",
+        "name": "Pork-ulele’s pick",
         "world": 1,
         "cells": [
           1,
@@ -1328,7 +1408,7 @@
       },
       "secret_feather": {
         "file": "glb/secret_feather.glb",
-        "name": "Professor Hooten\u2019s feather",
+        "name": "Professor Hooten’s feather",
         "world": 2,
         "cells": [
           1,
@@ -1338,7 +1418,7 @@
       },
       "secret_button": {
         "file": "glb/secret_button.glb",
-        "name": "Ted-E-Bear\u2019s lucky button",
+        "name": "Ted-E-Bear’s lucky button",
         "world": 3,
         "cells": [
           1,

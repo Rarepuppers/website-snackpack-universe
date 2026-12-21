@@ -5,6 +5,13 @@ export function cameraControls(canvas,view,clearGhost) {
   const pan = document.getElementById('pan-mode');
   const zoom = document.getElementById('scale-board');
   const fit = document.getElementById('fit-board');
+  const corner=document.getElementById('drag-turn');
+  const header=document.querySelector('.head');
+  function zoomLabel(value) {
+    zoom.querySelector('span').textContent=value===1 ? 'Zoom' : value+'×';
+    document.getElementById('zoom-plus').style.display=value===2?'none':'';
+    zoom.setAttribute('aria-label',value===2?'Return to fit':'Zoom to '+(value===1?1.5:2)+' times');
+  }
   let drag = null;
   function mode(on) {
     drag = null;
@@ -17,7 +24,7 @@ export function cameraControls(canvas,view,clearGhost) {
   function scale(value) {
     mode(false);
     view.setScale(value);
-    zoom.textContent = value===1 ? 'Zoom +' : value===1.5 ? '1.5× +' : '2× −';
+    zoomLabel(value);
     fit.hidden = pan.hidden = value===1;
   }
   pan.onclick = ()=>mode(arrows.hidden);
@@ -56,7 +63,9 @@ export function cameraControls(canvas,view,clearGhost) {
     reset(show) {
       bar.hidden=!show;
       mode(false);
-      zoom.textContent='Zoom +';
+      zoomLabel(1);
+      (show?bar:header).prepend(corner);
+      corner.hidden=!show;
       fit.hidden=pan.hidden=true;
     },
     overview() { if (!bar.hidden) scale(1); },

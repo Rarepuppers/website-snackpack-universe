@@ -31,6 +31,25 @@ function apply(game,{action,id,x,z,rotation,tipped}) {
   if (action==='unpack') return unpack(game,id);
   return action==='place' && drop(game,id,x,z,rotation,tipped);
 }
+// Compare occupied groups by prop, ignoring copy identity, turn aliases, order
+// and every reflection or rotation of the entire rectangular footprint.
+function layoutKey(game) {
+  const [w,d] = game.size;
+  const variants = [];
+  for (const flipX of [false,true]) for (const flipZ of [false,true])
+    for (const swap of w===d ? [false,true] : [false]) {
+      const pieces = [...game.placements].map(([id,p])=>{
+        const cells = p.cells.map(([x,z])=>{
+          const a=flipX?w-1-x:x, b=flipZ?d-1-z:z;
+          return swap ? a*w+b : b*w+a;
+        });
+        return game.items[id].prop+':'+cells.sort((a,b)=>a-b).join(',');
+      });
+      variants.push(pieces.sort().join('|'));
+    }
+  return variants.sort()[0];
+}
+assert.equal(boards.filter(b=>b.secondSolution).length,4);
 const reports = [...boards,...alternateRequests].map(board=>{
   const started = performance.now();
   const {id} = board;
@@ -48,7 +67,7 @@ const reports = [...boards,...alternateRequests].map(board=>{
     for(let i=0;i<4*board.items.length && !complete(g);i++) {
       const step = hintAction(g);
       if (step.action==='busy') throw Error('budget exceeded');
-      if (board.original || board.collection==='cafe') checkStep(g,step);
+      if (board.original || board.collection==='cafe' || board.secondSolution) checkStep(g,step);
       assert.ok(apply(g,step),JSON.stringify(step));
       report.witness.push(step);
       const save = {boards:{}};
@@ -61,6 +80,27 @@ const reports = [...boards,...alternateRequests].map(board=>{
     report.clear = complete(g);
     report.threeStars = score(g).stars===3;
     assert.ok(report.threeStars);
+    if (board.secondSolution) {
+      const alt = createGame(board,props);
+      report.secondWitness = board.secondSolution.map(move=>({...move,action:'place'}));
+      for (const step of report.secondWitness) {
+        checkStep(alt,step);
+        assert.ok(apply(alt,step));
+        const save={boards:{}};
+        saveBoard(save,alt);
+        const resumed=restoreBoard(board,props,save.boards[id]);
+        assert.deepEqual([...resumed.placements],[...alt.placements]);
+        assert.ok(undo(resumed) && apply(resumed,step));
+        if (!complete(resumed)) {
+          const hint=hintAction(resumed);
+          assert.equal(hint.action,'place');
+          assert.ok(apply(resumed,hint));
+        }
+      }
+      assert.equal(score(alt).stars,3);
+      assert.notEqual(layoutKey(g),layoutKey(alt));
+      report.uniqueness='multiple verified';
+    }
     report.status='verified';
     if (board.collection==='cafe' || board.original || ['w2-19','w2-20','w2-23'].includes(id)) {
       // Separate destination-only search from the playable witness above.

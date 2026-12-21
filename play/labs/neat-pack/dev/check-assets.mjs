@@ -569,7 +569,8 @@ if (expectM2 || manifest.art) {
   inspect('menu backdrop', () => checkWebP(manifest.art?.menu_bg, 1080, 1920, 200000, false));
 }
 if (manifest.art?.home_bento) {
-  inspect('Home bento artwork', () => checkWebP(manifest.art.home_bento, 650, 641, 60000, true));
+  inspect('Home bento artwork', () => checkWebP(manifest.art.home_bento, 650, 650, 60000, true));
+  inspect('Picnic keepsake artwork', () => checkWebP(manifest.art.picnic_bento, 650, 641, 60000, true));
 }
 for (const room of ['farmhouse','depot']) {
   if (manifest.art?.[`home_${room}`]) {

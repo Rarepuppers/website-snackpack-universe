@@ -19,6 +19,9 @@
 <body>
   <main class="game">
     <header class="head">
+      <button id="drag-turn" type="button" hidden aria-label="Turn piece clockwise">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg><span>Turn</span>
+      </button>
       <div>
         <p id="series" class="series">Neat Pack · Morning Bento</p>
         <h1 id="title">Morning Bento</h1>
@@ -77,7 +80,8 @@
     </div>
     <div class="board-wrap">
       <div id="camera-bar" hidden>
-        <button id="scale-board" type="button">Zoom +</button>
+        <button id="scale-board" type="button" aria-label="Zoom to 1.5 times">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="M16 16l6 6M7 10h6"/><path id="zoom-plus" d="M10 7v6"/></svg><span>Zoom</span></button>
         <button id="pan-mode" type="button" hidden>Move view</button>
         <button id="fit-board" type="button" hidden>Fit</button>
         <div id="camera-arrows" hidden>
@@ -181,13 +185,13 @@
       <button id="home-settings" type="button" class="icon-only" aria-label="Settings"><img src="./assets/webp/ui/settings.webp" alt=""></button>
     </header>
     <section id="home-hero" class="home-hero" aria-labelledby="home-board">
-      <img id="home-art" src="./assets/webp/launch/home_bento.webp" alt="">
+      <img id="home-art" src="./assets/webp/launch/home_bento_b.webp" alt="">
       <div class="home-hero-copy"><p id="home-world">Morning Bento</p><h3 id="home-board">First Lunchbox</h3><p id="home-progress">Puzzle 1 of 20</p></div>
       <button id="hub-play" type="button" autofocus><span>Start packing</span><span aria-hidden="true">›</span></button>
     </section>
     <div class="home-shortcuts">
       <button id="daily" type="button"><img src="./assets/webp/ui/daily.webp" alt=""><span><strong id="home-daily-label">Daily Puzzle</strong><small>Today’s box &amp; archive</small></span></button>
-      <button id="open-free-pack" type="button"><img src="./assets/webp/launch/home_bento.webp" alt=""><span><strong>Free Pack</strong><small>Relaxed packing</small></span></button>
+      <button id="open-free-pack" type="button"><img src="./assets/webp/launch/home_bento_b.webp" alt=""><span><strong>Free Pack</strong><small>Relaxed packing</small></span></button>
     </div>
     <details class="pack-row" id="improve" hidden>
       <summary>Improve stars <small id="improve-count"></small></summary>
@@ -354,7 +358,7 @@
       <li>Pick a tray piece, then tap the box or use Cell controls and Place.</li>
       <li>Drag an exposed packed piece to a new spot, even while a tray piece is selected.</li>
       <li>For tap-only moves, choose Move and pick a packed piece, then tap its new spot or use Cell controls and Place. With an empty hand, you can also tap the packed piece directly.</li>
-      <li>Use Turn, Tip and the shape preview to check the fit. Undo reverses your last move.</li>
+      <li>Drag through the top-left Turn arrow for a clockwise quarter turn. Leave and re-enter to turn again. You can also tap Turn or Tip and check the shape preview. Undo reverses your last move.</li>
       <li>Tap Peek to toggle the layer view. Hold it for a quick look.</li>
       <li>Hint gives a clue. Show move marks the exact spot or piece.</li>
     </ul>
