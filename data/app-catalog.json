@@ -317,9 +317,10 @@
     "play": "pawsitivedose",
     "apple": null,
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Pick a favourite animal photo and save a daily keepsake.",
-    "free": "Enjoy two daily doses and eight keepsake designs.",
-    "extra": "Get 32 designs, every theme and five original collections."
+    "pitch": "Choose a favourite animal photo on seven different days to unlock a letter from Pip.",
+    "free": "Get two doses of five cards a day, Pip’s Paw Journal and eight keepsake designs.",
+    "extra": "Lifetime Pro includes 20 cards per dose, 32 designs and five original collections.",
+    "searchDescription": "Enjoy cute animal photos, positive quotes and animal facts twice a day. Save seven favourites for a letter from Pip. Free on Android. No ads or subscriptions."
   },
   {
     "slug": "lilyhook-bay",
