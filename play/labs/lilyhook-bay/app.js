@@ -246,7 +246,7 @@ function handleEvents() {
       if(sp.rarity==="legend" || BB.SIZES[ev.size]?.id==="crown")R.celebrate(hx,hy); buzz(ev.rare ? [20, 40, 30] : 18);
       R.burst(hx, hy, ev.rare ? 40 : 18, ev.rare ? 3.5 : 2.4);
       if (ev.type === "snag") { sfx.snag(); R.shake(0.35); toast(`Snagged a ${esc(sp.name)}!<small>Reeling in</small>`, "", 1300); }
-      else if (ev.rare) toast(`✦ Rare colour ${esc(sp.name)}!`, "rare", 1600);
+      else if (ev.rare) toast(`✦ ${BB.FINISHES[ev.finish]||"Rare colour"} · ${esc(sp.name)}!`, "rare", 1600);
       else if (sp.rarity === "legend") toast(`${esc(sp.name)}!!<small>The legend of ${esc(W().name)}</small>`, "rare", 2200);
       else if (fresh) toast(`New! ${esc(sp.name)}`, "", 1200);
       renderSlots();
@@ -401,8 +401,8 @@ function showResults() {
       const sp = BB.BY_ID[f.sp], c = choice[i], val = BB.fishValue(f);
       if (c === "release") total += val;
       const canGive = BB.matchesOrder(ord, f) && (given < 0 || given === i);
-      return `<div class="card"><img alt="" src="${R.thumb(f.sp, f.rare)}"><div><div class="name">${esc(sp.name)}</div>
-        <div class="tags">${f.isNew ? '<span class="tag new">New</span>' : ""}${sizeTag(f)}${persTag(f)}${f.rare ? '<span class="tag rare">✦ Rare colour</span>' : ""}</div></div>
+      return `<div class="card"><img alt="" src="${R.thumb(f.sp, f.finish??f.rare)}"><div><div class="name">${esc(sp.name)}</div>
+        <div class="tags">${f.isNew ? '<span class="tag new">New</span>' : ""}${sizeTag(f)}${persTag(f)}${finishLabel(f)}</div></div>
         <div class="choice">${canGive ? `<button data-c="give" data-i="${i}" class="${c === "give" ? "on order" : ""}">Give to ${esc(water.local.name)}</button>` : ""}
         <button aria-label="Keep ${esc(sp.name)}" aria-pressed="${c==='keep'}" data-c="keep" data-i="${i}" class="${c === "keep" ? "on" : ""}" ${c !== "keep" && room() <= 0 ? "disabled" : ""}>Keep</button>
         <button aria-label="Release ${esc(sp.name)} for ${val} pearls" aria-pressed="${c==='release'}" data-c="release" data-i="${i}" class="${c === "release" ? "on" : ""}">Release +${val.toLocaleString()} ${pearl}</button></div></div>`;
@@ -443,9 +443,14 @@ function finishCast(choice, given, total, relic, ord) {
     const e = save.guide[f.sp] || (save.guide[f.sp] = { n: 0, best: 0, rare: false });
     if(!e.n)e.first=dayKey();
     e.last=dayKey(); e.weather=g.weather;
+    if (f.finish != null) {
+      e.finishes ??= BB.FINISHES.map(()=>0);
+      e.finishes[f.finish]++;
+      e.latestFinish = f.finish;
+    }
     if(f.rare)e.colours=(e.colours||0)+1;
     e.n++; e.best = Math.max(e.best, f.size); e.rare = e.rare || f.rare;
-    if (choice[i] === "keep" && tankRoom(save.tank) > 0) save.tanks[save.tank].fish.push({ sp: f.sp, size: f.size, pers: f.pers, rare: f.rare });
+    if (choice[i] === "keep" && tankRoom(save.tank) > 0) save.tanks[save.tank].fish.push({ sp: f.sp, size: f.size, pers: f.pers, rare: f.rare, finish:f.finish });
   });
   if (given >= 0 && ord) {
     R.thanks(); sfx.thanks();
@@ -628,6 +633,21 @@ $("#stay").onclick=dismissInvitation;
 window.addEventListener("offline",dismissInvitation);
 
 let guideWater = null;
+function finishLabel(f) {
+  if (f.finish == null) return f.rare ? '<span class="tag rare">Rare</span>' : "";
+  return '<span class="tag rare">' + BB.FINISHES[f.finish] + ' finish</span>';
+}
+function finishLog(id,e) {
+  const older = e.n - e.finishes.reduce((a,b)=>a+b,0);
+  // Legacy rare sightings remain visible, without inventing a finish count.
+  const legacyRare = older > 0 && e.rare && e.finishes.slice(2).every(n=>!n);
+  const note = older > 0 ? `<p>Earlier catches without finish records · ${older}</p>` : "";
+  return note + '<div class="finish-log">' + e.finishes.map((n,k)=>{
+    const seen = k === 2 && legacyRare;
+    const portrait = n || seen ? `<img alt="" src="${R.thumb(id,k)}">` : "";
+    return `<div>${portrait}${BB.FINISHES[k]} · ${seen ? "seen" : n}</div>`;
+  }).join("") + '</div>';
+}
 function openGuide(wid) {
   guideWater = wid || guideWater || save.water;
   const w = BB.WATER_BY_ID[guideWater], open = waterOpen(w.id);
@@ -637,7 +657,7 @@ function openGuide(wid) {
     const where = `${s.min}–${s.max} m · ${s.rarity}${s.only ? " · " + s.only + " only" : ""}`;
     if (!e) return `<div class="entry locked"><img alt="" src="${R.thumb(id, false)}"><b>???</b><span class="hint">${open ? where : "Full Game"}</span>
       ${open?`<button class="pin" data-pin="${id}" aria-label="Pin ${where} on map">Pin on map</button>`:""}</div>`;
-    return `<div class="entry"><button class="specimen" data-fish="${id}" aria-label="Inspect ${esc(s.name)}"><img alt="" src="${R.thumb(id, e.rare)}"></button><b>${esc(s.name)}</b><span class="hint">Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare ? " · ✦" : ""}</span><div class="hint">${esc(s.note)}</div>${open?`<button class="pin" data-pin="${id}">Pin again</button>`:""}</div>`;
+    return `<div class="entry"><button class="specimen" data-fish="${id}" aria-label="Inspect ${esc(s.name)}"><img alt="" src="${R.thumb(id, e.latestFinish??e.rare)}"></button><b>${esc(s.name)}</b><span class="hint">Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare ? " · ✦" : ""}</span><div class="hint">${esc(s.note)}</div>${open?`<button class="pin" data-pin="${id}">Pin again</button>`:""}</div>`;
   }).join("");
   const relics = w.relics.map((r) => `<div class="relic ${save.relics[r.id] ? "" : "locked"}"><b>${save.relics[r.id] ? esc(r.name) : "???"}</b><br>${save.relics[r.id] ? esc(r.note) : `Somewhere near ${r.d} m`}</div>`).join("");
   const count = BB.guideCount(save, w.id), relicN = w.relics.filter((r) => save.relics[r.id]).length;
@@ -666,8 +686,8 @@ function openGuide(wid) {
     const scroll=sheet.scrollTop;
     openSheet(`<h2>${esc(s.name)}</h2><canvas class="turn" width="256" height="176"></canvas>
       <p class="sub">${esc(w.name)} · ${s.min}–${s.max} m · ${s.rarity}${s.only?" · "+s.only+" only":""}</p>
-      <p>Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare?" · rare colour found":""}</p>
-      ${e.rare?`<div class="pair"><figure><img src="${R.thumb(id,false)}"><figcaption>Standard</figcaption></figure><figure><img src="${R.thumb(id,true)}"><figcaption>Rare · ${e.colours||0} logged</figcaption></figure></div>`:""}
+      <p>Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare?" · Rare or higher found":""}</p>
+      ${e.finishes?finishLog(id,e):e.rare?`<div class="pair"><figure><img src="${R.thumb(id,false)}"><figcaption>Standard</figcaption></figure><figure><img src="${R.thumb(id,true)}"><figcaption>Rare · ${e.colours||0} logged</figcaption></figure></div>`:""}
       ${e.last?`<p>${e.first?"First "+esc(e.first)+" · ":""}Last ${esc(e.last)} · ${esc(w.dark?"dark":e.weather)}</p>`:""}
       <p>${homes(id).join(" · ")}</p>
       <p>${esc(s.note)}</p><button class="ghost" data-close>Back to Guide</button>`,()=>{
@@ -680,7 +700,7 @@ function openGuide(wid) {
     function turn(now){
       if(veil.hidden||!canvas.isConnected)return;
       if(now-last>75){
-        R.thumb(id,e.rare,save.settings.calm?-.35:(now-start)*Math.PI/1000-.35,canvas);
+        R.thumb(id,e.latestFinish??e.rare,save.settings.calm?-.35:(now-start)*Math.PI/1000-.35,canvas);
         last=now;
       }
       if(!save.settings.calm)requestAnimationFrame(turn);
@@ -697,8 +717,8 @@ function openGear(tab="gear",parent=null) {
   const choices=BB.LURES.filter(l=>save.lures[l.id]).map(l=>
     `<button class="lure ${l.id===save.lure?"on":""}" data-l="${l.id}" aria-pressed="${l.id===save.lure}"><b>${l.id===save.lure?"✓ ":""}${l.name}</b><span>${l.note}</span></button>`).join("");
   const advice=tab==="gear"?"Line upgrades reach deeper fish. Hooks carry more fish. Neither changes colour odds.":
-    !save.lures.shiny?"Maple’s third order earns Shiny. It triples rare colours, even in rain.":
-    ["Sweet attracts Sleepy fish. The bait is awake, though.","Big bait favours larger fish, with fewer around.","Lucky brings more pearl bubbles and helps you find relics.","Shiny triples rare colours. It won’t summon a particular species."][save.casts%4];
+    !save.lures.shiny?"Maple’s third order earns Shiny. It triples odds of Rare or higher, even in rain.":
+    ["Sweet attracts Sleepy fish. The bait is awake, though.","Big bait favours larger fish, with fewer around.","Lucky brings more pearl bubbles and helps you find relics.","Shiny triples odds of Rare or higher. It won’t summon a particular species."][save.casts%4];
   const header=`<div class="sheet-head"><h2>Pier stall</h2><b>${save.pearls.toLocaleString()} ${pearl}</b></div>
     <div class="tabs">${["gear","bait"].map((k,i)=>`<button data-tab="${k}" class="${tab===k?"on":""}" aria-pressed="${tab===k}">${i?"Bait & lures":"Tackle"}</button>`).join("")}</div>${tip("tansy-tackle",advice)}`;
   const exit=`<div class="row"><button class="primary" data-close>Back to ${parent?"chart":"dock"}</button></div>`;
@@ -809,7 +829,7 @@ function openTanks() {
 function openTankFish() {
   const t = save.tanks[save.tank];
   const others = BB.TANKS.filter((x) => x.id !== save.tank && BB.tankOpen(save, x.id, full));
-  const rows = t.fish.map((f, i) => `<div class="card"><img alt="" src="${R.thumb(f.sp, f.rare)}"><div><div class="name">${esc(BB.BY_ID[f.sp].name)}</div><div class="tags">${sizeTag(f)}${persTag(f)}${f.rare ? '<span class="tag rare">✦</span>' : ""}</div></div>
+  const rows = t.fish.map((f, i) => `<div class="card"><img alt="" src="${R.thumb(f.sp, f.finish??f.rare)}"><div><div class="name">${esc(BB.BY_ID[f.sp].name)}</div><div class="tags">${sizeTag(f)}${persTag(f)}${finishLabel(f)}</div></div>
     <div class="choice">${others.map((o) => `<button data-move="${i}" data-to="${o.id}" ${tankRoom(o.id) <= 0 ? "disabled" : ""}>To ${esc(o.name)}</button>`).join("")}<button data-favourite="${i}" aria-pressed="${!!f.favourite}">${f.favourite?"★ Protected":"☆ Favourite"}</button><button data-rel="${i}" ${f.favourite?"disabled":""}>Release +${BB.fishValue(f).toLocaleString()} ${pearl}</button></div></div>`).join("");
   openSheet(`<h2>${esc(BB.TANK_BY_ID[save.tank].name)}</h2><p class="sub">${t.fish.length}/${BB.TANK_BY_ID[save.tank].size} fish. Fish here never go hungry and never get ill.</p>${tip("professor-pip","At the harbour aquarium, I match three decorations from one set for Harmony.")}<div class="cards">${rows || '<p class="sub">No fish yet.</p>'}</div>${closeRow}`, () => openTank());
   sheet.querySelectorAll("[data-favourite]").forEach(b=>b.onclick=()=>{

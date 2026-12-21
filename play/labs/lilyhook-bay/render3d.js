@@ -1,3 +1,4 @@
+import {specimen,profiles,ids} from "./specimens.js";
 import {aquarium} from "./aquarium.js";
 import {findMesh} from "./finds.js";
 import {landscape,shoreKit} from "./shoreline.js";
@@ -11,7 +12,7 @@ import { habitat } from "./habitat.js";
  * Lily Pond uses baked Blender geometry with procedural fallbacks. */
 import { lilyArt } from "./glb.js";
 import * as THREE from "./vendor/three.module.min.js";
-import { buildFishGeometry, swimMaterial, swimTime } from "./fish.js";
+import { finishMotion, buildFishGeometry, swimMaterial, swimTime } from "./fish.js";
 
 const BB = window.LilyhookBay;
 const ROD_TIP = new THREE.Vector3(2.3, 4.1, 0.3);
@@ -37,11 +38,15 @@ export function createRenderer(canvas, opts = {}) {
 
   /* ---------------- fish ---------------- */
   const art = lilyArt(window.LilyhookArt,low);
+  const originalSwim=art.swim;
+  art.swim=id=>profiles[ids.indexOf(id)]||originalSwim(id);
+  const tier=value=>typeof value==="boolean"?(value?2:0):(value??0);
   const fishGeo = {}, fishMat = {}, glowMats = [];
-  function speciesKey(sp, rare) { return sp + (rare ? ":rare" : ""); }
+  function speciesKey(sp, rare) {
+    return BB.BY_ID[sp]?sp+"#"+tier(rare):sp; }
   function geoFor(sp, rare, animate=false) {
     const k = speciesKey(sp, rare)+(animate?":tank":"");
-    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = art.geometry(sp, rare, animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), rare); }
+    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2); }
     return fishGeo[k];
   }
   // Glowing fish draw after the darkness veil, so they shine in the deep.
@@ -345,7 +350,7 @@ export function createRenderer(canvas, opts = {}) {
     dockFish.clear();
     for (const f of next.fish) {
       if(f.arrival!=null || f.d>12) continue;
-      const m=new THREE.Mesh(geoFor(f.sp,f.rare),matFor(f.sp,false));
+      const m=new THREE.Mesh(geoFor(f.sp,f.finish??f.rare),matFor(f.sp,false));
       m.scale.setScalar(f.len);
       m.userData.f=f;
       m.position.set(f.x,-f.d,0);
@@ -767,7 +772,7 @@ export function createRenderer(canvas, opts = {}) {
     }
     if(g.scatter)castGroup.add(pickup("crumbs"));
     fishMeshes = g.fish.filter(f=>f.arrival!==Infinity || f.lead).map((f) => {
-      const m = new THREE.Mesh(geoFor(f.sp, f.rare), matFor(f.sp, false));
+      const m = new THREE.Mesh(geoFor(f.sp,f.finish??f.rare), matFor(f.sp, false));
       m.rotation.y=f.dir>0?0:Math.PI;
       m.visible=false; m.scale.setScalar(f.len); m.userData.f = f; if (f.glow) m.renderOrder = 920;
       castGroup.add(m); return m;
@@ -999,7 +1004,7 @@ export function createRenderer(canvas, opts = {}) {
         pause:swim?.pausePers?.[personality.id]??(personality.id==="sleepy"?.86:swim?.pause),
         amp:personality.id==="shy"?.067:swim?.amp,glow:sp.look.glow?.27:0
       });
-      const m = new THREE.Mesh(geoFor(f.sp, f.rare, true),fishMat[style]);
+      const m = new THREE.Mesh(geoFor(f.sp,f.finish??f.rare, true),fishMat[style]);
       const len = Math.min(1.35, 0.7 + sp.len * 0.32) * BB.SIZES[f.size].scale * (id === "bowl" ? 1 : 0.9);
       m.scale.setScalar(len);
       const lanes=Math.min(5,fishList.length);
@@ -1228,7 +1233,7 @@ export function createRenderer(canvas, opts = {}) {
           if (m.material !== matFor(f.sp, true)) m.material = matFor(f.sp, true);
           if(m.userData.caughtAt==null){
             m.userData.caughtAt=swimTime.value;
-            m.geometry=geoFor(f.sp,f.rare,true);
+            m.geometry=geoFor(f.sp,f.finish??f.rare,true);
             m.updateMorphTargets();
           }
           const elapsed=swimTime.value-m.userData.caughtAt;
@@ -1244,7 +1249,7 @@ export function createRenderer(canvas, opts = {}) {
           if(m.userData.caughtAt!=null){
             m.userData.caughtAt=null;
             m.userData.escape=swimTime.value;
-            m.geometry=geoFor(f.sp,f.rare);
+            m.geometry=geoFor(f.sp,f.finish??f.rare);
           }
           const want = f.dir > 0 ? 0 : Math.PI;
           m.rotation.y += (want - m.rotation.y) * Math.min(1, dt * 8);
@@ -1541,6 +1546,7 @@ export function createRenderer(canvas, opts = {}) {
     thumbCam.aspect=portrait?1:256/176;
     thumbCam.updateProjectionMatrix();
     if(portrait)m.scale.setScalar(.76);
+    if(sp==="sunfish")m.scale.setScalar(.82);
     if(prop){
       const box=new THREE.Box3().setFromObject(m);
       const size=box.getSize(new THREE.Vector3());
@@ -1583,7 +1589,7 @@ export function createRenderer(canvas, opts = {}) {
       resize();
     },
     shake(v) { if (!calm) shake = Math.max(shake, v); },
-    setCalm(v) { calm = !!v; if (calm) shake = 0; },
+    setCalm(v) { finishMotion.value=v?0:1;calm = !!v; if (calm) shake = 0; },
     setRelax(v) { relax = v; },
     yaw(d) { if (!relax) tankYaw = THREE.MathUtils.clamp(tankYaw + d, -0.6, 0.6); },
     renderPond, renderTank, ROD_TIP,

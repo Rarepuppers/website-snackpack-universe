@@ -20,7 +20,7 @@
     gaps.sort((a,b)=>a-b);
     const memory=b.R.renderer.info.memory;
     send([label,Math.round(1000*gaps.length/(prev-start)),Math.round(gaps[Math.floor(.95*gaps.length)]),
-      Math.round(gaps.at(-1)),b.R.stats().calls,memory.geometries,memory.textures].join(" "));
+      Math.round(gaps.at(-1)),b.R.stats().calls,memory.geometries,memory.textures,b.R.stats().tris].join(" "));
   }
   b.setFull(true);
   Object.assign(b.save.up,{line:8,hook:3,lantern:3});
@@ -34,7 +34,7 @@
   b.closeSheet();
   for(const tank of B.TANKS){
     const species=B.WATER_BY_ID[tank.water].species;
-    b.save.tanks[tank.id].fish=Array.from({length:tank.size},(_,i)=>({sp:species[i%10],rare:i%4===1,size:i%3,pers:i%3}));
+    b.save.tanks[tank.id].fish=Array.from({length:tank.size},(_,i)=>({sp:species[i%10],finish:i%6,rare:i%6>=2,size:i%3,pers:i%3}));
   }
   for(let i=0;i<20;i++){
     const id=B.TANKS[i%4].id;

@@ -14,7 +14,19 @@ let size = 0;
 for (const category of fs.readdirSync(join(game,"assets")).filter(f=>f.endsWith(".js"))) {
   const js = fs.readFileSync(join(game,"assets",category),"utf8");
   size += Buffer.byteLength(js);
-  runInNewContext(js,{window});
+  if(category==="rooms.js"){
+    const {default:rooms}=await import("../assets/rooms.js");
+    for(const tank of BB.TANKS){
+      assert.equal(rooms[tank.id].length,2);
+      for(const uri of rooms[tank.id])assert(uri.startsWith("data:image/webp;base64,"));
+    }
+  }else runInNewContext(js,{window});
+}
+assert.equal(Object.keys(window.LilyhookIcons).length,BB.SPECIES.length*BB.FINISHES.length);
+for(const sp of BB.SPECIES){
+  const bank=BB.FINISHES.map((_,k)=>window.LilyhookIcons[sp.id+"#"+k]);
+  assert.equal(new Set(bank).size,6,sp.id);
+  for(const icon of bank)assert(icon.startsWith("data:image/webp;base64,"));
 }
 const art=window.LilyhookArt, water=art.water_lily;
 function original(file,str) {

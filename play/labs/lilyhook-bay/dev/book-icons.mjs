@@ -9,6 +9,8 @@ const {chromium}=createRequire(path.resolve(process.env.PLAYWRIGHT_HOME||site,'p
 const browser=await chromium.launch({args:['--ignore-gpu-blocklist','--enable-unsafe-swiftshader']})
 try {
   const page=await browser.newPage()
+  page.on("pageerror",e=>console.error(e.message))
+  page.on("console",m=>{if(m.type()==="error")console.error(m.text().slice(0,1500))})
   await page.route('**/*',route=>{
     const file=path.resolve(root,'.'+new URL(route.request().url()).pathname)
     if(!file.startsWith(root)||!fs.existsSync(file))return route.abort()
@@ -26,11 +28,11 @@ try {
         await img.decode()
         ctx.clearRect(0,0,144,99)
         ctx.drawImage(img,0,0,144,99)
-        icons[id+(j?':rare':'')]=canvas.toDataURL('image/webp',.91)
+        icons[id+'#'+j]=canvas.toDataURL('image/webp',.91)
       }
     }
     return icons
   })
-  if(Object.keys(icons).length!==80)throw Error('Check the species count')
+  if(Object.keys(icons).length!==240)throw Error('Check the species count')
   fs.writeFileSync(path.join(root,'assets/book-icons.js'),'window.LilyhookIcons='+JSON.stringify(icons)+';\n')
 } finally {await browser.close()}

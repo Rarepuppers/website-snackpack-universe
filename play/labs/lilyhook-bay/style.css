@@ -386,3 +386,7 @@ body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);b
 #placement{pointer-events:none;position:fixed;transform:translate(-50%,-100%);border-radius:50% 50% 50% 6px;box-shadow:0 2px 7px #14353680;background:#123f46;color:white;border:2px solid #fff3cd;min-width:25px;text-align:center;font-weight:800;z-index:5}
 
 @media(orientation:portrait){#tray{width:100%}#tray>div,#tray>p{max-width:500px;margin-inline:auto}.editing #tank-back{top:calc(var(--safe-top) + 52px)}}
+
+.finish-log { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+.finish-log > div { text-align:center; background:#d5e7de; color:#173e45; border-radius:12px; padding:6px; overflow-wrap:anywhere }
+.finish-log img { display:block; width:90%; margin:auto }

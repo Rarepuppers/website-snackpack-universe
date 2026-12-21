@@ -1,5 +1,6 @@
 /* Narrow GLB 2.0 reader for the indexed, tightly packed Blender output.
  * Packs carry the original bytes for both file:// and web use. */
+import {finishMesh} from "./finishes.js";
 import * as T from "./vendor/three.module.min.js";
 
 function bytes(str) {
@@ -90,10 +91,9 @@ export function lilyArt(pack = {},low=false) {
       if(!animate && g.userData.schoolIndex)result.userData.schoolIndex=g.userData.schoolIndex;
       if(animate){result.morphAttributes=g.morphAttributes;result.morphTargetsRelative=true;}
       for (const key of ["position","normal"]) result.setAttribute(key,g.attributes[key]);
-      const rgba = colors[rare?1:0];
-      result.setAttribute("color",rgba);
+      const tier=typeof rare==="boolean"?(rare?2:0):rare;
       if (colors[2]) result.setAttribute("lightMask",colors[2]);
-      return result;
+      return finishMesh(result,colors,id,tier);
     });
   }
   const water = pack.water && optional(()=>({

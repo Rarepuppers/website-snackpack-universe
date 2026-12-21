@@ -10,7 +10,7 @@ main{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(280p
 section{background:linear-gradient(162deg,#259f99,#084555);padding:16px;border-radius:22px}
 h2{font: bold 1.3em Georgia;margin:0}img{width:50%;vertical-align:middle}small{color:#ddffff}
 </style>
-<h1>Lilyhook Bay</h1><p>Four waters · standard and rare palettes</p>
+<h1>Lilyhook Bay</h1><p>Four waters · six finishes per species</p>
 <script src="../assets/fish-kelp.js"></script>
 <script src="../assets/fish-lantern.js"></script>
 <script src="../assets/fish-deep.js"></script>
@@ -23,10 +23,10 @@ for(const id of window.LilyhookBay.SPECIES.map(s=>s.id)){
   const section=document.createElement("section");
   const s=window.LilyhookBay.BY_ID[id];
   section.innerHTML='<h2>'+s.name+'</h2>';
-  for(const rare of [false,true]){
+  for(const rare of [0,1,2,3,4,5]){
     const img=new Image();
     img.src=r.thumb(id,rare);
-    img.alt=(rare?"Rare ":"")+s.name;
+    img.alt=window.LilyhookBay.FINISHES[rare]+" "+s.name;
     section.append(img);
   }
   const note=document.createElement("small");

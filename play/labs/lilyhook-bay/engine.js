@@ -385,13 +385,21 @@
     return {
       id: id, sp: sp.id, d: d, x: (rng() * 2 - 1) * (HALF - 0.3), dir: rng() < 0.5 ? -1 : 1,
       speed: sp.speed * PERSONALITIES[pers].speed * (0.75 + rng() * 0.5),
-      len: len, h: len * sp.look.depth, size: size, pers: pers, rare: rng() < g.rareChance,
+      len: len, h: len * sp.look.depth, size: size, pers: pers, finish: rng(),
       glow: !!sp.look.glow, caught: false, snag: false, wob: rng() * 6.28
     };
   }
 
-  // The roster and loot rolls are unchanged. A smaller resident school
-  // holds the lane. Visitors enter from either bank on the way back.
+  var FINISHES = ["Common","Uncommon","Rare","Unique","Legendary","Mythical"];
+  function finishFor(roll,chance) {
+    // The old rare interval and RNG stream remain exactly intact.
+    var m=Math.round(chance*25);
+    if(roll>=chance)return roll<(2500+400*m)/10000?1:0;
+    if(roll<2*m/10000)return 5;
+    if(roll<15*m/10000)return 4;
+    return roll<75*m/10000?3:2;
+  }
+  // Visitors enter from either bank on the way back.
   function spaceSchool(g, seed, scatter) {
     var rng = mulberry32(hashSeed("arrival:" + seed)), groups = {}, extras = [];
     var short = g.limit < 10;
@@ -472,7 +480,7 @@
     reach:"Tansy · A longer line reaches deeper fish. A bigger hook brings more friends home.",
     pip:"Pip · Every fish gets a page in the Book, even the ones you release.",
     history:"Captain Brine · Our first lighthouse was a lantern on a very tall sandwich.",
-    rig:"Tansy · Shiny changes the odds of rare colours. It won’t summon a particular species.",
+    rig:"Tansy · Shiny triples the odds of Rare or higher. It won’t summon a particular species.",
     bowl:"Pip · Try three decorations from one set in your tank. Then watch the water."
   };
   function planFind(g,o) {
@@ -644,6 +652,11 @@
     }
     g.firstVisit=o.casts===0 && water.free;
     planFind(g,o);
+    // After variety substitutions and nursery additions, before ranking.
+    for(var swimmer of g.fish){
+      swimmer.finish=finishFor(swimmer.finish,g.rareChance);
+      swimmer.rare=swimmer.finish>=2;
+    }
     spaceSchool(g, o.seed == null ? 1 : o.seed, o.scatter);
     return g;
   }
@@ -693,7 +706,7 @@
   function catchFish(g, f, snag) {
     f.caught = true; f.snag = !!snag;
     g.caught.push(f);
-    g.events.push({ t: g.t, type: snag ? "snag" : "catch", id: f.id, sp: f.sp, rare: f.rare, size: f.size });
+    g.events.push({ t: g.t, type: snag ? "snag" : "catch", id: f.id, sp: f.sp, rare: f.rare, finish:f.finish, size: f.size });
   }
 
   // input: { x: target hook x in metres }   (null = hold position)
@@ -877,6 +890,21 @@
     };
   }
   function migrateSave(s) {
+    var save=restoreSave(s);
+    for(var tank of Object.values(save.tanks)){
+      for(var fish of tank.fish){
+        if(!Number.isInteger(fish.finish)||!FINISHES[fish.finish])fish.finish=fish.rare?2:0;
+        fish.rare=fish.finish>=2;
+      }
+    }
+    for(var entry of Object.values(save.guide)){
+      if(!entry || !entry.finishes)continue;
+      entry.finishes=FINISHES.map((_,i)=>Math.max(0,entry.finishes[i]|0));
+      if(!Number.isInteger(entry.latestFinish)||!FINISHES[entry.latestFinish])delete entry.latestFinish;
+    }
+    return save;
+  }
+  function restoreSave(s) {
     var out = freshSave();
     if (!s || typeof s !== "object") return out;
     if (s.v === 2 || s.v === 3) {
@@ -955,7 +983,7 @@
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,
     castValue: castValue, lineDepth: lineDepth, slots: slots, lanternRadius: lanternRadius, reach: reach,
     upgradeCost: upgradeCost, upgradeNeedsFull: upgradeNeedsFull, matchesOrder: matchesOrder, orderOf: orderOf,
-    dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
+    FINISHES, finishFor, dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
     guideCount: guideCount, tankOpen: tankOpen,
     hashSeed: hashSeed, mulberry32: mulberry32
   };
