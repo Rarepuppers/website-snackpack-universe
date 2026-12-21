@@ -167,8 +167,7 @@ export function solve(state, { limit = 1, minStars = 1, deadline = Infinity, max
   return { solutions, nodes, deadEnds, timedOut };
 }
 
-function fromKnownLayout(state) {
-  const solution = state.level.solution;
+function fromKnownLayout(state,solution) {
   if (!solution) return null;
   const used = new Set();
   const targets = [];
@@ -197,7 +196,7 @@ function fromKnownLayout(state) {
 
 export function hint(state, budget = 160) {
   const deadline = performance.now() + budget;
-  const known = fromKnownLayout(state);
+  const known = fromKnownLayout(state,state.level.solution) ?? fromKnownLayout(state,state.level.secondSolution);
   if (known?.length) return { move: known[0] };
   const { solutions, timedOut } = solve(state, { deadline });
   if (solutions.length) return { move: solutions[0][0] };
@@ -207,7 +206,7 @@ export function hint(state, budget = 160) {
     const test = { ...state, history: [], placements: new Map(state.placements), parked: new Map(state.parked) };
     if (!lift(test, id)) continue;
     inputCache.set(test,catalogFor(state));
-    if (fromKnownLayout(test)) return { lift: id };
+    if (fromKnownLayout(test,test.level.solution) || fromKnownLayout(test,test.level.secondSolution)) return { lift: id };
     const retry = solve(test, { deadline });
     if (retry.solutions.length) return { lift: id };
     if (retry.timedOut) return { busy: true };

@@ -3,7 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 
 // A shallow bevel catches the same warm light as the food. Reuse this
-// geometry for every rail, jar, clasp and pastry across board changes.
+// geometry for every clasp and rivet across board changes.
 function roundedBlock() {
   const geometry = new THREE.BoxGeometry(1,1,1,3,3,3);
   const {position,normal} = geometry.attributes;
@@ -31,59 +31,267 @@ export function tabletop() {
     detail.setMatrixAt(detail.count,transform);
     detail.setColorAt(detail.count++,tint.set(color));
   }
-  return (level,compact)=>{
-    detail.count = 0;
-    const {collection,id,world,container} = level;
-    const [w,d] = container.size;
-    const brass='#e7ac55',cream='#ffebb9',wood='#884930',mint='#7aafa7',ink='#415e62';
-    const cafe = collection==='cafe';
-    const alternate = id.charCodeAt(id.length-1)%2;
-    const centre = w/2;
-    if (!container.clipped && collection!=='away' && collection!=='big') {
-      if (world===2 && !cafe) {
-        block(centre,d+.09,w,.08,.31,.1,'#8abfc6');
-        block(centre,d+.22,1.4,.21,.19,.14,ink);
-        block(centre,d+.24,1.28,.17,.31,.05,'#d2edef');
-      } else if (world===3) {
-        for (const x of [.12,w-.12]) {
-          block(x,d+.09,.34,.1,0,.41,ink);
-          block(x,d+.15,.1,.04,.2,.09,brass);
+  const finish = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.61,side:THREE.DoubleSide});
+  let shell;
+  return (level,rim,specs,theme)=>{
+    shell?.dispose();
+    detail.count=0;
+    const {container,collection}=level;
+    const [w,d]=container.size;
+    const palette={bento:'#d76650',bento_small:'#94b584',lunchbox:'#709fac',
+      fridge:'#7ab8c9',pantry:'#be7847',crate:'#986043',sidetable:'#b47457'};
+    const base=new THREE.Color(collection==='away'?'#328480':collection==='cafe'?'#b75840':
+      theme?.vertexColors.remap['#BE5D52'] ?? palette[container.id] ?? '#94b584');
+    const dark=base.clone().multiplyScalar(.48);
+    const lip=base.clone().lerp(new THREE.Color('#fff4d5'),.47);
+    const gold=container.id==='fridge'?'#d9f2ff':'#efb45b';
+    const pos=[],colors=[],indices=[];
+    function vertex(x,y,z,color) {
+      pos.push(x,y,z);
+      colors.push(...tint.set(color).toArray());
+    }
+    function quad(a,b,c,d) { indices.push(a,b,c,a,c,d); }
+    if (!container.clipped && !container.zones) {
+      // Sweep the pilot's moulding around the actual floor dimensions.
+      const profile=[[0,-.06,dark],[0,.4,base],[.018,.455,lip],[.04,.47,lip],
+        [.07,.47,gold],[.095,.46,lip],[.12,.43,base],[.12,.15,base],
+        [.12,.136,gold],[.12,.11,gold],[.12,.097,dark],[.11,-.046,dark],[.075,-.075,dark]];
+      const radius=.13, steps=6, stride=4*(steps+1);
+      for(const [i,[out,y,color]] of profile.entries()) {
+        for(let j=0;j<stride;j++) {
+          const k=Math.floor(j/(steps+1)), a=(k+(j%(steps+1))/steps)*Math.PI/2;
+          vertex((k===0||k===3?w-radius:radius)+(radius+out)*Math.cos(a),y,
+            (k<2?d-radius:radius)+(radius+out)*Math.sin(a),color);
+          const u=i*stride+j, v=i*stride+(j+1)%stride;
+          if(i) quad(u-stride,v-stride,v,u);
+        }
+      }
+      if(collection!=='away') {
+        const handle=container.id==='fridge'||container.id==='pantry';
+        const width=handle?1.38:.54;
+        block(w/2,d+.14,width+.08,.095,.07,.34,dark);
+        block(w/2,d+.205,width,.08,.12,.26,gold);
+        block(w/2,d+.25,width-.1,.045,.23,.085,'#ffe2a0');
+        for(const x of [-1,1]) block(w/2+x*(width/2-.07),d+.28,.05,.025,.16,.047,'#915122');
+      }
+    } else {
+      // Follow every exposed edge, including the re-entrant corners of cutouts.
+      for(const {at:[x,,z],angle,rim:edge,fallback} of specs) {
+        if(!edge||!fallback) continue;
+        const c=Math.cos(angle),s=Math.sin(angle);
+        const i=pos.length/3;
+        for(const [off,y,color] of [[0,.48,lip],[.018,.506,lip],[.055,.506,gold],[.082,.48,dark],[.082,.39,base]]) {
+          for(const t of [0,1]) vertex(x+c*t-s*off,y,z-s*t-c*off,color);
+          const n=pos.length/3;
+          if(n>i+2) quad(n-4,n-3,n-1,n-2);
+        }
+      }
+    }
+    shell=new THREE.BufferGeometry();
+    shell.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    shell.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    shell.setIndex(indices);
+    shell.computeVertexNormals();
+    rim.add(new THREE.Mesh(shell,finish));
+    if(detail.count) {
+      detail.instanceMatrix.needsUpdate=detail.instanceColor.needsUpdate=true;
+      rim.add(detail);
+    }
+  };
+}
+
+// A single baked layer per view. Panning and dragging never repaint the canvas.
+export function backdrop(state,camera,w,h,compact,theme) {
+  const {level,size:[cols,rows]}=state;
+  const room=level.id==='learn-12'?'big':['big','cafe','away'].includes(level.collection)?level.collection:['','morning','kitchen','depot'][level.world];
+  const palettes={
+    morning:['#dfb57e','#efd1a4','#dba773'], cafe:['#966348','#e7c6a9','#c89266'],
+    kitchen:['#accdca','#ded9c3','#dfbc84'], depot:['#be916b','#ab7957','#66827e'],
+    away:['#bd8159','#ba8a70','#e5cfa4'], big:['#ccaa83','#74988a','#bea081']
+  };
+  let seed=0;
+  for(const ch of level.date||level.id) seed=(seed*31+ch.charCodeAt(0))>>>0;
+  const pick=seed%3, right=seed%2;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const canvas=document.createElement('canvas');
+  const scale=Math.min(compact?1:1.65,1024/Math.max(w,h));
+  canvas.width=Math.ceil(w*scale);
+  canvas.height=Math.ceil(h*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  function gradient(x,y,a,b) {
+    const g=ctx.createLinearGradient(0,0,x,y);
+    g.addColorStop(0,a);
+    g.addColorStop(1,b);
+    return g;
+  }
+  function rect(x,y,a,b,color,r=0) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.roundRect(x,y,a,b,r);
+    ctx.fill();
+  }
+  function oval(x,y,a,b,color,angle=0) {
+    ctx.beginPath();
+    ctx.ellipse(x,y,a,b,angle,0,Math.PI*2);
+    ctx.fillStyle=color;
+    ctx.fill();
+  }
+  function shade(blur) {
+    ctx.shadowColor='#48271e65';
+    ctx.shadowBlur=blur*scale;
+    ctx.shadowOffsetY=blur*scale*.63;
+  }
+  const color=theme?.vertexColors.remap['#E2BF8F'] ?? (palettes[room]||palettes.morning)[pick];
+  rect(0,0,w,h,color);
+  const stone=(room==='kitchen'&&pick!==2)||(room==='cafe'&&pick===1);
+  const felt=(room==='big'&&pick===1)||(room==='depot'&&pick===2);
+  if(stone||felt) {
+    for(let i=0;i<(compact?180:900);i++) {
+      const r=random()*(felt?.9:2.4);
+      oval(random()*w,random()*h,r,r*.64,i%2?'#fffde83b':'#3b26181b',random()*4);
+    }
+    if(felt) {
+      ctx.strokeStyle='#fff5cf77';
+      ctx.setLineDash([4,4]);
+      ctx.strokeRect(8,8,w-16,h-16);
+    }
+  } else {
+    ctx.save();
+    ctx.translate(w/2,h/2);
+    ctx.rotate(right?.12:-.15);
+    const span=Math.hypot(w,h);
+    for(let y=-span/2;y<span/2;y+=pick===1?51:83) {
+      rect(-span/2,y,span,1.5,'#71411e30');
+      rect(-span/2,y+1.5,span,1,'#fff4cc51');
+      for(let k=0;k<(compact?8:32);k++) {
+        const x=(random()-.7)*span, v=y+random()*(pick===1?47:78);
+        ctx.beginPath();
+        ctx.moveTo(x,v);
+        ctx.bezierCurveTo(x+54,v-5,x+101,v+4,x+180,v);
+        ctx.lineWidth=.45+random()*1.9;
+        ctx.strokeStyle=k%2?'#67341610':'#ffedc825';
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  if(pick===2 && ['morning','away','cafe'].includes(room)) {
+    ctx.save();
+    ctx.translate(right?w:0,0);
+    ctx.rotate(right?-.14:.14);
+    const x=-w*.32;
+    shade(5);
+    rect(x,-w,-2*x,h+2*w,'#efe1bf');
+    shade(0);
+    ctx.fillStyle=room==='away'?'#47847c38':'#b4403531';
+    for(let i=x;i<-x-7;i+=room==='cafe'?3:19) ctx.fillRect(i,-w,room==='cafe'?.45:7,h+2*w);
+    if(room!=='cafe') for(let i=-w;i<h+w;i+=19) ctx.fillRect(x,i,-2*x,7);
+    for(const i of [x+5,-x-6]) rect(i,-w,1,h+2*w,'#ae785b');
+    ctx.restore();
+  }
+  rect(0,0,w,h,gradient(w,h,'#fff4cb3d','#4c261826'));
+  const point=(x,y,z)=>{
+    const p=new THREE.Vector3(x,y,z).project(camera);
+    return [(1+p.x)*w/2,(1-p.y)*h/2];
+  };
+  const outline=[[-.17,-.17],[cols+.17,-.17],[cols+.17,rows+.17],[-.17,rows+.17]];
+  const bounds=outline.flatMap(([x,z])=>[point(x,.55,z),point(x,-.1,z)]);
+  if(camera.zoom===1) {
+    ctx.beginPath();
+    function path(points) {
+      points.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](...point(x,-.08,z)));
+      ctx.closePath();
+    }
+    if(level.container.clipped) {
+      for(let x=0;x<cols;x++) for(let z=0;z<rows;z++) {
+        if(!state.blocked.some(([a,b])=>a===x&&b===z)) path([[x,z],[x+1,z],[x+1,z+1],[x,z+1]]);
+      }
+    } else path(outline);
+    shade(9);
+    ctx.fillStyle='#45281793';
+    ctx.fill();
+    shade(0);
+  }
+  if(!compact && room!=='big' && camera.zoom===1) {
+    // Reject a corner unless a separating line leaves 16px clear of the entire box.
+    for(const x of [right?w-58:58,right?58:w-58]) {
+      const y=55;
+      const safe=Array.from({length:16},(_,i)=>i*Math.PI/8).some(a=>
+        bounds.every(([u,v])=>(u-x)*Math.cos(a)+(v-y)*Math.sin(a)>62));
+      if(!safe||w<250||h<220) continue;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(right?.24:-.22);
+      ctx.scale(.88,.78);
+      const cream='#fff1cc',tea='#996039',teal='#477f79';
+      shade(5);
+      if(room==='depot'||room==='away'||(room==='kitchen'&&pick===1)||(room==='cafe'&&pick===1)) {
+        rect(-33,-35,63,73,room==='cafe'?'#d69961':cream,4);
+        shade(0);
+        rect(-26,-24,48,8,room==='away'?'#ca6849':teal,2);
+        for(let j=0;j<5;j++) rect(-25,-8+j*8,j%2?25:38,2,'#ad9575');
+        if(room==='away') {
+          for(let i=0;i<11;i++) rect(-23+i*4,20,i%3?1:3,11,tea);
+        } else if(room==='depot') {
+          rect(-13,-40,24,12,'#626763',3);
+          rect(3,21,37,9,'#d79339');
+          oval(20,18,21,20,'#b17435');
+          oval(20,14,21,19,'#f4bf59');
+          oval(20,14,12,11,cream);
+          oval(20,16,10,9,tea);
+        } else if(room==='cafe') {
+          for(const dx of [0,8]) {
+            rect(12+dx,-24,4,53,'#806c5b',2);
+            oval(14+dx,25,5,10,'#dbd2bb');
+          }
+        } else rect(-13,-40,26,12,'#dfb559cc');
+      } else if(room==='kitchen'||(room!=='cafe'&&pick!==2)) {
+        rect(-37,-29,74,62,teal,5);
+        shade(0);
+        for(const i of [-32,-28,25,29]) rect(i,-27,1.5,58,cream);
+        if(room==='kitchen') {
+          for(const [x,y,c] of [[-15,-5,'#a43f43'],[14,9,'#cd792e']]) {
+            rect(x-14,y-13,28,33,c,8);
+            rect(x-11,y-1,22,13,cream,3);
+            oval(x,y+6,5,4,c);
+            oval(x,y-11,15,10,'#97754b');
+            oval(x,y-14,15,10,'#eed193');
+          }
+        } else if(pick===1) {
+          rect(-25,-22,50,47,'#553829',4);
+          for(let j=-20;j<23;j+=6) rect(j,-21,1,44,'#eac095');
+          for(const [a,b] of [[-10,-8],[10,7],[-10,11]]) {
+            oval(a,b,12,11,'#a45327');
+            oval(a,b-3,12,10,'#eb9940');
+            for(const i of [-4,2]) oval(a+i,b-5,1.5,6,cream,.45);
+          }
         }
       } else {
-        block(centre,d+.09,w,.07,.35,.06,cafe?'#bd5c46':'#406650');
-        block(centre,d+.15,.56,.12,.09,.32,wood);
-        block(centre,d+.22,.42,.06,.15,.2,brass);
-      }
-    }
-    if (!compact && collection!=='big' && id!=='learn-12') {
-      const x = alternate ? .75 : w-.75;
-      const z = cafe || collection==='away' ? -1.48 : -1.82;
-      if (collection==='away') {
-        // A folded striped blanket or varnished station bench.
-        const bench = id==='away-05' || id==='away-01';
-        for(let i=0;i<4;i++) block(x,z+i*.25,3,.235,0,.18,bench?wood:i%2?mint:cream);
-        for(const end of [-1,1]) block(x+end*1.23,z+.375,.09,1,.18,.022,bench?brass:ink);
-      } else if (cafe || world===1) {
-        // A little wooden pastry board and three scored golden loaves.
-        block(x,z,2.44,1.12,0,.09,wood);
-        block(x,z,2.31,1,.09,.03,cream);
-        for(const offset of [-.72,0,.72]) {
-          block(x+offset,z,.58,.81,.12,.09,'#ab653c');
-          block(x+offset,z,.55,.78,.19,.14,'#de995b');
-          for(const line of [-.17,.12]) block(x+offset,z+line,.34,.055,.33,.015,'#ffd893');
+        for(const [dy,r,c] of [[4,40,'#ae7044'],[0,40,cream],[-1,33,'#e7c993'],[-1,31,'#fff7de']]) {
+          oval(0,dy,r,r,c);
+          shade(0);
         }
-      } else if (world===2) {
-        block(x,z,2.53,.89,0,.14,ink);
-        for(const [i,color] of [mint,'#bf735b',brass].entries()) {
-          const jar=x+(i-1)*.78;
-          block(jar,z,.58,.6,.14,.47,color);
-          block(jar,z,.64,.64,.61,.09,cream);
-          block(jar,z+.31,.36,.035,.25,.21,cream);
+        if(room==='cafe') {
+          oval(29,0,14,10,teal);
+          oval(29,0,9,5,cream);
+          oval(0,0,27,27,teal);
+          oval(0,-4,26,26,cream);
+          oval(0,-4,23,23,tea);
+          oval(0,-4,20,20,'#c58249');
+          for(const i of [-1,1]) oval(i*5,-5,7,13,cream,i*.55);
+        } else {
+          rect(-3,-17,6,58,tea,3);
+          for(let i=-20;i<4;i+=5) rect(-12,i,24,5,i%2?'#dc892d':'#f3b74e',2);
         }
       }
+      ctx.restore();
+      break;
     }
-    detail.instanceMatrix.needsUpdate = true;
-    if (detail.instanceColor) detail.instanceColor.needsUpdate = true;
-    return detail;
-  };
+  }
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.generateMipmaps=false;
+  texture.minFilter=THREE.LinearFilter;
+  return texture;
 }

@@ -75,14 +75,25 @@ export function placementProbe(state) {
   return (id,x,z,rotation=0,tipped=false) => probe(state,id,x,z,rotation,tipped,occupied);
 }
 
-function probe(state,id,x,z,rotation,tipped,occupied,moving = false) {
+// Valid for a single drag. Never reuse this snapshot for a drop or after a board change.
+export function dragProbe(state,id,moving) {
+  const occupied = occupancy(state,moving ? id : undefined);
+  const poses = new Map();
+  return (x,z,rotation,tipped) => {
+    const key = rotation + (tipped ? 4 : 0);
+    if (!poses.has(key)) poses.set(key,orient(state.items[id].item,rotation,tipped));
+    return probe(state,id,x,z,rotation,tipped,occupied,moving,poses.get(key));
+  };
+}
+
+function probe(state,id,x,z,rotation,tipped,occupied,moving = false,cachedPose) {
   const entry = findItem(state, id);
   if (!entry || (!moving && state.placements.has(id)) || !Number.isInteger(x) || !Number.isInteger(z)) return null;
   if (state.source?.placements.has(id)) return { kind:'rule', code:'incoming', reason:'Lift this item out of the incoming crate first.', cells:[] };
   if (tipped && state.level.world === 1) {
     return { kind: 'rule', code:'tip-locked', reason: 'Tipping unlocks after Morning Bento.', cells: [] };
   }
-  const pose = orient(entry.item, rotation, tipped);
+  const pose = cachedPose ?? orient(entry.item, rotation, tipped);
   if (!pose) return { kind: 'rule', code:'upright', reason: 'Keep this item upright.', cells: [] };
   const [width, depth, ceiling] = state.size;
   const [w, d] = pose.size;

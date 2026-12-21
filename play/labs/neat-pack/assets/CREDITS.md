@@ -28,3 +28,7 @@
 ## Cozy Shelf cabinet
 
 - The cabinet scene and Home crop are original SnackPack Universe Blender renders. The shelf item layers reuse the existing bentos, crates, trophies, figurines and keepsake models. Scene and regeneration scripts are under `shared-assets/art-source/neat-pack/masters/shelf-refresh/` and `shared-assets/art-source/neat-pack/blender/shelf-refresh/` in the monorepo.
+
+## Home artwork
+
+- The Home bento and Free Pack thumbnail use the approved transparent imagegen adaptation of the original bento. The master is in the Neat Pack app’s incoming art archive. The picnic keepsake retains the original render.
