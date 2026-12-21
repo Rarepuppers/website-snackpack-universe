@@ -187,7 +187,7 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 .find-thumb{display:grid;place-items:center;flex:0 0 52px;height:52px;background-size:cover;font-size:24px}
 #Collection{max-width:42vw}
 .preview{display:flex;align-items:center;gap:6px}
-.preview img{width:54px;height:34px;border-radius:6px;object-fit:cover}
+.feature .preview img{width:54px;height:30px;flex:none;border-radius:6px;object-fit:cover}
 @media(max-width:760px){.find-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.seekers article{padding:6px}.seekers .button{font-size:.85rem}}
 .trail{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);background:#234f3e;color:#fff4cb}
 .trail header,.trail footer{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:4px 9px;text-align:center}
