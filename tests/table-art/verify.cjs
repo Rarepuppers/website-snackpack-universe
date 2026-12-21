@@ -62,8 +62,22 @@ async function check(browser,game){
       await Promise.all(Array.from(document.images,i=>i.decode()))
       return [hand.children.length,hand.querySelectorAll('.portrait').length,Array.from(hand.children).every(c=>c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1)]
     })
-    assert.deepEqual(counts,[52,12,true])
+    assert.deepEqual(counts,[52,0,true])
+    const labels=()=>page.locator('.hand .card').evaluateAll(cards=>cards.map(c=>c.getAttribute('aria-label')))
+    const original=await labels()
+    assert.equal(await page.locator('.hand .classic-rank').count(),12)
+    if(output&&game==='gin-rummy')await page.locator('.hand').screenshot({path:path.join(output,'classic.png')})
+    await page.locator('#face-choice button').last().tap()
+    await page.evaluate(()=>Promise.all(Array.from(document.images,i=>i.decode())))
+    assert.equal(await page.locator('.hand .portrait').count(),12)
+    assert.deepEqual(await labels(),original)
     if(output&&game==='gin-rummy')await page.locator('.hand').screenshot({path:path.join(output,'deck.png')})
+  }
+  if(game==='gin-rummy'||game==='crazy-eights'){
+    await page.reload()
+    assert.equal(await page.locator('#face-choice [aria-pressed=true]').textContent(),'SnackPack')
+    await page.locator('#face-choice button').first().tap()
+    assert.equal(await page.locator('.hand .portrait').count(),0)
   }
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.evaluate(()=>TableArt.pop(document.querySelector('h1')))

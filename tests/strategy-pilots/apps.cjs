@@ -47,8 +47,12 @@ async function verify(browser,slug){
     }else if(slug==='binairo'){
       await tap('Easy')
       for(let i=0;i<38&&!await text('Solved!').isVisible();i++){
-        if(await page.getByLabel('Use hint',{exact:true}).isDisabled())break
+        // Wait for the previous fill to render before sending another tap.
+        const counter=page.getByText(/^\d+\/36 filled$/)
+        const before=await counter.innerText()
+        if(before==='36/36 filled')break
         await page.getByLabel('Use hint',{exact:true}).tap()
+        await text(before).waitFor({state:'hidden'})
         if(i===5)await shot()
       }
       await text('Solved!').waitFor()

@@ -5,6 +5,43 @@ globalThis.TableArt = (() => {
   const root=new URL('.',document.currentScript.src)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let lastGame, lastTurn, lastProgress
+  const faceKey='snackpack.table.courtFaces.v1'
+  let characters=false
+  try{ characters=localStorage.getItem(faceKey)==='characters' }catch{}
+  function courtArt(rank){
+    if(characters)return portrait(spec.courts[rank])
+    const classic=document.createElement('span')
+    classic.className='classic-rank'
+    classic.textContent=rank
+    return classic
+  }
+  function facePicker(game){
+    document.getElementById('face-choice')?.remove()
+    if(game!=='crazy-eights'&&game!=='gin-rummy')return
+    const bar=document.createElement('div')
+    bar.id='face-choice'
+    bar.setAttribute('role','group')
+    bar.setAttribute('aria-label','Card faces')
+    bar.append('Faces')
+    const buttons=['Classic','SnackPack'].map((name,i)=>{
+      const button=document.createElement('button')
+      button.type='button'
+      button.textContent=name
+      button.setAttribute('aria-pressed',String(characters===Boolean(i)))
+      button.onclick=()=>{
+        characters=Boolean(i)
+        try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}
+        buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+        for(const cell of document.querySelectorAll('#board .symbols')){
+          const rank=cell.dataset.rank
+          if(Object.hasOwn(spec.courts,rank))cell.replaceChildren(courtArt(rank))
+        }
+      }
+      bar.append(button)
+      return button
+    })
+    document.getElementById('score').before(bar)
+  }
   function motion(node,frames){
     if(node&&!reduced.matches&&node.animate)node.animate(frames,{duration:spec.duration,easing:'ease-out'})
   }
@@ -14,6 +51,7 @@ globalThis.TableArt = (() => {
   }
   function table(game){
     if(lastGame===game)return
+    facePicker(game)
     lastGame=game
     lastTurn=lastProgress=undefined
     const [texture,accent]=spec.games[game]
@@ -61,7 +99,7 @@ globalThis.TableArt = (() => {
     const center=document.createElement('span')
     center.setAttribute('aria-hidden','true')
     center.className='symbols'
-    if(Object.hasOwn(spec.courts,rank))center.append(portrait(spec.courts[rank]))
+    if(Object.hasOwn(spec.courts,rank))center.append(courtArt(rank))
     else for(const [x,y] of spec.pips[rank]){
       const pip=document.createElement('span')
       pip.textContent=suit
