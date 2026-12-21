@@ -27,6 +27,10 @@
     <button class="spot-chip" id="btn-spot"><i>Map</i><span id="water-name">Lily Pond</span><small id="spot-label">Clear · Plain hook</small></button>
   </div>
   <button class="daily" id="daily">Daily Spot</button>
+  <aside id="invitation" hidden>
+    <strong>Where next?</strong> Explore three more waters and earn new homes for your fish.
+    <div><button id="explore">See the waters</button><button id="stay">Keep fishing</button></div>
+  </aside>
   <p class="cast-hint" id="cast-hint">Hold anywhere to cast</p>
   <nav class="dock-buttons">
     <button id="btn-guide"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="24" rx="3" fill="#3d7d8a"/><path d="M11 5v22" stroke="#bfe3d8" stroke-width="2"/><path d="M14 16c3-5 8-5 10 0-2 5-7 5-10 0z" fill="#f4b24a"/><circle cx="21" cy="15.5" r="1" fill="#2b3b40"/></svg>Book <b id="guide-count">0/10</b></button>
@@ -43,8 +47,17 @@
 
 <div class="tank-ui" id="tank-ui" hidden>
   <button id="tank-back" class="round" aria-label="Back to the pier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+  <button id="tank-light" aria-label="Evening lighting" aria-pressed="false">☀ Sunroom</button>
   <button id="tank-switch" class="tank-name"><span id="tank-name">Round Bowl</span> ▾</button>
   <p class="tank-hint" id="tank-hint">Tap a fish to say hello</p>
+  <div id="tank-nav" hidden aria-label="Aquarium view">
+    <button id="pan-left" aria-label="Look left">‹</button>
+    <button id="pan-home">Centre</button>
+    <button id="pan-right" aria-label="Look right">›</button>
+    <button id="pan-zoom">Closer</button>
+    <button id="pan-turn">Rotate</button>
+    <div id="pan-track"><i></i></div>
+  </div>
   <div class="tank-actions">
     <button id="tank-feed">Feed</button>
     <button id="tank-fish">Fish</button>
@@ -81,6 +94,8 @@
 <script src="assets/water-lily.js"></script>
 <script src="assets/cove.js"></script>
 <script src="assets/waters.js"></script>
+<script src="assets/book-icons.js"></script>
+<script src="assets/decor-icons.js"></script>
 <script src="engine.js"></script>
 <script type="module" src="app.js"></script>
 <script defer src="/cloudflareinsights.js"

@@ -242,10 +242,11 @@
    * fish. Decorations come from orders, relic sets, Guide pages and Daily
    * Spot stamps (`from` says which). */
   var TANKS = [
-    { id: "bowl", name: "Round Bowl", size: 5, spots: 3, water: "lily", free: true },
+    { id: "bowl", name: "Round Bowl", size: 5, expanded: 8, spots: 3, water: "lily", free: true },
     { id: "galleon", name: "Pirate Galleon", size: 12, spots: 6, water: "kelp" },
     { id: "zen", name: "Bamboo Zen", size: 10, spots: 5, water: "lantern" },
-    { id: "abyss", name: "Neon Abyss", size: 15, spots: 7, water: "deep" }
+    { id: "abyss", name: "Neon Abyss", size: 15, spots: 7, water: "deep" },
+    { id: "panorama", name: "Panorama", size: 24, spots: 9, water: "kelp", complete: 2 }
   ];
   var TANK_BY_ID = {}; TANKS.forEach(function (t) { TANK_BY_ID[t.id] = t; });
 
@@ -385,13 +386,21 @@
     return {
       id: id, sp: sp.id, d: d, x: (rng() * 2 - 1) * (HALF - 0.3), dir: rng() < 0.5 ? -1 : 1,
       speed: sp.speed * PERSONALITIES[pers].speed * (0.75 + rng() * 0.5),
-      len: len, h: len * sp.look.depth, size: size, pers: pers, rare: rng() < g.rareChance,
+      len: len, h: len * sp.look.depth, size: size, pers: pers, finish: rng(),
       glow: !!sp.look.glow, caught: false, snag: false, wob: rng() * 6.28
     };
   }
 
-  // The roster and loot rolls are unchanged. A smaller resident school
-  // holds the lane. Visitors enter from either bank on the way back.
+  var FINISHES = ["Common","Uncommon","Rare","Unique","Legendary","Mythical"];
+  function finishFor(roll,chance) {
+    // The old rare interval and RNG stream remain exactly intact.
+    var m=Math.round(chance*25);
+    if(roll>=chance)return roll<(2500+400*m)/10000?1:0;
+    if(roll<2*m/10000)return 5;
+    if(roll<15*m/10000)return 4;
+    return roll<75*m/10000?3:2;
+  }
+  // Visitors enter from either bank on the way back.
   function spaceSchool(g, seed, scatter) {
     var rng = mulberry32(hashSeed("arrival:" + seed)), groups = {}, extras = [];
     var short = g.limit < 10;
@@ -472,7 +481,7 @@
     reach:"Tansy · A longer line reaches deeper fish. A bigger hook brings more friends home.",
     pip:"Pip · Every fish gets a page in the Book, even the ones you release.",
     history:"Captain Brine · Our first lighthouse was a lantern on a very tall sandwich.",
-    rig:"Tansy · Shiny changes the odds of rare colours. It won’t summon a particular species.",
+    rig:"Tansy · Shiny triples the odds of Rare or higher. It won’t summon a particular species.",
     bowl:"Pip · Try three decorations from one set in your tank. Then watch the water."
   };
   function planFind(g,o) {
@@ -644,6 +653,11 @@
     }
     g.firstVisit=o.casts===0 && water.free;
     planFind(g,o);
+    // After variety substitutions and nursery additions, before ranking.
+    for(var swimmer of g.fish){
+      swimmer.finish=finishFor(swimmer.finish,g.rareChance);
+      swimmer.rare=swimmer.finish>=2;
+    }
     spaceSchool(g, o.seed == null ? 1 : o.seed, o.scatter);
     return g;
   }
@@ -693,7 +707,7 @@
   function catchFish(g, f, snag) {
     f.caught = true; f.snag = !!snag;
     g.caught.push(f);
-    g.events.push({ t: g.t, type: snag ? "snag" : "catch", id: f.id, sp: f.sp, rare: f.rare, size: f.size });
+    g.events.push({ t: g.t, type: snag ? "snag" : "catch", id: f.id, sp: f.sp, rare: f.rare, finish:f.finish, size: f.size });
   }
 
   // input: { x: target hook x in metres }   (null = hold position)
@@ -868,14 +882,40 @@
     return {
       v: 3, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
       lures: { plain: 1 }, lure: "plain", water: "lily", weather: "clear",
-      guide: {}, relics: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
+      nextResident:1, guide: {}, relics: {}, furniture: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
       cleanup:{seed:0,wait:0,letters:[],history:{},count:0},
-      casts: 0, settings: { sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
+      journal:{visitors:{},depths:{},returns:0,invited:false,memories:{}},
+      casts: 0, settings: { evening: false, sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
     };
   }
   function migrateSave(s) {
+    var save=restoreSave(s);
+    var used=new Set();
+    if(!Number.isSafeInteger(save.nextResident)||save.nextResident<1)save.nextResident=1;
+    for(var home of TANKS){
+      for(var resident of save.tanks[home.id].fish){
+        if(Number.isSafeInteger(resident.uid))save.nextResident=Math.max(save.nextResident,resident.uid+1);
+      }
+    }
+    for(var tank of TANKS.map(t=>save.tanks[t.id])){
+      for(var fish of tank.fish){
+        if(!Number.isInteger(fish.finish)||!FINISHES[fish.finish])fish.finish=fish.rare?2:0;
+        fish.rare=fish.finish>=2;
+        if(!Number.isSafeInteger(fish.uid)||fish.uid<=0||used.has(fish.uid))fish.uid=nextResident(save);
+        used.add(fish.uid);
+
+      }
+    }
+    for(var entry of Object.values(save.guide)){
+      if(!entry || !entry.finishes)continue;
+      entry.finishes=FINISHES.map((_,i)=>Math.max(0,entry.finishes[i]|0));
+      if(!Number.isInteger(entry.latestFinish)||!FINISHES[entry.latestFinish])delete entry.latestFinish;
+    }
+    return save;
+  }
+  function restoreSave(s) {
     var out = freshSave();
     if (!s || typeof s !== "object") return out;
     if (s.v === 2 || s.v === 3) {
@@ -884,13 +924,20 @@
       var fresh = freshSave();
       TANKS.forEach(function (t) {
         var x = out.tanks[t.id] = out.tanks[t.id] || { fish: [], deco: [] };
-        x.fish = Array.isArray(x.fish) ? x.fish.slice(0, t.size) : []; x.deco = Array.isArray(x.deco) ? x.deco.slice(0, t.spots) : [];
+        x.fish = Array.isArray(x.fish) ? x.fish.slice(0, t.expanded||t.size) : []; x.deco = Array.isArray(x.deco) ? x.deco.slice(0, t.spots) : [];
         while (x.deco.length < t.spots) x.deco.push(null);
       });
       if (!TANK_BY_ID[out.tank]) out.tank = "bowl";
       if (!WATER_BY_ID[out.water]) out.water = "lily";
       out.up = Object.assign(fresh.up, out.up);
       ["line", "hook", "lantern"].forEach(function (k2) { out.up[k2] = clamp(out.up[k2] | 0, 0, UPGRADES[k2].levels.length - 1); });
+      var journal=out.journal;
+      out.journal=Object.assign(fresh.journal,journal);
+      for(var key of ["visitors","depths","memories"]){
+        if(!out.journal[key] || typeof out.journal[key]!=="object")out.journal[key]={};
+      }
+      out.journal.returns=Math.max(0,out.journal.returns|0);
+      if(!s.journal && s.casts>=3)out.journal.invited=true;
       out.cleanup=Object.assign(fresh.cleanup,out.cleanup);
       if(!Array.isArray(out.cleanup.letters))out.cleanup.letters=[];
       var oldHistory=out.cleanup.history;
@@ -921,6 +968,7 @@
     out.up.line = Math.min(lv, 3);
     out.up.hook = clamp((s.up && s.up.hook) | 0, 0, 3);
     out.guide = s.guide || {}; out.relics = s.relics || {};
+    out.journal.invited=true;
     out.tanks.bowl.fish = (s.bowl || []).slice(0, 5);
     out.casts = s.casts | 0;
     out.settings.sound = s.sound !== false; out.settings.buzz = s.buzz !== false;
@@ -930,9 +978,23 @@
   function guideCount(save, water) {
     var w = WATER_BY_ID[water]; return w.species.filter(function (id) { return save.guide[id]; }).length;
   }
+  function nextResident(save) {
+    return save.nextResident++;
+  }
+  function completedWaters(save) {
+    return WATERS.filter(w=>guideCount(save,w.id)===w.species.length).length;
+  }
+  function largeEarned(save) {
+    return guideCount(save,"lily")===WATER_BY_ID.lily.species.length || save.tanks.bowl.fish.length>TANK_BY_ID.bowl.size;
+  }
+  function capacity(save,id) {
+    if(id==="bowl" && largeEarned(save) && (!save.tanks.bowl.compact || save.tanks.bowl.fish.length>TANK_BY_ID.bowl.size))return TANK_BY_ID.bowl.expanded;
+    return TANK_BY_ID[id].size;
+  }
   function tankOpen(save, tank, full) {
     var t = TANK_BY_ID[tank];
     if (t.free) return true;
+    if(t.complete)return !!full && completedWaters(save)>=t.complete;
     return !!full && guideCount(save, t.water) >= 5;
   }
 
@@ -946,8 +1008,8 @@
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,
     castValue: castValue, lineDepth: lineDepth, slots: slots, lanternRadius: lanternRadius, reach: reach,
     upgradeCost: upgradeCost, upgradeNeedsFull: upgradeNeedsFull, matchesOrder: matchesOrder, orderOf: orderOf,
-    dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
-    guideCount: guideCount, tankOpen: tankOpen,
+    FINISHES, finishFor, dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
+    nextResident, completedWaters, largeEarned, capacity, guideCount: guideCount, tankOpen: tankOpen,
     hashSeed: hashSeed, mulberry32: mulberry32
   };
 });

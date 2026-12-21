@@ -202,5 +202,6 @@ export function habitat(scene,low){
         }
       }
     }
+    return creature.visible ? creature : null;
   };
 }

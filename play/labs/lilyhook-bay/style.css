@@ -330,3 +330,101 @@ body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);b
   #dock-ui .dock-buttons button{padding-block:4px 7px}
 }
 @media(max-width:360px){.dock-buttons{padding-inline:6px;gap:4px}.bay-header{padding-inline:10px}}
+
+.logbook summary { cursor:pointer; font-weight:800; padding:8px }
+.logbook ul { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px }
+.logbook li { font-size:13px; padding:10px; background:#fff; border-radius:12px }
+.logbook .unknown { color:#617270; background:#e5ece6 }
+.sheet .filters { display:flex; flex-wrap:wrap; gap:5px }
+.sheet .filters button { flex:auto; min-height:40px }
+.sheet .goal { width:100%; margin:8px 0; white-space:normal }
+.pair { display:flex; gap:8px }
+.pair figure { margin:0; flex:1; min-width:0; background:#e4f4ef; padding:8px; border-radius:12px; text-align:center; font-size:13px }
+.pair img { width:100% }
+#invitation { margin:auto auto 10px; width:min(92vw,360px); padding:12px; border-radius:18px; color:#163c43; background:#fff7e6; box-shadow:0 4px 15px #00333c33; font-size:14px; pointer-events:auto }
+#invitation div { display:flex; gap:6px; margin-top:8px }
+#invitation button { flex:1; font-size:14px; border-radius:12px; min-height:44px; padding:5px; color:#fff; background:#20696d }
+#invitation #stay { color:#163c43; background:#f4e6cb }
+#invitation:not([hidden]) + .cast-hint { display:none }
+
+/* Aquarium lighting and reversible layout tray */
+#tank-light{position:absolute;top:calc(var(--safe-top) + 9px);left:50%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;background:#123f46;color:#fff6de;border-radius:22px;padding:10px 14px;font-size:14px;box-shadow:var(--shadow)}
+.relax #tank-light,.editing #tank-hint,.editing #tank-switch,.editing #tank-light{display:none}
+.editing canvas{pointer-events:none}
+ #tray{position:fixed;z-index:7;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);background:#fff6e7;border-radius:20px 20px 0 0;padding:8px 10px calc(10px + var(--safe-bottom));box-shadow:0 -4px 20px #00323a30}
+ #tray div{display:flex;gap:5px}
+ #tray button{flex:1;border-radius:12px;background:#ede0c8;color:#214449;font-size:13px;min-height:38px}
+ #tray button[aria-pressed=true],#tray #save-edit{color:white;background:#156d70}
+ #tray button:disabled{opacity:.45}
+ #tray .shelf{overflow-x:auto;padding:6px 0}
+ #tray .shelf button{flex:0 0 103px;line-height:1.1;padding:4px;font-size:12px}
+ #tray img{display:block;margin:auto;width:60px;height:42px;object-fit:contain}
+
+ #tank-hint{font-size:13px}
+ .tank-actions{gap:5px!important;padding:0 6px!important}
+ .tank-actions button{font-size:clamp(11px,3.4vw,15px)!important;padding:11px 9px!important}
+
+#tray{box-sizing:border-box;max-height:48vh;overflow:auto}
+#tray .places-row{overflow-x:auto}
+#tray .places-row button{min-width:34px}
+#tray p{font-size:12px;margin:3px 0;color:#214449;text-align:center}
+@media(orientation:landscape){
+  #tray{width:30%;left:var(--safe-left,0);max-height:98vh;transform:none}#tray button{font-size:12px;padding:3px}
+  .tank-ui #tank-hint{display:none}
+  #tank-light{left:28%}
+  #tank-switch{top:calc(var(--safe-top) + 9px);left:65%}
+}
+@media(max-width:370px){#tank-light{font-size:12px;padding:10px 7px}.tank-actions button{padding:10px 6px!important}}
+#tray .places-row{margin-top:4px}
+#tray .places-row button{min-height:32px}
+#tray .shelf small{display:block;font-size:11px;margin-top:2px;font-weight:600}
+#tray .shelf button:disabled{opacity:.8}
+#tray .shelf button:disabled img{filter:grayscale(.8)}
+#tray .shelf i{display:block;width:60px;height:42px;margin:auto;border-radius:6px}
+.sample-mist{background:linear-gradient(140deg,#d3fff1,#9dccce,#397182)}
+.sample-stand{background:linear-gradient(transparent 44%,#efb55b 44% 52%,#563028 52% 69%,#efb55b 69% 74%,transparent 74%)}
+#placement{pointer-events:none;position:fixed;transform:translate(-50%,-100%);border-radius:50% 50% 50% 6px;box-shadow:0 2px 7px #14353680;background:#123f46;color:white;border:2px solid #fff3cd;min-width:25px;text-align:center;font-weight:800;z-index:5}
+
+@media(orientation:portrait){#tray{width:100%}#tray>div,#tray>p{max-width:500px;margin-inline:auto}.editing #tank-back{top:calc(var(--safe-top) + 52px)}}
+
+.finish-log { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+.finish-log > div { text-align:center; background:#d5e7de; color:#173e45; border-radius:12px; padding:6px; overflow-wrap:anywhere }
+.finish-log img { display:block; width:90%; margin:auto }
+
+/* Wide tanks keep the native fishing orientation. Turn only the game surface. */
+#tank-nav{position:absolute;bottom:calc(var(--safe-bottom) + 80px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;pointer-events:auto;background:#0e4049ec;border:1px solid #f8e1aa80;border-radius:22px;padding:3px 5px 8px;box-shadow:var(--shadow)}
+#tank-nav button{background:transparent;color:var(--cream);font-weight:750;font-size:13px;padding:0 8px;min-height:38px;white-space:nowrap}
+#tank-nav :is(#pan-left,#pan-right){font-size:27px;width:38px}
+#tank-nav button:disabled{opacity:.4}
+#tank-nav #pan-turn{background:#ffedcb;color:var(--ink);border-radius:18px;min-height:32px}
+#pan-track{position:absolute;bottom:5px;left:10%;width:80%;height:3px;background:#79b3ac66;border-radius:4px}
+#pan-track i{position:absolute;transform:translateX(-50%);width:18%;background:#ffd372;inset-block:0;border-radius:inherit}
+.editing #tank-nav,.relax #tank-nav,#tank-nav[hidden]{display:none}
+body.turned{width:100dvh;height:100dvw;transform-origin:top left;transform:translateX(100dvw) rotate(90deg);--turn-left:var(--safe-top);--turn-right:var(--safe-bottom)}
+body.turned :is(.hud,.tank-ui,.veil){inset:0 var(--turn-right) 0 var(--turn-left);--safe-top:0px;--safe-bottom:0px}
+body.turned .hud{display:none}
+body.turned .sheet{max-height:94%;padding-bottom:12px}
+body.turned.big .sheet{max-height:78%}
+body.turned .tank-hint{display:none}
+body.turned #tank-switch{top:8px;left:35%;white-space:nowrap;padding:8px 14px}
+body.turned #tank-light{top:8px;left:68%}
+body.turned #tank-back{top:6px}
+body.turned .tank-actions{bottom:5px;left:auto;right:0;gap:4px}
+body.turned #tank-nav{bottom:4px;left:3px;transform:none}
+body.turned .tank-actions button{padding:10px 7px!important;font-size:12px!important}
+@media(max-height:680px) and (orientation:portrait){
+ body.turned #tank-nav{bottom:51px}
+ body.turned .tank-actions{left:0}
+}
+@media(orientation:landscape){
+ #tank-nav{left:10px;transform:none;bottom:8px}
+ .tank-ui:has(#tank-nav:not([hidden])) .tank-actions{left:auto;right:6px;bottom:10px}
+}
+#tray .places-row{justify-content:safe center}
+#tray .places-row:has([data-anchor="8"]){gap:2px}
+#tray .places-row:has([data-anchor="8"]) button{min-width:28px;padding-inline:4px;flex:1 0 28px}
+body.turned .tank-ui{left:var(--turn-left,0px);right:var(--turn-right,0px)}
+@media(orientation:landscape) and (max-width:720px){
+ .tank-ui:has(#tank-nav:not([hidden])) .tank-actions{left:0;right:0;bottom:4px}
+ #tank-nav{bottom:50px}
+}

@@ -67,6 +67,10 @@ try {
     const centre=b.tilt.zero;
     for(let i=0;i<19;i++)draw();
     for(let i=0;i<6;i++){b.motion(-.32);draw();}
+    // A cast starts right of centre and carries the previous tilt sample.
+    // Check direction at 300 ms, then require crossing at 400 ms.
+    const reversing=b.g.hook.vx<0;
+    for(let i=0;i<2;i++){b.motion(-.32);draw();}
     const left=b.g.hook.x;
     b.tilt.at=performance.now()-1000;
     const beforeSpeed=Math.abs(b.g.hook.vx);draw();const slowed=Math.abs(b.g.hook.vx)<beforeSpeed;for(let i=0;i<6;i++)draw();
@@ -78,10 +82,10 @@ try {
     b.closeSheet();await b.wantTilt(false);
     window.DeviceOrientationEvent={requestPermission:async()=>"denied"};
     const denied=await b.wantTilt(true);
-    return {right,left,centre,slowed,brake,after,denied,on:b.tilt.on};
+    return {right,left,reversing,centre,slowed,brake,after,denied,on:b.tilt.on};
   });
   console.log("Motion",results);
-  assert(results.right>1 && results.left<0 && results.centre===.08 && results.slowed && results.brake<.1 && results.after===-.12 && !results.denied && !results.on);
+  assert(results.reversing && results.right>1 && results.left<0 && results.centre===.08 && results.slowed && results.brake<.1 && results.after===-.12 && !results.denied && !results.on);
   await page.evaluate(()=>{const b=window.__bb;b.toDock();b.openSettings();document.querySelector('[data-t=sound]').click();if(!b.save.settings.sound)document.querySelector('[data-t=sound]').click();b.closeSheet();b.openTank("bowl");draw();document.querySelector("#tank-relax").click();draw();});
   await page.waitForFunction(()=>clips.some(([loop])=>loop),null,{polling:100,timeout:8000});
   await page.screenshot({path:path.join(out,"low-relax.png")});

@@ -14,7 +14,19 @@ let size = 0;
 for (const category of fs.readdirSync(join(game,"assets")).filter(f=>f.endsWith(".js"))) {
   const js = fs.readFileSync(join(game,"assets",category),"utf8");
   size += Buffer.byteLength(js);
-  runInNewContext(js,{window});
+  if(category==="rooms.js"){
+    const {default:rooms}=await import("../assets/rooms.js");
+    for(const tank of BB.TANKS){
+      assert.equal(rooms[tank.id==="panorama"?"galleon":tank.id].length,2);
+      for(const uri of rooms[tank.id==="panorama"?"galleon":tank.id])assert(uri.startsWith("data:image/webp;base64,"));
+    }
+  }else runInNewContext(js,{window});
+}
+assert.equal(Object.keys(window.LilyhookIcons).length,BB.SPECIES.length*BB.FINISHES.length);
+for(const sp of BB.SPECIES){
+  const bank=BB.FINISHES.map((_,k)=>window.LilyhookIcons[sp.id+"#"+k]);
+  assert.equal(new Set(bank).size,6,sp.id);
+  for(const icon of bank)assert(icon.startsWith("data:image/webp;base64,"));
 }
 const art=window.LilyhookArt, water=art.water_lily;
 function original(file,str) {
@@ -97,7 +109,7 @@ for(const w of BB.WATERS){
 }
 for(const id of ["log","log-lantern","pillar","puffer","turtle","eel",...BB.BOBBERS.map(b=>"float-"+b.id)])measure(id,art.props[id]);
 for(const d of BB.DECOS)measure(d.id,art["decos_"+d.set][d.id]);
-for(const t of BB.TANKS)measure("tank-"+t.id,art.tanks[t.id]);
+for(const t of BB.TANKS.filter(t=>!t.complete))measure("tank-"+t.id,art.tanks[t.id]);
 measure("room",art.tanks.room);
 assert.equal(JSON.stringify(art.gestures),JSON.stringify(JSON.parse(fs.readFileSync(join(dir,"gestures.json")))));
 let textures=0;

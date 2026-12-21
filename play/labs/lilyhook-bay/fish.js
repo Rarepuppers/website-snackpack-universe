@@ -151,6 +151,7 @@ export function buildFishGeometry(look, rare) {
 
 /* Shared swim shader. uTime is shared; rate and amplitude are per species;
  * each fish gets its own phase from where it is in the world. */
+export const finishMotion={value:1};
 export const swimTime = { value: 0 };
 
 export function swimMaterial(o = {}) {
@@ -158,17 +159,33 @@ export function swimMaterial(o = {}) {
   m.forceSinglePass=true;
   const u = { uTime: swimTime, uRate: { value: o.rate || 6 }, uAmp: { value: o.amp ?? 0.06 }, uRim: { value: new THREE.Color(o.rim || "#cfefff") }, uGlow: { value: o.glow || 0 } };
   u.uWave={value:new THREE.Vector4(6.28318/(o.waveLength||.9),o.tailBoost||2.2,o.headYaw??.012,o.finFlutter??.015)};
+  u.uFinishMotion=o.amp===0?{value:0}:finishMotion;
   u.uPause={value:o.pause||0};
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = "attribute vec3 lightMask; varying vec3 vLightMask; uniform vec4 uWave; uniform float uTime, uRate, uAmp, uPause;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+    sh.vertexShader = "attribute vec4 coat; varying float vRear; varying vec4 vCoat; varying vec3 vSheen; uniform float uFinishMotion; attribute vec3 lightMask; varying vec3 vLightMask; uniform vec4 uWave; uniform float uTime, uRate, uAmp, uPause;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
       vLightMask = lightMask;
+      vCoat=coat;
+      vSheen=vec3(0.);
+      if(coat.z>3.5){
+        // A narrow reflected band, offset by swimmer position. Never touch
+        // the background, hook or silhouette. Still portraits use a soft tint.
+        float phase=position.x*4.8-uTime*1.12+modelMatrix[3].x*.57;
+        float sweep=pow(max(0.,cos(phase)),8.)*uFinishMotion;
+        vec3 hue=coat.z<4.5?vec3(1.,.76,.28):coat.z<5.5?vec3(1.,.24,.026):vec3(.64,.19,1.);
+        vSheen=hue*(.032+sweep*(coat.z<4.5?.22:.38));
+      }
       float tw = clamp(0.42 - position.x, 0.0, 1.0);
       float ph = modelMatrix[3].x * 0.9 + modelMatrix[3].y * 1.7;
       #ifdef USE_INSTANCING
         ph += instanceMatrix[3].x * .9 + instanceMatrix[3].y * 1.7;
       #endif
+      float depthZ=modelMatrix[3].z;
+      #ifdef USE_INSTANCING
+        depthZ+=instanceMatrix[3].z;
+      #endif
+      vRear=smoothstep(.04,1.15,-depthZ);
       float beat=uTime*uRate+ph;
       float glide=1.-min(.85,uPause)*smoothstep(.3,.95,sin(beat*.3));
       float wv = sin(position.x * uWave.x - uTime * uRate + ph)*glide;
@@ -177,10 +194,35 @@ export function swimMaterial(o = {}) {
       #endif
       transformed.z += wv * uAmp * (0.25 + uWave.y * tw * tw);
       transformed.z += sin(uTime * uRate * 0.5 + ph) * step(.001,uAmp) * uWave.z * position.x;`);
-    sh.fragmentShader = "varying vec3 vLightMask; uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
+    sh.fragmentShader = "varying float vRear; varying vec4 vCoat; varying vec3 vSheen; varying vec3 vLightMask; uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
       float fr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6);
       #ifdef USE_COLOR_ALPHA
         float thin = 1.0-vColor.a;
+        if(vCoat.w>.5 && vCoat.x<.766){
+          vec2 uv=vCoat.xy;
+          float tier=vCoat.z-1.;
+          vec2 cell=vec2(uv.x*9.,uv.y*3.);
+          cell.x+=.5*mod(floor(cell.y),2.);
+          vec2 tile=fract(cell)-.5;
+          float scale=1.-smoothstep(.03,.16,abs(tile.y+.8*tile.x*tile.x-.24));
+          vec3 milk=vec3(1.,.91,.57);
+          if(tier<2.5){
+            outgoingLight+=vec3(.076,.062,.048)*scale;
+            if(tier>.5 && tier<1.5 && abs(uv.y)<.19)outgoingLight*=.31;
+            if(tier>.5 && abs(uv.y+(tier<1.5?.235:.38))<.075)outgoingLight=mix(outgoingLight,milk,.85);
+            if(tier>1.5 && length(vec2(tile.x,(uv.y-.32)*2.))<.16)outgoingLight=milk;
+          }else if(tier<3.5){
+            float d=length(vec2((uv.x-.36)*3.4,uv.y-.18));
+            if(d<.42)outgoingLight=d<.12||d>.3?milk:vec3(.018,.021,.06);
+          }else if(tier<4.5){
+            outgoingLight=mix(outgoingLight*.78,vec3(1.5,.69,.055),.96*scale);
+          }else{
+            vec2 star=abs(vec2(fract(uv.x*7.)-.5,(uv.y-.34*sin(floor(uv.x*7.)*2.4))*1.3));
+            float ray=min(star.x+star.y*.24,star.y+star.x*.24);
+            outgoingLight+=vec3(.65,.92,1.)*(1.-smoothstep(.04,.11,ray));
+          }
+        }
+        outgoingLight+=vSheen*(.62+.7*fr);
         diffuseColor.a = 1.0;
         outgoingLight += diffuseColor.rgb*(.26+thin*.44) + vLightMask*(.48+uGlow);
         outgoingLight += vec3(1.,.73,.36)*thin*(.08+.26*fr) + uRim*fr*.24;
@@ -188,6 +230,8 @@ export function swimMaterial(o = {}) {
         outgoingLight += uRim * fr * 0.55;
       #endif
       outgoingLight += diffuseColor.rgb * uGlow;
+      // Filter distant bodies through a little blue water, preserving marks.
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(.72,.86,.94)+vec3(.016,.047,.063),vRear);
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => "bb-swim";
