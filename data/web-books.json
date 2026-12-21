@@ -2550,6 +2550,218 @@
         "docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p6.png",
         "docs/art-incoming/2026-12-20/dough-mino-and-the-last-slice/p7.png"
       ]
+    },
+    {
+      "id": "web-pat-it-pip",
+      "title": "Pat It, Pip!",
+      "stage": 1,
+      "taughtLetters": [
+        "s",
+        "a",
+        "t",
+        "p",
+        "i",
+        "n"
+      ],
+      "targetWords": [
+        "pat",
+        "tip",
+        "sat"
+      ],
+      "trickyWords": [],
+      "art": [
+        "shared-assets/reads/pat-it-pip/page-1.png",
+        "shared-assets/reads/pat-it-pip/page-2.png",
+        "shared-assets/reads/pat-it-pip/page-3.png",
+        "shared-assets/reads/pat-it-pip/page-4.png",
+        "shared-assets/reads/pat-it-pip/page-5.png",
+        "shared-assets/reads/pat-it-pip/page-6.png",
+        "shared-assets/reads/pat-it-pip/cover.png"
+      ],
+      "pages": [
+        {
+          "text": "Pip sat."
+        },
+        {
+          "text": "Nan sat."
+        },
+        {
+          "text": "Pat it, Nan."
+        },
+        {
+          "text": "Pat it, Pip!"
+        },
+        {
+          "text": "Tip it?"
+        },
+        {
+          "text": "Tip it, Pip!"
+        }
+      ],
+      "quiz": {
+        "question": "What stood up when Pip lifted the bucket?",
+        "answer": "A sand tower",
+        "why": "Say t, i, p, then blend the sounds."
+      }
+    },
+    {
+      "id": "web-sip-pip",
+      "title": "Sip, Pip!",
+      "stage": 1,
+      "taughtLetters": [
+        "s",
+        "a",
+        "t",
+        "p",
+        "i",
+        "n"
+      ],
+      "targetWords": [
+        "sip",
+        "pip",
+        "sat"
+      ],
+      "trickyWords": [],
+      "art": [
+        "shared-assets/reads/sip-pip/page-1.png",
+        "shared-assets/reads/sip-pip/page-2.png",
+        "shared-assets/reads/sip-pip/page-3.png",
+        "shared-assets/reads/sip-pip/page-4.png",
+        "shared-assets/reads/sip-pip/page-5.png",
+        "shared-assets/reads/sip-pip/page-6.png",
+        "shared-assets/reads/sip-pip/cover.png"
+      ],
+      "pages": [
+        {
+          "text": "Pip sat."
+        },
+        {
+          "text": "Nan sat."
+        },
+        {
+          "text": "Sip, Nan."
+        },
+        {
+          "text": "Sip, Pip!"
+        },
+        {
+          "text": "Pip?"
+        },
+        {
+          "text": "Nan!"
+        }
+      ],
+      "quiz": {
+        "question": "Who had a pink moustache first?",
+        "answer": "Pip",
+        "why": "Say s, i, p, then blend the sounds."
+      }
+    },
+    {
+      "id": "web-nap-nan",
+      "title": "Nap, Nan!",
+      "stage": 1,
+      "taughtLetters": [
+        "s",
+        "a",
+        "t",
+        "p",
+        "i",
+        "n"
+      ],
+      "targetWords": [
+        "nap",
+        "tap",
+        "nan"
+      ],
+      "trickyWords": [],
+      "art": [
+        "shared-assets/reads/nap-nan/page-1.png",
+        "shared-assets/reads/nap-nan/page-2.png",
+        "shared-assets/reads/nap-nan/page-3.png",
+        "shared-assets/reads/nap-nan/page-4.png",
+        "shared-assets/reads/nap-nan/page-5.png",
+        "shared-assets/reads/nap-nan/page-6.png",
+        "shared-assets/reads/nap-nan/cover.png"
+      ],
+      "pages": [
+        {
+          "text": "Nan sat."
+        },
+        {
+          "text": "Nap, Nan."
+        },
+        {
+          "text": "Tap."
+        },
+        {
+          "text": "Tap, tap!"
+        },
+        {
+          "text": "Tap, tap, tap!"
+        },
+        {
+          "text": "Nap, Nan."
+        }
+      ],
+      "quiz": {
+        "question": "What made the tapping sound?",
+        "answer": "Rain on the window",
+        "why": "Say n, a, p, then blend the sounds."
+      }
+    },
+    {
+      "id": "web-sit-tip",
+      "title": "Sit, Tip!",
+      "stage": 1,
+      "taughtLetters": [
+        "s",
+        "a",
+        "t",
+        "p",
+        "i",
+        "n"
+      ],
+      "targetWords": [
+        "sit",
+        "tip",
+        "sat"
+      ],
+      "trickyWords": [],
+      "art": [
+        "shared-assets/reads/sit-tip/page-1.png",
+        "shared-assets/reads/sit-tip/page-2.png",
+        "shared-assets/reads/sit-tip/page-3.png",
+        "shared-assets/reads/sit-tip/page-4.png",
+        "shared-assets/reads/sit-tip/page-5.png",
+        "shared-assets/reads/sit-tip/page-6.png",
+        "shared-assets/reads/sit-tip/cover.png"
+      ],
+      "pages": [
+        {
+          "text": "Sit, Tip!"
+        },
+        {
+          "text": "Tip sat."
+        },
+        {
+          "text": "An ant."
+        },
+        {
+          "text": "An ant, Tip!"
+        },
+        {
+          "text": "Tip!"
+        },
+        {
+          "text": "Tip sat."
+        }
+      ],
+      "quiz": {
+        "question": "Where did the ant land when Tip jumped?",
+        "answer": "On a leaf",
+        "why": "Say s, i, t, then blend the sounds."
+      }
     }
   ]
 }

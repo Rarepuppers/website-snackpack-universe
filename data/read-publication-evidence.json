@@ -3641,6 +3641,74 @@
       "pdf_sha256": "1daeb2db6c7334749733e3c414f4ffc77069f869b0d4068b724acb7aa88a1f2a"
     },
     {
+      "slug": "nap-nan",
+      "source_id": "web-nap-nan",
+      "source_art": {
+        "../shared-assets/reads/nap-nan/page-1.png": "ff5eff9b4e27c84fe2b92f6f70a961ca0404764a27d177da66328d07f2e49195",
+        "../shared-assets/reads/nap-nan/page-2.png": "1304a59f9a9684a6eab8fbc0bd9f8e2ba287552a362d2db58e759dbd61f68d0d",
+        "../shared-assets/reads/nap-nan/page-3.png": "5ab750455e7d3adb442ecdac959f816226317e53b3957fcd44d187837bbf2a01",
+        "../shared-assets/reads/nap-nan/page-4.png": "ff44a327d16dbfe3e7864265286faad29ce9828ffc172b11b38e29ce7895e99a",
+        "../shared-assets/reads/nap-nan/page-5.png": "571e4be44fb101aece3a0acd4125da134bdf5070d17b3b12d241ef0661da554e",
+        "../shared-assets/reads/nap-nan/page-6.png": "72055cb47c5a28b548a384055885a3327eb901820da4a5346190156f6b1d640a",
+        "../shared-assets/reads/nap-nan/cover.png": "cfb12ed338f55d2fc50acd48e118493df2d12589357304e353745cab89b4c8a1"
+      },
+      "text": [
+        "Nan sat.",
+        "Nap, Nan.",
+        "Tap.",
+        "Tap, tap!",
+        "Tap, tap, tap!",
+        "Nap, Nan."
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [
+        "What made the tapping sound?",
+        "Rain on the window",
+        "Say n, a, p, then blend the sounds."
+      ],
+      "quizzes": [
+        {
+          "question": "What made the tapping sound?",
+          "answer": "Rain on the window. Say n, a, p, then blend the sounds."
+        }
+      ],
+      "art": {
+        "read/nap-nan/pages/nap-nan-page-1.jpg": "338e8d867ec2e990f9f2b305af69079b885946c42abb03394d84717d822f426c",
+        "read/nap-nan/pages/nap-nan-page-2.jpg": "52af464ec7e4ce2469457394c74c7e8908420df025001ca95347ad39139bf8a2",
+        "read/nap-nan/pages/nap-nan-page-3.jpg": "69897e28cf0f8bdc5c30d007012ae59b8668c8056084e4d6d55591b32ae6eeb9",
+        "read/nap-nan/pages/nap-nan-page-4.jpg": "231e8a8e78ff476fd5698f95bf464d894c01413b5b249d2c647e83f8d0c774a4",
+        "read/nap-nan/pages/nap-nan-page-5.jpg": "2a9bd7cfdeba705dd2d585cef3bf51d1803ed38975b64d51293cfa6b0a580544",
+        "read/nap-nan/pages/nap-nan-page-6.jpg": "22882937fad686bf194a8c7d4127fe4e2b41156faf43d37ce93907bad5b3218d"
+      },
+      "pdf": "read/nap-nan/nap-nan.pdf",
+      "pdf_sha256": "54d302561807339c316ce2b2af3945a5a79b79e4206e6adb36712ee98e883622"
+    },
+    {
       "slug": "nutmeg-and-the-tree-that-wouldnt-come",
       "source_id": "web-christmas-nutmeg-tree",
       "source_art": {
@@ -4801,6 +4869,74 @@
       "pdf_sha256": "c454080e9f62b240902725aff0a879a8f533f3165053e63d78b11ec608fc8029"
     },
     {
+      "slug": "pat-it-pip",
+      "source_id": "web-pat-it-pip",
+      "source_art": {
+        "../shared-assets/reads/pat-it-pip/page-1.png": "dbff254fd834d83018d40c183d4644305829ba3d1c3d493d4078f9d097232bf8",
+        "../shared-assets/reads/pat-it-pip/page-2.png": "557fec41bbef9a98e62f5ecfacba4c33e67440f9b19f73023a25d5b78501072c",
+        "../shared-assets/reads/pat-it-pip/page-3.png": "242ab38e1b041d24375f56b412f7fd11df1b50fc34265763a1dba5b2d9f77d7e",
+        "../shared-assets/reads/pat-it-pip/page-4.png": "520d527a56b67785f3d1612cb11dd52ab115ad6d11ca3005d828bf4dc0826935",
+        "../shared-assets/reads/pat-it-pip/page-5.png": "5e5f0caaabf3b8ce48e727dd9fabf50677dc8e772afd9ca4d8f59da8e91bec86",
+        "../shared-assets/reads/pat-it-pip/page-6.png": "ba55e1d1b0ebf3cb0ea445440964a60515346c00e74224069f39d22af77d9573",
+        "../shared-assets/reads/pat-it-pip/cover.png": "f9682cad657a7013deb3735274d9c9f86f05adc615a31f35e4cf09fb9f4aea0c"
+      },
+      "text": [
+        "Pip sat.",
+        "Nan sat.",
+        "Pat it, Nan.",
+        "Pat it, Pip!",
+        "Tip it?",
+        "Tip it, Pip!"
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [
+        "What stood up when Pip lifted the bucket?",
+        "A sand tower",
+        "Say t, i, p, then blend the sounds."
+      ],
+      "quizzes": [
+        {
+          "question": "What stood up when Pip lifted the bucket?",
+          "answer": "A sand tower. Say t, i, p, then blend the sounds."
+        }
+      ],
+      "art": {
+        "read/pat-it-pip/pages/pat-it-pip-page-1.jpg": "69573675cc171cdb85a4890c7737cc468714e88d865874576888e1441bb6d81d",
+        "read/pat-it-pip/pages/pat-it-pip-page-2.jpg": "7c940a40ab70aaea495a22590a542e6550123eb7e001d01bd8936e6b0a74f910",
+        "read/pat-it-pip/pages/pat-it-pip-page-3.jpg": "e7a47b01bc8ab2b87e2037d54828582f5fb5d4e5a675e61f28f25235a33377e2",
+        "read/pat-it-pip/pages/pat-it-pip-page-4.jpg": "3319b7369c295ad048795f43fdc1156d45a27e0f168f59df74f4aa8d59b8102d",
+        "read/pat-it-pip/pages/pat-it-pip-page-5.jpg": "c2b787332b77a8b5b811fb8a0d0049197199f68c7b12b89ffd71c44af6645e20",
+        "read/pat-it-pip/pages/pat-it-pip-page-6.jpg": "1a86c4e7a7b796d52846b6ee7a907d0665d41ee495e209f3fd745a7cc81fc167"
+      },
+      "pdf": "read/pat-it-pip/pat-it-pip.pdf",
+      "pdf_sha256": "585978bc182bd1c7dc38ff15990b6414adda3c7a72dd680b5747fa06dbd4977a"
+    },
+    {
       "slug": "pip-and-the-red-hat",
       "source_id": "pip-and-the-red-hat",
       "source_art": {
@@ -5494,6 +5630,142 @@
       },
       "pdf": "read/shelly-pops-slow-and-steady/shelly-pops-slow-and-steady.pdf",
       "pdf_sha256": "ee8eaae899b7433d07cecdfc485256f3a7219ad54b5951d09424c471426fe4b4"
+    },
+    {
+      "slug": "sip-pip",
+      "source_id": "web-sip-pip",
+      "source_art": {
+        "../shared-assets/reads/sip-pip/page-1.png": "4ef8fb77fa4abf143b35d407d271cb660da15ab4d704375f87bb35b110c40b01",
+        "../shared-assets/reads/sip-pip/page-2.png": "8b2f3dc353fee68b51bc94232bf96d9031163b0046d62bdd1d39d921dce9e6b7",
+        "../shared-assets/reads/sip-pip/page-3.png": "0dca3e201bf2058e1df9666aa3f6f862271d243b877ace3463307dc9b6c23bfd",
+        "../shared-assets/reads/sip-pip/page-4.png": "4178989c811a217c1056117106fa5036a30058724e30c8de057a8b0a8a3a1371",
+        "../shared-assets/reads/sip-pip/page-5.png": "26419bec5439e54ce10b101607bf972e7b7e0dbb5f00a983455f98ce5b5a4209",
+        "../shared-assets/reads/sip-pip/page-6.png": "b3281266d403e2233914f85484b4b6a740b0b747ff266ba03deec81cb8ff2b78",
+        "../shared-assets/reads/sip-pip/cover.png": "7dd7884dc184122282273e2e805d63c19f316c65460805d913c2216ba0e73c06"
+      },
+      "text": [
+        "Pip sat.",
+        "Nan sat.",
+        "Sip, Nan.",
+        "Sip, Pip!",
+        "Pip?",
+        "Nan!"
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [
+        "Who had a pink moustache first?",
+        "Pip",
+        "Say s, i, p, then blend the sounds."
+      ],
+      "quizzes": [
+        {
+          "question": "Who had a pink moustache first?",
+          "answer": "Pip. Say s, i, p, then blend the sounds."
+        }
+      ],
+      "art": {
+        "read/sip-pip/pages/sip-pip-page-1.jpg": "f14f75164018ba96ec4df75da4e0d321eaf0826a8156694e8ca90db8515615d5",
+        "read/sip-pip/pages/sip-pip-page-2.jpg": "9e2b408bc6d8ccdaacf4f16fb7ff461107b7be7c4ae6886e47722996d20a2a0e",
+        "read/sip-pip/pages/sip-pip-page-3.jpg": "d910b60866f2a9a6299b1a44fb2607059e92c7b7a30dea0aded68ad607483658",
+        "read/sip-pip/pages/sip-pip-page-4.jpg": "e5bfe8f6135b9baedb0ff764fb8f5ae1d7c9feefdfce714d70270a9356e19b5c",
+        "read/sip-pip/pages/sip-pip-page-5.jpg": "7401547c4f25ac03b9780a87c3dd4a8b72ed1ea70f4f2b06aedea3a31a5b2a74",
+        "read/sip-pip/pages/sip-pip-page-6.jpg": "4feb761437728fbcad6cf0ce24a3cd1ec267c79b3224360f7fcaa5927b42837c"
+      },
+      "pdf": "read/sip-pip/sip-pip.pdf",
+      "pdf_sha256": "78f1d0b1cd6ddf38132a6a4a6579c64a9591d31be9aa99fdd548fbff47276a95"
+    },
+    {
+      "slug": "sit-tip",
+      "source_id": "web-sit-tip",
+      "source_art": {
+        "../shared-assets/reads/sit-tip/page-1.png": "6cf3af715162260b290f0c1698557797cfa21feebcf52edd45123e408d057a05",
+        "../shared-assets/reads/sit-tip/page-2.png": "953828487e043afab9341cbf6f97ae12daaffc4e51a03a2adc0e914793f34a7f",
+        "../shared-assets/reads/sit-tip/page-3.png": "88825620012327bd6d0cb7f630366ec17ab69c02fa7f0f45e71de73ae1eb2e0f",
+        "../shared-assets/reads/sit-tip/page-4.png": "8f5b0c8349a7836e5c66f57f416f3ab45238cb636ebf12acbe6703f20c82fcd1",
+        "../shared-assets/reads/sit-tip/page-5.png": "1c0bbc24645181f9cc83d4fb0503e8f9b069fd4972ede65d72cdfac3141ec554",
+        "../shared-assets/reads/sit-tip/page-6.png": "28a5f76970c3227673e4357a88a7a0b19654531757df2eb5e0e5ae649d08c5ca",
+        "../shared-assets/reads/sit-tip/cover.png": "469d6b009495a84c0b311158dbf46d9e0577b36041bb3ea186f7ddd6e7680226"
+      },
+      "text": [
+        "Sit, Tip!",
+        "Tip sat.",
+        "An ant.",
+        "An ant, Tip!",
+        "Tip!",
+        "Tip sat."
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [
+        "Where did the ant land when Tip jumped?",
+        "On a leaf",
+        "Say s, i, t, then blend the sounds."
+      ],
+      "quizzes": [
+        {
+          "question": "Where did the ant land when Tip jumped?",
+          "answer": "On a leaf. Say s, i, t, then blend the sounds."
+        }
+      ],
+      "art": {
+        "read/sit-tip/pages/sit-tip-page-1.jpg": "a8caed94a518ee2b8444e66e22393b7a747b0c989c913aac3a14054ce6a04970",
+        "read/sit-tip/pages/sit-tip-page-2.jpg": "b2e16011aa7580fcc5df570ee5b7d4da5e17511401f6be68cca11d69ada04d7b",
+        "read/sit-tip/pages/sit-tip-page-3.jpg": "dbaaa20d1e746a9b55d8572d3d90f408dd213019def7483ac1d02d1089c39ec9",
+        "read/sit-tip/pages/sit-tip-page-4.jpg": "97134ebffc7fd316c9a746d61057d8cf22b8de296224caf57e0e8f14838aa0ec",
+        "read/sit-tip/pages/sit-tip-page-5.jpg": "20c5af4685a4d20b550b109936692820134f8255793469e276a61678a2ac6e71",
+        "read/sit-tip/pages/sit-tip-page-6.jpg": "fba8d073de22b1fe4e5388ed22e350eb1d965d11975dfaac39c69855c75333ef"
+      },
+      "pdf": "read/sit-tip/sit-tip.pdf",
+      "pdf_sha256": "cc88a2009f766bed2cc2a6c6e4997c4d218c0408d7323523115c6fa9b258d3cc"
     },
     {
       "slug": "stripe-scouts-blend-bridge",

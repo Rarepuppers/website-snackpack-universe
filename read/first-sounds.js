@@ -4,7 +4,7 @@
   const activity = document.querySelector("[data-first-sounds]");
   if (!activity) return;
 
-  const words = ["tap", "pat", "sit"];
+  const words = (activity.dataset.words || "tap pat sit").split(" ");
   const letters = [...activity.querySelectorAll("[data-sound-letter]")];
   const status = activity.querySelector("[data-sound-status]");
   const next = activity.querySelector("[data-sound-next]");
