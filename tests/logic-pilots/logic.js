@@ -1,8 +1,10 @@
 'use strict'
 const $=selector=>document.querySelector(selector)
 const field=$('#field'), actions=$('#actions'), message=$('#status'), dialog=$('dialog')
-const names={'star-battle':'Star Battle',tents:'Tents & Trees',shikaku:'Shikaku'}
+const names={akari:'Akari',binairo:'Binairo','star-battle':'Star Battle',tents:'Tents & Trees',shikaku:'Shikaku'}
 const help={
+  akari:'Tap a square to place or remove a bulb. Light every open square. Light travels in straight lines until a wall. Bulbs cannot face one another. Each number counts bulbs immediately beside that wall, above or below it.',
+  binairo:'Fill each row and column with three circles and three diamonds. No three identical shapes in a row. Completed rows must differ from each other, as must columns. Gold corners mark fixed clues. Circle means 0 and diamond means 1.',
   'star-battle':'Place one star in each row, column and outlined region. Stars cannot touch, even diagonally. Tap to cycle star, cross and blank.',
   tents:'Pair each tree with a separate tent directly above, below or beside it. Tents cannot touch, even diagonally. Match the row and column counts. Tap a tree to show open spots. Tap other squares to cycle tent, cross and blank.',
   shikaku:'Cover the grid with non-overlapping rectangles, each containing one number. The number gives the area. Select a number and tap its opposite corner. Hold to preview. Tap a 1 to fill it immediately.'
@@ -20,9 +22,13 @@ function write(key,data){
   catch{$('#save').textContent='Storage unavailable. Progress lasts until you close this page.'}
 }
 function key(){return 'snackpack.logic.v1.'+slug}
-function empty(){return slug==='shikaku'?{}:Array(p.n*p.n).fill(0)}
+function empty(){if(slug==='binairo')return p.puzzle.slice();return slug==='shikaku'?{}:Array(p.n*p.n).fill(0)}
 function valid(value){
   const inside=i=>Number.isInteger(i)&&i>=0&&i<p.n*p.n
+  if(slug==='binairo')return Array.isArray(value)&&value.length===p.puzzle.length&&
+    value.every((x,i)=>[-1,0,1].includes(x)&&(p.puzzle[i]===-1||p.puzzle[i]===x))
+  if(slug==='akari')return Array.isArray(value)&&value.length===p.n*p.n&&
+    value.every((x,i)=>x===0||x===1&&!p.walls.some(w=>w.cell===i))
   if(slug!=='shikaku')return Array.isArray(value)&&value.length===p.n*p.n&&
     value.every((x,i)=>[0,1,2].includes(x)&&(!x||!p.trees?.includes(i)))
   // Store opposite corners only. Never accept arbitrary rectangle coordinates.
@@ -79,7 +85,9 @@ function button(parent,label,fn,cls=''){
   return b
 }
 function cell(i,glyph,label,click,cls=''){
-  const b=button(field,glyph,solved?null:click,cls)
+  const art={'★':'star-marker','🌲':'tree','⛺':'tent'}[glyph]
+  const b=button(field,art?'':glyph,solved?null:click,cls)
+  if(art)b.classList.add('art-'+art)
   b.dataset.cell=i
   b.setAttribute('aria-label','Row '+(Math.floor(i/p.n)+1)+', column '+(i%p.n+1)+', '+label)
   if(i===selected)b.classList.add('picked')
@@ -99,6 +107,56 @@ function region(b,i,groups,color){
 function summary(progress,text){
   $('#score span').textContent=progress
   message.textContent=solved?'Solved! '+completed.size+' of '+packs[slug].length+' complete.':text
+}
+function drawBinary(){
+  const result=binairo.validate(board,p.n)
+  solved=result.solved
+  board.forEach((v,i)=>{
+    const fixed=p.puzzle[i]!==-1
+    const b=cell(i,'',(['circle','diamond'][v]||'blank')+(fixed?', given':''),
+      fixed?null:()=>cycle(i),v===-1?'':v?'diamond':'circle')
+    if(fixed)b.classList.add('fixed')
+    if(result.errors.has(i))b.classList.add('wrong')
+  })
+  if(!solved)button(actions,'Hint',()=>{
+    const hint=binairo.binairoHint(board,p)
+    if(!hint)return
+    const next=board.slice()
+    next[hint.index]=hint.value
+    change(next)
+    if(!solved)message.textContent=hint.message.replace(' = 0.', ' = circle.').replace(' = 1.', ' = diamond.')
+  })
+  return [board.filter(x=>x!==-1).length+' / '+board.length+' filled',result.conflict||'Tap to cycle circle, diamond and blank. Balance each line.']
+}
+function drawLights(){
+  const walls=akari.wallMap(p), bulbs=new Set(board.flatMap((x,i)=>x?[i]:[]))
+  const lit=akari.litCells(p,bulbs), conflicts=akari.conflictBulbs(p,bulbs)
+  const states=akari.numberedWallStates(p,bulbs), total=akari.openCells(p).length
+  solved=akari.isAkariSolved(p,bulbs)
+  board.forEach((v,i)=>{
+    if(walls.has(i)){
+      const state=states.find(s=>s.cell===i)
+      cell(i,walls.get(i)??'',state?'wall, '+state.bulbs+' of '+state.clue+' bulbs':'wall',null,
+        'wall'+(state?.over?' over':state?.satisfied?' ok':''))
+    }else{
+      const b=cell(i,'',v?'bulb':lit.has(i)?'lit':'unlit',()=>{
+        const next=board.slice()
+        next[i]=1-v
+        change(next)
+      },lit.has(i)?'light':'')
+      if(v)b.classList.add('bulb')
+      if(conflicts.has(i))b.classList.add('bad','wrong')
+    }
+  })
+  if(!solved)button(actions,'Reveal',()=>{
+    const solution=akari.solveAkari(p)
+    const i=Array.from(bulbs).find(k=>!solution.has(k))??Array.from(solution).find(k=>!bulbs.has(k))
+    const next=board.slice()
+    next[i]=1-next[i]
+    change(next)
+    if(!solved)message.textContent='Reveal · '+(next[i]?'Placed':'Removed')+' a bulb in row '+(1+Math.floor(i/p.n))+', column '+(1+i%p.n)+'.'
+  })
+  return [lit.size+' / '+total+' lit',akari.lightingCue(states,conflicts,total-lit.size)]
 }
 function drawStars(){
   const result=stars.validate(board,p.region,p.n,1)
@@ -179,7 +237,8 @@ function draw(){
   field.style.setProperty('--cols',p.n+Number(slug==='tents'))
   field.setAttribute('aria-label',names[slug]+' puzzle '+(index+1))
   $('#score b').textContent='Puzzle '+(index+1)+' / '+packs[slug].length
-  const info=slug==='tents'?drawTents():slug==='shikaku'?drawRects():drawStars()
+  const screens={'star-battle':drawStars,shikaku:drawRects,tents:drawTents,binairo:drawBinary,akari:drawLights}
+  const info=screens[slug]()
   if(solved){
     completed.add(p.id)
     write(key()+'.solved',[...completed])

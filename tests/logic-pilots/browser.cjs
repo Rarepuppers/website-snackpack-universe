@@ -5,6 +5,7 @@ const url=require('node:url').pathToFileURL(__dirname+'/index.html').href
 async function verify(browser,width){
   const page=await browser.newPage({viewport:{width,height:740},hasTouch:true})
   const errors=[]
+  page.on('requestfailed',r=>errors.push(r.url()))
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(3500)
   const cell=i=>page.locator('[data-cell="'+i+'"]')
@@ -15,12 +16,13 @@ async function verify(browser,width){
     await page.locator('nav [aria-current][href="#'+slug+'"]').waitFor()
     const plan=moves(slug,bank[0])
     await cell(plan[0]).tap()
+    const first=await cell(plan[0]).getAttribute("aria-label")
     await action('Puzzles')
     await page.locator('#picker button').nth(1).tap()
     await action('Puzzles')
     await page.locator('#picker button').first().tap()
     await page.reload()
-    assert.match(await page.innerText('#score span'),/^1 /)
+    assert.equal(await cell(plan[0]).getAttribute("aria-label"),first)
     await action('Undo')
     if(slug==='tents'){
       await cell(5).tap()
@@ -33,6 +35,12 @@ async function verify(browser,width){
       await action('Clear')
     }
     for(const i of plan.slice(0,3))await cell(i).tap()
+    if(slug==='akari'||slug==='binairo'){
+      const before=await page.innerText('#score span')
+      await action(slug==='binairo'?'Hint':'Reveal')
+      await action('Undo')
+      assert.equal(await page.innerText('#score span'),before)
+    }
     if(width===320)await page.screenshot({path:'/tmp/logic-'+slug+'.png',fullPage:true})
     assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
     await action('Reset')
@@ -57,7 +65,8 @@ async function verify(browser,width){
     }
     await page.evaluate(({slug,id})=>localStorage.setItem('snackpack.logic.v1.'+slug+'.'+id,'{"board":[-1]}'),{slug,id:bank[width===390?23:1].id})
     await page.reload()
-    assert.match(await page.innerText('#score span'),/^0 /)
+    if(!["binairo","akari"].includes(slug))assert.match(await page.innerText("#score span"),/^0 /)
+    assert.equal(await page.locator("#field .bulb,#field .circle:not(.fixed),#field .diamond:not(.fixed)").count(),0)
     console.log(width,slug,'passed')
   }
   assert.deepEqual(errors,[])

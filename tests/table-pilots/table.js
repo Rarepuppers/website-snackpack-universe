@@ -173,6 +173,7 @@ function mancala(){
         render()
       }:null,'pit')
       b.dataset.pit=i
+      if(g.board[i])b.classList.add(i<6?"stone-red":"stone-blue")
       b.setAttribute('aria-label',(i<6?'Bottom pit '+(i+1):'Top pit '+(13-i))+', '+g.board[i]+' stones')
       b.classList.toggle('path',path.includes(i))
       b.classList.toggle('last',path.at(-1)===i)

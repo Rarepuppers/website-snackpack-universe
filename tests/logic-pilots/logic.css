@@ -29,3 +29,24 @@ dialog h2{font-size:19px}
 #score span{font-variant-numeric:tabular-nums}
 details{margin-top:14px}
 @media(max-height:740px) and (min-width:460px){#field{max-width:390px;margin:auto}}
+nav+nav{margin-top:-7px}
+#field{box-shadow:0 0 0 4px #815432,0 5px 12px #512e1b55}
+#field :is(.art-star-marker,.art-tree,.art-tent,.bulb):after{content:"";width:82%;height:82%;background:center/contain no-repeat var(--art)}
+.art-star-marker{--art:url('star-marker.png')}
+.art-tree{--art:url('tree.png')}
+.art-tent{--art:url('tent.png')}
+.bulb{--art:url('bulb.png')}
+#field .wall{background:linear-gradient(#3d3449,#272236);color:white}
+#field .wall.ok{color:#85ffc9}
+#field .wall.over{color:#ff9983}
+#field .light{background:#ffe4a8}
+#field .light.bulb{background:radial-gradient(#fff9dd,#ffcd55)}
+#field .circle{--ink:#dd7900}
+#field .diamond{--ink:#3949ab}
+#field :is(.circle,.diamond){background:var(--ink);box-shadow:inset 0 0 0 4px #fffdf6}
+#field .fixed{box-shadow:none}
+#field .fixed:before{content:'';position:absolute;right:6%;top:6%;width:16%;height:16%;background:url('cell-given.png') center/contain no-repeat}
+#field :is(.circle,.diamond):after{box-sizing:border-box;content:'';width:43%;height:43%;border:3px solid white}
+#field .circle:after{border-radius:50%}
+#field .diamond:after{transform:rotate(45deg) scale(.84);border-radius:3px}
+#field button.wrong{outline:4px solid #b42230;outline-offset:-4px}

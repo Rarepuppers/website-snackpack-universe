@@ -40,3 +40,12 @@ details{margin:18px 0 8px;border-top:1px solid #dfd2c0}summary{padding:12px 0;fo
 @media(hover:hover){.edge:enabled:hover:after{background:#e39a19;--bar:6px}}
 .box{display:grid;place-items:center;font-size:24px;font-weight:900;border-radius:8px}
 @media(max-width:365px){#score{font-size:12px}.hand{gap:4px}.card{font-size:16px}#score b{padding:7px}button{padding:8px 11px}}
+
+/* Same painted tokens used by the mobile games, with counts kept as live text. */
+.mancala #board{background:linear-gradient(#50270666,#421c0980),url('../strategy-pilots/painted-walnut.png') center/cover;box-shadow:inset 0 0 0 3px #71411e,0 4px 6px #46280933}
+.pit.stone-blue{--stone:url('../strategy-pilots/mancala-stone-blue.png')}
+.pit.stone-red{--stone:url('../strategy-pilots/mancala-stone-red.png')}
+.pit:is(.stone-red,.stone-blue){background-image:var(--stone);background-size:contain;background-position:center;background-repeat:no-repeat;color:white;text-shadow:0 1px 3px black,0 0 4px black;font-size:clamp(15px,4.2vw,22px)}
+.boxes #board{background:linear-gradient(#fff9e7ed,#fff9e7ed),url('../strategy-pilots/painted-walnut.png') center/cover;box-shadow:inset 0 0 0 3px #926339,0 4px 10px #54210922}
+.boxes .dot{box-shadow:0 1px 2px #46221c88}
+.gin .stock,.eights .stock{background:linear-gradient(#17153270,#17153270),url('../../play/shared-assets/game-ui/card-decks/backs/classic-navy.webp') center/cover;text-shadow:0 1px 3px #000}

@@ -85,7 +85,7 @@ const path=require('node:path')
       }
       if(level!=='local')assert.ok(paused)
       if(slug==='gin'&&width===390){
-        await p.locator('header a').click()
+        await p.getByRole('link',{name:/Dominoes/}).click()
         await p.locator('#rack').waitFor()
         await p.locator('header a').click()
         await p.locator('.hand').waitFor()
