@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "color-flood": [
+      "felt",
+      "#096759"
+    ],
+    "dice-jump": [
+      "night",
+      "#385389"
+    ],
+    "rook-sweep": [
+      "wood",
+      "#754687"
+    ],
     "marble-sweep": [
       "felt",
       "#096759"

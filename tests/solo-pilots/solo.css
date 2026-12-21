@@ -257,3 +257,10 @@ nav + nav {
   font-size: 13px;
   text-align: center;
 }
+
+:is([data-game='color-flood'], [data-game='dice-jump'], [data-game='rook-sweep']) #board .tile.ready:not(.hint) {
+  border-color: #51e8bf;
+  box-shadow: inset 0 -3px 4px #005e5040;
+}
+[data-game='color-flood'] .tile { border-radius: 26%; }
+[data-game='dice-jump'] .tile img { width: 88%; height: 88%; }

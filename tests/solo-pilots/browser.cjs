@@ -50,7 +50,7 @@ async function test(browser, key, width, root) {
         await tap(t)
         await p.waitForTimeout(240)
       }
-      await tap(['lantern-flip', 'number-trail'].includes(key) ? 'Confirm and continue' : 'Continue')
+      await tap(path.resolve(roots[1]) === root ? 'Confirm and continue' : 'Continue')
     } else await p.goto(pathToFileURL(path.join(__dirname, 'index.html')).href + '#' + key)
     await p.getByText('Board 1 of 24', { exact: true }).waitFor()
     await p.waitForTimeout(350)

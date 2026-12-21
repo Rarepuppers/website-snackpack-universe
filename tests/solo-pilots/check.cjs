@@ -6,6 +6,25 @@ for (const [key, pack] of Object.entries(boards)) {
   let save = Solo.blank()
   for (const [level, p] of pack.entries()) {
     save = { ...save, level }
+    if (key === 'dice-jump' || key === 'rook-sweep') {
+      const dice = key === 'dice-jump'
+      let from = dice ? 0 : p.board.indexOf(2)
+      const remaining = new Set(p.board.flatMap((v, i) => v === 1 ? [i] : []))
+      assert.equal(new Set([from, ...p.moves]).size, p.moves.length + 1)
+      for (const to of p.moves) {
+        const dx = to % p.n - from % p.n, dy = Math.floor(to / p.n) - Math.floor(from / p.n)
+        assert.ok((dx === 0) !== (dy === 0))
+        if (dice) assert.equal(Math.abs(dx + dy), p.board[from])
+        else {
+          assert.ok(remaining.delete(to))
+          const step = Math.sign(dx) || Math.sign(dy) * p.n
+          for (let j = from + step; j !== to; j += step) assert.ok(!remaining.has(j))
+        }
+        from = to
+      }
+      if (dice) assert.equal(p.board[from], 7)
+      else assert.equal(remaining.size, 0)
+    }
     if (key === 'marble-sweep') {
       assert.ok(p.board.every((x) => x >= 1 && x <= 3))
       const copy = p.board.slice()
@@ -53,6 +72,12 @@ for (const [key, pack] of Object.entries(boards)) {
       assert.ok(state.targets.includes(i))
       const next = state.change(state.tap(i))
       const after = Solo.view(key, pack, next, false)
+      if (key === 'color-flood') {
+        assert.ok(after.progress > state.progress)
+        assert.equal(after.board[0], state.board[i])
+        assert.ok(after.moves <= p.moves.length)
+        if (after.done) assert.equal(new Set(after.board).size, 1)
+      }
       if (key === 'marble-sweep') {
         assert.equal(state.highlights.length, after.progress - state.progress)
         for (const target of state.highlights) {

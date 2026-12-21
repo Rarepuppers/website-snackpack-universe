@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has two private routes in development or when exported locally with
+Each volume has three private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/color-flood | 24 connected regions with a verified move budget |
+| 2 | /game/dice-jump | 24 exact-distance routes to the crown |
+| 3 | /game/rook-sweep | 24 captures-only rook puzzles |
 | 1 | /game/marble-sweep | 24 gravity puzzles using three coloured stones |
 | 2 | /game/number-trail | 24 full-grid paths with numbered checkpoints |
 | 3 | /game/queens-garden | 24 unique queen placements with trees |
@@ -13,7 +16,7 @@ EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 | 2 | /game/lantern-flip | 24 lantern grids |
 | 3 | /game/knights-tour | 24 knight paths, including full 5×5, 6×6 and 7×7 tours |
 
-Each board saves independently. A hint follows one known solution in Peg Solitaire, Knight’s Tour, Marble Sweep and Number Trail. Undo can bring a player back to that route. Lantern Flip hints
+Each board saves independently. A hint follows one known solution in Peg Solitaire, Knight’s Tour, Marble Sweep, Number Trail, Color Flood, Dice Jump and Rook Sweep. Undo can bring a player back to that route. Lantern Flip hints
 account for any combination of previous flips. Other valid solutions also win.
 Queen’s Garden accepts queens in any order. Each board has one solution.
 The game builder emits a shared SoloBoard and soloEngine in each app. The

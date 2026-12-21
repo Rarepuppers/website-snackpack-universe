@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url')
 const {chromium}=require('playwright')
 const output=process.argv[2]
 const entries={
+  'color-flood':'solo-pilots#color-flood','dice-jump':'solo-pilots#dice-jump','rook-sweep':'solo-pilots#rook-sweep',
   'marble-sweep':'solo-pilots#marble-sweep','number-trail':'solo-pilots#number-trail','queens-garden':'solo-pilots#queens-garden',
   'peg-solitaire':'solo-pilots#peg-solitaire','knights-tour':'solo-pilots#knights-tour','lantern-flip':'solo-pilots#lantern-flip',
   'gin-rummy':'table-pilots#gin','crazy-eights':'next-pilots#eights',dominoes:'dominoes-pilot',
@@ -28,11 +29,11 @@ async function check(browser,game){
   const [dir,hash]=entries[game].split('#')
   await page.goto(pathToFileURL(path.resolve(__dirname,'..',dir,'index.html')).href+(hash?'#'+hash:''))
   assert.equal(await page.getAttribute('body','data-game'),game)
-  assert.equal(await page.evaluate(()=>Object.keys(tableCatalog.games).length),19)
+  assert.equal(await page.evaluate(()=>Object.keys(tableCatalog.games).length),22)
   if(dir==='solo-pilots'){
     assert.equal(await page.locator('nav [aria-current]').count(),1)
     await page.getByText('Hint',{exact:true}).tap()
-    await page.locator('.tile.hint').tap()
+    await page.locator('.tile.hint').first().tap()
   }
   if(game==='morris')await page.locator('[data-point="0"]').tap()
   if(game==='hashi')await page.getByText('Apply hint').tap()
