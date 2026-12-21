@@ -3698,15 +3698,15 @@
         }
       ],
       "art": {
-        "read/nap-nan/pages/nap-nan-page-1.jpg": "338e8d867ec2e990f9f2b305af69079b885946c42abb03394d84717d822f426c",
-        "read/nap-nan/pages/nap-nan-page-2.jpg": "52af464ec7e4ce2469457394c74c7e8908420df025001ca95347ad39139bf8a2",
-        "read/nap-nan/pages/nap-nan-page-3.jpg": "69897e28cf0f8bdc5c30d007012ae59b8668c8056084e4d6d55591b32ae6eeb9",
-        "read/nap-nan/pages/nap-nan-page-4.jpg": "231e8a8e78ff476fd5698f95bf464d894c01413b5b249d2c647e83f8d0c774a4",
-        "read/nap-nan/pages/nap-nan-page-5.jpg": "2a9bd7cfdeba705dd2d585cef3bf51d1803ed38975b64d51293cfa6b0a580544",
-        "read/nap-nan/pages/nap-nan-page-6.jpg": "22882937fad686bf194a8c7d4127fe4e2b41156faf43d37ce93907bad5b3218d"
+        "read/nap-nan/pages/nap-nan-page-1.jpg": "ece3e45d5424973c6ef3b49a97efc73c53c719136d59cd68514094f4f1c5c1c9",
+        "read/nap-nan/pages/nap-nan-page-2.jpg": "03248027db4287554d85f71c03d09608464be7d3e01502a624880bb51cfa0852",
+        "read/nap-nan/pages/nap-nan-page-3.jpg": "e29d5700ce53af025e378b1f8a4dde256a56fd9cfb1a4570f772d37f632247bd",
+        "read/nap-nan/pages/nap-nan-page-4.jpg": "60dc1a33616a912431f905e6b7b721542672bac4e07d5b7b2c5a6976f86a49d2",
+        "read/nap-nan/pages/nap-nan-page-5.jpg": "e4898601ef2a0e91c2215c87e149c12f12c69edce4aa4c900add909c2be0248b",
+        "read/nap-nan/pages/nap-nan-page-6.jpg": "e54ae7ed93a3b78fde005d5782bb8ff2a5ff749010d546248241a683fec993c5"
       },
       "pdf": "read/nap-nan/nap-nan.pdf",
-      "pdf_sha256": "54d302561807339c316ce2b2af3945a5a79b79e4206e6adb36712ee98e883622"
+      "pdf_sha256": "a3e3bd9114c84b4386e9333b36716e7653622aa965b18eba7f74b7c1cdf4e09a"
     },
     {
       "slug": "nutmeg-and-the-tree-that-wouldnt-come",
@@ -4926,15 +4926,15 @@
         }
       ],
       "art": {
-        "read/pat-it-pip/pages/pat-it-pip-page-1.jpg": "69573675cc171cdb85a4890c7737cc468714e88d865874576888e1441bb6d81d",
-        "read/pat-it-pip/pages/pat-it-pip-page-2.jpg": "7c940a40ab70aaea495a22590a542e6550123eb7e001d01bd8936e6b0a74f910",
-        "read/pat-it-pip/pages/pat-it-pip-page-3.jpg": "e7a47b01bc8ab2b87e2037d54828582f5fb5d4e5a675e61f28f25235a33377e2",
-        "read/pat-it-pip/pages/pat-it-pip-page-4.jpg": "3319b7369c295ad048795f43fdc1156d45a27e0f168f59df74f4aa8d59b8102d",
-        "read/pat-it-pip/pages/pat-it-pip-page-5.jpg": "c2b787332b77a8b5b811fb8a0d0049197199f68c7b12b89ffd71c44af6645e20",
-        "read/pat-it-pip/pages/pat-it-pip-page-6.jpg": "1a86c4e7a7b796d52846b6ee7a907d0665d41ee495e209f3fd745a7cc81fc167"
+        "read/pat-it-pip/pages/pat-it-pip-page-1.jpg": "3e0551c4692e8497de6ffb812d46187f2d962573da90a5f275e86da1b799581f",
+        "read/pat-it-pip/pages/pat-it-pip-page-2.jpg": "8383124a7988a6018091a6e59269d291f61f0a4d0a85848144f1ad4e43014b40",
+        "read/pat-it-pip/pages/pat-it-pip-page-3.jpg": "af235b739805b3eac9025d08019804adcfa94627b9b8abbc17c1a9fb8132b54c",
+        "read/pat-it-pip/pages/pat-it-pip-page-4.jpg": "4fcd7b3fcd900918f954ed52855568fb73d6a5bd46a324c5318c785b446d8e8e",
+        "read/pat-it-pip/pages/pat-it-pip-page-5.jpg": "e1537a10a3339f6e7978c76cfc5be873d63fcc94f5bbb3c00e76e6238b415a0f",
+        "read/pat-it-pip/pages/pat-it-pip-page-6.jpg": "d34e44d1790195c0bbea7026b0570423f96a6132f85bc0daf0c1191390113649"
       },
       "pdf": "read/pat-it-pip/pat-it-pip.pdf",
-      "pdf_sha256": "585978bc182bd1c7dc38ff15990b6414adda3c7a72dd680b5747fa06dbd4977a"
+      "pdf_sha256": "85fb3d5805bed32ded836c0ccfa7df7d923dbfbba91798a582ce1703cc52c0d7"
     },
     {
       "slug": "pip-and-the-red-hat",
@@ -5689,15 +5689,15 @@
         }
       ],
       "art": {
-        "read/sip-pip/pages/sip-pip-page-1.jpg": "f14f75164018ba96ec4df75da4e0d321eaf0826a8156694e8ca90db8515615d5",
-        "read/sip-pip/pages/sip-pip-page-2.jpg": "9e2b408bc6d8ccdaacf4f16fb7ff461107b7be7c4ae6886e47722996d20a2a0e",
-        "read/sip-pip/pages/sip-pip-page-3.jpg": "d910b60866f2a9a6299b1a44fb2607059e92c7b7a30dea0aded68ad607483658",
-        "read/sip-pip/pages/sip-pip-page-4.jpg": "e5bfe8f6135b9baedb0ff764fb8f5ae1d7c9feefdfce714d70270a9356e19b5c",
-        "read/sip-pip/pages/sip-pip-page-5.jpg": "7401547c4f25ac03b9780a87c3dd4a8b72ed1ea70f4f2b06aedea3a31a5b2a74",
-        "read/sip-pip/pages/sip-pip-page-6.jpg": "4feb761437728fbcad6cf0ce24a3cd1ec267c79b3224360f7fcaa5927b42837c"
+        "read/sip-pip/pages/sip-pip-page-1.jpg": "2848491e2503fe5a30c9c8857dd82e5f498c04cf3ee9c15d0d7e63964e63f34b",
+        "read/sip-pip/pages/sip-pip-page-2.jpg": "59f9a15c8beb52c2a0a8764c3df460c35726a03cc93bad45d8e8d64e4e6881ac",
+        "read/sip-pip/pages/sip-pip-page-3.jpg": "6056ed06791d015b6dbc404eb379524d7aecfab556b1f593c3465c66eb8ab1e0",
+        "read/sip-pip/pages/sip-pip-page-4.jpg": "507bed39a5bde276a7af088cfe29a3d590ae68661ab4f7f6802ab035effa85f3",
+        "read/sip-pip/pages/sip-pip-page-5.jpg": "247e69f094985c837c31a499b01a8431a7e3a5d85e19d8f717af32030a0da6ca",
+        "read/sip-pip/pages/sip-pip-page-6.jpg": "1d53cad77799a0781bff0316774a05409bed08f8ad14e1469004540bd9772b6c"
       },
       "pdf": "read/sip-pip/sip-pip.pdf",
-      "pdf_sha256": "78f1d0b1cd6ddf38132a6a4a6579c64a9591d31be9aa99fdd548fbff47276a95"
+      "pdf_sha256": "15ef51b5911b082c1c04dc3375bdb95d3c4c1097de593efc3c4c846891451b4b"
     },
     {
       "slug": "sit-tip",
@@ -5757,15 +5757,15 @@
         }
       ],
       "art": {
-        "read/sit-tip/pages/sit-tip-page-1.jpg": "a8caed94a518ee2b8444e66e22393b7a747b0c989c913aac3a14054ce6a04970",
-        "read/sit-tip/pages/sit-tip-page-2.jpg": "b2e16011aa7580fcc5df570ee5b7d4da5e17511401f6be68cca11d69ada04d7b",
-        "read/sit-tip/pages/sit-tip-page-3.jpg": "dbaaa20d1e746a9b55d8572d3d90f408dd213019def7483ac1d02d1089c39ec9",
-        "read/sit-tip/pages/sit-tip-page-4.jpg": "97134ebffc7fd316c9a746d61057d8cf22b8de296224caf57e0e8f14838aa0ec",
-        "read/sit-tip/pages/sit-tip-page-5.jpg": "20c5af4685a4d20b550b109936692820134f8255793469e276a61678a2ac6e71",
-        "read/sit-tip/pages/sit-tip-page-6.jpg": "fba8d073de22b1fe4e5388ed22e350eb1d965d11975dfaac39c69855c75333ef"
+        "read/sit-tip/pages/sit-tip-page-1.jpg": "9be5901bd45dda4ea4aa35baa76197209c196c2c9876b141fc203440ef672e61",
+        "read/sit-tip/pages/sit-tip-page-2.jpg": "eae473fd1ac72639929f30437ada13f26f7d5b03cdc6c91ebe9cab6230db839f",
+        "read/sit-tip/pages/sit-tip-page-3.jpg": "1a0c92285d06e28ab8d09f3deba60334f82712f04bd9e01b04c9c8fac938c559",
+        "read/sit-tip/pages/sit-tip-page-4.jpg": "a36aac8457a63ee7dfff4ced1cbecfb4c43f0414ec0a4b0a216c436419fbeb0c",
+        "read/sit-tip/pages/sit-tip-page-5.jpg": "78a538528bc8f2b173b510c302925e96dd4a943031a98a4167dd735d4e70ac0f",
+        "read/sit-tip/pages/sit-tip-page-6.jpg": "e0fdd1c5296376dcdf359ab8ba601a2af8d4e624e5f841f6d8421f516bd3d5ff"
       },
       "pdf": "read/sit-tip/sit-tip.pdf",
-      "pdf_sha256": "cc88a2009f766bed2cc2a6c6e4997c4d218c0408d7323523115c6fa9b258d3cc"
+      "pdf_sha256": "dd837db78e38485799fcf57fe2129f0c3267f79c6449a18a3b8a918fe5b8b476"
     },
     {
       "slug": "stripe-scouts-blend-bridge",

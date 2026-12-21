@@ -6,13 +6,17 @@ ROOT=Path(__file__).resolve().parent.parent
 collections=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import {READ_COLLECTIONS} from './scripts/lib/read-collections.mjs'; console.log(JSON.stringify(READ_COLLECTIONS));"],cwd=ROOT,text=True,encoding='utf-8'))
 print_text=lambda text:text.translate(str.maketrans({'–':'-','—':'-','‑':'-'}))
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def check_size(pdf):
+ if pdf.stat().st_size > 25 * 1024 * 1024:
+  raise ValueError(f'{pdf.name} exceeds the Cloudflare Pages 25 MiB file limit. Optimise the source JPEGs before publication.')
+
 if '--check' in sys.argv:
  metadata=json.loads((ROOT/'data/read-collections.json').read_text(encoding='utf-8'))
  assert len(metadata)==len(collections)
  for collection,record in zip(collections,metadata):
   assert record['id']==collection['id']
   assert collection['books']==[s['slug'] for s in record['sources']]
-  p=ROOT/'read/collections'/record['id']/(record['id']+'.pdf');assert sha(p)==record['sha256'];reader=PdfReader(p);assert len(reader.pages)==record['pages'];assert p.stat().st_size==record['bytes']
+  p=ROOT/'read/collections'/record['id']/(record['id']+'.pdf');check_size(p);assert sha(p)==record['sha256'];reader=PdfReader(p);assert len(reader.pages)==record['pages'];assert p.stat().st_size==record['bytes']
   header=reader.pages[0].extract_text() or ''
   assert print_text(collection['title']) in header,(record['id'],'contents title encoding')
   assert re.sub(r'\s+',' ',print_text(collection['description'])).strip() in re.sub(r'\s+',' ',header),(record['id'],'contents description encoding')
@@ -45,6 +49,7 @@ for collection in collections:
  writer.add_metadata({'/Title':collection['title'],'/Author':'SnackPack Studios','/Subject':'Complete free story books and questions for home printing'})
  dest=ROOT/'read/collections'/collection['id']/(collection['id']+'.pdf');dest.parent.mkdir(parents=True,exist_ok=True)
  with dest.open('wb') as f:writer.write(f)
+ check_size(dest)
  combined=PdfReader(dest);assert len(combined.pages)==next_page-1
  for source in sources:
   original=PdfReader(source['file'])
