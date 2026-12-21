@@ -4,8 +4,19 @@ const SPAM = { taps: 5, within: 4000, rest: 3000 };
 export function createHunt(made, saved) {
   const s = { targets: made.targets.slice(), golden: made.golden, found: [], goldenFound: false, gags: [],
     wrong: 0, hints: 0, compassAt: -COMPASS_MS, compassOn: {}, recent: [], restUntil: 0, lastBubble: -9999, doneAt: null };
-  if (saved) for (const k of ['found', 'goldenFound', 'gags', 'wrong', 'hints', 'compassOn', 'doneAt']) if (saved[k] !== undefined) s[k] = structuredClone(saved[k]);
-  s.found = s.found.filter(id => s.targets.includes(id));
+  if (saved) {
+    const unique = (list, valid) => Array.isArray(list) ? [...new Set(list.filter(valid))] : [];
+    s.found = unique(saved.found, id => s.targets.includes(id));
+    s.gags = unique(saved.gags, id => typeof id === 'string');
+    s.goldenFound = saved.goldenFound === true;
+    for (const key of ['wrong','hints']) if (Number.isSafeInteger(saved[key]) && saved[key] >= 0) s[key] = saved[key];
+    for (const id of s.targets) {
+      const value = saved.compassOn?.[id];
+      if (Number.isSafeInteger(value) && value >= 0) s.compassOn[id] = value;
+    }
+    if (s.targets.length && s.found.length === s.targets.length)
+      s.doneAt = Number.isFinite(saved.doneAt) ? saved.doneAt : 0;
+  }
   return s;
 }
 export const saveHunt = s => structuredClone({ found: s.found, goldenFound: s.goldenFound, gags: s.gags, wrong: s.wrong, hints: s.hints, compassOn: s.compassOn, doneAt: s.doneAt });

@@ -86,6 +86,7 @@ const server=http.createServer((q,r)=>{
     console.log('PASS Storybook real touch pinch; authored target, bonus and secret hits; repeat ignored; offline reload; 10/10 clear; replay');
     await tapTarget(bakery.targets[0]);
     await page.getByRole('button',{name:'Places',exact:true}).tap();
+    await page.locator('.wm-list').tap();
     await page.getByRole('link',{name:harbour.title}).tap();
     await page.getByRole('heading',{name:new RegExp(harbour.title)}).waitFor();
     await page.locator('#art').evaluate(img=>img.decode());
@@ -124,10 +125,12 @@ const server=http.createServer((q,r)=>{
     assert.equal(await page.locator('#next-chapter').textContent(),bakeryGrand.title,'replay retains the first clear');
     await page.locator('#explore').tap();
     await page.locator('#places').tap();
+    await page.locator('.wm-list').tap();
     await page.getByRole('link',{name:bakery.title}).tap();
     await page.locator('#art').evaluate(img=>img.decode());
     assert.equal(await page.locator('#count').textContent(),'1 / 10','Bakery Hills keeps its own progress offline');
     await page.getByRole('button',{name:'Places',exact:true}).tap();
+    await page.locator('.wm-list').tap();
     await page.getByRole('link',{name:harbour.title}).tap();
     await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
     assert.deepEqual(failures,[]);
@@ -141,6 +144,7 @@ const server=http.createServer((q,r)=>{
     assert.ok(await page.locator('#fit-page').isHidden());
     assert.deepEqual(requestedArt,[],'the standard page leaves Grand Hunt artwork unloaded');
     await page.getByRole('button',{name:'Places',exact:true}).tap();
+    await page.locator('.wm-list').tap();
     await page.getByRole('link',{name:bakeryGrand.title}).tap();
     const wrongTaps=[
       [[900,145],[1440,54],[2802,467],[3120,822]],
@@ -288,7 +292,7 @@ const server=http.createServer((q,r)=>{
         await cache.addAll(files);
       },[bakeryGrand.image,bakeryGrand.detail]);
       await legacy.goto(base+'storybook/');
-      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=10'));
+      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=12'));
       await upgrading.setOffline(true);
       await legacy.goto(base+'storybook/'+bakeryGrand.href);
       await legacy.waitForFunction(width=>document.querySelector('#art').naturalWidth===width,bakeryGrand.width);
@@ -308,13 +312,13 @@ const server=http.createServer((q,r)=>{
     await audio.waitForFunction(()=>window.WhosHiding?.state().playing);
     const rotate=await audio.evaluate(()=>{
       const player=audioPlayers[0], log=[player.src.split('/').at(-1)];
-      for(let i=0;i<3;i++){
+      for(let i=0;i<4;i++){
         Object.defineProperty(player,'ended',{configurable:true,value:true});
         player.dispatchEvent(new Event('ended'));log.push(player.src.split('/').at(-1));
       }
       return log.map(file=>file.split('.')[0]);
     });
-    assert.deepEqual(rotate,['harvest-theme','market-morning','orchard-stroll','harvest-theme']);
+    assert.deepEqual(rotate,['harvest-theme','apple-cart-waltz','market-morning','orchard-stroll','harvest-theme']);
     await audio.getByRole('button',{name:'Mute game audio'}).tap();
     assert.ok(await audio.evaluate(()=>audioPlayers[0].paused));
     await audio.getByRole('button',{name:'Pause'}).tap();

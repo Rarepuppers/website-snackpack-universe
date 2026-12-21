@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createHunt,tap,tray,saveHunt} from '../engine.js';
+const made={targets:[1,2,3],golden:4};
+for(const found of [null,{},'bad',[]]) assert.deepEqual(createHunt(made,{found}).found,[]);
+const s=createHunt(made,{found:[1,1,99],doneAt:6,gags:['bird','bird',null],hints:2});
+assert.deepEqual(s.gags,['bird']);
+assert.equal(tap(s,2,42).done,false);
+assert.deepEqual(tray(s),[3]);
+assert.equal(tap(s,3,43).done,true);
+const resumed=createHunt(made,saveHunt(s));
+assert.equal(resumed.doneAt,43);
+assert.equal(tap(resumed,4,44,true).type,'golden');
+assert.equal(resumed.hints,2);
+console.log('PASS damaged and complete snapshots');

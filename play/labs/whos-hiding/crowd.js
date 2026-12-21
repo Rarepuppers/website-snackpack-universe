@@ -152,6 +152,9 @@ export function makeHunt(place, huntId, seed, count, useAuthored = true) {
       return { ...made, seed, rerolls: n };
     }
   }
+  // A fixed, tested layout is preferable to a dead end. Keep the requested seed for resume.
+  if ((huntId==='daily' || huntId==='shuffle') && seed!==0)
+    return {...makeHunt(place,huntId,0,count),seed,fallback:true};
   throw new Error(`No fair hunt: ${place.id} ${huntId} ${seed} ${count}`);
 }
 export const dailySeed = localDate => hash(`daily:${localDate}`);

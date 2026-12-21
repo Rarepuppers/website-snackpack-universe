@@ -1,8 +1,8 @@
 // Cache the Storybook pages together and each Grand Hunt's art when visited.
-const name='whoshiding-storybook-places-v11';
+const name='whoshiding-storybook-places-v12';
 const artCache='whoshiding-storybook-grand-art';
 const grandSlugs=['bakery-hills-grand','honey-harbour-grand'];
-const files=['./','./index.html','./storybook.css?v=11','./storybook.js?v=11','../world-map.css','../world-map.js','../assets/world-map.webp','./layout.js?v=10','./festival.js?v=10','./adventure.js?v=10',
+const files=['../playtime.js','./','./index.html','./storybook.css?v=11','./storybook.js?v=12','../world-map.css','../world-map.js','../assets/world-map.webp','./layout.js?v=10','./festival.js?v=10','./adventure.js?v=10',
   './targets.js?v=10','./chapters.js?v=10','./honey-harbour.js?v=10',...grandSlugs.map(slug=>'./'+slug+'.js?v=10'),
   './harvest-fair.webp','./honey-harbour.webp','../engine.js?v=10','../ui-kit.css',
   '../assets/fonts/fraunces-cac1056b.woff2','../assets/fonts/dmsans-ed656a5d.woff2'];
