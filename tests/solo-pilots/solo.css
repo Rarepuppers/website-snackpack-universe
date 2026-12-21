@@ -279,8 +279,12 @@ nav + nav {
 .cleared-tray strong { font-size: 1.4rem; color: #fff2a5 }
 #board .cleared-tray img { width: 42px; height: 42px; vertical-align: middle }
 #board .cleared-tray img:nth-child(2) { width: 64px; height: 64px }
+[data-game='disc-sweep'] .tile img, [data-game='dice-tens'] .tile img { width: 88%; height: 88%; }
+:is([data-game='disc-sweep'], [data-game='dice-tens'], [data-game='kings-escape']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
 [data-game='ice-glide'] .tile { box-shadow: inset 0 3px 0 #ffffff45, inset 0 -3px 0 #0d3d6426; }
 [data-game='pearl-pairs'] #board .tile.hint { border-color: #6124ae; }
+[data-game='dice-tens'] #board .cleared-tray div { display: flex; justify-content: center; gap: 4px; }
+[data-game='dice-tens'] #board .cleared-tray img { width: min(54px, calc(74vw / var(--chain))); height: auto; }
 [data-game='pearl-pairs'] #board .cleared-tray img { width: 56px; height: 56px; margin: 0 3px; }
 [data-game='pearl-pairs'] .tile { border-radius: 25%; }
 [data-game='knight-watch'] .tile img { width: 86%; height: 86%; }

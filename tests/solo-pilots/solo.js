@@ -123,6 +123,7 @@ function render() {
       const banner = document.createElement('div')
       banner.className = 'cleared-tray'
       const gems = document.createElement('div')
+      gems.style.setProperty('--chain', String(s.tray.pieces.length))
       for (const index of s.tray.pieces) {
         const img = document.createElement('img')
         img.src = key + (index ? '-' + index : '') + '.png'

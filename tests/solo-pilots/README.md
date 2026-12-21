@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has four private solo routes in development or when exported locally with
+Each volume has five private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/disc-sweep | 24 Reversi puzzles with minimum placement budgets |
+| 2 | /game/dice-tens | 24 trays of adjacent dice that sum to ten per chain |
+| 3 | /game/kings-escape | 24 king routes past knights and walls |
 | 1 | /game/ice-glide | 24 ice mazes with shortest routes |
 | 2 | /game/pearl-pairs | 24 reverse-built matching trays |
 | 3 | /game/knight-watch | 24 minimum-knight coverage puzzles |

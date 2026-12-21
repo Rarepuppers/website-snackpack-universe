@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "disc-sweep": [
+      "felt",
+      "#086356"
+    ],
+    "dice-tens": [
+      "night",
+      "#41488a"
+    ],
+    "kings-escape": [
+      "wood",
+      "#754128"
+    ],
     "ice-glide": [
       "night",
       "#166587"

@@ -195,3 +195,86 @@ for (const p of boards['knight-watch']) {
   assert.ok(!shorter(0,[]))
 }
 console.log('Slide stops, clear links, selection cancellation and minimum knight counts verified')
+
+for (const p of boards['disc-sweep']) {
+  const { n, board, moves } = p
+  assert.equal(Solo.discSolution(board, n, moves.length - 1), undefined)
+  const state = board.slice()
+  for (const to of moves) {
+    // Scan from existing friendly anchors back toward the placement.
+    const flips = new Set()
+    state.forEach((v, i) => {
+      if (v !== 1) return
+      const x = to % n - i % n, y = Math.floor(to / n) - Math.floor(i / n)
+      if (x && y && Math.abs(x) !== Math.abs(y)) return
+      const d = Math.sign(x) + n * Math.sign(y)
+      const line = []
+      for (let j = i + d; j !== to; j += d) {
+        if (state[j] !== 2) return
+        line.push(j)
+      }
+      for (const j of line) flips.add(j)
+    })
+    assert.equal(state[to], 0)
+    assert.ok(flips.size)
+    assert.deepEqual(new Set(Solo.discFlips(state, n, to)), flips)
+    for (const j of flips) state[j] = 1
+    state[to] = 1
+  }
+  assert.ok(!state.includes(2))
+}
+for (const p of boards['dice-tens']) {
+  const { n, board, moves } = p
+  assert.equal(new Set(moves).size, n*n)
+  assert.equal(moves.length, n*n)
+  let sum = 0, previous = 0
+  for (const i of moves) {
+    assert.ok(board[i] >= 1 && board[i] <= 6)
+    if (sum) assert.equal(Math.abs(i%n - previous%n) + Math.abs(Math.floor(i/n) - Math.floor(previous/n)), 1)
+    sum += board[i]
+    assert.ok(sum <= 10)
+    if (sum === 10) sum = 0
+    previous = i
+  }
+  assert.equal(sum, 0)
+  const end = Solo.view('dice-tens', [p], {level:0, plays:[moves], cleared:[0]}, false)
+  assert.equal(end.tray.pieces.reduce((a,b) => a+b+1,0),10)
+}
+for (const {n,board,moves} of boards['kings-escape']) {
+  const dx = (i,j) => Math.abs(i%n - j%n)
+  const dy = (i,j) => Math.abs(Math.floor(i/n) - Math.floor(j/n))
+  const safe = board.map((v,i) => v < 3 && !board.some((w,j) => w === 3 && dx(i,j)**2 + dy(i,j)**2 === 5))
+  let head = board.indexOf(1)
+  assert.ok(safe[head])
+  let reached = new Set([head])
+  for (const to of moves) {
+    assert.equal(Math.max(dx(head,to),dy(head,to)),1)
+    assert.ok(safe[to])
+    assert.ok(!reached.has(board.indexOf(2)))
+    const before = [...reached]
+    safe.forEach((ok,i) => {
+      if (ok && before.some(j => Math.max(dx(i,j),dy(i,j)) === 1)) reached.add(i)
+    })
+    head = to
+  }
+  assert.equal(board[head],2)
+}
+for (const key of ['disc-sweep','dice-tens','kings-escape']) {
+  let wins = 0, undo = 0
+  for (const p of boards[key]) {
+    const choices = Solo.position(key,p,[]).targets.filter(i=>i!==p.moves[0])
+    for (const first of choices.slice(0,3)) {
+      let steps=[first]
+      for (;;) {
+        const s=Solo.position(key,p,steps)
+        if (s.done) {wins++; break}
+        const hint=s.hint
+        if (hint==null) {undo++; break}
+        assert.ok(s.targets.includes(hint) && steps.length < p.board.length)
+        steps=s.tap(hint)
+      }
+    }
+  }
+  assert.ok(wins)
+  console.log(key,wins,'alternate wins and',undo,'undo suggestions')
+}
