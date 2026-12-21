@@ -52,8 +52,16 @@ for (const [key, pack] of Object.entries(boards)) {
       const i = state.hint
       assert.ok(state.targets.includes(i))
       const next = state.change(state.tap(i))
-      assert.deepEqual(Solo.restore(key, pack, JSON.stringify(next)).plays[level], next.plays[level])
       const after = Solo.view(key, pack, next, false)
+      if (key === 'marble-sweep') {
+        assert.equal(state.highlights.length, after.progress - state.progress)
+        for (const target of state.highlights) {
+          const alternate = state.change(state.tap(target))
+          assert.deepEqual(Solo.view(key, pack, alternate, false).board, after.board)
+        }
+        assert.deepEqual(after.highlights, [])
+      } else assert.deepEqual(state.highlights, [i])
+      assert.deepEqual(Solo.restore(key, pack, JSON.stringify(next)).plays[level], next.plays[level])
       if (key === 'peg-solitaire' && m % 2 === 0) assert.deepEqual(after.tap(i), state.steps)
       if (key === 'knights-tour') {
         const old = state.board.indexOf(Math.max(...state.board))

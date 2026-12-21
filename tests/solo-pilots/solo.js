@@ -92,7 +92,7 @@ function render() {
       (a.active ? ' active' : '') +
       (a.ready ? ' ready' : '') +
       (a.ring ? ' ring' : '') +
-      (s.hint === i ? ' hint' : '') +
+      (s.highlights.includes(i) ? ' hint' : '') +
       (key === 'lantern-flip' ? (v ? ' glow' : ' off') : '')
     tile.style.setProperty('--bg', a.bg)
     if (a.piece) {
@@ -101,6 +101,7 @@ function render() {
       img.alt = ''
       img.draggable = false
       tile.append(img)
+      if (key === 'number-trail' && a.active) tile.dataset.step = String(v)
     } else if (a.text) {
       tile.textContent = a.text
       tile.style.color = a.ink

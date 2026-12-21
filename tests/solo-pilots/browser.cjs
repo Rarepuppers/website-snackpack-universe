@@ -64,12 +64,26 @@ async function test(browser, key, width, root) {
     await p.getByText(/^Try row/).waitFor()
     assert.ok(Math.abs(before - (await hintY())) < 2, 'Hint must not move the controls')
     const seq = pack[0].moves
+    if (!root && key === 'marble-sweep') {
+      const expected = Solo.group(pack[0].board, pack[0].n, seq[0])
+      assert.equal(await p.locator('.tile.hint').count(), expected.length)
+      for (const i of expected) assert.ok(await cell(i).locator('.tile.hint').isVisible())
+    }
     const first = key === 'peg-solitaire' ? 2 : 1
     for (const i of seq.slice(0, first)) await cell(i).tap()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
     await p.waitForTimeout(180)
     await p.reload()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
+    if (!root) {
+      assert.equal(await p.locator('.tile.hint').count(), 0)
+      if (key === 'number-trail') {
+        const pawn = cell(seq[0]).locator('.tile.active')
+        assert.equal(await pawn.getAttribute('data-step'), '2')
+        assert.equal(await pawn.evaluate((el) => getComputedStyle(el, '::after').content), '"2"')
+      }
+      if (key === 'queens-garden') assert.ok(await cell(seq[0]).locator('.tile.active').isVisible())
+    }
     await tap('Restart')
     await p.getByText('Restart this board?', { exact: true }).waitFor()
     assert.ok(await cell(seq[0]).isDisabled(), 'Restart confirmation should block board input')

@@ -165,7 +165,7 @@ function garden(key, p, steps) {
     function cell(i) {
         const value = board[i], open = targets.includes(i);
         const coin = ['', 'ruby', 'blue', 'gold'][value];
-        const active = trail && head === i;
+        const active = trail ? head === i : !sweepGame && steps[steps.length - 1] === i;
         const clue = trail && !value ? p.board[i] : 0;
         const pieceIndex = sweepGame
             ? value - 1
@@ -448,6 +448,7 @@ function view(key, pack, save, showHint) {
     const steps = plays[level] || [];
     const p = pack[level], s = position(key, p, steps);
     const hint = showHint && !s.done ? s.hint : undefined;
+    const highlights = hint == null ? [] : key === 'marble-sweep' ? group(s.board, p.n, hint) : [hint];
     const status = s.done
         ? cleared.length === pack.length
             ? 'All boards complete!'
@@ -459,6 +460,7 @@ function view(key, pack, save, showHint) {
             : s.status;
     return {
         ...s,
+        highlights,
         steps,
         hint,
         status,
