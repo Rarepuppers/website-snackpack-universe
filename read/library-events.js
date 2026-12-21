@@ -19,12 +19,27 @@
       mode:"no-cors", credentials:"omit", keepalive:true, referrerPolicy:"no-referrer"
     }).catch(() => {});
   }
-  window.SPReadCount = count;
+
   const here = location.pathname;
   const book = document.querySelector(".story-page-card") && here.split("/")[2];
   const group = book || (here === "/read/" ? "shelf" : here === "/" ? "home" :
     here.includes("/guides/") ? "guide" : here.includes("/collections/") ? "collection" :
     here.includes("/events/") ? "season" : here.split("/").filter(Boolean).pop());
+  // Only a visible landing counts. The QR image and clickable PDF
+  // annotations deliberately have different targets, even on the same page.
+  const via = location.hash === "#pdf-qr" ? "pdf-qr" : location.hash === "#pdf-link" ? "pdf-link" : null;
+  if (via) {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    const opened = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", opened);
+      count(group, via);
+    };
+    document.addEventListener("visibilitychange", opened);
+    opened();
+  }
+  if (document.currentScript?.hasAttribute("data-pdf-only")) return;
+  window.SPReadCount = count;
   const slug = a => a.pathname.split("/")[2];
   const placement = a => a.closest(".hero-preview") ? "popular" :
     a.closest(".read-season") ? "seasonal" : document.body.classList.contains("finding-books") ? "results" : "browse";
@@ -47,6 +62,7 @@
       return count(group, a.hostname === "apps.apple.com" ? "apple-tap" : "play-tap");
     }
     if (a.origin !== location.origin) return;
+    if (via && a.pathname === "/apps/snackpack-1-abcs-alphabet/") count(group, via + "-abcs");
     if (a.pathname.startsWith("/apps/")) return count(group,"app-info");
     if (a.closest(".library-actions")) count(group, "choose-" + ["read","print","colour","teach"][Array.from(a.parentNode.children).indexOf(a)]);
     if (a.closest("#resource-results")) count("shelf","resource-open");
