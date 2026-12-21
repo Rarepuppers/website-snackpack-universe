@@ -144,7 +144,7 @@ for (const a of apps) {
   const offer = `<div class="shop-offer" data-app="${a.slug}">
   ${pickBadge(a)}
   <p class="lead">${recommend(a)}</p>
-  <p class="shop-terms">Free to start. No ads. No subscriptions.</p>
+  <p class="shop-terms">${a.slug==='pantry-ramparts'?'Play six battles free.':'Free to start.'} No ads. No subscriptions.</p>
   ${buttons(a,'product')}
   ${a.previews ? '<div class="shop-preview">'+a.previews.map(src=>`<img src="./${src}" alt="" decoding="async">`).join('')+'</div>':''}
   <dl><dt>Included free</dt><dd>${esc(a.free)}</dd>

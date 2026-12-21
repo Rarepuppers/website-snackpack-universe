@@ -75,15 +75,15 @@
   },
   {
     "slug": "pantry-ramparts",
-    "searchDescription": "Change the enemy route and defend your pantry from the Rat King in this ad-free tower defense game. Play six Bakery Hills battles free.",
+    "searchDescription": "Switch gates, build towers and stop the Rat King in this offline 3D tower defense game. Play six battles free with no ads or subscriptions.",
     "name": "Pantry Ramparts",
     "category": "Games",
     "play": "pantryramparts",
     "apple": "https://apps.apple.com/us/app/pantry-ramparts-tower-defense/id6844840293",
     "image": "assets/bakery-bridge.webp",
     "pitch": "Defend the pantry from the Rat King. Choose a Siege Cannon or Stone Lobber for your Bombard.",
-    "free": "Defend Bakery Hills in six battles.",
-    "extra": "Add 12 battles, two heroes and more upgrades. Watch for Crumb Moths and stop Lantern Sappers before they jam a tower."
+    "free": "Play six Bakery Hills battles through the Rat King, then try Heroic, Iron and Endless challenges.",
+    "extra": "Unlock 12 more battles across Honey Harbour and Chilli Ridge, two recruitable heroes and more tower upgrades."
   },
   {
     "slug": "snackpack-12-zoo-world",
