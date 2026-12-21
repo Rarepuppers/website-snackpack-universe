@@ -331,5 +331,17 @@
     "free": "Keep five favourites in the Round Bowl. Find all ten Lily Pond species to earn the eight-fish Large Bowl for free.",
     "extra": "One optional Full Game purchase opens Kelp Cove, Lantern Garden and Midnight Deep with 30 more species and four more tanks to earn, including Panorama.",
     "apple": "https://apps.apple.com/us/app/lilyhook-bay-cozy-fishing/id6849797308"
+  },
+  {
+    "slug": "tiny-tracks",
+    "searchDescription": "Build a wooden railway across islands, bridge gaps and deliver apples in Tiny Tracks. Play 12 offline 3D train puzzles free with no ads or subscriptions.",
+    "name": "Tiny Tracks",
+    "category": "Games",
+    "play": null,
+    "apple": "https://apps.apple.com/us/app/tiny-tracks-train-puzzle-3d/id6849513149",
+    "image": "assets/honey-harbour.jpg",
+    "pitch": "Lay curved tracks and build bridges to deliver your cargo by toy train.",
+    "free": "Play all 12 Honey Harbour puzzles offline. No account needed.",
+    "extra": "Full Game adds 24 puzzles across Switchback Springs and Moonbeam Quay."
   }
 ]
