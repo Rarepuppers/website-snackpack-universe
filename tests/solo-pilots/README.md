@@ -1,0 +1,37 @@
+# Private solo puzzles
+
+Open index.html locally. The previews stay under tests, outside the public arcade.
+Each volume has a private route in development or when exported locally with
+EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
+
+| Volume | Route | Boards |
+| --- | --- | --- |
+| 1 | /game/peg-solitaire | 24 reverse-built marble layouts |
+| 2 | /game/lantern-flip | 24 lantern grids |
+| 3 | /game/knights-tour | 24 knight paths, including full 5×5, 6×6 and 7×7 tours |
+
+Each board saves independently. A hint follows one known solution in Peg Solitaire
+and Knight’s Tour. Undo can bring a player back to that route. Lantern Flip hints
+account for any combination of previous flips. Other valid solutions also win.
+
+## Development
+
+The source lives in shared-game-logic/brain-table/solo in the parent repository.
+Run the following from this directory with the website nested beside apps.
+Omit --check to regenerate the shared catalog or the game files after editing.
+Keep the seed and board order stable for existing saves. Version the storage
+keys if replacing a pack. The builder uses Tile Slide adjacency, chess offsets,
+and the delivered marble, bulb and knight artwork from the three app bundles.
+
+```sh
+node ../../../scripts/sync-brain-tables.cjs --check
+node ../../../shared-game-logic/brain-table/solo/build.cjs --check
+node check.cjs
+node browser.cjs
+node browser.cjs /path/to/volume1-export /path/to/volume2-export /path/to/volume3-export
+node ../table-art/verify.cjs
+```
+
+The browser suite exercises every board through rendered controls at 390 pixels,
+then checks touch, hints, undo, replay, navigation and layout on smaller screens.
+The Expo runs use offline web exports and synthetic onboarding data.

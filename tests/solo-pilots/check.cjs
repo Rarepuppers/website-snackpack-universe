@@ -1,0 +1,50 @@
+const assert = require('node:assert/strict')
+require('./rules.js')
+for (const [key, pack] of Object.entries(boards)) {
+  assert.equal(pack.length, 24)
+  assert.equal(new Set(pack.map((p) => p.board.join())).size, 24)
+  let save = Solo.blank()
+  for (const [level, p] of pack.entries()) {
+    save = { ...save, level }
+    const at = () => Solo.view(key, pack, save, true)
+    assert.equal(at().done, false)
+    assert.throws(() => Solo.position(key, p, [-1]))
+    let state = at()
+    for (let m = 0; !state.done; m++) {
+      assert.ok(m < 100)
+      const i = state.hint
+      assert.ok(state.targets.includes(i))
+      const next = state.change(state.tap(i))
+      assert.deepEqual(Solo.restore(key, pack, JSON.stringify(next)).plays[level], next.plays[level])
+      const after = Solo.view(key, pack, next, false)
+      if (key === 'peg-solitaire' && m % 2 === 0) assert.deepEqual(after.tap(i), state.steps)
+      if (key === 'knights-tour') {
+        const old = state.board.indexOf(Math.max(...state.board))
+        assert.equal(((i % p.n) - (old % p.n)) ** 2 + (Math.floor(i / p.n) - Math.floor(old / p.n)) ** 2, 5)
+      }
+      if (key === 'lantern-flip')
+        assert.equal(
+          after.board.filter((v, j) => state.board[j] !== v).length,
+          1 +
+            Number(i % p.n > 0) +
+            Number(i % p.n < p.n - 1) +
+            Number(i >= p.n) +
+            Number(i < p.n * (p.n - 1)),
+        )
+      save = next
+      state = at()
+    }
+    assert.equal(state.progress, state.total)
+    assert.equal(save.cleared.length, level + 1)
+    assert.equal(Solo.position(key, p, state.undo).done, false)
+    assert.deepEqual(state.tap(0), state.steps)
+    if (key === 'peg-solitaire') assert.equal(state.board.filter((x) => x === 1).length, 1)
+  }
+  assert.equal(Solo.view(key, pack, save, false).next(1).level, 0)
+  assert.deepEqual(Solo.restore(key, pack, '{'), Solo.blank())
+  assert.deepEqual(
+    Solo.restore(key, pack, JSON.stringify({ level: 0, plays: [[-1]], cleared: [-3] })).plays[0],
+    [],
+  )
+  console.log(key, '24 unique boards solved, saved and undone')
+}

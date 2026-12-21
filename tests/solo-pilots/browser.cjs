@@ -1,0 +1,125 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const path = require('node:path'),
+  fs = require('node:fs')
+const { pathToFileURL } = require('node:url')
+require('./rules.js')
+const roots = process.argv.slice(2)
+async function test(browser, key, width, root) {
+  const p = await browser.newPage({
+    viewport: { width, height: 800 },
+    hasTouch: true,
+    isMobile: width < 800,
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.setDefaultTimeout(5000)
+  const tap = (t) => p.getByText(t, { exact: true }).first().tap()
+  const pack = boards[key]
+  const shot = async (suffix) => {
+    if (process.env.SHOTS)
+      await p.screenshot({
+        path: path.join(
+          process.env.SHOTS,
+          (root ? 'app' : 'web') + '-' + key + '-' + width + suffix + '.png',
+        ),
+        fullPage: true,
+      })
+  }
+  const cell = (i) =>
+    p.getByLabel(
+      new RegExp('^Row ' + (1 + Math.floor(i / pack[0].n)) + ', column ' + ((i % pack[0].n) + 1) + ','),
+    )
+  try {
+    if (root) {
+      root = path.resolve(root)
+      await p.route('**/*', (r) => {
+        const u = new URL(r.request().url())
+        if (u.origin !== 'http://localhost') return r.abort()
+        const f = path.join(root, u.pathname)
+        if (!f.startsWith(root + path.sep)) return r.abort()
+        return r.fulfill({
+          path: fs.existsSync(f) && fs.statSync(f).isFile() ? f : path.join(root, 'index.html'),
+        })
+      })
+      await p.goto('http://localhost/game/' + key)
+      await p.waitForTimeout(850)
+      for (const t of ['1990s', '1995']) {
+        await tap(t)
+        await p.waitForTimeout(240)
+      }
+      await tap(key === 'lantern-flip' ? 'Confirm and continue' : 'Continue')
+    } else await p.goto(pathToFileURL(path.join(__dirname, 'index.html')).href + '#' + key)
+    await p.getByText('Board 1 of 24', { exact: true }).waitFor()
+    await p.waitForTimeout(350)
+    await shot('')
+    await tap('Hint')
+    await p.getByText(/^Try row/).waitFor()
+    const seq = pack[0].moves
+    const first = key === 'peg-solitaire' ? 2 : 1
+    for (const i of seq.slice(0, first)) await cell(i).tap()
+    await p.getByText('Moves · 1', { exact: true }).waitFor()
+    await p.waitForTimeout(180)
+    await p.reload()
+    await p.getByText('Moves · 1', { exact: true }).waitFor()
+    await tap('Restart')
+    await tap('Cancel')
+    await tap('Undo')
+    await p.getByText('Moves · 0', { exact: true }).waitFor()
+    for (const i of seq) await cell(i).tap()
+    await p.getByText('Board complete!', { exact: true }).waitFor()
+    await tap('Next puzzle')
+    await p.getByText('Board 2 of 24', { exact: true }).waitFor()
+    await p.getByLabel('Previous board').tap()
+    await tap('Replay')
+    await p.getByLabel('Previous board').tap()
+    await p.getByText('Board 24 of 24', { exact: true }).waitFor()
+    await shot('-last')
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+    if (width === 390) {
+      // Drive the rendered controls with the same solutions as the native app packs.
+      await p.getByLabel('Next board').tap()
+      for (const [index, puzzle] of pack.entries()) {
+        const { n, moves } = puzzle
+        for (const i of moves) {
+          const label = 'Row ' + (Math.floor(i / n) + 1) + ', column ' + ((i % n) + 1) + ','
+          await p.locator('[aria-label^="' + label + '"]').evaluate((el) => el.click())
+        }
+        const message = index === 23 ? 'All boards complete!' : 'Board complete!'
+        await p.getByText(message, { exact: true }).waitFor()
+        await tap('Next puzzle')
+      }
+      await p.reload()
+      await p.getByText('24 / 24 cleared', { exact: true }).waitFor()
+      console.log(root ? 'app' : 'web', key, '24 boards complete and persisted')
+    }
+    assert.deepEqual(errors, [])
+    console.log(root ? 'app' : 'web', key, width, 'passed')
+  } catch (e) {
+    await shot('-error')
+    throw e
+  } finally {
+    await p.close()
+  }
+}
+;(async () => {
+  const b = await chromium.launch()
+  try {
+    const tests = Object.keys(boards).map(async (k, i) => {
+      if (roots.length) {
+        assert.equal(roots.length, 3)
+        for (const w of [390, 320]) await test(b, k, w, roots[i])
+      } else for (const w of [390, 320, 1200]) await test(b, k, w)
+    })
+    const results = await Promise.allSettled(tests)
+    for (const r of results)
+      if (r.status === 'rejected') {
+        console.error(r.reason)
+        process.exitCode = 1
+      }
+  } finally {
+    await b.close()
+  }
+})()

@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "peg-solitaire": [
+      "wood",
+      "#096759"
+    ],
+    "lantern-flip": [
+      "night",
+      "#6842a1"
+    ],
+    "knights-tour": [
+      "marble",
+      "#23548b"
+    ],
     "dominoes": [
       "felt",
       "#006b60"
