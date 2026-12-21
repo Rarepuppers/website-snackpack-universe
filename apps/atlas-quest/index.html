@@ -11,8 +11,12 @@
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/atlas-quest/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SnackPack Studios">
-<meta property="og:image" content="https://www.snackpackuniverse.com/apps/atlas-quest/icon.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://www.snackpackuniverse.com/apps/atlas-quest/coastline.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.snackpackuniverse.com/apps/atlas-quest/coastline.jpg">
+<meta property="og:image:width" content="1774">
+<meta property="og:image:height" content="887">
+<meta property="og:image:alt" content="Atlas Quest Offline with a globe and brass compass">
 <link rel="icon" type="image/png" href="/apps/atlas-quest/icon.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
@@ -99,6 +103,13 @@
 }
 </script>
 <!-- /store-schema -->
+<style>
+.atlas-intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(16px,3vw,42px)}
+.atlas-intro img,.atlas-gallery img{display:block;width:100%;height:auto;border-radius:18px}
+.atlas-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,26px);margin:1.4rem 0 2rem}
+.atlas-gallery a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:780px){.atlas-intro{grid-template-columns:1fr}.atlas-intro>img{grid-row:1}.atlas-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.atlas-gallery img{border-radius:10px}}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="/"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Apps</span></span></a><nav aria-label="Primary">
@@ -116,7 +127,7 @@
 </nav></div></header>
 <main>
 <section class="page-hero"><div class="shell"><div class="page-hero-card">
-  <img src="icon.png" alt="" width="128" height="128" style="border-radius:22%">
+  <div class="atlas-intro"><div>
   <p class="eyebrow">Available on Android, iPhone and iPad</p>
   <h1>Atlas Quest Offline</h1>
   <!-- offer -->
@@ -132,10 +143,21 @@
 
 </div>
 <!-- /offer -->
+  </div><img src="coastline.jpg" width="1774" height="887" fetchpriority="high" alt="Illustrated Atlas Quest globe and compass"></div>
 </div></div></section>
 <section><div class="shell"><article class="content-card">
   <h2>Can you name a country from its coastline?</h2>
   <p class="section-copy">Browse 194 country cards at your own pace. Pick a practice set on flags, capitals or maps, then try the eight questions in today’s challenge. Follow 15 chapters across five regions to collect postcards for your passport.</p>
+  <div class="atlas-gallery">
+    <a href="01-globe.webp"><img src="01-globe.webp" alt="Japan highlighted on the globe with Tokyo and the Japanese flag" width="1080" height="1920" loading="lazy"></a>
+    <a href="02-flags.webp"><img src="02-flags.webp" alt="Identify the Singapore flag from three choices" width="1080" height="1920" loading="lazy"></a>
+    <a href="03-map.webp"><img src="03-map.webp" alt="Search for Japan on the flat map" width="1080" height="1920" loading="lazy"></a>
+    <a href="04-compass.webp"><img src="04-compass.webp" alt="Compare the latitude of Mount Fuji with three sites in a free Compass puzzle" width="1080" height="1920" loading="lazy"></a>
+    <a href="05-daily.webp"><img src="05-daily.webp" alt="Find Sweden in the daily challenge" width="1080" height="1920" loading="lazy"></a>
+    <a href="06-passport.webp"><img src="06-passport.webp" alt="A Mount Fuji postcard and three earned Passport stamps" width="1080" height="1920" loading="lazy"></a>
+    <a href="07-mystery.webp"><img src="07-mystery.webp" alt="Identify France by its outline in a free Mystery Countries sample" width="1080" height="1920" loading="lazy"></a>
+    <a href="08-family.webp"><img src="08-family.webp" alt="Order three landmarks from west to east in Explorer family play, available with a one-time purchase" width="1080" height="1920" loading="lazy"></a>
+  </div>
   <h2>Take your progress with you</h2>
   <p class="section-copy">Play offline on iPhone, iPad or Android without an account. Try a Compass trail or sample Mystery Countries before deciding whether to unlock Explorer.</p>
   <p class="section-copy">All the maps and questions come with the download. Finish a round on the train or pick up where you left off on a flight. Progress stays on your device. The <a href="/atlas-quest/">browser game</a> keeps a separate save.</p>
