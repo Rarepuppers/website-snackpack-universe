@@ -1,7 +1,7 @@
 {
  "version": 2,
  "books": 85,
- "bytes": 238502834,
+ "bytes": 238502868,
  "shared": [
   "/read/",
   "/read/offline-manifest.json",

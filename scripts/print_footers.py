@@ -15,7 +15,11 @@ import qrcode
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = 'https://www.snackpackuniverse.com'
-APP = SITE + '/apps/snackpack-1-abcs-alphabet/'
+# Distinct fixed fragments for a camera open, a PDF annotation tap and
+# the parent link. No per-copy identifiers or redirect service.
+APP = SITE + '/apps/snackpack-1-abcs-alphabet/#pdf-app'
+QR = '#pdf-qr'
+TAP = '#pdf-link'
 CREDIT = '© 2026 SnackPack Studios'
 LICENSE = 'Free to copy for home and classroom use. Not for resale.'
 MARK = b'% SnackPack footer v1\n'
@@ -122,11 +126,11 @@ def footer(page, title, route, scan, invite):
         url = SITE + route
         assert (ROOT / route[1:] / 'index.html').exists(), url
         box = pdf.Rect(w-88, h-75, w-34, h-21)
-        draw_qr(shape, box, url)
+        draw_qr(shape, box, url + QR)
         label = 'Scan or tap to read and listen' if re.fullmatch('/read/[^/]+/', route) else 'Scan or tap to open online'
         shape.insert_text((37, h-29), label, fontsize=8.5, color=teal)
-        page.insert_link(dict(kind=pdf.LINK_URI, uri=url, **{'from': box}))
-        page.insert_link(dict(kind=pdf.LINK_URI, uri=url, **{'from': pdf.Rect(37,h-38,151,h-24)}))
+        page.insert_link(dict(kind=pdf.LINK_URI, uri=url + TAP, **{'from': box}))
+        page.insert_link(dict(kind=pdf.LINK_URI, uri=url + TAP, **{'from': pdf.Rect(37,h-38,151,h-24)}))
     if invite:
         prompt = 'Parents, try the ABCs app for offline reading   ·   snackpackuniverse.com/apps/'
         shape.insert_text((157,h-29), prompt, fontsize=8.5, color=teal)
@@ -139,14 +143,27 @@ def footer(page, title, route, scan, invite):
 def finish(path, sources=None, reframe=False):
     with pdf.open(path) as doc:
         marked = MARK in doc[0].read_contents()
-        if marked and not reframe:
+        # Refresh only the last footer on existing standalone downloads.
+        # Collections are rebuilt separately from the individual books.
+        refresh = marked and not reframe
+        if refresh and any(link.get('uri') == APP for link in doc[-1].get_links()):
             return
         route = destination(path)
         title = title_for(path, doc, route)
         for page in doc:
             last = page.number == len(doc)-1
             scan = last
-            if marked:
+            if refresh:
+                if not last:
+                    continue
+                title = page.get_text().rsplit(CREDIT + '   ·   ', 1)[1].splitlines()[0]
+                ref = page.get_contents()[-1]
+                assert doc.xref_stream(ref).startswith(MARK)
+                doc.update_stream(ref, b'')
+                for link in page.get_links():
+                    if link['from'].y1 > page.rect.height-45:
+                        page.delete_link(link)
+            elif marked:
                 # A single handout extracted from the four-page activity.
                 ref = page.get_contents()[-1]
                 assert doc.xref_stream(ref).startswith(MARK)
@@ -203,11 +220,11 @@ def check():
                 if n in scans:
                     url = SITE + scans[n]
                     assert (ROOT / scans[n][1:] / 'index.html').is_file(), url
-                    assert links.count(url) >= 2, (path, n, links)
+                    assert links.count(url + TAP) == 2 and url + QR not in links, (path, n, links)
                     w, h = page.rect.width, page.rect.height
                     pix = page.get_pixmap(clip=(w-95,h-82,w-25,h-15), dpi=180, colorspace=pdf.csGRAY)
                     code = zxingcpp.read_barcode(Image.frombytes('L', (pix.width, pix.height), pix.samples))
-                    assert code and code.text == url, (path, n, url)
+                    assert code and code.text == url + QR, (path, n, url)
                     counts['codes'] += 1
     print('Verified print footers and decoded QR codes', counts)
 

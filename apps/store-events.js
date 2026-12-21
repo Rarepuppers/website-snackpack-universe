@@ -15,11 +15,26 @@
   }
   const page = document.querySelector('.shop-offer')?.dataset.app;
   if (page || document.querySelector('.shop-grid')) count('view/' + (page || 'directory'));
+  const pdf = page === 'snackpack-1-abcs-alphabet' && location.hash === '#pdf-app';
+  if (pdf) {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const opened = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', opened);
+      count('pdf-abcs/open');
+    };
+    document.addEventListener('visibilitychange', opened);
+    opened();
+  }
   const guide = document.querySelector('.guide-choice')?.dataset.guide;
   function click(event) {
     if (event.type === 'auxclick' && event.button !== 1) return;
     const link = event.target.closest('a[data-platform][data-app]');
     if (!link) return;
+    if (pdf && link.dataset.app === page && ['apple','play'].includes(link.dataset.platform)) {
+      // The ordinary storefront click below remains the only overall tap.
+      count('pdf-abcs/' + link.dataset.platform + '-tap');
+    }
     if (guide && link.closest('.guide-choice')) {
       count(['guide',guide,link.dataset.app,link.dataset.platform].join('/'));
       return;

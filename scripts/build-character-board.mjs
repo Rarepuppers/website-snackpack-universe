@@ -379,7 +379,7 @@ ${sheets.length ? `<section class="cast-section"><h2>Character colouring pages</
 <section class="cast-section"><h2>More colouring scenes</h2><div class="cast-extras">
 <a href="/read/events/thanksgiving/"><strong>Thanksgiving colouring packs</strong><span>Eight pictures from the harvest and Friendsgiving stories.</span></a>
 <a href="/read/events/new-year/"><strong>New Year colouring packs</strong><span>Eight pictures from the library stories.</span></a>
-</div></section>`));
+</div></section>`, '<script defer data-pdf-only src="/read/library-events.js"></script>'));
 
 const fallback = rounds[0];
 output("characters/clues/index.html", page("Who’s at the Door?", `<p class="cast-crumb"><a href="/characters/">Meet the Characters</a> / Clue game</p>
