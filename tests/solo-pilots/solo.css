@@ -264,3 +264,17 @@ nav + nav {
 }
 [data-game='color-flood'] .tile { border-radius: 26%; }
 [data-game='dice-jump'] .tile img { width: 88%; height: 88%; }
+
+.cleared-tray {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 8px;
+  color: #fffaf0;
+  pointer-events: none;
+}
+.cleared-tray strong { font-size: 1.4rem; color: #fff2a5 }
+#board .cleared-tray img { width: 42px; height: 42px; vertical-align: middle }
+#board .cleared-tray img:nth-child(2) { width: 64px; height: 64px }

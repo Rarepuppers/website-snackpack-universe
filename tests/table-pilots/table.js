@@ -170,7 +170,7 @@ function mancala(){
   const preview=pending===null?null:Mancala.sow(g,pending)
   const path=(preview||g).lastSown
   score([g.board[6],g.board[13]],'48 stones')
-  add('strong','', '← '+(g.local?'Player 2':'CPU')+' · '+g.board[13])
+  add('strong','store cpu', '← '+(g.local?'Player 2':'CPU')+' · '+g.board[13])
   for(const pits of [[12,11,10,9,8,7],Mancala.YOUR_PITS]){
     const row=add('div','pits')
     for(const i of pits){
@@ -181,14 +181,14 @@ function mancala(){
         render()
       }:null,'pit')
       b.dataset.pit=i
-      if(g.board[i])b.classList.add(i<6?"stone-red":"stone-blue")
+      if(g.board[i])b.classList.add(i<6?"stone-blue":"stone-red")
       b.setAttribute('aria-label',(i<6?'Bottom pit '+(i+1):'Top pit '+(13-i))+', '+g.board[i]+' stones')
       b.classList.toggle('path',path.includes(i))
       b.classList.toggle('last',path.at(-1)===i)
       b.classList.toggle('chosen',pending===i)
     }
   }
-  add('strong','',(g.local?'Player 1':'You')+' · '+g.board[6]+' →')
+  add('strong','store you',(g.local?'Player 1':'You')+' · '+g.board[6]+' →')
   const names=g.local?['Player 1','Player 2']:['You','CPU']
   if(over)return result((g.winner<0?'Tie game':names[g.winner]+' '+(g.winner===0&&!g.local?'win!':'wins'))+' · Final sweep '+g.swept)
   if(preview){

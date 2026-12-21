@@ -110,7 +110,7 @@ function eights(){
   const center=add(board,'div','','center')
   button(center,'Stock '+g.stock.length,g.stock.length?draw:null,'pile stock')
   TableArt.face(add(center,'div',Eights.label(top),'pile '+(Deck.isRed(top)?'red':'')),Eights.label(top))
-  add(center,'strong',Eights.suits[g.suit])
+  add(center,'strong',selected===null?Eights.suits[g.suit]:'Wild '+Eights.label(hand[selected]))
   add(board,'small',g.last||'First to empty their hand wins.')
   const cards=add(board,'div','','hand')
   hand.forEach((c,i)=>{
@@ -118,13 +118,15 @@ function eights(){
       if(c.r!==8||hand.length===1)commit(Eights.play(g,i))
       else {selected=i;render()}
     }
-    TableArt.face(button(cards,Eights.label(c),human&&Eights.fits(g,c)?tap:null,'card '+(Deck.isRed(c)?'red':'')),Eights.label(c))
+    const card=button(cards,Eights.label(c),human&&Eights.fits(g,c)?tap:null,'card '+(Deck.isRed(c)?'red':''))
+    card.setAttribute('aria-pressed',String(selected===i))
+    TableArt.face(card,Eights.label(c))
   })
   statusText.textContent=Eights.message(g)
   if(!active)action('Play again',()=>commit(fresh(option())))
   else if(g.turn)later(()=>commit(Eights.cpu(g)))
   else if(selected!==null){
-    statusText.textContent='Choose a suit'
+    statusText.textContent='Choose the next suit for '+Eights.label(hand[selected])
     Eights.suits.forEach((name,i)=>action(Deck.SUIT_SYMBOL[i]+' '+name,()=>commit(Eights.play(g,selected,i))))
     action('Cancel',()=>{selected=null;render()})
   }else if(draw)action(g.stock.length?'Draw one':'Pass',draw)

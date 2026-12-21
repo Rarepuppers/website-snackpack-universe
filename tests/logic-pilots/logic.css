@@ -41,12 +41,12 @@ nav+nav{margin-top:-7px}
 #field .wall.over{color:#ff9983}
 #field .light{background:#ffe4a8}
 #field .light.bulb{background:radial-gradient(#fff9dd,#ffcd55)}
-#field .circle{--ink:#dd7900}
+#field .circle{--ink:#f9a825}
 #field .diamond{--ink:#3949ab}
 #field :is(.circle,.diamond){background:var(--ink);box-shadow:inset 0 0 0 4px #fffdf6}
 #field .fixed{box-shadow:none}
 #field .fixed:before{content:'';position:absolute;right:6%;top:6%;width:16%;height:16%;background:url('cell-given.png') center/contain no-repeat}
 #field :is(.circle,.diamond):after{box-sizing:border-box;content:'';width:43%;height:43%;border:3px solid white}
-#field .circle:after{border-radius:50%}
+#field .circle:after{border-radius:50%;border-color:#1c1206}
 #field .diamond:after{transform:rotate(45deg) scale(.84);border-radius:3px}
 #field button.wrong{outline:4px solid #b42230;outline-offset:-4px}

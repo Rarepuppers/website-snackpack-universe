@@ -118,6 +118,21 @@ function render() {
     })
     action('Restart', () => apply(s.change([])), false, true)
   } else if (s.done) {
+    if (key === 'marble-sweep') {
+      const banner = document.createElement('div')
+      banner.className = 'cleared-tray'
+      const gems = document.createElement('div')
+      for (const index of [0, 2, 1]) {
+        const img = document.createElement('img')
+        img.src = key + (index ? '-' + index : '') + '.png'
+        img.alt = ''
+        gems.append(img)
+      }
+      const title = document.createElement('strong')
+      title.textContent = 'Tray cleared!'
+      banner.append(gems, title, s.moves === 1 ? '1 move' : s.moves + ' moves')
+      board.append(banner)
+    }
     action('Replay', () => apply(s.change([])))
     action('Next puzzle', () => apply(s.next(1)), false, true)
   } else {

@@ -21,6 +21,8 @@ async function check(browser,width){
   await page.goto(url)
   await shot('eights')
   await tap('.hand button:enabled')
+  assert.equal(await page.locator('.hand [aria-pressed="true"]').count(),1)
+  assert.match(await page.innerText('#status'),/Choose the next suit for 8/)
   await action('Cancel')
   await tap('.hand button:enabled')
   await action('♣ Clubs')

@@ -93,6 +93,7 @@ async function test(browser, key, width, root) {
     await p.getByText('Moves · 0', { exact: true }).waitFor()
     for (const i of seq) await cell(i).tap()
     await p.getByText('Board complete!', { exact: true }).waitFor()
+    if (!root && key === 'marble-sweep') assert.equal(await p.locator('.cleared-tray img').count(), 3)
     await tap('Next puzzle')
     await p.getByText('Board 2 of 24', { exact: true }).waitFor()
     await p.getByLabel('Previous board').tap()

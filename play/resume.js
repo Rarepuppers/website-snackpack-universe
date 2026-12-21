@@ -34,6 +34,25 @@
     var pendingChoice = false;
     var destroyed = false;
     var currentVariant = variant();
+    // Keep an older FreeCell tab from replacing a later move or reviving a
+    // cleared deal on pagehide. Other games keep their existing save policy.
+    var observed = new Map();
+    function remember(key) {
+      if (options.protectNewerSave) observed.set(key, window.SnackPackStore.get(key));
+    }
+    // A save can be created and cleared again while this tab is idle.
+    var changedElsewhere = {};
+    function onStorage(event) {
+      if (observed.has(event.key) && event.newValue !== observed.get(event.key)) {
+        observed.set(event.key, changedElsewhere);
+      }
+    }
+    if (options.protectNewerSave) window.addEventListener("storage", onStorage);
+    function stale(key) {
+      return options.protectNewerSave && observed.has(key) &&
+        window.SnackPackStore.get(key) !== observed.get(key);
+    }
+    remember(storageKey(currentVariant));
 
     function variant() {
       try { return String(options.variant ? options.variant() : "default"); }
@@ -80,13 +99,20 @@
       catch (error) { return false; }
       if (payload == null) return false;
       currentVariant = variant();
-      return window.SnackPackStore.setJSON(storageKey(currentVariant), {
+      var key = storageKey(currentVariant);
+      if (stale(key)) {
+        announce("Another tab changed this deal. Saving paused here. Reload to see the latest game.");
+        return false;
+      }
+      var written = window.SnackPackStore.setJSON(key, {
         schemaVersion: options.schemaVersion || 1,
         gameVersion: options.gameVersion || 1,
         variant: currentVariant,
         updatedAt: Date.now(),
         payload: payload,
       });
+      if (written) remember(key);
+      return written;
     }
 
     function changed() {
@@ -99,7 +125,14 @@
       window.clearTimeout(timer);
       var targetVariant = forVariant || variant();
       if (targetVariant === currentVariant && pendingChoice) removePrompt();
-      return window.SnackPackStore.remove(storageKey(targetVariant));
+      var key = storageKey(targetVariant);
+      if (stale(key)) {
+        announce("Another tab changed this deal. Saving paused here. Reload to see the latest game.");
+        return false;
+      }
+      var removed = window.SnackPackStore.remove(key);
+      if (removed) remember(key);
+      return removed;
     }
 
     function removePrompt() {
@@ -116,6 +149,7 @@
     function offerResume() {
       currentVariant = variant();
       var saved = read(currentVariant);
+      remember(storageKey(currentVariant));
       if (!saved) return;
       pendingChoice = true;
       prompt = document.createElement("section");
@@ -137,6 +171,12 @@
 
       prompt.querySelector("[data-resume]").addEventListener("click", function () {
         try {
+          if (stale(storageKey(currentVariant))) {
+            removePrompt();
+            offerResume();
+            announce("This save changed in another tab. Check the latest deal before resuming.");
+            return;
+          }
           if (options.restore(saved.payload) === false) throw new Error("Invalid saved game");
           removePrompt();
           announce("Saved game restored.");
@@ -149,6 +189,12 @@
       });
 
       prompt.querySelector("[data-discard]").addEventListener("click", function () {
+        if (stale(storageKey(currentVariant))) {
+          removePrompt();
+          offerResume();
+          announce("The save changed in another tab. Your newer progress is safe.");
+          return;
+        }
         clear(currentVariant);
         removePrompt();
         announce("Saved game discarded. A fresh game is ready.");
@@ -181,6 +227,7 @@
       discard: clear,
       destroy: function () {
         destroyed = true;
+        window.removeEventListener("storage", onStorage);
         window.clearTimeout(timer);
         removePrompt();
         document.removeEventListener("visibilitychange", flushOnHide);

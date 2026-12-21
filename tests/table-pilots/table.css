@@ -49,3 +49,9 @@ details{margin:18px 0 8px;border-top:1px solid #dfd2c0}summary{padding:12px 0;fo
 .boxes #board{background:linear-gradient(#fff9e7ed,#fff9e7ed),url('../strategy-pilots/painted-walnut.png') center/cover;box-shadow:inset 0 0 0 3px #926339,0 4px 10px #54210922}
 .boxes .dot{box-shadow:0 1px 2px #46221c88}
 .gin .stock,.eights .stock{background:linear-gradient(#17153270,#17153270),url('../../play/shared-assets/game-ui/card-decks/backs/classic-navy.webp') center/cover;text-shadow:0 1px 3px #000}
+
+.mancala .store { display:block; padding:6px; border-radius:18px; color:white }
+.mancala .store.you, .mancala #score b:first-child { background:#3d2ebf }
+.mancala .store.cpu, .mancala #score b:last-child { background:#bd2144 }
+.gin .hand { display:flex; flex-wrap:wrap; justify-content:center }
+.gin .hand .card { width:calc((100% - 30px)/6); min-width:0 }
