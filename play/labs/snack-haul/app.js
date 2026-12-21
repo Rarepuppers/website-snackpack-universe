@@ -1318,6 +1318,7 @@ function finishDelivery(g) {
   const stars = "★".repeat(r.stars) + "☆".repeat(3 - r.stars);
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
     <h2 tabindex="-1">${d.topup ? "Top-Up Run: stop " + r.stops : d.long ? "Long Haul: " + r.metres + " m" : d.daily && r.status === "done" ? "Daily complete" : r.status === "done" ? "Delivered!" : "Delivery failed"}</h2>
+    ${receipt(r, d)}
     ${d.topup ? `<p>Score ${r.score}${longBest ? ". Your best today!" : ", today's best " + ((save.topupBest || {})[d.id] || 0) + "."} Every load on board at a stop scores. Same road all day, a new one tomorrow.</p>` : d.long ? `<p>Score ${r.score}${longBest ? ". New best for this truck!" : ", best " + (save.long[r.truck] || 0) + "."} Best distance in ${esc(SH.REGIONS[d.region].name)}: ${save.longBest[d.region] || 0} m</p>` : `<div class="stars" aria-label="${r.stars} stars">${[...stars].map((c) => `<span>${c === "★" ? ico("star_on", c, "ico star") : ico("star_off", c, "ico star")}</span>`).join("")}</div>`}
     ${progress ? `<p class="career-result" role="status">${esc(progress)}</p>` : ""}
     ${onward ? `<p class="career-next" data-result-next>${esc(onward.detail)}</p>` : ""}
@@ -1458,14 +1459,26 @@ function askForReview(r, d) {
 function cheapestUpgrade() {
   return SH.UPGRADES.map((u) => ({ name: u.name, level: level(u.id) + 1, cost: SH.upgradeCost(level(u.id)) })).filter((u) => u.cost != null).sort((a, b) => a.cost - b.cost)[0] || null;
 }
-// One line on what is closest: a medal, the last stars, or the next upgrade.
+function receipt(r, d) {
+  if (d.long || d.topup) return "";
+  const done = r.status === "done";
+  const count = d.dropoffs ? "homes visited" : done ? "delivered" : "on board";
+  const tier = ["Bronze", "Silver", "Gold"][r.medal];
+  let target = "Gold earned";
+  if (!done) target = "Bronze target · " + r.medals.bronze + "s";
+  else if (r.dockHit) target = "Stop clear of the wall";
+  else if (r.stars < 2) target = "Two stars for a medal";
+  else if (tier) {
+    const gap = r.time - r.medals[tier.toLowerCase()];
+    target = tier + " · " + (gap > 0 ? (Math.ceil(gap * 10) / 10).toFixed(1) + "s faster" : "time met");
+    if (tier === "Gold" && r.stars < 3) target += " + three stars";
+  }
+  return `<div class="receipt"><b>${r.kept}/${r.total} ${count}</b><span>${target}</span></div>`;
+}
+
+// Point to the last stars, challenge or next upgrade.
 function nextBest(r, d) {
   if (d.long || d.daily || d.order || d.testDrive) return "";
-  if (r.status === "done" && r.stars === 3 && r.medal < 3 && !r.dockHit) {
-    const target = r.medal === 2 ? r.medals.gold : r.medal === 1 ? r.medals.silver : r.medals.bronze;
-    const gap = r.time - target;
-    if (gap > 0 && gap < 15) return (["Bronze", "Silver", "Gold"][r.medal]) + " is " + gap.toFixed(1) + "s faster.";
-  }
   if (r.status === "done" && r.stars < 3) {
     const need = r.total - r.kept;
     return (d.dropoffs ? "Visit " : "Keep ") + need + " more " + (d.dropoffs ? "home" : d.id === "bakery-1" ? "crate" : "load") + (need === 1 ? "" : "s") + " for three stars.";
@@ -1694,7 +1707,7 @@ function unlockSheet() {
     return;
   }
   const c = paidCounts(), from = state.unlockFrom;
-  const title = from === "truck" || from === "crew-truck" ? "Keep every truck" : from === "route" || from === "routes" ? "Open every road" : from === "long" ? "Long Haul everywhere" : from === "orders" ? "Meet every customer" : "Unlock Pro";
+  const title = from === "truck" || from === "crew-truck" ? "Keep every truck" : from === "route" || from === "routes" ? "Open every road" : from === "long" ? "Long Haul everywhere" : from === "orders" ? "Meet every customer" : "Full Game";
   const list = `<ul class="lines">
       ${crewInfo && nativeApp ? "<li><span>Sub-Zero Penguin and the Roo Ute, yours straight away</span><b>✓</b></li>" : ""}
       <li><span>${c.regions} more regions and ${c.routes} more routes</span><b>✓</b></li>
@@ -1714,16 +1727,26 @@ function unlockSheet() {
     return;
   }
   const unavailable = !billing.ready && billing.waited;
-  const buy = billing.busy ? "Waiting for " + STORE_NAME + "…" : unavailable ? "Try again" : !billing.ready ? "Loading the store…" : "Unlock" + (price ? " for " + price : "");
-  sheet.innerHTML = `${hero ? `<div class="${heroClass}" style="background-image:url('${hero}')"><span class="badge-one">One-time</span></div>` : ""}
-    <h2>${esc(title)}</h2>${regionStrip()}${list}
+  const buy = billing.busy ? "Waiting for " + STORE_NAME + "…" : unavailable ? "Try again" : !billing.ready ? "Loading the store…" : "Buy Full Game";
+  const focus = ["[data-restore]", "[data-buy], [data-retry]", "[data-act=unlock-close]", ".benefits"]
+    .find((selector) => sheet.contains(document.activeElement) && document.activeElement.matches(selector));
+  const scroll = sheet.querySelector(".benefits")?.scrollTop || 0;
+  sheet.innerHTML = `<div class="showroom">
+      ${hero ? `<div class="${heroClass}" style="background-image:url('${hero}')"></div>` : ""}
+      <div><h2>${esc(title)}</h2><strong>${price ? esc(price) + " once" : "One payment"}</strong> · No ads</div>
+    </div>
+    <div class="benefits" tabindex="0" role="region" aria-label="Full Game benefits">${list}${regionStrip()}</div>
     ${billing.note ? `<p class="challenge">${esc(billing.note)}</p>` : unavailable ? `<p class="challenge">The store price isn't available right now. You can keep playing and try again later.</p>` : ""}
-    <div class="row" style="margin-top:10px">
+    <div class="row purchase-actions">
       <button class="btn primary" ${unavailable ? "data-retry" : "data-buy"}${billing.busy || (!billing.ready && !unavailable) ? " disabled" : ""}>${esc(buy)}</button>
       <button class="btn" data-restore${billing.busy ? " disabled" : ""}>Restore purchase</button>
-      <button class="btn" data-act="unlock-close">Not now</button>
-    </div>
-    <p class="note">One payment. No ads. Every future road included.</p>`;
+      <button class="btn" data-act="unlock-close">Back</button>
+    </div>`;
+  sheet.querySelector(".benefits").scrollTop = scroll;
+  if (focus) {
+    const target = sheet.querySelector(focus);
+    (target?.disabled ? sheet.querySelector("[data-act=unlock-close]") : target)?.focus({ preventScroll: true });
+  }
 }
 // Ask the app for the price; if it hasn't come within 6 s, say so and offer Try again.
 function askForPrice() {
@@ -1798,13 +1821,13 @@ function pause() {
   const what = d.order ? SH.orderText(d) : ch ? "Challenge: " + SH.challengeText(ch) + (save.challenge[d.id] ? " ✓" : "") : "";
   const m = state.game.medals;
   sheet.innerHTML = `<h2>Paused</h2>${what ? `<p class="challenge">${esc(what)}</p>` : ""}${d.long || d.winter ? "" : `<p>Gold ${m.gold}s with the whole load, silver ${m.silver}s, bronze ${m.bronze}s.</p>`}
-    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="resume">Keep driving</button><button class="btn" data-act="retry">Restart</button>${d.garageTrial ? '<button class="btn" data-act="delivery-back">Leave practice</button>' : '<button class="btn" data-act="home">Leave delivery</button>'}</div>
+    <div class="row pause-actions"><button class="btn primary" data-act="resume">Resume</button><button class="btn" data-act="retry">Restart</button>${d.garageTrial ? '<button class="btn" data-act="delivery-back">Leave practice</button>' : '<button class="btn" data-act="home">Leave delivery</button>'}</div>
     <div class="row pause-settings" role="group" aria-label="Quick settings">${quickSettings()}</div>`;
   veil.classList.add("on");
 }
 // Sound, music and vibration on the pause card: changing them keeps the run going.
 function quickSettings() {
-  const one = (group, label, on) => `<button class="tab" data-quick="${group}" aria-pressed="${on}">${label} ${on ? "on" : "off"}</button>`;
+  const one = (group, label, on) => `<button class="tab" data-quick="${group}" aria-pressed="${on}">${label} <span>${on ? "On" : "Off"}</span></button>`;
   return one("sound", "Sound", !!save.sound) + one("music", "Music", save.music !== false) +
     (nativeApp ? one("haptics", "Vibration", save.haptics !== false) : "");
 }
@@ -2070,12 +2093,19 @@ function nextUp() {
   return progress ? [{ text: progress }, ...ranked.slice(0, 2)] : ranked.slice(0, 3);
 }
 
+function dispatchLabel(action) {
+  const d = action.road;
+  const detail = `<small>${esc(action.detail)}</small>`;
+  if (!d || d.daily || d.long || d.winter) return detail;
+  return detail + `<small class="manifest">${ico("load", "📦")} ${loadSummary(d)} · ${ico("medal_gold", "🥇")} Gold ${SH.medalTimes(d).gold}s</small>`;
+}
+
 function homeScreen() {
   const action = careerAction(undefined, "Drive"), today = localDate(), doneToday = save.daily.last === today;
   ui.innerHTML = `<div class="home">
     <div class="topbar"><div class="brand"><h1>${artUrl("logo") ? `<img class="logo" src="${artUrl("logo")}" alt="Snack Haul">` : "Snack Haul"}</h1><p>${webTrial ? "Web trial · upgrades included" : "Get the load there in one piece."}</p></div>${purse()}</div>
     <div class="menu">
-      <button class="btn primary" data-nav="play">${esc(action.label)}<small>${esc(action.detail)}</small></button>
+      <button class="btn primary" data-nav="play">${esc(action.label)}${dispatchLabel(action)}</button>
       <button class="btn career-progress" data-nav="routes">${ico("routes")} Career progress<small>${esc(SH.REGIONS[action.region].name)} · ${esc(careerProgress(action.region))}</small></button>
       <button class="btn" data-nav="events">${ico("daily")} Daily and weekly<small>${doneToday ? "Daily done · " + save.daily.streak + "-day streak" : "World Tour: " + esc(SH.REGIONS[SH.dailyRegion(today)].name) + " +" + SH.BALANCE.dailyPay}${cupTier(cup()) ? " · " + cupTier(cup()) + " cup" : ""}</small></button>
       <button class="btn" data-nav="long">${ico("long_haul")} Long Haul and Top-Up<small>${Object.keys(save.longBest).length ? "Best " + Math.max(...Object.values(save.longBest)) + " m" : "How far can you get?"}</small></button>
@@ -2281,13 +2311,13 @@ function routeSheet(d, trigger) {
   const loads = p.load.map((k, i) => `<span class="ld${i >= p.load.length - p.pickup ? " later" : ""}">${ico("cargo_" + k, CARGO_EMOJI[k] || "📦")}</span>`).join("");
   const trucks = Object.entries((save.truckBest || {})[d.id] || {}).sort((a, b) => a[1] - b[1]).map(([id, t]) => esc(SH.truckSpec(id).name) + " " + t + "s").join(" · ");
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Route details"><h2>${esc(d.name || "")}</h2>
+    <div class="loads" aria-label="${p.load.length} loads">${loads}${p.pickup ? `<small> last ${p.pickup} at the pickup stop</small>` : ""}</div>
+    <p>${ico("medal_gold", "🥇")} Gold ${m.gold}s with the whole load · silver ${m.silver}s · bronze ${m.bronze}s</p>
     <p class="career-result">${save.stars[d.id] ? `Best · ${starsText(save.stars[d.id])} of 3` : "Ready to drive"}</p>
     <p class="sub">${esc(starGuide(d.dropoffs || d.load.length, d.dropoffs))}</p>
     <p class="sub">For ${esc(SH.CUSTOMERS[d.track === "fair" ? 7 : d.side && !d.after ? 6 : d.region].name)} · ${p.len} m${ahead.length ? ". Ahead: " + ahead.join(", ") : ""}.</p>
-    <div class="loads" aria-label="${p.load.length} loads">${loads}${p.pickup ? `<small> last ${p.pickup} at the pickup stop</small>` : ""}</div>
     ${ROUTE_TIPS[d.id] ? `<p>${esc(ROUTE_TIPS[d.id])}</p>` : ""}
     ${p.pickup && !d.long && !d.dropoffs ? `<p class="sub">${ico("cargo_" + SH.bonusCargoFor(d), CARGO_EMOJI[SH.bonusCargoFor(d)] || "📦")} ${esc(SH.stopName(d))}: up to ${SH.bonusCapFor(d)} bonus loads</p>` : ""}
-    <p>${ico("medal_gold", "🥇")} Gold ${m.gold}s with the whole load · silver ${m.silver}s · bronze ${m.bronze}s</p>
     ${ch ? `<p class="challenge">${ico("challenge", "🎯")} ${esc(SH.challengeText(ch))}${save.challenge[d.id] ? " ✓" : ""}</p>` : ""}
     <p class="sub">${best ? "Your best " + best + "s" : "Not driven yet"}${rival ? " · Dash Dalloway " + rival.t + "s" : ""}</p>
     ${d.ramps?.length ? `<button class="tab" data-act="practice" data-id="${d.id}">Practise with landing flags · no rewards</button>` : ""}
@@ -2369,7 +2399,7 @@ function garageScreen() {
     const owned = ownsTruck(t.id), selected = owned && save.truck === t.id;
     if (t.id==="sleigh" && (!owned || !event)) return `<button class="truck" disabled><b>Jingle Sleigh</b><small>${owned?"Back next winter":"Earn it at Advent door 3"}</small></button>`;
     const action = owned ? `data-truck="${t.id}" aria-pressed="${selected}"` : `data-compare="${t.id}"`;
-    const price = selected ? "Driving" : owned ? "Owned" : truckPaid(t.id) ? ico("lock", "🔒") + (t.id === "rooute" && !nativeApp ? (CREW_IN_APPS ? " In the app" : " Coming soon") : " Full game") : ico("coin", "🪙") + " " + t.cost;
+    const price = selected ? "✓ Driving" : owned ? "Owned" : truckPaid(t.id) ? ico("lock", "🔒") + (t.id === "rooute" && !nativeApp ? (CREW_IN_APPS ? " In the app" : " Coming soon") : " Full game") : ico("coin", "🪙") + " " + t.cost;
     return `<button class="truck" ${action}>
       ${artUrl("portrait_" + t.id) ? `<img class="portrait" src="${artUrl("portrait_" + t.id)}" alt="">` : ""}<b>${esc(t.name)}</b><small>${esc(t.desc)}</small>
       ${t.id === "rooute" ? `<small>Speed ${t.stats.speed} · Grip ${t.stats.grip} · Load ${t.stats.load}</small>` : ""}
@@ -2425,8 +2455,9 @@ function garageScreen() {
   };
   const rewards = nextUp();
   const action = garageAction();
-  ui.innerHTML = `<section class="panel garage-panel">${panelHead("Garage", "garage-back")}
-    <button class="btn primary garage-continue" data-nav="garage-continue">${esc(action.label)}<small>${esc(action.detail)}</small></button>
+  ui.innerHTML = `<div class="truck-bay" aria-hidden="true"><b>${esc(SH.truckSpec(save.truck).name)}</b></div>
+    <section class="panel garage-panel">${panelHead("Garage", "garage-back")}
+    <button class="btn primary garage-continue" data-nav="garage-continue">${esc(action.label)}${dispatchLabel(action)}</button>
     <nav class="tabs garage-tabs" aria-label="Garage">${tabs}</nav>
     ${rewards.length ? `<div class="garage-goals" aria-label="Next up"><b>Next up</b><ul>${rewards.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul></div>` : ""}
     ${content[state.garageTab]}</section>`;
@@ -2497,9 +2528,10 @@ function settingsScreen() {
     opt("quality", q, q[0].toUpperCase() + q.slice(1), save.quality === q)).join("");
   const proControls = save.pro ? '<span class="settings-value">Unlocked ✓</span>' : '<button class="tab" data-unlock="settings">Unlock</button>';
   ui.innerHTML = `<section class="panel settings-panel">${panelHead("Settings")}
-    ${section("Audio",
+    ${section(nativeApp ? "Audio and vibration" : "Audio",
       row("Sound", toggle("sound", save.sound)) +
       row("Music", toggle("music", save.music !== false)) +
+      (nativeApp ? row("Vibration", toggle("haptics", save.haptics !== false)) : "") +
       row("Volume", `<label>Sound <input type="range" min="0" max="100" step="5" value="${Math.round((save.sfxVol ?? 1) * 100)}" data-vol="sfxVol" aria-label="Sound volume"></label>
         <label>Music <input type="range" min="0" max="100" step="5" value="${Math.round((save.musicVol ?? 1) * 100)}" data-vol="musicVol" aria-label="Music volume"></label>`, "", "settings-volume"))}
     ${section("Driving",
@@ -2510,7 +2542,6 @@ function settingsScreen() {
       row("Pedal layout", opt("pedalLayout", "std", "Brake left", !save.pedalLayout || save.pedalLayout === "std") +
         opt("pedalLayout", "swap", "Brake right", save.pedalLayout === "swap") + opt("pedalLayout", "one", "One thumb", save.pedalLayout === "one")) +
       row("Horn button", opt("horn", 1, "Show", save.hornButton !== false) + opt("horn", 0, "Hide", save.hornButton === false)) +
-      (nativeApp ? row("Vibration", toggle("haptics", save.haptics !== false)) : "") +
       row("Ghost and rival", toggle("ghost", save.ghostOn !== false)))}
     ${section("Display and accessibility",
       row("Graphics", graphics, save.quality === "auto" && world ? `Auto is using ${world.quality.name} quality.` : "Auto adjusts graphics for your device.") +

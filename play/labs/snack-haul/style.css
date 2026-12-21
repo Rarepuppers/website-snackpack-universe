@@ -373,3 +373,151 @@ html.big-text .sheet, html.big-text .panel { font-size: 1.05em; }
 .delivery-board b { color:#ffdc74; }
 .delivery-board small { display:block; margin-top:4px; color:#ffefbc; }
 @media(max-height:360px) { .roadmap { height:62px; } .roadmap img { height:22px; } }
+
+/* Enamel dashboard. Keep the original control boxes and draw the bevels inside. */
+:root {
+  --rim: inset 0 2px #fff4cf44, inset 0 -4px #180e0a55, 0 2px 0 #22150fc9;
+  --enamel: linear-gradient(#604637, #453023);
+  --road: linear-gradient(#31736d, #194947);
+  --brass: linear-gradient(#ffe696, #ffc249 52%, #efa635);
+}
+.panel, .sheet {
+  background: linear-gradient(118deg, #443123fa, #281c17fa 75%);
+  border-color: #957456;
+  box-shadow: inset 0 2px #ffe0a633, 0 6px 20px #180e0a66;
+}
+.panel { border-left: 3px solid #936a47; }
+.sheet { border-width: 2px; }
+.phead, .settings-section h3 { color: #ffdb89; }
+.phead { border-bottom: 2px dashed #ffdfab44; padding-bottom: 8px; }
+.btn, .menu .btn, .dock .btn, .back, .tab, .truck, .route, .pill {
+  background: var(--enamel); box-shadow: var(--rim); border-color: #bb94705e;
+  text-shadow: 0 1px 1px #250f0a99;
+}
+.dock .btn, .back, .tab[data-region], .garage-tabs .tab { background: var(--road); border-color: #9ed6bc77; }
+.tabs { padding: 3px 2px 5px; }
+.tab[data-region] { border-radius: 7px; box-shadow: inset 0 0 0 2px #17403a, inset 0 0 0 3px #d7fce68c, var(--rim); }
+.tab[aria-pressed="true"], .route.route-focus {
+  background: linear-gradient(#2f2018, #483327); border-color: var(--sun);
+  box-shadow: inset 0 3px 4px #1c110cab, inset 0 -3px #ffca60; color: #ffe0a3;
+}
+.btn.primary, .menu .btn.primary, .dock .dock-pro, .settings-actions [data-unlock] {
+  background: var(--brass); border-color: #ffe7a1; color: #38220f;
+  text-shadow: 0 1px #fff5; box-shadow: inset 0 2px #fff8, inset 0 -4px #bb661745, 0 3px #995018;
+}
+:is([data-nav="play"], .garage-continue, [data-act="drive"], [data-act="resume"]).btn {
+  position: relative; padding-right: 40px;
+}
+:is([data-nav="play"], .garage-continue, [data-act="drive"], [data-act="resume"])::after {
+  content: ""; position: absolute; right: 13px; top: calc(50% - 8px); width: 18px; height: 16px;
+  background: #753911; clip-path: polygon(0 0,32% 0,65% 50%,32% 100%,0 100%,33% 50%,0 0,40% 0,70% 0,100% 50%,70% 100%,40% 100%,72% 50%,40% 0);
+}
+.btn .manifest { margin-top: 3px; font-weight: 800; opacity: 1; }
+.manifest .ico { width: 1.18em; height: 1.18em; }
+:is(.btn, .truck, .tab, .route):disabled { opacity: .65; box-shadow: none; border-style: dashed; }
+button:is(.btn, .tab, .truck, .route, .back, .pause):enabled:active {
+  box-shadow: inset 0 4px 6px #190e0977, inset 0 -1px #fff4; transform: none;
+}
+button:focus-visible { outline: 3px solid #fff4ce; outline-offset: -4px; }
+
+/* Bay rails frame the existing live truck camera. */
+@media (orientation: landscape) {
+  #ui .truck-bay {
+    position: absolute; pointer-events: none; inset: 0 min(600px, 66vw) 0 0;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: linear-gradient(#20150888, transparent 22% 70%, #201508aa);
+    padding: 0 8px max(16px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    box-shadow: inset 5px 0 #463325, inset -5px 0 #463325;
+  }
+  .truck-bay::before, .truck-bay::after {
+    content: ""; position: absolute; inset: 0 0 auto; height: 8px;
+    background: repeating-linear-gradient(-55deg,#ffbd45 0 12px,#443020 12px 24px);
+    border-block: 2px solid #2a2019;
+  }
+  .truck-bay::after { top: auto; bottom: 0; }
+}
+@media (orientation: portrait) { .truck-bay { display: none; } }
+.truck-bay b, .truck .price {
+  display: inline-block; padding: 5px 13px; border-radius: 7px;
+  background: #241911; color: #ffe1a3; border: 2px solid #a7825c; box-shadow: var(--rim);
+  text-align: center; letter-spacing: .04em; font-size: .82rem;
+}
+.truck { background: radial-gradient(circle at 9px 9px,#ceb79a 2px,transparent 3px),
+  radial-gradient(circle at calc(100% - 9px) 9px,#ceb79a 2px,transparent 3px),var(--enamel); }
+.truck[aria-pressed="true"] { background-color: #27524c; background-image: var(--road); }
+.truck[aria-pressed="true"] .price { background: var(--brass); color: #351f0f; text-shadow: none; }
+.truck .portrait { background: radial-gradient(ellipse at 50% 80%, #fff0bc40, transparent 68%); }
+.settings-actions:has([data-set="sound"], [data-set="music"], [data-set="haptics"]) {
+  justify-self: end; padding: 4px; gap: 2px; background: #1f1510; border-radius: 14px; box-shadow: 0 1px #fff3;
+}
+.settings-actions :is([data-set="sound"], [data-set="music"], [data-set="haptics"]) { min-width: 60px; }
+.settings-actions [aria-pressed="true"][data-val="1"], .pause-settings [aria-pressed="true"] {
+  background: var(--road); color: #edfff6; border-color: #88dcb4; box-shadow: inset 0 3px #13332e, inset 0 -3px #88dcb4;
+}
+.pause-settings span { display: block; font-size: .8em; }
+.sheet:has(.pause-actions) { width: min(530px,100%); }
+.pause-actions, .pause-settings { display: grid; grid-template-columns: 1.25fr 1fr 1.15fr; gap: 8px; }
+.pause-actions .btn { padding-inline: 6px; }
+.pause-actions { margin-top: 8px; }
+.pause-actions [data-act="home"], .pause-actions [data-act="delivery-back"] { border: 2px dashed #d6a58e; color: #ffdcce; }
+.pause-settings:not(:has([data-quick="haptics"])) { grid-template-columns: repeat(2,1fr); }
+
+/* Only benefits scroll. Short screens keep all transactions and Back on one row. */
+.sheet:has(.purchase-actions) {
+  display: flex; flex-direction: column; width: min(610px,100%); gap: 8px; padding: 12px;
+}
+.showroom, .purchase-actions, .showroom ~ .challenge { flex: none; }
+.showroom { display: flex; gap: 12px; align-items: center; text-align: left; }
+.showroom .unlock-hero { margin: 0; width: 48%; height: clamp(72px,24vh,150px); border: 2px solid #ac8352; }
+.showroom strong { overflow-wrap: anywhere; color: #ffda86; }
+.benefits { min-height: 38px; overflow-y: auto; overscroll-behavior: contain; padding-inline: 6px; border-block: 1px dashed #ffe3b257; }
+.benefits .lines { margin: 4px 0; }
+.sheet .purchase-actions { display: grid; grid-template-columns: 1.3fr 1.2fr .7fr; gap: 7px; }
+.sheet .purchase-actions .btn { min-height: 48px; padding: 6px; overflow-wrap: anywhere; }
+.sheet .showroom ~ .challenge { margin: 0; max-height: 16vh; overflow-y: auto; }
+.receipt { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 4px; padding: 7px; margin: 6px 0;
+  background: #ffedc8; color: #452b18; font-weight: 700; border-block: 2px dashed #a88050; font-variant-numeric: tabular-nums; }
+@media (max-height: 380px) {
+  .sheet:has(.pause-actions), .sheet:has(.purchase-actions) { padding: 7px 10px; gap: 5px; }
+  .pause-settings { margin-top: 6px; padding-top: 6px; }
+  .sheet:has(.pause-actions) p { margin-block: 3px; line-height: 1.15; }
+  .showroom .unlock-hero { height: 62px; }
+}
+
+/* Instrument rims and edge treads leave the centre of each pedal clear. */
+.chip, .pause, .fuel { box-shadow: inset 0 0 0 2px #67452e66, inset 0 3px #fff7, 0 2px #45291b99; }
+#clock, #load { font-variant-numeric: tabular-nums; border-radius: 16px; }
+.pause { background: var(--enamel); color: #fff2d5; box-shadow: var(--rim); }
+.pedal { --trim: #a5ffce; border-color: var(--trim); box-shadow: inset 0 -5px #1a0d0755, 0 3px #23150e55; }
+#brake { --trim: #ffb498; --tread: 0deg; border-radius: 14px; }
+.pedal::before, .pedal::after {
+  content: ""; position: absolute; inset: 17% auto 17% 10%; width: 10%; opacity: .75; border-radius: 4px;
+  background: repeating-linear-gradient(var(--tread, 140deg),var(--trim) 0 4px,transparent 4px 9px);
+  pointer-events: none;
+}
+.pedal::after { left: auto; right: 10%; }
+.pedals-clear .pedal::before, .pedals-clear .pedal::after { opacity: .3; }
+.pedal.on { box-shadow: inset 0 6px 8px #21130b80, inset 0 0 0 3px var(--trim); }
+.pedal.on .ico, .pedal.on b { position: relative; top: 3px; }
+@media (max-width: 760px) {
+  .hud { gap: 3px; }
+  .chip { padding-inline: 5px; font-size: .76rem; }
+  #gap, #lasso, #fizz, #extra { position: absolute; top: 58px; }
+  .hud:has(#load.split, :is(#gap, #lasso, #fizz, #extra):not([hidden])) ~ :is(.toast, .hint) { top: max(100px, calc(env(safe-area-inset-top) + 92px)); }
+  #gap { right: 0; }
+  #lasso { right: 72px; }
+  #fizz { right: 110px; }
+  #extra { right: 178px; }
+}
+
+@media (max-width: 640px) {
+  html:not(.big-text) .settings-row:has([data-set="sound"], [data-set="music"], [data-set="haptics"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .phead { flex-wrap: wrap; }
+  .garage-tabs { flex-wrap: wrap; }
+}
+@media (max-height: 380px) {
+  .sheet:has(.purchase-actions) .showroom { font-size: .9rem; }
+  .sheet:has(.purchase-actions) .showroom h2 { font-size: 1.12rem; }
+}
