@@ -2054,7 +2054,7 @@ function soundPanel(){
   sheet("sounds",`<p class="eyebrow">Listening room</p><h2>Sound</h2>${natureControl()}
     ${choices.map(([key,title])=>{
       const on=key==="playMusic"?saveState[key]:!saveState[key];
-      return `<button class="ghost" data-sound="${key}" aria-pressed="${!!on}" ${key!=="muted"&&saveState.muted?"disabled":""}>${title} · ${on?"on":"off"}</button>`;
+      return `<button class="ghost garden-switch" data-sound="${key}" aria-pressed="${!!on}" ${key!=="muted"&&saveState.muted?"disabled":""}>${title} · ${on?"on":"off"}</button>`;
     }).join("")}
     <p class="note">Each home has its own tune. The music box also plays in Relax mode when selected.</p>
     <button class="text" id="back-menu">Back to menu</button>`);
@@ -2065,7 +2065,9 @@ function soundPanel(){
     saveState[key]=!saveState[key];
     if(key==="playMusic"&&saveState.playMusic)saveState.noMusic=false;
     if(key==="noMusic"&&saveState.noMusic)saveState.playMusic=false;
+    const scroll=$("sheet").scrollTop;
     sfx.unlock();syncAudio();save();soundPanel();
+    $("sheet").scrollTop=scroll;
     $("sheet").querySelector('[data-sound="'+key+'"]').focus({preventScroll:true});
   };
 }
@@ -2420,6 +2422,36 @@ $("mist").onclick = () => {
   toast(helped ? "Mist · 30 minutes closer to growing" : "All watered for this stage");
 };
 $("home").onclick=shelf;
+// Reuse the actual miniature artwork so that menu shortcuts match the tray.
+const menuPieces={
+  shelf:"shelf",life:"mosscradle","m-mix":"player","m-sound":"bell",relax:"hammock",views:"frame",
+  lighting:"lantern",glass:"globeplant","m-first":"signpost",kitchen:"berrycake",growth:"clock",
+  "m-help":"books","next-garden":"letter",store:"star",manage:"drawer",privacy:"inkpot",
+  motion:"cottonkite",haptics:"chime","m-quality":"crystal",restore:"foldmap","settings-price":"star"
+};
+function decorateMenu(){
+  for(const [id,piece] of Object.entries(menuPieces)){
+    const b=$("sheet").querySelector("#"+id);
+    if(!b)continue;
+    const label=document.createElement("span");
+    label.append(...b.childNodes);
+    const icon=new Image();
+    icon.src=thumbs[piece];icon.alt="";icon.className="menu-piece";
+    b.append(icon,label);
+    b.classList.add("pictured");
+  }
+  const prefs=$("preferences");
+  prefs.querySelector("summary").insertAdjacentHTML("afterbegin",
+    '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 6h4m6 0h8M3 12h10m6 0h2M3 18h3m6 0h9"/><circle cx="10" cy="6" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="9" cy="18" r="2.5"/></svg>');
+  prefs.querySelector("summary").addEventListener("click",()=>{
+    if(!prefs.open)requestAnimationFrame(()=>{if(prefs.open)prefs.scrollIntoView({block:"start"});});
+  });
+  for(const [id,on] of [["motion",!saveState.reduced],["haptics",!saveState.noBuzz],["m-quality",stage.post]]){
+    $(id).setAttribute("aria-pressed",String(!!on));
+    $(id).classList.add("garden-switch");
+  }
+  $("m-sound").setAttribute("aria-pressed",String(!!saveState.muted));
+}
 let menuScroll=0,menuFocus="",settingsOpen=false;
 $("menu").onclick=()=>{
   fieldSelection=selected;
@@ -2433,23 +2465,11 @@ function gardenMenu(){
   sheet("menu",`
     <img class="fern-banner" src="fern-menu.jpg" alt="Little Jar Worlds">
     <div class="jar-heading"><h2 id="garden-title"></h2><button class="primary" data-close>Back to jar</button></div>
-    <button id="next-garden" class="ghost"><small>${card?"🌱 Earn a gift":"Explore"}</small>${next} →</button>
+    <button id="next-garden" class="ghost"><small>${card?"Earn a gift":"Explore"}</small>${next}</button>
     <div class="menu-pair"><button class="ghost" id="shelf">Your shelf</button><button class="ghost" id="life">${jar().nests?.pondFrog&&!jar().pondRead?"• ":""}Life in the jar</button></div>
-    ${native&&!temporaryReview?`<button class="ghost offer-row" id="store">${full?"Full Game owned · Restore purchases":"🔒 Full Game · View price"}</button>`:""}
+    ${native&&!temporaryReview?`<button class="ghost offer-row" id="store">${full?"Full Game owned · Restore purchases":"Full Game · View price"}</button>`:""}
     <div class="menu-pair"><button class="ghost" id="m-mix">Sound settings</button><button class="ghost" id="m-sound">${saveState.muted?"Unmute":"Mute"} all</button></div>
-    <h3>View</h3>
-    <div class="menu-pair"><button class="ghost" id="relax">Relax &amp; focus</button>
-      <button class="ghost" id="views">Camera views</button>
-      <button class="ghost" id="lighting">Light · ${jar().sky && jar().sky!=="manual"?skies[jar().sky]:MOODS[stage.moodIndex].name}</button>
-      ${!story()&&!jar().wide?'<button class="ghost" id="glass">Glass · '+shapes[jar().shape||0]+'</button>':""}</div>
-    <h3>Explore</h3>
-    <div class="menu-pair">
-      ${saveState.slot===0||!story()?'<button class="ghost" id="m-first">'+(guiding()?"Pause guide":story()?"My first jar":"A firefly pond")+'</button>':""}
-      <button class="ghost" id="kitchen">Recipe book</button>
-      <button class="ghost" id="growth">Plant clock</button>
-      <button class="ghost" id="m-help">How to play</button>
-    </div>
-    <details id="preferences" ${settingsOpen?"open":""}><summary>Settings</summary><div class="menu-pair">
+    <details id="preferences" ${settingsOpen?"open":""}><summary>Settings</summary><div class="garden-options"><div class="menu-pair">
       <button class="ghost" id="motion">Motion · ${saveState.reduced?"reduced":"full"}</button>
       <button class="ghost" id="haptics">Haptics · ${saveState.noBuzz?"off":"on"}</button>
       <button class="ghost" id="m-quality">Graphics · ${stage.post?"best":"fast"}</button>
@@ -2463,8 +2483,21 @@ function gardenMenu(){
       <button class="text" data-game="snack-karts">Snack Karts</button>
       <button class="text" data-game="tabletop-hole">Tabletop Hole</button>`:""}
     <p class="note">Pond Life · ${catalogue(1,[],true).length} pieces across seven homes · ${visitors.filter(v=>!v.base).length} visitor species</p>
-    </details>
+    </div></details>
+    <h3>View</h3>
+    <div class="menu-pair"><button class="ghost" id="relax">Relax &amp; focus</button>
+      <button class="ghost" id="views">Camera views</button>
+      <button class="ghost" id="lighting">Light · ${jar().sky && jar().sky!=="manual"?skies[jar().sky]:MOODS[stage.moodIndex].name}</button>
+      ${!story()&&!jar().wide?'<button class="ghost" id="glass">Glass · '+shapes[jar().shape||0]+'</button>':""}</div>
+    <h3>Explore</h3>
+    <div class="menu-pair">
+      ${saveState.slot===0||!story()?'<button class="ghost" id="m-first">'+(guiding()?"Pause guide":story()?"My first jar":"A firefly pond")+'</button>':""}
+      <button class="ghost" id="kitchen">Recipe book</button>
+      <button class="ghost" id="growth">Plant clock</button>
+      <button class="ghost" id="m-help">How to play</button>
+    </div>
     <button class="text" id="manage">Manage jar</button>`);
+  decorateMenu();
   $("garden-title").textContent=jar().name||world().name;
   $("sheet").scrollTop=menuScroll;
   if(menuFocus)$(menuFocus)?.focus({preventScroll:true});
