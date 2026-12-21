@@ -4,7 +4,7 @@ h1{font-size:clamp(22px,6.7vw,32px)}
 #mill{aspect-ratio:1;position:relative;border-radius:5%;background:linear-gradient(#ffe3a8ad,#ffd78f9e),url('painted-walnut.png') center/cover;box-shadow:inset 0 0 0 4px #81532f,inset 0 0 0 6px #fcdd94,0 4px 9px #35140e30}
 #mill svg{width:100%;height:100%;position:absolute;inset:0}
 #mill button{width:13.6%;aspect-ratio:1;min-height:0;padding:0;position:absolute;transform:translate(-50%,-50%);background:transparent;border-radius:50%;border:0;display:grid;place-items:center;touch-action:manipulation}
-#mill button:after,#score span:before{content:'';width:93%;height:93%;background:var(--piece) center/contain no-repeat;filter:drop-shadow(0 2px 2px #37170177)}
+#mill button:after,#score > span:before{content:'';width:93%;height:93%;background:var(--piece) center/contain no-repeat;filter:drop-shadow(0 2px 2px #37170177)}
 .ivory{--piece:url('morris-white.png')}
 .black{--piece:url('morris-black.png')}
 #mill .open:after{box-sizing:border-box;width:29%;height:29%;border-radius:50%;background:#613b25;filter:none}
@@ -15,7 +15,8 @@ h1{font-size:clamp(22px,6.7vw,32px)}
 #mill .chosen,#mill .line{box-shadow:inset 0 0 0 3px #fff29c;background:#d58019}
 #mill .last:before{content:'';position:absolute;width:14%;height:14%;border-radius:50%;background:#00a387;z-index:1;border:1px solid #fff}
 #mill button:focus-visible{outline:3px solid #135e89;outline-offset:-3px}
-#score span{display:flex;align-items:center;gap:5px;font-size:clamp(11px,3.2vw,15px)}
-#score span:before{display:block;width:24px;height:24px}
+#score > span{display:flex;align-items:center;gap:5px;font-size:clamp(11px,3.2vw,15px)}
+#score > span:before{display:block;width:24px;height:24px}
 #status{min-height:2.8em;display:grid;place-items:center;margin:8px 0}
 #undo:disabled{opacity:.5}
+body[data-game="morris"] #score .player:after{content:'';width:16px;height:16px;background:var(--piece) center/contain no-repeat}

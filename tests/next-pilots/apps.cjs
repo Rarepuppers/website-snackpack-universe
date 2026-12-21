@@ -66,7 +66,8 @@ async function verify(browser,slug){
       await tap('New game')
       await tap('4 players')
       await page.reload()
-      await text('CPU 1 · 5 CPU 2 · 5 CPU 3 · 5').waitFor()
+      for(let seat=1;seat<=3;seat++)await text('CPU '+seat+' · 5').waitFor()
+      await page.screenshot({path:'/tmp/app-'+slug+'.png'})
       for(let n=0;n<500&&!await text('Play again').isVisible();n++){
         const action=page.getByRole('button',{name:/^([A2-9JQK]|10)[♣♥♠♦]$|^Draw one$|^Pass$|^♣ Clubs$/,disabled:false}).first()
         if(await action.isVisible())await action.tap()

@@ -56,12 +56,23 @@ function restore(raw){
 }
 function key(){return 'snackpack.private.v1.'+game}
 function commit(next,keep=null,explanation=''){
+  const prior=state
   state=next
   selected=keep
   note=explanation
   try{localStorage.setItem(key(),JSON.stringify(state))}
   catch{$('#save').textContent='Local save unavailable. Keep this page open.'}
   render()
+  if(game==='five'&&next.moves.length>0&&next.moves.length>prior?.moves?.length)TableArt.pop(board.querySelector('.last'))
+  if(game==='eights'&&next.pile.length!==prior?.pile?.length)TableArt.pop(board.querySelector('.pile:not(.stock)'))
+  if(game==='bridges'&&next.index===prior?.index){
+    const i=next.counts.findIndex((v,k)=>v!==prior.counts[k])
+    if(i>=0){
+      const edge=Bridges.candidateEdges(Islands[next.index])[i]
+      const islands=board.querySelectorAll('button')
+      TableArt.pop(islands[edge.a]);TableArt.pop(islands[edge.b])
+    }
+  }
 }
 function option(){
   if(game==='eights')return state.hands.length-2
@@ -95,9 +106,10 @@ function eights(){
   const active=g.outcome==='playing', human=active&&!g.turn&&selected===null
   const draw=human&&!hand.some(c=>Eights.fits(g,c))?()=>commit(Eights.draw(g)):null
   g.hands.forEach((h,i)=>add($('#score'),'b',Eights.seat(i)+' · '+h.length))
+  TableArt.players('crazy-eights',Array.from($('#score').children),active?g.turn:-1)
   const center=add(board,'div','','center')
   button(center,'Stock '+g.stock.length,g.stock.length?draw:null,'pile stock')
-  add(center,'div',Eights.label(top),'pile '+(Deck.isRed(top)?'red':''))
+  TableArt.face(add(center,'div',Eights.label(top),'pile '+(Deck.isRed(top)?'red':'')),Eights.label(top))
   add(center,'strong',Eights.suits[g.suit])
   add(board,'small',g.last||'First to empty their hand wins.')
   const cards=add(board,'div','','hand')
@@ -106,7 +118,7 @@ function eights(){
       if(c.r!==8||hand.length===1)commit(Eights.play(g,i))
       else {selected=i;render()}
     }
-    button(cards,Eights.label(c),human&&Eights.fits(g,c)?tap:null,'card '+(Deck.isRed(c)?'red':''))
+    TableArt.face(button(cards,Eights.label(c),human&&Eights.fits(g,c)?tap:null,'card '+(Deck.isRed(c)?'red':'')),Eights.label(c))
   })
   statusText.textContent=Eights.message(g)
   if(!active)action('Play again',()=>commit(fresh(option())))
@@ -123,8 +135,10 @@ function five(){
   const color=['Empty','Black','White']
   const coord=i=>String.fromCharCode(65+i%15)+(Math.floor(i/15)+1)
   const place=sq=>commit({local,moves:[...moves,sq]})
-  add($('#score'),'b',local?'Pass & Play':'You · Black')
+  add($('#score'),'b',local?'Black':'You · Black')
   add($('#score'),'span',moves.length?'Last move · '+coord(p.last):'15 × 15')
+  add($('#score'),'b',local?'White':'CPU · White')
+  TableArt.players('gomoku',Array.from(document.querySelectorAll('#score b')),done?-1:p.turn-1)
   const grid=add(board,'div','','lattice')
   p.board.forEach((v,i)=>{
     const pick=()=>{selected=i;render()}
@@ -148,6 +162,7 @@ function bridges(){
   const matched=p.islands.filter((v,i)=>v.n===deg[i]).length
   add($('#score'),'b','Puzzle '+(index+1)+' / '+Islands.length)
   add($('#score'),'span',matched+' of '+deg.length+' matched')
+  TableArt.progress('hashi',matched,deg.length)
   const grid=add(board,'div','','grid')
   const pct=n=>100*n/7+'%'
   const center=(el,c,r)=>Object.assign(el.style,{left:pct(c+.5),top:pct(r+.5)})

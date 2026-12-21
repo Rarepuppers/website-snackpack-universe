@@ -70,9 +70,13 @@ function load(){
 }
 function change(next,focus=null){
   historyStack=[...historyStack.slice(-79),{board,selected}]
+  const previous=board
   board=next
   selected=focus
   draw()
+  for(const i of new Set([...Object.keys(previous),...Object.keys(board)])){
+    if(previous[i]!==board[i])TableArt.pop(field.querySelector('[data-cell="'+i+'"]'))
+  }
 }
 function button(parent,label,fn,cls=''){
   const b=document.createElement('button')
@@ -126,6 +130,7 @@ function drawBinary(){
     change(next)
     if(!solved)message.textContent=hint.message.replace(' = 0.', ' = circle.').replace(' = 1.', ' = diamond.')
   })
+  TableArt.progress(slug,board.filter(x=>x!==-1).length,board.length)
   return [board.filter(x=>x!==-1).length+' / '+board.length+' filled',result.conflict||'Tap to cycle circle, diamond and blank. Balance each line.']
 }
 function drawLights(){
@@ -156,6 +161,7 @@ function drawLights(){
     change(next)
     if(!solved)message.textContent='Reveal · '+(next[i]?'Placed':'Removed')+' a bulb in row '+(1+Math.floor(i/p.n))+', column '+(1+i%p.n)+'.'
   })
+  TableArt.progress(slug,lit.size,total)
   return [lit.size+' / '+total+' lit',akari.lightingCue(states,conflicts,total-lit.size)]
 }
 function drawStars(){
@@ -166,6 +172,7 @@ function drawStars(){
     const b=cell(i,['','★','×'][v],['blank','star','cross'][v]+(bad?', conflict':''),()=>cycle(i),bad?'bad':v===2?'mark':'')
     region(b,i,p.region,colors[p.region[i]])
   })
+  TableArt.progress(slug,board.filter(x=>x===1).length,p.n)
   return [board.filter(x=>x===1).length+' / '+p.n+' stars',result.conflict||'One star per row, column and region. No touching.']
 }
 function drawTents(){
@@ -194,6 +201,7 @@ function drawTents(){
   })
   const prompt=selected===null?'Tap a tree for options. Tap a square to pitch a tent.':
     (options.size===1?'1 open spot':options.size+' open spots')+' · Tap the tree to deselect'
+  TableArt.progress(slug,placed.size,p.tents.length)
   return [placed.size+' / '+p.tents.length+' tents',tents.tentConflict(p,placed)||prompt]
 }
 function drawRects(){
@@ -228,6 +236,7 @@ function drawRects(){
       }
     }
   })
+  TableArt.progress(slug,result.covered,result.total)
   return [result.covered+' / '+result.total+' covered',cue]
 }
 function draw(){

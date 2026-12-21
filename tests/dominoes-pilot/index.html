@@ -46,6 +46,9 @@ footer+p{font-size:14px;color:#695745}
 @media(max-width:400px){#rack{gap:7px 4px}#rack .half{width:40px;height:40px}#felt{padding:10px}#round{font-size:13px}#chain{min-height:80px}footer{margin-top:16px}}
 @media(prefers-reduced-motion:no-preference){#chain .played{animation:drop .15s ease-out}@keyframes drop{from{transform:translateY(-7px);opacity:.65}}}
 </style>
+<link rel="stylesheet" href="../table-art/presentation.css">
+<script src="../table-art/catalog.js"></script>
+<script src="../table-art/presentation.js"></script>
 <main>
 <header><div><small><a href="../table-pilots/index.html" style="color:inherit">‹ All game pilots</a></small><h1>Dominoes</h1></div><b id="goal"></b></header>
 <details><summary>How to play</summary>
@@ -147,7 +150,9 @@ function render(focus=false,end=null){
   const {line,hands,turn,phase,scores,boneyard,finishedSeat}=game;
   const over=phase!=="playing", mine=!over&&!turn;
   const left=line[0]?.a,right=line.at(-1)?.b;
-  el("score").textContent="You "+scores[0]+"  ·  CPU "+scores[1];
+  const seats=scores.map((score,i)=>Object.assign(document.createElement('span'),{textContent:(i?'CPU ':'You ')+score}))
+  el('score').replaceChildren(...seats)
+  TableArt.players('dominoes',seats,phase==='playing'?turn:-1)
   el("goal").textContent=game.singleHand?"One hand":"First to 50";
   el("round").textContent="Hand "+game.hand+" · "+game.variant+" · "+game.difficulty;
   el("chain").replaceChildren(...line.map(t=>piece(t,false)));

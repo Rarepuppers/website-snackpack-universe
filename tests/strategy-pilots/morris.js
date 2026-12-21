@@ -34,6 +34,7 @@ function takeTurn(action){
   if(action.remove!=null)apply({to:action.remove})
   selected=null
   render()
+  TableArt.pop(field.querySelector('[data-point="'+action.to+'"]'))
 }
 function undo(){
   if(!historyLog.length)return
@@ -76,6 +77,7 @@ function render(){
     }
     field.append(b)
   })
+  TableArt.players('morris',Array.from($('#score').children),done?-1:g.turn)
   const who=names[g.turn]
   const paused=$('details').open||dialog.open||document.hidden
   const prompt=g.awaitingRemoval?'Mill! Remove a red-ringed piece.':g.phase==='placing'?'Place a piece. Three in a line makes a mill.':

@@ -83,12 +83,18 @@ $('new').onclick=()=>{settings();clearTimeout(timer);dialog.returnValue='';dialo
 dialog.onclose=()=>dialog.returnValue==='start'?start():render()
 function commit(next){
   pending=null
+  const old=game
   game=next
   try{
     localStorage.setItem(key(),JSON.stringify(game))
     $('save').textContent='Saved in this browser · Private preview'
   }catch{$('save').textContent='Storage unavailable. Keep this tab open.'}
   render()
+  if(kind==='gin')TableArt.pop(board.querySelector('.pile:not(.stock)'))
+  if(kind==='mancala'&&old?.board)board.querySelectorAll('.pit').forEach(b=>{
+    if(game.board[b.dataset.pit]!==old.board[b.dataset.pit])TableArt.pop(b)
+  })
+  if(kind==='boxes')TableArt.pop(board.querySelectorAll('.edge')[game.moves.at(-1)])
 }
 function render(){
   clearTimeout(timer)
@@ -104,6 +110,7 @@ function score(scores,label){
   const names=game.local?['Player 1','Player 2']:['You','CPU']
   $('score').replaceChildren(...[0,1].map(i=>Object.assign(document.createElement('b'),{textContent:names[i]+' · '+scores[i]})))
   $('score').firstChild.after(document.createTextNode(label))
+  TableArt.players({gin:'gin-rummy',boxes:'dots-and-boxes',mancala:'mancala'}[kind],Array.from($('score').children),game.finished||game.phase==='gameover'?-1:game.turn)
 }
 function result(message){
   $('status').textContent=message
@@ -126,6 +133,7 @@ function gin(){
   stock.setAttribute('aria-label','Draw from stock, '+g.stock.length+' left')
   const discard=button(row,top?Gin.cardLabel(top):'–',draw&&!cpu&&top?()=>commit(Gin.drawFromDiscard(g)):null,'pile'+(top&&Gin.isRed(top)?' red':''))
   discard.setAttribute('aria-label',top?'Take '+Gin.cardLabel(top):'Empty discard')
+  if(top)TableArt.face(discard,Gin.cardLabel(top))
   add('small','','Stock  ·  Discard')
   const analysis=Gin.analyze(me), melds=new Set(analysis.melds.flat().map(Gin.cardId))
   const hand=add('div','hand')
@@ -133,7 +141,7 @@ function gin(){
     const allowed=!cpu&&Gin.canDiscard(g,card)
     const label=Gin.cardLabel(card)
     const b=button(hand,label.slice(0,-1),allowed?()=>commit(Gin.discardCard(g,card)):null,'card')
-    add('span','',label.slice(-1),b)
+    TableArt.face(b,label)
     b.classList.toggle('red',Gin.isRed(card))
     b.classList.toggle('meld',melds.has(Gin.cardId(card)))
     b.classList.toggle('kept',!cpu&&!over&&!draw&&!allowed)

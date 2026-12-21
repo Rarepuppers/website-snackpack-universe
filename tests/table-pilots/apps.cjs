@@ -34,6 +34,7 @@ async function verify(browser,slug){
     for(const t of ['Continue','Confirm and continue'])if(await text(t).isVisible())await tap(t)
     await page.waitForTimeout(500)
     if(slug==='dots-and-boxes'){
+      await page.screenshot({path:'/tmp/app-'+slug+'.png'})
       const opening=page.getByLabel(/^Horizontal line/).first()
       await opening.press('Enter')
       await text('Your turn').waitFor()
@@ -88,6 +89,7 @@ async function verify(browser,slug){
         }
       }
       if(slug==='dominoes'){await tap('One hand');await tap('Casual')}
+      await page.screenshot({path:'/tmp/app-'+slug+'.png'})
       const deadline=Date.now()+360000
       const again=text('Play Again')
       while(!await again.isVisible()){
