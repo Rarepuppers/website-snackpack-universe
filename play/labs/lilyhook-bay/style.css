@@ -79,8 +79,8 @@ body.relax .hud, body.relax .tank-actions, body.relax .tank-hint, body.relax .ro
 .tag.bronze { background: #e7c3a0; } .tag.silver { background: #dfe4e8; } .tag.gold { background: #f6d36b; } .tag.crown { background: #7a4fd0; color: #fff; }
 .choice { display: flex; flex-direction: column; gap: 4px; }
 .choice button { padding: 6px 10px; border-radius: 10px; font-weight: 800; font-size: 13px; background: #efe3cc; }
-.choice button.on { background: var(--teal); color: #fff; }
 .choice button:disabled { opacity: .4; }
+.payout {white-space:nowrap}
 .total { margin-top: 10px; font-weight: 800; text-align: center; }
 .guide { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .entry { background: #fff; border-radius: 14px; padding: 8px; text-align: center; box-shadow: 0 2px 0 #ead9bb; font-size: 13px; }
@@ -88,8 +88,8 @@ body.relax .hud, body.relax .tank-actions, body.relax .tank-hint, body.relax .ro
 .entry b { display: block; font-size: 14px; }
 .entry.locked img { filter: brightness(0) opacity(.25); }
 .entry .hint { opacity: .65; font-weight: 700; }
-.relics { display: flex; gap: 8px; margin-top: 12px; }
-.relic { flex: 1; background: #fff; border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; text-align: center; }
+.relics { display: flex;flex-wrap:wrap; gap: 8px; margin-top: 12px; }
+.relic { flex:1 1 82px;min-width:0;overflow-wrap:anywhere; background: #fff; border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; text-align: center; }
 .relic.locked { opacity: .45; }
 .gear { display: grid; gap: 10px; }
 .gear .item { background: #fff; border-radius: 16px; padding: 12px; display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
@@ -147,7 +147,6 @@ body.relax .tank-name { opacity: 0; transition: opacity .8s; }
 .want img { width: 64px; height: 44px; object-fit: contain; }
 .pips { display: flex; gap: 4px; margin-top: 6px; }
 .pips i { width: 14px; height: 6px; border-radius: 3px; background: #e6d7bb; } .pips i.on { background: var(--teal); }
-.choice button.order { background: var(--coral); }
 .buy.locked { background: var(--coral); color: #fff; }
 .bobs { display: flex; gap: 8px; flex-wrap: wrap; }
 .bob { background: #fff; border-radius: 12px; padding: 6px 10px; display: flex; gap: 6px; align-items: center; font-weight: 800; font-size: 13px; }
@@ -214,8 +213,6 @@ body.calm *,body.calm *::before,body.calm *::after { animation:none!important; t
 .sheet .toggles {display:grid;grid-template-columns:1fr 1fr}
 .sheet .toggles button:last-child:nth-child(odd){grid-column:1/-1}
 .sheet .toggles .on:before {content:"✓ "}
-.sheet .on:not(.spot,.bob,.lure,.frame):is(button) {background:#256e72}
-.sheet .primary {background:#206969;box-shadow:0 3px #184e55}
 .sheet .row {margin-top:10px;flex-wrap:wrap}
 .sheet .gear,.sheet .lures {padding:9px;border-radius:18px;background:repeating-linear-gradient(175deg,#be845b,#c78f62 24px,#ac7352 25px)}
 .sheet .gear .item,.sheet .lure {background:#fffaf0}
@@ -275,18 +272,6 @@ summary{cursor:pointer;font-weight:800;padding:8px 0}
   .reel-now{right:calc(var(--safe-right) + 14px)}
 }
 
-/* Glazed enamel controls with a brass lip and sea-glass insets. */
-#dock-ui .dock-buttons button,#btn-settings,#btn-spot,#pearls:enabled,
-.sheet :is(.primary,.ghost,.chips button,.toggles button,.tabs button){
-  border:2px solid #204c50;
-  box-shadow:inset 0 2px #ffffffa6,0 3px #143f43,0 6px 9px #0c353438;
-  transition:transform .1s,box-shadow .1s;
-}
-#dock-ui .dock-buttons button,#btn-settings,#btn-spot,#pearls:enabled,.sheet .ghost{
-  background:linear-gradient(#fffef4,#fff1d2);
-  box-shadow:inset 0 -4px #efc18a,0 3px #163f43,0 6px 12px #11373744;
-  color:#173e43;
-}
 #dock-ui .dock-buttons button{border-radius:23px 23px 17px 17px;padding-block:7px 10px;gap:1px}
 .dock-buttons button svg{
   box-sizing:border-box;width:42px;height:42px;border-radius:50%;padding:3px;
@@ -296,9 +281,6 @@ summary{cursor:pointer;font-weight:800;padding:8px 0}
 #btn-gear svg{background:#f8cebd}
 #btn-tank svg{background:#cfebfc}
 #btn-settings svg{color:#196969}
-#btn-spot i,.sheet .primary,.sheet button.on:is([data-q],[data-steer]){
-  background:linear-gradient(#278482,#186066);color:white;
-}
 #btn-spot i{bottom:7px}
 .sheet:has(.bay-header){border:3px solid #194e52;border-bottom:0;background:#fff6e5;--sheet-inset:13px;padding:12px var(--sheet-inset) calc(var(--safe-bottom) + 16px)}
 .bay-header{
@@ -317,14 +299,11 @@ summary{cursor:pointer;font-weight:800;padding:8px 0}
   display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;
   background:#fffdfa;color:#234448;border-color:#b7a586;box-shadow:0 2px #ceba9b;
 }
-.sheet .toggles button[data-t].on{background:#d9f4e9;color:#124c48;border-color:#328479;box-shadow:0 2px #72a69a}
 .sheet .toggles button[data-t]:before{content:none}
 .sheet .toggles button[data-t] b{font-size:12px;border-radius:20px;padding:5px 8px;background:#6a6154;color:white}
 .sheet .toggles button[data-t].on b{background:#176660}
-.sheet .chips button[data-steer]:not(.on){background:#fffdf6}
 .sheet:has(.bay-header) .row{gap:8px}
 .sheet:has(.bay-header) .row button{padding-bottom:10px}
-body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);box-shadow:inset 0 3px 6px #163c413d;filter:brightness(.96)}
 @media(max-height:650px),(orientation:landscape){
   .dock-buttons button svg{width:30px;height:30px;padding:1px}
   #dock-ui .dock-buttons button{padding-block:4px 7px}
@@ -343,8 +322,7 @@ body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);b
 .pair img { width:100% }
 #invitation { margin:auto auto 10px; width:min(92vw,360px); padding:12px; border-radius:18px; color:#163c43; background:#fff7e6; box-shadow:0 4px 15px #00333c33; font-size:14px; pointer-events:auto }
 #invitation div { display:flex; gap:6px; margin-top:8px }
-#invitation button { flex:1; font-size:14px; border-radius:12px; min-height:44px; padding:5px; color:#fff; background:#20696d }
-#invitation #stay { color:#163c43; background:#f4e6cb }
+
 #invitation:not([hidden]) + .cast-hint { display:none }
 
 /* Aquarium lighting and reversible layout tray */
@@ -354,7 +332,6 @@ body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);b
  #tray{position:fixed;z-index:7;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);background:#fff6e7;border-radius:20px 20px 0 0;padding:8px 10px calc(10px + var(--safe-bottom));box-shadow:0 -4px 20px #00323a30}
  #tray div{display:flex;gap:5px}
  #tray button{flex:1;border-radius:12px;background:#ede0c8;color:#214449;font-size:13px;min-height:38px}
- #tray button[aria-pressed=true],#tray #save-edit{color:white;background:#156d70}
  #tray button:disabled{opacity:.45}
  #tray .shelf{overflow-x:auto;padding:6px 0}
  #tray .shelf button{flex:0 0 103px;line-height:1.1;padding:4px;font-size:12px}
@@ -364,7 +341,7 @@ body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);b
  .tank-actions{gap:5px!important;padding:0 6px!important}
  .tank-actions button{font-size:clamp(11px,3.4vw,15px)!important;padding:11px 9px!important}
 
-#tray{box-sizing:border-box;max-height:48vh;overflow:auto}
+#tray{box-sizing:border-box;max-height:min(65vh,calc(320px + var(--safe-bottom)));overflow:auto}
 #tray .places-row{overflow-x:auto}
 #tray .places-row button{min-width:34px}
 #tray p{font-size:12px;margin:3px 0;color:#214449;text-align:center}
@@ -396,7 +373,6 @@ body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);b
 #tank-nav button{background:transparent;color:var(--cream);font-weight:750;font-size:13px;padding:0 8px;min-height:38px;white-space:nowrap}
 #tank-nav :is(#pan-left,#pan-right){font-size:27px;width:38px}
 #tank-nav button:disabled{opacity:.4}
-#tank-nav #pan-turn{background:#ffedcb;color:var(--ink);border-radius:18px;min-height:32px}
 #pan-track{position:absolute;bottom:5px;left:10%;width:80%;height:3px;background:#79b3ac66;border-radius:4px}
 #pan-track i{position:absolute;transform:translateX(-50%);width:18%;background:#ffd372;inset-block:0;border-radius:inherit}
 .editing #tank-nav,.relax #tank-nav,#tank-nav[hidden]{display:none}
@@ -437,8 +413,7 @@ body.turned .tank-ui{left:var(--turn-left,0px);right:var(--turn-right,0px)}
 }
 #guest .neighbour { margin:0 0 6px; background:transparent; padding:0 }
 #guest .actions { display:flex; gap:8px }
-#guest button { flex:1; min-height:44px; border-radius:14px; font-weight:800; color:white; background:#20696d; box-shadow:0 2px #143f43 }
-#guest #later { color:#163c43; background:#f5e6c6 }
+
 #guest:not([hidden]) ~ .cast-hint { display:none }
 .local-task { padding:10px; border:2px solid #d19b55; border-radius:18px; background:#fffaf0; margin:12px 0 }
 .local-task h3 { margin:0 }
@@ -462,5 +437,132 @@ button.bonus { display:flex; align-items:center; gap:12px; width:100%; color:#15
   border:1px solid #a2cebb;border-radius:16px;background:#e1f4e9;
   color:#15484b;font-size:15px;text-align:left;box-shadow:0 3px #a2cebb;
 }
-.sheet .trial b {color:#fff;background:#20696d;border-radius:12px;padding:7px;text-align:center}
-.sheet .trial:active {transform:translateY(2px);box-shadow:none}
+.sheet .trial b {color:#fff;background:linear-gradient(#217c78,#155b60);box-shadow:inset 0 -2px #10454c;border-radius:12px;padding:7px;text-align:center}
+
+/* Bay button. Geometry belongs to the layout. New actions inherit ivory.
+   Use .primary for the next step, .purchase for spending, and aria-pressed
+   for a persistent choice. Keep centred and rotated controls in place. */
+button {
+  --face:linear-gradient(#fffef6,#fff0cf);
+  --text:#153e43;
+  --lip:#eab77c;
+  --rim:#204c50;
+  --lift:3px;
+}
+button:is(.primary,.lockbar,.buy.locked), #tank-light {
+  --face:linear-gradient(#237c7b,#145b60);
+  --lip:#104d54;
+  --text:white;
+}
+button:is(.purchase,.buy:not(.locked)) {
+  --face:linear-gradient(#ffe49b,#ffbd41);
+  --lip:#d58a2b;
+  --text:#493013;
+}
+button:is(.on,[aria-pressed=true]) {
+  --face:linear-gradient(#a7ded2,#d9f5e8);
+  --text:#103e42;
+  --rim:#146562;
+  --lip:#91cdbd;
+  --lift:1px;
+}
+button:disabled {
+  --face:#efe6d3;
+  --lip:#d6c8ad;
+  --text:#60594c;
+  --rim:#a09377;
+  --lift:1px;
+}
+body :is(#dock-ui,#hud,#sheet,#tray,#tank-ui) button:not(.linkish,.specimen,.daily,:where(#pearls):disabled),
+body #reel-now {
+  color:var(--text);
+  background:var(--face);
+  border:2px solid var(--rim);
+  font-weight:800;
+  box-shadow:inset 0 2px #ffffff75,inset 0 -3px var(--lip),
+    0 var(--lift) #143f43,0 calc(var(--lift) + 2px) 7px #10363628;
+}
+body :is(#dock-ui,#hud,#sheet,#tray,#tank-ui) button:is(.on,[aria-pressed=true]):enabled {
+  box-shadow:inset 0 3px 4px #125d5b38,inset 0 -2px #fff9,0 1px #194e52;
+}
+body :is(#sheet,#tray,#tank-ui) button:disabled {
+  opacity:1;cursor:default;box-shadow:inset 0 -2px var(--lip);
+}
+body :is(#dock-ui,#hud,#sheet,#tray,#tank-ui) button:focus-visible,
+body #reel-now:focus-visible {outline:3px solid #007d87;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.calm) button{transition:box-shadow .1s,filter .1s}
+}
+body :is(#dock-ui,#hud,#sheet,#tray,#tank-ui) button:enabled:active,
+body #reel-now:enabled:active {
+  box-shadow:inset 0 3px 5px #0d3a403d;
+  filter:brightness(.94);
+}
+:is(#guest,#invitation) {
+  border:2px solid #174b50;
+  box-shadow:inset 0 2px #fff,0 4px #103e43,0 9px 20px #082e3038;
+  padding:12px 12px 15px;line-height:1.35;
+}
+:is(#guest,#invitation) button {
+  flex:1;min-width:0;min-height:46px;border-radius:14px;
+  padding:6px 5px 9px;font-size:14px;line-height:1.15;
+}
+.sheet .trial span {font-weight:900}
+.sheet .choice{gap:7px}
+.sheet .entry {min-width:0;overflow-wrap:anywhere}
+.sheet .entry .pin {max-width:100%}
+.sheet .card:has([data-rel]),body.big .sheet .card {
+  grid-template-columns:76px minmax(0,1fr);
+}
+.sheet .card:has([data-rel]) .choice,body.big .sheet .choice {
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.sheet .choice button:last-child:nth-child(odd) {grid-column:1/-1}
+.sheet .card:has([data-rel]) .choice button {padding-inline:4px}
+.sheet :is([data-steer],[data-q],[data-c])[aria-pressed=true]::before {content:"✓ "}
+.sheet button[data-w] small {line-height:1.15}
+.sheet .trial b {font-size:14px}
+.sheet .spot.locked {--face:#efe6d3;--lip:#c9bca2;--rim:#746246}
+.sheet .spot.locked span {opacity:1}
+.sheet .spot.locked b::before {content:"◇ ";color:#746246}
+#invitation #stay {flex:1.16}
+@media(max-width:360px){
+  #invitation button {font-size:13px}
+  .sheet .card {grid-template-columns:64px minmax(0,1fr);padding:10px}
+  .sheet .card .choice {display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheet .card img {width:64px}
+  .sheet:has(#res-done) .total {font-size:14px}
+  .sheet:has(#res-done) .row {margin-top:6px}
+}
+.tank-actions button {min-width:44px}
+#tray .places-row {padding-bottom:4px}
+#tray .places-row button {min-height:38px}
+#tray>div:last-child {position:sticky;bottom:0;background:#fff6e7;padding:4px 0}
+#tray>div:last-child button {min-width:0;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-width:720px){
+  #tray{width:40%}
+}
+
+.choice button{min-height:40px}
+.sheet .gear .buy,.sheet .lockbar,.sheet .pin {padding-bottom:12px}
+.sheet .toggles button[data-t].on b {background:#155d5b}
+.sheet .places button[aria-pressed=true] {outline:3px solid #f8bd4c}
+.sheet button:is(.spot,.bob,.lure,.frame).on {outline:2px solid #e8ad46;outline-offset:1px}
+#reel-now,.tank-actions button,#tank-light,#tank-switch {min-height:44px}
+.tank-actions {gap:6px;padding:0 5px}
+#tray button {min-height:42px}
+#tray>div:not(:last-child) {margin-bottom:5px}
+#tank-nav {gap:5px;padding:5px 6px 8px;border-radius:21px;max-width:100%}
+#tank-nav button {border-radius:15px;min-width:0;padding-inline:6px}
+#tank-nav #pan-turn {min-height:38px}
+@media(max-width:370px){
+  #tank-nav {gap:3px}
+  #tank-nav button {font-size:12px;padding-inline:4px}
+  .tank-actions {gap:4px}
+  .tank-actions button {padding-inline:4px!important}
+}
+@media(max-height:510px){
+  .dock-ui:has(#invitation:not([hidden])) :is(.title,.daily) {display:none}
+  #invitation{margin-bottom:6px;padding:6px 9px 9px}
+  #tray button{min-height:34px}
+}

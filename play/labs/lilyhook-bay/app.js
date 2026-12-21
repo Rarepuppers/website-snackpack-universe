@@ -481,7 +481,7 @@ function showResults() {
       const canGive = BB.matchesOrder(ord, f) && (given < 0 || given === i);
       return `<div class="card"><img alt="" src="${R.thumb(f.sp, f.finish??f.rare)}"><div><div class="name">${esc(sp.name)}</div>
         <div class="tags">${f.isNew ? '<span class="tag new">New</span>' : ""}${sizeTag(f)}${persTag(f)}${finishLabel(f)}</div></div>
-        <div class="choice">${canGive ? `<button data-c="give" data-i="${i}" class="${c === "give" ? "on order" : ""}">Give to ${esc(water.local.name)}</button>` : ""}
+        <div class="choice">${canGive ? `<button data-c="give" aria-pressed="${c==="give"}" data-i="${i}" class="${c === "give" ? "on order" : ""}">Give to ${esc(water.local.name)}</button>` : ""}
         <button aria-label="Keep ${esc(sp.name)}" aria-pressed="${c==='keep'}" data-c="keep" data-i="${i}" class="${c === "keep" ? "on" : ""}" ${c !== "keep" && room() <= 0 ? "disabled" : ""}>Keep</button>
         <button aria-label="Release ${esc(sp.name)} for ${val} pearls" aria-pressed="${c==='release'}" data-c="release" data-i="${i}" class="${c === "release" ? "on" : ""}">Release +${val.toLocaleString()} ${pearl}</button></div></div>`;
     }).join("");
@@ -494,7 +494,7 @@ function showResults() {
       ${ord && given >= 0 ? `<p class="orderbox"><b>${esc(water.local.name)}:</b> “${esc(ord.text)}”</p>` : ""}
       ${tipsOn() && g.caught.length ? `<p class="tip">Keep sends a fish to your tank. Release it for pearls. Every catch fills the Guide either way. <button class="linkish" id="skip-tips">Skip tips</button></p>` : ""}
       <div class="cards">${cards || '<p class="sub">Steer around fish on the way down, then sweep through them on the way up.</p>'}</div>
-      <p class="total">${grows?"Large Bowl earned!":esc(tankName(target))} ${tankCount(target) + Object.values(choice).filter((c) => c === "keep").length}/${limit} · release the rest for <b>${total.toLocaleString()}</b> ${pearl}<br><small>Every fish you catch goes in the Guide, kept or not.</small></p>
+      <p class="total">${grows?"Large Bowl earned!":esc(tankName(target))} ${tankCount(target) + Object.values(choice).filter((c) => c === "keep").length}/${limit} · release the rest for <span class="payout"><b>${total.toLocaleString()}</b> ${pearl}</span><br><small>Every fish you catch goes in the Guide, kept or not.</small></p>
       <div class="row"><button class="primary" id="res-done">${trial && castsLeft(trial)===1?"Return to Lily Pond":"Back to the pier"}</button></div>`);
     sheet.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => {
       const i = +b.dataset.i, c = b.dataset.c;
@@ -777,7 +777,7 @@ function showGuest(){
   if(!id || id!==save.water || mode!=="dock" || !invitation.hidden || review)return hideGuest();
   const r=requests[id];
   guest.innerHTML=tip(r.host,"Got a minute for a little fishing challenge?")+
-    '<div class="actions"><button id="listen">Hear more</button><button id="later">Later</button></div>';
+    '<div class="actions"><button class="primary" id="listen">Hear more</button><button id="later">Later</button></div>';
   guest.hidden=false;
   $("#listen").onclick=()=>{
     hideGuest();
@@ -857,7 +857,7 @@ function finishLog(id,e) {
 function openGuide(wid) {
   guideWater = wid || guideWater || save.water;
   const w = BB.WATER_BY_ID[guideWater], open = waterOpen(w.id);
-  const tabs = BB.WATERS.map((x) => `<button class="${x.id === w.id ? "on" : ""}" data-gw="${x.id}">${esc(x.name)}</button>`).join("");
+  const tabs = BB.WATERS.map((x) => `<button class="${x.id === w.id ? "on" : ""}" data-gw="${x.id}" aria-pressed="${x.id===w.id}">${esc(x.name)}</button>`).join("");
   const entries = w.species.filter(id=>!open || matchesFilter(BB.BY_ID[id],save.guide[id])).map((id) => {
     const s = BB.BY_ID[id], e = save.guide[id];
     const where = `${s.min}–${s.max} m · ${s.rarity}${s.only ? " · " + s.only + " only" : ""}`;
@@ -950,7 +950,7 @@ function openGear(tab="gear",parent=null) {
     if (cost != null) btn = locked ? `<button class="buy locked" data-store="gear">Full Game</button>` : `<button class="buy" data-buy="${k}" ${cost > save.pearls ? "disabled" : ""}>${cost.toLocaleString()} ${pearl}</button>`;
     return `<div class="item"><div><b>${U.name}</b> · ${val(lv)}${cost != null ? ` → ${val(lv + 1)}` : ""}<div class="sub" style="margin:2px 0">${GEAR_TEXT[k]}</div><div class="levels">${levels}</div></div>${btn}</div>`;
   };
-  const bobbers = BB.BOBBERS.filter((b) => save.bobbers[b.id]).map((b) => `<button class="bob ${save.bobber === b.id ? "on" : ""}" data-bob="${b.id}" aria-label="${esc(b.name)} bobber"><i style="background:linear-gradient(${b.colours[0]} 50%, ${b.colours[1]} 50%)"></i>${esc(b.name)}</button>`).join("");
+  const bobbers = BB.BOBBERS.filter((b) => save.bobbers[b.id]).map((b) => `<button class="bob ${save.bobber === b.id ? "on" : ""}" data-bob="${b.id}" aria-pressed="${save.bobber===b.id}" aria-label="${esc(b.name)} bobber"><i style="background:linear-gradient(${b.colours[0]} 50%, ${b.colours[1]} 50%)"></i>${esc(b.name)}</button>`).join("");
   menu(`${header}
     <div class="gear">${item("line")}${item("hook")}${item("lantern")}</div>
     <h3>Bobber</h3><div class="bobs">${bobbers}</div><p class="sub small">Finish a water's Guide for its bobber.</p>${exit}`,parent);
@@ -961,7 +961,7 @@ function openGear(tab="gear",parent=null) {
     if(BB.upgradeNeedsFull(save.up,k)&&!full)return;
     const level=save.up[k];
     openSheet(`<h2>Upgrade ${BB.UPGRADES[k].name}</h2><p>Spend ${c.toLocaleString()} pearls? You will have ${(save.pearls-c).toLocaleString()} left.</p>
-      <div class="row"><button class="ghost" data-close>Cancel</button><button class="primary" id="confirm-buy">Upgrade</button></div>`,redraw);
+      <div class="row"><button class="ghost" data-close>Cancel</button><button class="primary purchase" id="confirm-buy">Upgrade</button></div>`,redraw);
     $("#confirm-buy").onclick=()=>{
       if(save.up[k]!==level||save.pearls<c||(!full&&BB.upgradeNeedsFull(save.up,k)))return;
       save.pearls-=c;save.up[k]++;store();sfx.coin();buzz(20);redraw();refreshHud();
@@ -1068,7 +1068,7 @@ function openTanks() {
   const rows = BB.TANKS.map((t) => {
     const open = BB.tankOpen(save, t.id, full), on = save.tank === t.id;
     const why = !open ? (!full ? "Full Game" : t.complete ? `Complete two waters · ${BB.completedWaters(save)}/2` : `Meet 5 fish in ${BB.WATER_BY_ID[t.water].name}`) : `${tankCount(t.id)}/${capacity(t.id)} fish`;
-    return `<button class="spot ${on ? "on" : ""} ${open ? "" : "locked"}" data-t="${t.id}"><b>${esc(tankName(t.id))}</b><span>${esc(why)}</span></button>`;
+    return `<button class="spot ${on ? "on" : ""} ${open ? "" : "locked"}" data-t="${t.id}" aria-pressed="${on}"><b>${esc(tankName(t.id))}</b><span>${esc(why)}</span></button>`;
   }).join("");
   openSheet(`<h2>Tanks</h2><p class="sub">Kept fish go to the tank you're looking at.</p><div class="spots">${rows}</div>
     ${BB.largeEarned(save)?`<button class="spot" id="resize-bowl" ${tankCount("bowl")>5?"disabled":""}>Use ${capacity("bowl")===8?"Round Bowl · 5":"Large Bowl · 8"}</button>
@@ -1223,7 +1223,7 @@ function openDecorate(){
       ${water?`<div class="places-row">${places}</div>`:""}
       <p aria-live="polite">${note}</p><div class="shelf">${tiles}</div>
       <div><button id="cancel-edit">Cancel</button><button id="undo-edit" ${history.length?"":"disabled"}>Undo</button>
-      <button id="save-edit" ${canSpend()?"":"disabled"}>${cost?"Buy · "+cost+" pearls":"Save"}</button></div>`;
+      <button class="${cost?"purchase":"primary"}" id="save-edit" ${canSpend()?"":"disabled"}>${cost?"Buy · "+cost+" pearls":"Save"}</button></div>`;
     tray.querySelector(".shelf").scrollLeft=scroll;
     const row=tray.querySelector(".places-row");
     if(row)row.scrollLeft=Math.max(0,row.children[slot].offsetLeft-row.clientWidth/2);
@@ -1253,7 +1253,7 @@ function openDecorate(){
 function openPhoto() {
   const btns = BB.FRAMES.map((f) => {
     const have = save.frames[f.id], w = f.water && BB.WATER_BY_ID[f.water];
-    return `<button class="frame ${save.frame === f.id ? "on" : ""}" data-f="${f.id}" ${have ? "" : "disabled"} aria-label="${esc(f.name)} frame${have ? "" : ", locked"}"><i style="background:${f.colours[0]};border-color:${f.colours[1]}"></i><b>${esc(f.name)}</b><span>${have ? (save.frame === f.id ? "Chosen" : "Tap to use") : `Finish the ${esc(w.name)} Guide`}</span></button>`;
+    return `<button class="frame ${save.frame === f.id ? "on" : ""}" data-f="${f.id}" aria-pressed="${save.frame===f.id}" ${have ? "" : "disabled"} aria-label="${esc(f.name)} frame${have ? "" : ", locked"}"><i style="background:${f.colours[0]};border-color:${f.colours[1]}"></i><b>${esc(f.name)}</b><span>${have ? (save.frame === f.id ? "Chosen" : "Tap to use") : `Finish the ${esc(w.name)} Guide`}</span></button>`;
   }).join("");
   openSheet(`<h2>Photo</h2><p class="sub">Choose a frame for your ${esc(tankName(save.tank))} picture. ${wideRoom()?"Your current view is the crop.":""}</p><div class="frames">${btns}</div>
     <div class="row"><button class="ghost" data-close>Cancel</button><button class="ghost" id="plain-photo">No frame</button><button class="primary" id="snap">Framed photo</button></div>`);
