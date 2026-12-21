@@ -373,3 +373,75 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 .poolentry svg {grid-row:span 2;width:100%}
 #sheet[data-kind=pondlife] h2 {overflow-wrap:anywhere}
 @media(max-height:540px){.poolpic svg {max-height:92px}}
+
+/* Garden menu • glazed wooden keys and felt switches */
+#sheet:is([data-kind=menu],[data-kind=sounds]) {
+  --bark:#573c27;--rim:#67462c;--pine:#254e37;
+  background:linear-gradient(155deg,#fff9df,#fff3d8 60%,#fae8bd);
+  color:var(--bark);border:3px solid var(--bark);border-radius:26px;
+  padding:14px 14px 19px;gap:12px;box-shadow:inset 0 3px #fffef3,0 5px #49301d,0 16px 48px #20180c66;
+  scrollbar-width:thin;scrollbar-color:#b79b66 transparent;scroll-padding:12px;
+}
+#sheet[data-kind=menu] .fern-banner {height:clamp(92px,17vh,164px);object-fit:cover;object-position:center 45%;border:2px solid var(--bark);border-radius:15px}
+#sheet[data-kind=menu] .menu-pair {gap:12px 9px}
+#sheet[data-kind=menu] .jar-heading h2 {font-size:clamp(22px,5.8vw,28px);line-height:1.07;color:#2c5030}
+#sheet[data-kind=menu] h3 {display:flex;align-items:center;gap:10px;color:#72512e;letter-spacing:1.7px;font-size:12px}
+#sheet[data-kind=menu] h3:after {content:"";height:2px;flex:1;background:#dfc694;border-radius:2px}
+#sheet:is([data-kind=menu],[data-kind=sounds]) :is(button,summary) {
+  --face:#fffef5;--foot:#f8eacb;--edge:#856343;
+  font:800 15px/1.18 var(--sans);min-height:48px;min-width:0;
+  padding:9px;border-radius:16px;border:2px solid var(--rim);color:#49301e;
+  background:linear-gradient(var(--face),var(--foot));box-shadow:0 3px var(--edge),0 5px 6px #522b1221,inset 0 2px #ffffffa6;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:transform .08s,box-shadow .08s;
+}
+#sheet[data-kind=menu] .pictured {text-align:left;justify-content:flex-start;padding:5px 9px 5px 5px}
+.menu-piece {width:38px;height:38px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 1px #50361d30);pointer-events:none}
+#sheet[data-kind=menu] :is(.primary,#next-garden),#sheet[data-kind=sounds] #back-menu {
+  --face:#54843e;--foot:#39652e;--edge:#234328;--rim:#213f28;color:#fffdeb;text-shadow:0 1px #244125;
+}
+#sheet[data-kind=menu] #next-garden {padding:5px 12px;gap:12px;font-size:16px}
+#next-garden .menu-piece {width:46px;height:46px}
+#next-garden small {color:#fff2af;font-size:11px;text-transform:uppercase;letter-spacing:1.35px;margin:0 0 4px}
+#sheet[data-kind=menu] :is(.offer-row,#settings-price) {--face:#ffe798;--foot:#ffc451;--edge:#b77327;--rim:#704620;justify-content:center}
+#sheet[data-kind=menu] :is(#life,#relax) {--face:#f1fad4;--foot:#d6ecac}
+#sheet[data-kind=menu] :is(#shelf,#views) {--face:#fff3cf;--foot:#ffdda6}
+#sheet[data-kind=menu] #m-sound[aria-pressed=true] {--face:#ffe2c6;--foot:#ffbd97}
+#sheet[data-kind=menu] #preferences {border:0;padding:0}
+#sheet[data-kind=menu] .garden-options {display:grid;grid-template-columns:minmax(0,1fr);gap:11px;padding-top:12px}
+#sheet[data-kind=menu] #next-garden:after {content:"›";margin-left:auto;font:700 26px/1 var(--serif)}
+#sheet[data-kind=menu] .menu-piece {transform:scale(1.25)}
+#sheet[data-kind=menu] #next-garden .menu-piece {transform:scale(1.52)}
+#sheet[data-kind=menu] #next-garden {gap:8px}
+#sheet[data-kind=menu] .pictured span {text-wrap:balance}
+#sheet[data-kind=menu] #preferences summary {list-style:none;--face:#e4f6eb;--foot:#bfe2d1;--rim:var(--pine);--edge:#416f59;color:#244934;justify-content:flex-start;padding-inline:15px;gap:12px}
+#preferences summary::-webkit-details-marker {display:none}
+#preferences summary:after {content:"";width:9px;height:9px;transform:rotate(45deg);margin:-4px 3px 0 auto;border:solid currentColor;border-width:0 3px 3px 0}
+#preferences[open] summary:after {transform:rotate(225deg);margin-top:4px}
+#sheet[data-kind=menu] #preferences .menu-pair {grid-template-columns:minmax(0,1fr)}
+#sheet[data-kind=menu] #preferences button {width:100%}
+#sheet[data-kind=menu] #preferences .text {font-size:14px;min-height:44px}
+#sheet[data-kind=menu] #manage {justify-content:center}
+#sheet[data-kind=sounds] .nature {background:#efe4be;padding:12px 10px 16px;border:1px solid #cdb77d}
+#sheet[data-kind=sounds] .nature div {gap:7px}
+#sheet[data-kind=sounds] .nature button {padding:6px 2px;font-size:14px}
+#sheet[data-kind=sounds] .nature [aria-pressed=true] {background:#406a37;color:white;--edge:#284d2f;--rim:#254e37}
+#sheet[data-kind=sounds] .garden-switch {justify-content:space-between;padding:10px 14px}
+#sheet .garden-switch:after {
+  content:"";width:42px;height:24px;flex:none;border-radius:20px;border:2px solid var(--rim);
+  margin-left:auto;background:radial-gradient(circle at 11px 50%,#fffbed 8px,#956d47 9px,transparent 10px),#c0ac8c;
+  box-shadow:inset 0 2px 3px #0002;
+}
+#sheet .garden-switch[aria-pressed=true]:after {
+  border-color:#284f2e;background:radial-gradient(circle at calc(100% - 11px) 50%,#fffbed 8px,#355b30 9px,transparent 10px),#629c42;
+}
+#sheet:is([data-kind=menu],[data-kind=sounds]) :is(button:enabled,summary):active {transform:translateY(3px);box-shadow:inset 0 2px 4px #58280036;filter:brightness(.97)}
+#sheet:is([data-kind=menu],[data-kind=sounds]) :is(button,summary):focus-visible {outline:3px solid #11808c;outline-offset:1px}
+@media(max-width:370px){
+  #sheet:is([data-kind=menu],[data-kind=sounds]) {padding:11px 10px 16px;gap:11px}
+  #sheet[data-kind=menu] .pictured {font-size:14px;gap:5px;padding-right:5px}
+  #sheet[data-kind=menu] .menu-piece {width:31px;height:31px}
+  #sheet[data-kind=menu] #next-garden {font-size:14px;padding-inline:8px}
+  #sheet[data-kind=menu] .jar-heading .primary {font-size:13px;padding:7px}
+}
+@media(prefers-reduced-motion:reduce){#sheet:is([data-kind=menu],[data-kind=sounds]) :is(button,summary){transition:none}}

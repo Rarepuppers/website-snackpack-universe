@@ -35,6 +35,18 @@ try {
   for(const [width,height] of [[320,568],[844,390],[768,1024],[390,844]]){
     await p.setViewportSize({width,height});
     await shot('menu-'+width);
+    await click('#preferences summary');
+    await shot('settings-'+width);
+    for(const id of ['motion','haptics']){
+      const target=p.locator('#'+id);
+      const before=await target.getAttribute('aria-pressed');
+      await click('#'+id);
+      assert.notEqual(await target.getAttribute('aria-pressed'),before);
+      await click('#'+id);
+      assert.equal(await target.getAttribute('aria-pressed'),before);
+    }
+    await click('#preferences summary');
+    await p.locator('#sheet').evaluate(el=>el.scrollTop=0);
   }
   await click('#m-mix');
   const level=()=>p.locator('[data-nature][aria-pressed=true]').innerText();
