@@ -2,8 +2,8 @@
   {
     "id": "first-phonics",
     "pages": 97,
-    "bytes": 27055212,
-    "sha256": "b77cefa90e0cdf1f310c1729790beb434466ee29000699c1c2b86501a9eb4bc3",
+    "bytes": 22552134,
+    "sha256": "3582d23875bb3142b68945c7445d39196bac948c73c14758e329d7fcdbde38c1",
     "sources": [
       {
         "slug": "tap-pip",
@@ -17,28 +17,28 @@
         "title": "Pat It, Pip!",
         "pages": 8,
         "start": 10,
-        "sha256": "585978bc182bd1c7dc38ff15990b6414adda3c7a72dd680b5747fa06dbd4977a"
+        "sha256": "85fb3d5805bed32ded836c0ccfa7df7d923dbfbba91798a582ce1703cc52c0d7"
       },
       {
         "slug": "sip-pip",
         "title": "Sip, Pip!",
         "pages": 8,
         "start": 18,
-        "sha256": "78f1d0b1cd6ddf38132a6a4a6579c64a9591d31be9aa99fdd548fbff47276a95"
+        "sha256": "15ef51b5911b082c1c04dc3375bdb95d3c4c1097de593efc3c4c846891451b4b"
       },
       {
         "slug": "nap-nan",
         "title": "Nap, Nan!",
         "pages": 8,
         "start": 26,
-        "sha256": "54d302561807339c316ce2b2af3945a5a79b79e4206e6adb36712ee98e883622"
+        "sha256": "a3e3bd9114c84b4386e9333b36716e7653622aa965b18eba7f74b7c1cdf4e09a"
       },
       {
         "slug": "sit-tip",
         "title": "Sit, Tip!",
         "pages": 8,
         "start": 34,
-        "sha256": "cc88a2009f766bed2cc2a6c6e4997c4d218c0408d7323523115c6fa9b258d3cc"
+        "sha256": "dd837db78e38485799fcf57fe2129f0c3267f79c6449a18a3b8a918fe5b8b476"
       },
       {
         "slug": "pip-sits",
