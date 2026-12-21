@@ -28,7 +28,7 @@ try{
  await shot("hatchlings");
  await click("#sheet [data-close]");
  await click("#home","#all-pieces",'[data-slot="1"]');
- assert.equal(await p.locator("[data-prop]").count(),220);
+ assert.equal(await p.locator("[data-prop]").count(),224);
  await p.evaluate(()=>{
    const ids="buttons marigold acorn gauge sedge arch skiff buoy rockrose halfpot drawer sundial".split(" ");
    const L=window.__ljw,t=L.renderThumbs(ids);

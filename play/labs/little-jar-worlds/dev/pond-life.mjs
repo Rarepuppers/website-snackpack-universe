@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import {frogs,look,feed,tidy,habitatFor,settleFrog,treat} from "../pond-life.js";
+import {broodStage,syncBrood} from "../neighbours.js";
+import {catalogue,guests} from "../chapters.js";
+import {settle} from "../cycles.js";
+const hr=3600000,min=60000;
+const pond={cells:[{x:.1,z:0},{x:.9,z:0}],at:x=>x>0&&x<1,bank:x=>x===0,basin:x=>x<=0||x>=1?0:x<.5?1:2};
+const pad={id:2,x:.1,z:0,t:"lily_pad"},litter={id:3,x:0,z:0,t:"litter"};
+const records=[{...pad,x:1,id:1},pad,litter];
+const h={facts:{afloat:true},of:t=>records.filter(r=>r.t===t),anchors:{}};
+const tiny={pod:litter,spring:litter,shrimp:{x:.9,z:0}};
+const shelf=[{stamps:Array(4)}];
+for(const [i,[,id]] of frogs.entries()){
+  records.length=3;
+  if(i)records.push({t:id,x:[0,0,.15,.2,0][i],z:0});
+  const j={},env=habitatFor(j,h,pond,true,tiny);
+  if(i){
+    assert.equal(catalogue(0,shelf,false,null,true).includes(id),true);
+    assert.equal(catalogue(0,shelf).includes(id),i===1);
+    assert.equal(habitatFor(j,h,pond,false,tiny).options.length,+(i===1));
+  }
+  settle(j,h,0,env);
+  const n=j.nests.pondFrog;settleFrog(n,env,0);
+  assert.equal(n.hostId,2);assert.equal(look(n),i);
+  tidy(j,env,pond,0);
+  assert.equal(feed(j,env,hr),0);
+  tidy(j,env,pond,2*hr);
+  assert.equal(feed(j,env,2*hr),30*min);tidy(j,env,pond,2*hr);
+  assert.equal(feed(j,env,2*hr),0);
+  const s=j.cleanup;
+  assert.equal(s.seen,6);assert.equal(s.family,110*min);
+  tidy(j,env,pond,2*hr+10*min);assert(s.flake);
+  env.shrimp=pad;tidy(j,env,pond,2*hr+10*min);
+  tidy(j,env,pond,2*hr+20*min);assert.equal(s.seen,7);assert(!s.flake);
+  assert.equal(broodStage(n,5.5*hr-1),1);
+  assert.equal(feed(j,env,5.5*hr),30*min);
+  assert.equal(broodStage(n,11*hr-1),2);
+  settleFrog(n,{options:[]},11*hr);assert.equal(look(n),i);
+  assert.equal(broodStage(n,11*hr),3);assert.equal(feed(j,env,11*hr),0);
+  tidy(j,env,pond,99*hr);assert.equal(s.family,12*hr);assert(!s.leaf);
+  const copy=JSON.stringify(s);tidy(j,env,pond,0);assert.equal(JSON.stringify(s),copy);
+}
+const n={since:0,elapsed:0};
+assert.equal(treat(n,6*hr-10*min),10*min);
+syncBrood(n,false,3*hr);assert.equal(treat(n,5*hr),0);
+syncBrood(n,true,20*hr);assert.equal(broodStage(n,29*hr),3);
+settleFrog(n,{options:[3]},29*hr);assert(n.legacy);assert.equal(look(n),0);
+const both={since:0,elapsed:0};
+settleFrog(both,{options:[2,3]},0);assert.equal(look(both),0);
+both.choice=3;settleFrog(both,{options:[]},12*hr);assert.equal(look(both),3);
+assert.equal(guests.filter(v=>!v.base).length,39);assert.equal(guests.length,43);
+console.log("Five varieties, access, time, cleanup, legacy adults and Journal passed");

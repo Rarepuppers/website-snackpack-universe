@@ -274,6 +274,8 @@ export const PROPS = {
   snail:       { name: "Snail",           tags: ["resident"], radius: 0.07, sound: "soft", small: true, resident: true },
 };
 install(B, PROPS, {part,box,cyl,sph,cone,ico,leaf,ring:(...args)=>new THREE.TorusGeometry(...args)});
+import {furniture} from "./pond-art.js";
+furniture(B,PROPS,{part,cyl,sph,ring:(...a)=>new THREE.TorusGeometry(...a)});
 import {seedModels} from "./seed-models.js";
 import {seeds} from "./seed-post.js";
 seedModels(B,PROPS,{part,box,cyl,sph,ring:(...args)=>new THREE.TorusGeometry(...args)});

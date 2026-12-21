@@ -48,7 +48,7 @@ console.log("Woodland catalogue, growth, isolated basins, crossings and visitor 
 
 import {worlds, catalogue, guests as allGuests, inspect} from "../chapters.js";
 const all = catalogue(1,[],true);
-assert.equal(all.length,220);
+assert.equal(all.length,224);
 assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,69);
 assert.equal(worlds.flatMap(w=>w.cards).length,42);
 assert.equal(allGuests.length,43);
@@ -97,7 +97,7 @@ assert.equal(phase(100,1),0);
 assert.equal(phase(100,100+4*hour),1);
 assert.equal(phase(100,100+720*hour),3);
 assert.equal(catalogue(0,[{stamps:[]}]).length,13);
-assert.equal(catalogue(0,[{stamps:cards}]).length,41);
+assert.equal(catalogue(0,[{stamps:cards}]).length,42);
 configureFloor(true);
 assert.equal(R,.94*1.3);
 configureFloor(false);

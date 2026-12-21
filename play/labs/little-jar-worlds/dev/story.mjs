@@ -91,7 +91,7 @@ export async function story(page,out) {
   await click("#order");
   await shot("portrait");
   await click("[data-close]");
-  assert.equal(await page.locator("[data-prop]").count(),41);
+  assert.equal(await page.locator("[data-prop]").count(),45);
   await run(()=>{
     const L=window.__ljw;
     for(let i=0;i<5;i++) document.getElementById("mist").click();

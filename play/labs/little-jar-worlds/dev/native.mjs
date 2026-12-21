@@ -100,7 +100,7 @@ try{
     JarHost.lifecycle(true);
     return [free,all,fromNative,state().slot,state().jars[2].name,state().savedAt>1000,!!window.__ljw];
   });
-  assert.deepEqual(result,[13,220,"Saved Pip",0,"Saved Pip",true,false]);
+  assert.deepEqual(result,[13,224,"Saved Pip",0,"Saved Pip",true,false]);
   await page.reload();
   await page.evaluate(()=>{
     JarHost.start(JSON.stringify({v:3,slot:0,jars:[{log:[]},{log:[]}],savedAt:Date.now()+1000,
