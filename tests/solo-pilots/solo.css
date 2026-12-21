@@ -143,7 +143,7 @@ a:focus-visible {
 [data-game='peg-solitaire'] .tile {
   border-radius: 50%;
   inset: 8%;
-  border-color: #bf9359;
+  border-color: #a7794c;
   box-shadow: inset 0 5px 9px #180c07;
 }
 [data-game='lantern-flip'] .tile {
@@ -168,7 +168,7 @@ a:focus-visible {
   border-color: #73efcb;
 }
 #board .tile.ready {
-  border-color: #ffe594;
+  border: 4px solid #ffdf6a;
   box-shadow: 0 0 7px #ffda6a99;
 }
 #board .tile.active {
@@ -190,9 +190,22 @@ a:focus-visible {
   margin: 12px 0;
 }
 #status {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
   font-weight: 750;
 }
 #rule {
   color: #544761;
   font-size: 15px;
+}
+
+[data-game='peg-solitaire'] .tile:is(.active, .ring) {
+  background: #085950;
+}
+[data-game='knights-tour'] #board > span {
+  margin: 2px;
+  border-radius: 6px;
+  background: #152b4655;
+  border: 1px solid #ffffff18;
 }

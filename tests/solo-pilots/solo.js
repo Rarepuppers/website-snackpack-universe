@@ -77,7 +77,7 @@ function render() {
     button.dataset.cell = i
     button.dataset.value = v
     button.setAttribute('aria-label', a.label)
-    button.disabled = s.done
+    button.disabled = s.done || confirming
     button.onclick = () => {
       const next = s.tap(i)
       if (next !== s.steps) apply(s.change(next))

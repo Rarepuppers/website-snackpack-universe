@@ -55,8 +55,14 @@ async function test(browser, key, width, root) {
     await p.getByText('Board 1 of 24', { exact: true }).waitFor()
     await p.waitForTimeout(350)
     await shot('')
+    const hintY = () =>
+      p
+        .getByRole('button', { name: 'Hint', exact: true })
+        .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+    const before = await hintY()
     await tap('Hint')
     await p.getByText(/^Try row/).waitFor()
+    assert.ok(Math.abs(before - (await hintY())) < 2, 'Hint must not move the controls')
     const seq = pack[0].moves
     const first = key === 'peg-solitaire' ? 2 : 1
     for (const i of seq.slice(0, first)) await cell(i).tap()
@@ -65,7 +71,10 @@ async function test(browser, key, width, root) {
     await p.reload()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
     await tap('Restart')
+    await p.getByText('Restart this board?', { exact: true }).waitFor()
+    assert.ok(await cell(seq[0]).isDisabled(), 'Restart confirmation should block board input')
     await tap('Cancel')
+    await p.getByText('Moves · 1', { exact: true }).waitFor()
     await tap('Undo')
     await p.getByText('Moves · 0', { exact: true }).waitFor()
     for (const i of seq) await cell(i).tap()
