@@ -109,7 +109,7 @@ save('apps/index.html',insert(read('apps/index.html'),'directory',directory.repl
 let home = insert(read('index.html'),'promise',promise);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on the App Store)/, apps.filter(a=>a.apple).length);
-for (const [tag,store,slugs] of [['ios','apple',['little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['atlas-quest','little-jar-worlds','good-luck-parking','pantry-ramparts','tabletop-hole']]]) {
+for (const [tag,store,slugs] of [['ios','apple',['little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
   home = insert(home,'latest-'+tag,slugs.map(slug=>{
     const a=bySlug(slug);
     const icon=['whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
@@ -125,6 +125,15 @@ save('index.html',home);
 for (const a of upcoming) {
   if (a.play || a.apple || !fs.existsSync('.'+img(a)) || !fs.existsSync('apps/'+a.slug+'/index.html')) throw Error(a.slug);
 }
+// Use a wide social card for feature art and a compact one for square icons.
+for (const a of catalog) {
+  const file = 'apps/'+a.slug+'/index.html';
+  const html = read(file);
+  if (html.includes('name="twitter:card"') || !html.includes('property="og:image"')) continue;
+  const card = /icon|mark/.test(a.image) ? 'summary' : 'summary_large_image';
+  save(file, html.replace(/<meta property="og:image"[^>]*>/, tag => tag+'\n<meta name="twitter:card" content="'+card+'">'));
+}
+
 for (const a of apps) {
   const file = 'apps/'+a.slug+'/index.html';
   if (!fs.existsSync('.'+img(a)) || !(a.play||a.apple)) throw Error(a.slug);
