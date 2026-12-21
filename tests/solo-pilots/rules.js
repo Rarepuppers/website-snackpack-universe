@@ -548,7 +548,9 @@ function challenge(key, p, steps) {
             ? Math.floor(steps.length / 2)
             : ids.filter(watched).length;
     const done = progress === total, stuck = !done && (!targets.length || (ice && !route));
-    const metric = ice ? 'Best route · ' + limit : progress + ' / ' + total + (pairs ? ' pairs' : ' guarded');
+    const metric = ice
+        ? (done && steps.length === limit ? 'Perfect route · ' : 'Best route · ') + limit
+        : progress + ' / ' + total + (pairs ? ' pairs' : ' guarded');
     const status = stuck
         ? ice
             ? 'Crown out of reach. Undo a slide.'
@@ -842,6 +844,13 @@ function view(key, pack, save, showHint) {
     const steps = plays[level] || [];
     const p = pack[level], s = position(key, p, steps);
     const hint = showHint && !s.done ? s.hint : undefined;
+    // Retain the final pair's art after both cells have been cleared.
+    const tray = !s.done ? null : key === 'pearl-pairs'
+        ? { pieces: Array(2).fill(p.board[steps[steps.length - 1]] - 1),
+            title: 'All pairs matched!', detail: s.moves + ' pairs' }
+        : key === 'marble-sweep'
+            ? { pieces: [0, 2, 1], title: 'Tray cleared!', detail: s.moves === 1 ? '1 move' : s.moves + ' moves' }
+            : null;
     const highlights = hint == null ? [] : key === 'marble-sweep' ? group(s.board, p.n, hint)
         : key === 'color-flood' ? s.targets.filter(i => s.board[i] === s.board[hint]) : [hint];
     const status = s.done
@@ -860,6 +869,7 @@ function view(key, pack, save, showHint) {
     return {
         ...s,
         highlights,
+        tray,
         steps,
         hint,
         status,

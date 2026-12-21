@@ -100,6 +100,16 @@ async function test(browser, key, width, root) {
     for (const i of seq) await cell(i).tap()
     await p.getByText('Board complete!', { exact: true }).waitFor()
     if (!root && key === 'marble-sweep') assert.equal(await p.locator('.cleared-tray img').count(), 3)
+    if (key === 'ice-glide') await p.getByText('Perfect route · ' + seq.length, {exact:true}).waitFor()
+    if (key === 'pearl-pairs') {
+      await p.getByText('All pairs matched!', {exact:true}).waitFor()
+      if (!root) {
+        const images = p.locator('.cleared-tray img')
+        assert.equal(await images.count(), 2)
+        assert.equal(await images.first().getAttribute('src'), await images.last().getAttribute('src'))
+      }
+      await shot('-complete')
+    }
     await tap('Next puzzle')
     await p.getByText('Board 2 of 24', { exact: true }).waitFor()
     await p.getByLabel('Previous board').tap()

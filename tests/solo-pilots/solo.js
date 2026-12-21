@@ -119,19 +119,19 @@ function render() {
     })
     action('Restart', () => apply(s.change([])), false, true)
   } else if (s.done) {
-    if (key === 'marble-sweep') {
+    if (s.tray) {
       const banner = document.createElement('div')
       banner.className = 'cleared-tray'
       const gems = document.createElement('div')
-      for (const index of [0, 2, 1]) {
+      for (const index of s.tray.pieces) {
         const img = document.createElement('img')
         img.src = key + (index ? '-' + index : '') + '.png'
         img.alt = ''
         gems.append(img)
       }
       const title = document.createElement('strong')
-      title.textContent = 'Tray cleared!'
-      banner.append(gems, title, s.moves === 1 ? '1 move' : s.moves + ' moves')
+      title.textContent = s.tray.title
+      banner.append(gems, title, s.tray.detail)
       board.append(banner)
     }
     action('Replay', () => apply(s.change([])))
