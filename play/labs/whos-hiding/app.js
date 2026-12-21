@@ -418,7 +418,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   else if (practice) sayPracticeClue();
   else if (place.tour && !resume && !perf) say('Grand Tour · Find 10 in each neighbourhood. Tap Map to travel.',4900);
   else if (errand && errand.index<3 && !perf) say('Find your cards. Tap ⚑ for a side quest · '+errand.title,4500);
-  else if (!resume && !perf) say(windows.length && regionProgress(place).birds!==7 ? `Find all ${hunt.targets.length} cards. Optional · ♪ Cuckoo choir` : id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
+  else if (!resume && !perf) say(windows.length && regionProgress(place).birds!==7 ? `Find all ${hunt.targets.length} cards · ♪ Optional choir` : id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
 }
 let shown = [];
 function dressSeeker() {

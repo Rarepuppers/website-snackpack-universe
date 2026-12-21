@@ -98,9 +98,9 @@ export function resultScreen(result,elapsed,canPlay,remaining,postcard,showPrice
   return page('Hunt complete',`<article class="feature panel"><div class="feature-copy"><span class="label">${mode}</span><h2>${detail}</h2>
     <div class="result-stars">${rating(Number(clear)+Number(sharp)+Number(golden))}</div><div class="result-summary">
     <span>${clear?'✓':'○'} ${found ? `${found} of ${found} found` : 'Hunt cleared'}</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
-    <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'} this hunt</p><div class="actions">
+    <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'} this hunt</p>${preview}<div class="actions">
     ${primary}
-    ${secondary}${preview}${id===4?button('Grand Tour · 30 finds','tour','honey','play'):''}</div></div>
+    ${secondary}${id===4?button('Grand Tour · 30 finds','tour','honey','play'):''}</div></div>
     <div class="result-art"><img src="${imageFor(place)}" alt="">
       ${postcard?button('Postcard from '+place.host,'postcard','honey'):''}
       ${authored && canPlay(place)?button('Keep exploring','explore')+'<span>'+remaining+'</span>':''}
