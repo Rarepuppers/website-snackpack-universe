@@ -2402,17 +2402,22 @@ export class World3D {
     if (this.parkedTeam) paceTeam(this.truckModel, this.parkedTeam, this.parkedTeam.pose, dt, this.reduceMotion, null);
     // The truck sits clear of whatever the menu covers.
     const p = this.showPos, a = this.reduceMotion ? 0.5 : 0.5 + Math.sin(this.time * 0.22) * 0.34;
-    const wide = this.camera.aspect > 1.2, panel = this.showView !== "home";
-    const garage = this.showView === "garage";
-    const dist = wide ? (garage ? 16.2 : panel ? 15.5 : 11.5) : panel ? 19 : 21;
-    const lookX = wide ? (garage ? 10.5 : panel ? 6.4 : -1.9) : 0, lookY = wide ? 0.5 : panel ? -3.6 : -1.1;
+    const wide = this.width > this.height, panel = this.showView !== "home";
+    // Match the panel's min(600px, 66vw). Shift the projection so the truck
+    // stays centred in the bay as the camera orbits, even on 4:3 tablets.
+    const covered = wide && panel ? Math.min(600, this.width * 0.66) : 0;
+    const bayAspect = (this.width - covered) / this.height;
+    const dist = covered ? Math.max(15, 9.6 / bayAspect) : wide ? 11.5 : panel ? 19 : 21;
+    const lookX = wide && !panel ? -1.9 : 0, lookY = wide ? 0.5 : panel ? -3.6 : -1.1;
     this.camera.position.set(p.x + Math.sin(a) * dist + lookX * 0.8, p.y + 2.3, Math.cos(a) * dist);
     this.camera.lookAt(p.x + lookX, p.y + lookY, 0);
     this.sun.position.set(p.x - 16, p.y + 26, 20);
     this.sun.target.position.copy(p);
     this.animateSky(dt);
     this.stepParticles(dt);
+    if (covered) this.camera.setViewOffset(this.width, this.height, covered / 2, 0, this.width, this.height);
     this.renderer.render(this.scene, this.camera);
+    if (covered) this.camera.clearViewOffset();
   }
 
   // ─── Per-frame ──────────────────────────────────────────────────
