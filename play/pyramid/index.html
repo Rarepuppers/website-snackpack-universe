@@ -585,7 +585,7 @@
 
     if (state.phase === "won") statusEl.textContent = "Pyramid cleared in " + state.moves + " moves.";
     else if (state.phase === "lost") statusEl.textContent = "No moves left. Undo to try another pairing or start a new deal.";
-    else if (selected) statusEl.textContent = "Selected — now pick a card that brings the pair to thirteen.";
+    else if (selected) statusEl.textContent = pairCue(cardAt(selected));
     else if (DAILY >= verifiedStart && mode !== "hard" && state.seed === dailyDeal(DAILY))
       statusEl.textContent = "Verified daily deal. Pair cards to make 13 or tap a King.";
     else statusEl.textContent = "Pair two exposed cards that add to thirteen, or tap an exposed King.";
@@ -648,6 +648,10 @@
     render();
   }
 
+  function pairCue(card) {
+    return RANK[card.r] + " + " + RANK[13 - card.r] + " = 13";
+  }
+
   function cardAt(ref) {
     return ref.kind === "pyr" ? state.pyramid[ref.i] : wasteTop(state);
   }
@@ -674,7 +678,7 @@
     if (window.SnackPackAudio) window.SnackPackAudio.play("invalid");
     selected = ref;
     render();
-    statusEl.textContent = "Those add to " + (card.r + other.r) + ", not thirteen.";
+    statusEl.textContent = "Those add to " + (card.r + other.r) + ". Try " + pairCue(card) + ".";
   }
 
   function drawOrRecycle() {

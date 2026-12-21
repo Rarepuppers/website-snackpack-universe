@@ -570,7 +570,7 @@
     if (state.phase === "won") statusEl.textContent = "Cleared in " + state.moves + " moves.";
     else if (state.phase === "lost") statusEl.textContent = "No moves left — deal a new one.";
     else statusEl.textContent = play.length
-      ? play.length + (play.length === 1 ? " card" : " cards") + " playable."
+      ? "Play " + [...new Set(play.map(i => RANK[state.tableau[i].at(-1).r]))].join(" or ") + "."
       : (state.stock.length ? "Nothing playable — draw from the stock." : "No moves left.");
   }
 
