@@ -640,6 +640,8 @@ function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
     ${open?`<div class="chips">${w.dark?"":chips}</div>
       <p class="sub small">${note} · Line reaches ${Math.round(reach)} m</p>
       <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>${tip(hosts[id],fishingTip(w,target||clue,reach,wx))}`:'<p class="sub">Included in Full Game</p>'}
+    ${open && routes.some(([key])=>key==="river")?'<p class="sub small">River Bend · Follow the current past the logs for sockeye.</p>':""}
+    ${open && routes.some(([key])=>key==="reef")?'<p class="sub small">Coral Atoll · Try the sandy channel for clownfish and the wall for tangs.</p>':""}
     ${open && routeButtons?`<div class="row">${routeButtons}</div>`:id==="lily"?'<p class="sub small">Discover five pond species to visit Reed Inlet.</p>':""}
     <div class="row"><button class="ghost" data-close>${parent?"Book":"Back"}</button><button class="ghost" id="stall">Tackle</button>
     <button class="primary" id="travel">${open?"Fish here":"Full Game"}</button></div>`,parent);
@@ -653,7 +655,7 @@ function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
   function travel(spot){
     if(!waterOpen(id)){openStore(id);if(!NATIVE)veil.onclose=again;return;}
     sideTrip=spot;save.water=id;save.weather=w.dark?"clear":wx;
-    R.setWater(id,save.weather);store();sfx.tap();veil.onclose=null;closeSheet();
+    R.setWater(id,save.weather,spot);store();sfx.tap();veil.onclose=null;closeSheet();
   }
 }
 function goDaily() {
@@ -1462,7 +1464,7 @@ function boot(data) {
   if(window.requestIdleCallback)window.requestIdleCallback(prime);
   else setTimeout(prime,650);
   R.resize(); addEventListener("resize", () => R.resize());
-  R.setWater(save.water, save.weather);
+  R.setWater(save.water, save.weather, spotFor(save.water));
   R.setBobber((BB.BOBBERS.find((b) => b.id === save.bobber) || BB.BOBBERS[0]).colours);
   booted = true;
   toDock();

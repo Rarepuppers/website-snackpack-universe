@@ -297,7 +297,7 @@ export function createRenderer(canvas, opts = {}) {
   reel.position.copy(rodBase).lerp(ROD_TIP, 0.12); reel.rotation.x = Math.PI / 2; pier.add(reel);
   pond.add(pier);
   const docks={}, pending=new Set();
-  let dock, currentWeather,bank,bankKey,variant=0;
+  let dock, environment, currentWeather,bank,bankKey,variant=0;
   const rodPoint=ROD_TIP.clone();
   const variations={};
   function visit(id){
@@ -324,7 +324,7 @@ export function createRenderer(canvas, opts = {}) {
         pending.add(id);
         const script=document.createElement("script");
         script.src="assets/pier-"+id+".js";
-        script.onload=()=>{ if(water.id===id)setWater(id,currentWeather); };
+        script.onload=()=>{ if(water.id===id)setWater(id,currentWeather,environment); };
         script.onerror=()=>pending.delete(id);
         document.head.append(script);
       }
@@ -332,12 +332,12 @@ export function createRenderer(canvas, opts = {}) {
     if(dock)dock.visible=false;
     dock=docks[id];
     if(dock)dock.visible=true;
-    if(dock?.userData.shore && bankKey!==id+currentWeather){
+    if(dock?.userData.shore && bankKey!==environment+currentWeather){
       if(bank){pond.remove(bank);bank.material.map.dispose();bank.material.dispose();bank.geometry.dispose();}
       const choice=variations[id]===undefined?Math.floor(Math.random()*2):1-variations[id];
       if(!bankKey?.startsWith(id))variant=variations[id]=choice;
-      bankKey=id+currentWeather;
-      bank=landscape(id,currentWeather,variant);
+      bankKey=environment+currentWeather;
+      bank=landscape(environment,currentWeather,variant);
       pond.add(bank);
     }
     if(bank)bank.visible=!!dock?.userData.shore;
@@ -502,7 +502,8 @@ export function createRenderer(canvas, opts = {}) {
     } finally {renderer.setRenderTarget(previous);}
   }
   let warmIndex=0;
-  function setWater(id, wx) {
+  function setWater(id, wx, spot) {
+    environment=(spot==="reef" && id==="kelp" || spot==="river" && id==="lily") ? spot : id;
     if(water?.id!==id)warmIndex=0;
     water = BB.WATER_BY_ID[id] || BB.WATERS[0];
     const weather = water.dark ? "clear" : (wx || "clear");
@@ -511,6 +512,7 @@ export function createRenderer(canvas, opts = {}) {
     currentWeather=weather;
     const previousDock=dock;
     visit(water.id);
+    if(dock?.userData.shore)dock.userData.shore.flowers.visible=environment!=="river";
     const kit=art.water;
     if(kit)kit.palette=window.LilyhookArt["water_"+water.id]?.stops ? window.LilyhookArt["water_"+water.id] : window.LilyhookArt.water_lily.palette;
     skyU.uPondSky.value = !!kit;
@@ -605,8 +607,6 @@ export function createRenderer(canvas, opts = {}) {
   // Per-cast objects.
   const castGroup = new THREE.Group(); pond.add(castGroup);
   let fishMeshes = [], hazardMeshes = [], bubbleMeshes = [], relicMesh = null;
-  const mossGeo = new THREE.SphereGeometry(1,10,6), mossMat = std("#80ae47");
-  const logGeo = new THREE.CylinderGeometry(0.26, 0.3, 1, 10), logMat = std("#7a5236"), logEnd = std("#c99a62");
   const shellGeo = new THREE.SphereGeometry(0.7, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), shellMat = std("#5f7d3a", { roughness: 0.6 });
   const skinMat = std("#9bb06a"), bubbleMat = new THREE.MeshStandardMaterial({ color: col("#dff8ff"), transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.2 });
   const pearlMat = std("#f6eef8", { roughness: 0.2, metalness: 0.3, emissive: col("#7a6a86"), emissiveIntensity: 0.25 });
@@ -668,51 +668,82 @@ export function createRenderer(canvas, opts = {}) {
   }
   void relicGeo;
 
-  // Shared driftwood profiles use the same width and half-height as the log collider.
-  const timber=new Map(), bark=std("#ffffff",{vertexColors:true,side:THREE.DoubleSide});
-  function driftwood(garden){
-    if(timber.has(garden))return timber.get(garden);
-    const points=[],colors=[],triangles=[],sides=low?10:16;
+  // Bark, split edges, end grain and branches are baked into one cached mesh.
+  const timber=new Map(), bark=std("#ffffff",{vertexColors:true,side:THREE.DoubleSide,emissive:0x281709,emissiveIntensity:.62});
+  function driftwood(garden,profile=0){
+    const key=profile+4*Number(garden);
+    if(timber.has(key))return timber.get(key);
+    const points=[],colors=[],triangles=[],sides=low?12:20;
+    const rand=BB.mulberry32(815+key);
+    const [dark,mid,light]=[
+      ["#593928","#995635","#c77d45"],["#905939","#dda673","#ffe2a3"],
+      ["#442e29","#71462e","#bb7a59"],["#573528","#86553e","#ba9770"]
+    ][profile];
     function tube(rows){
       let base=points.length/3;
-      for(const [x,y,z,r,hue] of rows){
+      for(let i=0;i<rows.length;i++){
+        const [x,y,z,r,hue]=rows[i];
         for(let j=0;j<sides;j++){
-          const a=j*2*Math.PI/sides,groove=1+.06*Math.sin(7*a+x*5),c=new THREE.Color(hue);
+          const a=j*2*Math.PI/sides,c=new THREE.Color(hue);
           const k=base+j,n=base+(j+1)%sides;
-          points.push(x+r*.083*Math.sin(a),y+r*groove*Math.cos(a),z+r*groove*Math.sin(a));
-          colors.push(...c.multiplyScalar(.79+.19*Math.sin(a*7+x)+.14*Math.cos(a)).toArray());
-          if(x!==rows[0][0])triangles.push(k-sides,n-sides,k,k,n-sides,n);
+          const radius=r*(1+.055*Math.sin(7*a+4*x));
+          points.push(x+.055*r*Math.sin(a),y+radius*Math.cos(a),z+radius*Math.sin(a));
+          colors.push(...c.multiplyScalar(.89+.12*Math.cos(a)+.18*Math.sin(a*7+x*3)).toArray());
+          if(i)triangles.push(k-sides,n-sides,k,k,n-sides,n);
         }
         base+=sides;
       }
     }
-    const dark=garden?"#673441":"#793e24",light=garden?"#a95449":"#b76a38";
-    tube([[-.501,0,0,0,dark],[-.5,0,0,.12,"#ffca71"],[-.499,0,0,.15,light],[-.498,0,0,.21,"#ffc262"],
-      [-.49,0,0,.249,dark],[-.36,.028,.02,.21,light],[-.22,.007,.03,.225,dark],[-.06,-.04,0,.192,light],
-      [.13,-.02,0,.218,dark],[.29,.035,.03,.195,light],[.49,.02,0,.176,dark],[.5,.02,0,.15,"#ebaa65"],[.501,.02,0,0,light]]);
-    tube([[.04,.1,0,.084,dark],[.12,.29,.04,.068,light],[.145,.38,.08,.04,dark],[.15,.4,.08,0,"#ffe097"]]);
-    for(let i=0;i<5;i++){
-      const x=-.38+i*.046,y=.208+.04*Math.sin(i);
-      tube([[x-.04,y,0,0,"#38603b"],[x,y,.02,.064+i%2*.045,garden?"#ff8f9d":"#8faf41"],[x+.04,y,.06,0,"#a3bf4d"]]);
+    const bend=x=>[.025*Math.sin(10*x),.04*x,.042*Math.cos(7*x),-.035*Math.sin(8*x)][profile];
+    const trunk=[];
+    for(let i=0;i<=24;i++){
+      const x=i/24-.5;
+      const end=i===0||i===24;
+      const r=.21-.047*x+.013*Math.sin(x*19+profile);
+      const knot=[0,.24,.34,.57,.67,.86,1];
+      if(end){
+        for(const f of i?knot.slice().reverse():knot)
+          trunk.push([x*(1-.015*f),bend(x),0,r*f,f===1?dark:f===.34||f===.67?"#bc7845":"#f8c278"]);
+      }else trunk.push([x,bend(x),0,r,profile===1&&i>7&&i<18?light:i%7===2?dark:mid]);
+    }
+    tube(trunk);
+    // Broken bark ridges sit just proud of the wet wood.
+    for(let i=0;i<26;i++){
+      const x=rand()*.8-.45,y=rand()*.28-.14,z=Math.sqrt(Math.max(.01,(.212-.047*x)**2-y*y));
+      const w=.03+rand()*.1;
+      tube([[x,y+bend(x),z,0,dark],[x+w*.45,y+bend(x)+.009,z,.006+rand()*.012,i%3?dark:light],[x+w,y+bend(x+w),z,0,light]]);
+    }
+    if(profile===0 || profile===2){
+      tube([[.03,.1,0,.087,dark],[.11,.28,.04,.066,mid],[.15,.4,.08,.04,dark],[.151,.4,.08,0,"#ffe097"]]);
+      if(profile===2)tube([[.07,.2,.02,.056,dark],[.04,.34,.08,.031,mid],[-.017,.45,.07,.01,light]]);
+    }
+    if(profile===0 || profile===3){
+      for(let i=0;i<(profile===3?21:7);i++){
+        const x=-.4+i*.037,y=bend(x)+.21+.046*rand();
+        tube([[x-.05,y,0,0,"#365339"],[x,y,.05,.033+rand()*.088,garden?"#dd8490":i%3?"#659041":"#9eb94e"],[x+.039,y,.07,0,"#afc454"]]);
+      }
     }
     const geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
     geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-    geo.setIndex(triangles);geo.computeVertexNormals();timber.set(garden,geo);
+    geo.setIndex(triangles);geo.computeVertexNormals();timber.set(key,geo);
     return geo;
   }
   const flowPlane=new THREE.PlaneGeometry(BB.HALF*2+2,1);
   const flowMaterials=new Map();
   function hazardModel(z) {
-    const model=art.model(z.kind==="log" && water.id==="lantern" ? "log-lantern" : z.kind);
+    if(z.kind==="log"){
+      const wood=new THREE.Mesh(driftwood(water.id==="lantern",z.profile),bark);
+      wood.userData.z=z;
+      wood.scale.x=z.w;
+      wood.rotation.y=z.profile%2?-.21:.21;
+      wood.position.set(z.x,-z.d,0);
+      return wood;
+    }
+    const model=art.model(z.kind);
     if(model){
       model.userData.z=z;
       model.position.set(z.x,-z.d,0);
-      if(z.kind==="log"){
-        model.scale.x=z.w;
-        const wood=new THREE.Mesh(driftwood(water.id==="lantern"),bark);
-        model.add(wood);model.userData.wood=wood;
-      }
       if(z.kind==="pillar")model.scale.set(z.w,z.h,1);
       if(z.kind==="turtle")model.userData.fl=[];
       if(z.kind==="eel"){
@@ -722,19 +753,7 @@ export function createRenderer(canvas, opts = {}) {
       return model;
     }
     const o = new THREE.Group();
-    if (z.kind === "log") {
-      const body = new THREE.Mesh(logGeo, logMat); body.scale.y = z.w; body.rotation.z = Math.PI / 2;
-      for (const s of [-1, 1]) { const end = new THREE.Mesh(new THREE.CircleGeometry(0.27, 10), logEnd); end.position.x = s * z.w / 2; end.rotation.y = s * Math.PI / 2; o.add(end); }
-      const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.5, 5), logMat); stub.position.set(z.w * 0.15, 0.3, 0); stub.rotation.z = -0.5;
-      if (waterU.uLily.value) {
-        const bark = new THREE.Mesh(mossGeo,mossMat);
-        bark.scale.set(z.w*.29,.09,.2);
-        bark.position.set(-z.w*.12,.256,.05);
-        o.add(bark);
-        o.rotation.y = -.18;
-      }
-      o.add(body, stub); o.position.set(z.x, -z.d, 0);
-    } else if (z.kind === "pillar") {
+    if (z.kind === "pillar") {
       const p = new THREE.Mesh(new THREE.BoxGeometry(z.w, z.h, 1.2), pillarMat);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(z.w * 1.3, 0.22, 1.4), pillarMat); cap.position.y = z.h / 2;
       o.add(p, cap); o.position.set(z.x, -z.d, -0.1); o.rotation.z = ((z.d * 7) % 1 - 0.5) * 0.2;
@@ -1268,7 +1287,7 @@ export function createRenderer(canvas, opts = {}) {
       const bank=swimLane(m,f,swimTime.value,camera,1,calm);
       m.rotation.set(0,(f.dir>0?0:Math.PI)+bank,calm?0:.075*Math.cos(a));
     }
-    const live=reef.update(view.classic?null:water.id,camera,swimTime.value,currentWeather,calm);
+    const live=reef.update(view.classic?null:environment,camera,swimTime.value,currentWeather,calm);
     const visitor=shores(water,g,swimTime.value,calm,live);
     view.visitorVisible=false;
     if(visitor){
@@ -1417,9 +1436,9 @@ export function createRenderer(canvas, opts = {}) {
           if(!o.visible)continue;
           z.d=g.run.depth;z.x=z.dir*(t*6.4-8);
         }
-        if(o.userData.wood){
-          for(const part of o.children)part.visible=live===(part===o.userData.wood);
-          o.rotation.y=live?.26:0;
+        if(z.kind==="log"){
+          o.position.x=z.x;
+          continue;
         }
         if (z.kind === "turtle") {
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 1.3 + z.d) * 0.15, -0.1);

@@ -55,6 +55,23 @@ const {chromium}=require((process.env.PLAYWRIGHT_HOME||site)+'/node_modules/play
   for(const [key,place] of [['reef','kelp'],['river','lily']]){
     await p.evaluate(w=>__bb.openSpot(w),place)
     await p.click('[data-trip='+key+']')
+    if(process.env.SHOTS){
+      await p.waitForTimeout(900)
+      await snap(key+"-dock")
+      for(const depth of [7,25,50]){
+        await p.evaluate(({place,depth})=>{
+          const b=__bb,g=b.benchmark(place,depth,"newt")
+          g.sighting=null
+          if(place==="lily" && depth===25){
+            g.hazards=[0,1,2,3].map((profile,i)=>({kind:"log",profile,x:(i%2?1:-1)*1.7,d:depth-5+i*3,w:2+i*.54,h:.5}))
+            b.R.setCast(g)
+          }
+        },{place,depth})
+        await p.waitForTimeout(480)
+        await snap(key+"-"+depth)
+        await p.evaluate(()=>__bb.toDock())
+      }
+    }
     assert.equal(await p.evaluate(()=>{__bb.cast();return __bb.g.bank.id}),await p.evaluate(()=>__bb.g.fish.find(f=>f.home!=null).sp))
     await p.waitForFunction(()=>__bb.mode==='fishing')
     await p.waitForTimeout(250)

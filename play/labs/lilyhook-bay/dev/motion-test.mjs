@@ -50,6 +50,13 @@ let runs=0
 for(const water of B.WATERS)for(const seed of [1,2,8,20,47,112,180,233]){
   const opts={seed,water:water.id,weather:"clear",lure:"plain",power:.86,upgrades:{line:3,hook:5,lantern:3}}
   const a=original.createCast(opts),b=B.createCast(opts)
+  // Isolate the swimming comparison from the intentional v5 change in log
+  // widths, collisions and drift. drift-test.cjs exercises live logs.
+  if(water.hazards.log){
+    for(const game of [a,b])game.hazards=game.hazards.filter(z=>z.kind!=="log")
+    for(const key of ["fish","hazards","bubbles","relic"])
+      assert.equal(JSON.stringify(b[key]),JSON.stringify(a[key]),water.id+" "+key)
+  }
   const rng=B.mulberry32(seed)
   while(b.phase!=="done"&&b.t<120){
     const input=B.botInput(b,{skill:.88,rng})
@@ -61,4 +68,4 @@ for(const water of B.WATERS)for(const seed of [1,2,8,20,47,112,180,233]){
   assert.equal(original.castValue(a),B.castValue(b))
   runs++
 }
-console.log("PASS all 40 species, projection and hook alignment, eight slots, reduced motion, head-on clearance",closest.toFixed(3),runs,"full replays")
+console.log("PASS all 40 species, projection and hook alignment, eight slots, reduced motion, head-on clearance",closest.toFixed(3),runs,"swim replays (v5 logs tested separately)")

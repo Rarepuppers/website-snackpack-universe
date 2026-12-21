@@ -19,7 +19,7 @@
   "use strict";
 
   var STEP = 1 / 60;
-  var RULES_VERSION = 4;
+  var RULES_VERSION = 5;
   var HALF = 5.6;          // half width of the slice the hook can use
   var HOOK_R = 0.32;
   var SLICE = 60;          // engine metres in every water
@@ -167,7 +167,7 @@
   var SPOTS = {
     inlet:{water:"lily",name:"Reed Inlet",fish:["stickleback","dace"]},
     reef:{water:"kelp",name:"Coral Atoll",fish:["clown","tang","butterfly","goby"]},
-    river:{water:"lily",name:"River bend",fish:["sockeye"]}
+    river:{water:"lily",name:"River Bend",fish:["sockeye"]}
   };
   function resident(spot,id,name,rarity,min,max,len,speed,depth,body,belly,accent,tail,note){
     BY_ID[id]=F(SPOTS[spot].water,id,name,rarity,min,max,0,len,speed,
@@ -651,9 +651,24 @@
       g.sighting={kind:kind,depth:at,side:wildlife()<.5?-1:1};
     }
     var H = water.hazards, i, n;
+    // A separate shuffle preserves the original school and later hazard rolls.
+    var river=o.spot==="river" && water.id==="lily";
+    var wood=mulberry32(hashSeed("drift:"+o.seed)),profiles=[0,1,2,3];
+    var lengthOffset=Math.floor(wood()*3),flow=river?1:wood()<.5?-1:1;
     for (i = 0, n = H.log || 0; i < n; i++) {
       var ld = 4 + i * (21 / n) + rng() * 4;
-      g.hazards.push({ kind: "log", d: ld, x: (rng() * 2 - 1) * 3.4, w: 2.4 + rng() * 1.2, h: 0.5 });
+      var x=(rng()*2-1)*3.4, width=1.95+.65*((i+lengthOffset)%3)+rng()*.42;
+      var profile=profiles.splice(Math.floor(wood()*profiles.length),1)[0];
+      // Leave room for steering past either end, even at maximum excursion.
+      var bound=HALF-width*.5-HOOK_R-.58;
+      var origin=clamp(x,-bound,bound);
+      var travel=Math.min(river?3.3:2.6,bound-flow*origin);
+      g.hazards.push({kind:"log",d:ld,x:origin,w:width,h:.5,profile,
+        origin,dx:flow*travel,rate:o.calm || o.tutorial || o.casts===0 ? 0 : (river?.18:.13)+wood()*.035});
+    }
+    if(river){
+      // A mild downstream seam between the first and second log.
+      g.hazards.push({kind:"current",dir:1,d:(g.hazards[0].d+g.hazards[1].d)/2,h:1.25,push:.95});
     }
     for (i = 0, n = H.pillar || 0; i < n; i++) {
       g.hazards.push({ kind: "pillar", d: 8 + i * (46 / n) + rng() * 6, x: (rng() * 2 - 1) * 3.6, w: 1.1 + rng() * 0.5, h: 1.6 + rng() * 0.8 });
@@ -880,7 +895,7 @@
     var drift = 0, i, z;
     for (i = 0; i < g.hazards.length; i++) {
       z = g.hazards[i];
-      if (z.kind === "current" && Math.abs(h.d - z.d) < z.h * 0.5) drift = z.dir * B.currentPush;
+      if (z.kind === "current" && Math.abs(h.d - z.d) < z.h * 0.5) drift = z.dir * (z.push??B.currentPush);
     }
     h.x = clamp(h.x + (h.vx + drift) * dt, -HALF, HALF);
     var slow = g.slowT > 0 ? B.turtleSlow : 1;
@@ -898,6 +913,9 @@
     for (i = 0; i < g.fish.length; i++) { f = g.fish[i]; if (!f.caught) moveFish(g, f, dt, slow); }
     for (i = 0; i < g.hazards.length; i++) {
       z = g.hazards[i];
+      if(z.kind==="log" && z.rate){
+        z.x=z.origin+z.dx*(1-Math.exp(-z.rate*g.t));
+      }
       if (z.kind === "turtle" || z.kind === "puffer" || z.kind === "eel") {
         z.x += z.dir * z.speed * dt;
         var lim = HALF - (z.kind === "eel" ? 0.2 : 0.6);
@@ -924,6 +942,8 @@
           var edge = h.x < z.x ? z.x - z.w * 0.5 - HOOK_R - 0.02 : z.x + z.w * 0.5 + HOOK_R + 0.02;
           if (Math.abs(edge) > HALF) edge = h.x < z.x ? z.x + z.w * 0.5 + HOOK_R + 0.02 : z.x - z.w * 0.5 - HOOK_R - 0.02;
           h.x = clamp(edge, -HALF, HALF); h.vx = 0;
+          if(z.kind==="log" && z.contactPhase===g.phase)continue;
+          if(z.kind==="log")z.contactPhase=g.phase;
           if (g.slowT < B.logSlowTime) { g.slowT = B.logSlowTime; g.events.push({ t: g.t, type: z.kind }); }
         }
       } else if (z.kind === "turtle" || z.kind === "puffer") {

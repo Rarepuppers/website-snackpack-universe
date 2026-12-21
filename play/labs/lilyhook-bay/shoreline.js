@@ -3,9 +3,10 @@
 import * as T from "./vendor/three.module.min.js";
 const tau=Math.PI*2;
 export function landscape(id="lily",weather="clear",variant=0){
-  const sea=id==="kelp",deep=id==="deep",tea=id==="lantern";
+  const atoll=id==="reef",river=id==="river";
+  const sea=atoll||id==="kelp",deep=id==="deep",tea=id==="lantern";
   const wet=weather==="rain",night=deep||weather==="night";
-  const rng=window.LilyhookBay.mulberry32(476+["lily","kelp","lantern","deep"].indexOf(id)*119);
+  const rng=window.LilyhookBay.mulberry32(476+["lily","kelp","lantern","deep","reef","river"].indexOf(id)*119);
   const paper=document.createElement("canvas");
   paper.width=1536;paper.height=672;
   const c=paper.getContext("2d");
@@ -25,6 +26,7 @@ export function landscape(id="lily",weather="clear",variant=0){
   const pick=a=>a[Math.floor(rng()*a.length)];
   if(night)wash(0,20,"#8083ae","#403971","#16193f","#08112a");
   else if(wet)wash(0,20,"#eff1d5","#9ab4bf","#566c87");
+  else if(river)wash(0,20,"#ffebb2","#9dd8dd","#4a9bb7","#275776");
   else if(sea)wash(0,20,"#ffedb3","#8dd8df","#509dc7","#46508c");
   else if(tea)wash(0,20,"#fff6bc","#ffae98","#ad80bc","#5c73ab");
   else wash(0,20,"#ffe9a1","#ffb279","#ef9390","#9193bf","#457eaa");
@@ -50,9 +52,9 @@ export function landscape(id="lily",weather="clear",variant=0){
     c.beginPath();c.moveTo(-20,0);
     for(let x=-20;x<=20;x+=.065){
       const y=3.8-j*.91+.72*Math.cos(x*.65+2+j*2)+.34*Math.sin(x*1.41+j)+.18*Math.sin(3.1*x+j)+rng()*.105;
-      c.lineTo(x,(sea||deep)?.52+(y-.2)*(.32+Math.min(.62,Math.abs(x)*.09)):y);
+      c.lineTo(x,atoll?.45+y*.16:(sea||deep)?.52+(y-.2)*(.32+Math.min(.62,Math.abs(x)*.09)):y);
     }
-    c.lineTo(21,0);c.fillStyle=night?["#554d83","#343e68","#1c3151"][j]:sea?["#9dc1bb","#6e9fa5","#447582"][j]:["#e49e83","#b38988","#788887"][j];c.fill();
+    c.lineTo(21,0);c.fillStyle=night?["#554d83","#343e68","#1c3151"][j]:river?["#97b8b1","#658f8d","#406e6e"]:sea?["#9dc1bb","#6e9fa5","#447582"][j]:["#e49e83","#b38988","#788887"][j];c.fill();
   }
   if(!night)wash(0,3.5,"#fff5b0b0","#ffe6aa00");
   // Smaller clumps and lighter edges suggest distance across the inlet.
@@ -76,7 +78,65 @@ export function landscape(id="lily",weather="clear",variant=0){
   const poly=(color,...points)=>{
     c.fillStyle=color;c.beginPath();for(const p of points)c.lineTo(...p);c.closePath();c.fill();
   };
-  if(sea||deep){
+  if(atoll){
+    // Low coral cay, a sand spit and wind-bent coconut palms.
+    for(const [x,w] of [[-4.2,4.8],[5.7,3.1]]){
+      oval(x,.72,w,.39,"#f6ca88");
+      oval(x,.81,w*.94,.32,"#fff0b2");
+      for(let j=0;j<32;j++){
+        const u=rng()*2-1;
+        crown(x+u*w*.81,1.03,.14+.41*(1-u*u)*rng(),["#255958","#317361","#78a253","#d8c956"]);
+      }
+      for(let j=0;j<6;j++){
+        const base=x+(rng()-.5)*w,h=1.1+1.6*rng(),lean=(rng()-.55)*1.4;
+        const trunk=t=>base+lean*t*t-.2*Math.sin(t*3);
+        for(let i=0;i<20;i++){
+          twig(trunk(i/20),1+h*i/20,trunk((i+1)/20),1+h*(i+1)/20,.093-.043*i/20,i%3?"#775437":"#aa8050");
+        }
+        for(let k=0;k<10;k++){
+          const leafX=trunk(1),span=(k%2?-1:1)*(.28+rng()*.94),rise=.14+rng()*.67;
+          const tint=pick(["#1d6155","#447947","#316448","#7aa441"]);
+          let a=leafX,b=h+1;
+          for(let i=1;i<=20;i++){
+            const t=i/20,u=leafX+span*t,v=h+1+rise*Math.sin(t*2.8)-.29*t;
+            twig(a,b,u,v,.023,tint);
+            twig(u,v,u+span*.074,v-.19*Math.sin(t*3),.034,tint);
+            a=u;b=v;
+          }
+        }
+      }
+    }
+  }else if(river){
+    // Two converging banks leave a sliver of water under the footbridge.
+    for(const sign of [-1,1]){
+      for(let i=0;i<42;i++){
+        const x=sign*(1.55+i*.27),y=1.12-i*.011,h=.86+2.85*rng();
+        twig(x,y,x,y+h,.055,"#523f31");
+        for(let j=0;j<19;j++){
+          const f=j/19,w=.235*h*(1-f)*(.64+rng()*.5),v=y+h*(.13+.87*f);
+          const tones=["#1a4d44","#275b47","#41714d","#5b884d"];
+          poly(tones[Math.floor(f*4)],[x-w,v-.07],[x+.02,v+h*.22],[x+w*.91,v-.06],[x,v+.04]);
+          for(let needle=0;needle<13;needle++){
+            const u=rng()*2-1;
+            const xx=x+w*u,yy=v+.14*h*(1-Math.abs(u))-.07;
+            twig(xx,yy,xx+u*.08,yy-.065-rng()*.07,.028,u<-.4?"#71904c":tones[j%3]);
+          }
+        }
+        const r=.072+rng()*.184;
+        oval(x,y-.1,r*1.6,r,"#4e6462");
+        oval(x-.02,y-.06,r*1.36,r*.8,pick(["#8ea287","#779376","#698165"]));
+        oval(x-.06,y+.04,r*.82,r*.28,"#bbb48b");
+      }
+    }
+    for(let k=0;k<2;k++){
+      const y=1.35+k*.38;
+      twig(-2.3,y,2.3,y,.067,"#714839");
+      twig(-2.3,y+.042,2.3,y+.042,.027,"#f4bb75");
+    }
+    for(let i=-8;i<=8;i++)twig(i*.26,1.32,i*.26,1.79,.045,"#5e4337");
+    for(const x of [-1.38,1.38])twig(x,.72,x,1.38,.128,"#493529");
+    for(let i=0;i<50;i++)oval((rng()-.5)*3.2,.73+rng()*.38,.11*rng(),.017,"#e2ffec");
+  }else if(sea||deep){
     // Cliff strata, a switchback path and a headland landmark.
     for(let i=0;i<6;i++){
       const y=.55+i*.21;
@@ -170,6 +230,8 @@ export function landscape(id="lily",weather="clear",variant=0){
   if(night||wet){ c.fillStyle=night?(deep?"#060b282f":"#110f4d86"):"#45678266"; c.fillRect(-18,0,36,15); }
   // Sunlit haze down the valley, interrupted by long reflections.
   if(night)wash(0,.7,"#0b244f","#3c5884","#545791");
+  else if(atoll)wash(0,.7,"#128e9a","#47c7bb","#b3e5ce");
+  else if(river)wash(0,.7,"#256057","#498f81","#9ac0a3");
   else if(sea)wash(0,.7,"#0b7280","#3498a3","#8ec6be");
   else wash(0,.7,"#367872","#85ae88","#fac680");
   for(let i=0;i<500;i++){
@@ -474,7 +536,7 @@ export function shoreKit(id){
   // Pivot at the grip, keeping the line tied to the same moving tip.
   rod.geometry.translate(-3.59,-1.3,-.93);
   rod.position.set(3.59,1.3,.93);
-  return {root,rig,update(t,bend,tip){
+  return {root,rig,flowers,update(t,bend,tip){
     flowers.position.y=.012*Math.sin(t*1.35);
     rig.position.y=id==="kelp"?.041*Math.sin(t*1.27):0;
     rod.rotation.z=-.13*bend;
