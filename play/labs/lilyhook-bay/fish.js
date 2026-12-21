@@ -164,7 +164,7 @@ export function swimMaterial(o = {}) {
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = "attribute vec4 coat; varying vec4 vCoat; varying vec3 vSheen; uniform float uFinishMotion; attribute vec3 lightMask; varying vec3 vLightMask; uniform vec4 uWave; uniform float uTime, uRate, uAmp, uPause;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+    sh.vertexShader = "attribute vec4 coat; varying float vRear; varying vec4 vCoat; varying vec3 vSheen; uniform float uFinishMotion; attribute vec3 lightMask; varying vec3 vLightMask; uniform vec4 uWave; uniform float uTime, uRate, uAmp, uPause;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
       vLightMask = lightMask;
       vCoat=coat;
       vSheen=vec3(0.);
@@ -181,6 +181,11 @@ export function swimMaterial(o = {}) {
       #ifdef USE_INSTANCING
         ph += instanceMatrix[3].x * .9 + instanceMatrix[3].y * 1.7;
       #endif
+      float depthZ=modelMatrix[3].z;
+      #ifdef USE_INSTANCING
+        depthZ+=instanceMatrix[3].z;
+      #endif
+      vRear=smoothstep(.04,1.15,-depthZ);
       float beat=uTime*uRate+ph;
       float glide=1.-min(.85,uPause)*smoothstep(.3,.95,sin(beat*.3));
       float wv = sin(position.x * uWave.x - uTime * uRate + ph)*glide;
@@ -189,7 +194,7 @@ export function swimMaterial(o = {}) {
       #endif
       transformed.z += wv * uAmp * (0.25 + uWave.y * tw * tw);
       transformed.z += sin(uTime * uRate * 0.5 + ph) * step(.001,uAmp) * uWave.z * position.x;`);
-    sh.fragmentShader = "varying vec4 vCoat; varying vec3 vSheen; varying vec3 vLightMask; uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
+    sh.fragmentShader = "varying float vRear; varying vec4 vCoat; varying vec3 vSheen; varying vec3 vLightMask; uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
       float fr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6);
       #ifdef USE_COLOR_ALPHA
         float thin = 1.0-vColor.a;
@@ -225,6 +230,8 @@ export function swimMaterial(o = {}) {
         outgoingLight += uRim * fr * 0.55;
       #endif
       outgoingLight += diffuseColor.rgb * uGlow;
+      // Filter distant bodies through a little blue water, preserving marks.
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(.72,.86,.94)+vec3(.016,.047,.063),vRear);
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => "bb-swim";
