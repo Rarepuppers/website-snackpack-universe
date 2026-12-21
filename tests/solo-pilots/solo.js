@@ -18,6 +18,11 @@ function load() {
     if (a.hash === '#' + key) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   }
+  for (const nav of document.querySelectorAll('nav')) {
+    if (nav.querySelector('[aria-current]')) document.querySelector('header').after(nav)
+    else $('rule').after(nav)
+  }
+  window.scrollTo(0, 0)
   render()
 }
 function offline() {
@@ -67,7 +72,7 @@ function render() {
   $('status').textContent = confirming ? 'Restart this board?' : s.status
   board.replaceChildren()
   s.board.forEach((v, i) => {
-    if (v < 0) {
+    if (v < 0 && key === 'knights-tour') {
       board.append(document.createElement('span'))
       return
     }
@@ -77,7 +82,7 @@ function render() {
     button.dataset.cell = i
     button.dataset.value = v
     button.setAttribute('aria-label', a.label)
-    button.disabled = s.done || confirming
+    button.disabled = s.done || confirming || v < 0
     button.onclick = () => {
       const next = s.tap(i)
       if (next !== s.steps) apply(s.change(next))
@@ -92,11 +97,14 @@ function render() {
     tile.style.setProperty('--bg', a.bg)
     if (a.piece) {
       const img = document.createElement('img')
-      img.src = key + '.png'
+      img.src = key + (a.pieceIndex ? '-' + a.pieceIndex : '') + '.png'
       img.alt = ''
       img.draggable = false
       tile.append(img)
-    } else if (v > 0) tile.textContent = v
+    } else if (a.text) {
+      tile.textContent = a.text
+      tile.style.color = a.ink
+    }
     button.append(tile)
     board.append(button)
     if (old[i] != null && old[i] !== String(v)) TableArt.pop(tile)

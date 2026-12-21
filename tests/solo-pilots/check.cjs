@@ -6,6 +6,43 @@ for (const [key, pack] of Object.entries(boards)) {
   let save = Solo.blank()
   for (const [level, p] of pack.entries()) {
     save = { ...save, level }
+    if (key === 'marble-sweep') {
+      assert.ok(p.board.every((x) => x >= 1 && x <= 3))
+      const copy = p.board.slice()
+      const cleared = Solo.sweep(p.board, p.n, p.moves[0])
+      assert.deepEqual(p.board, copy)
+      assert.ok(cleared.filter((x) => !x).length >= 2)
+      for (let i = p.n; i < cleared.length; i++) if (cleared[i - p.n]) assert.ok(cleared[i])
+    }
+    if (key === 'number-trail') {
+      const path = [p.board.indexOf(1), ...p.moves]
+      assert.equal(new Set(path).size, p.n * p.n)
+      path.forEach((i, j) => {
+        if (p.board[i]) assert.equal(p.board[i], j + 1)
+        if (j) {
+          const prior = path[j - 1]
+          assert.equal(
+            Math.abs((i % p.n) - (prior % p.n)) + Math.abs(Math.floor(i / p.n) - Math.floor(prior / p.n)),
+            1,
+          )
+        }
+      })
+    }
+    if (key === 'queens-garden') {
+      let solutions = 0
+      function search(cols) {
+        const r = cols.length
+        if (r === p.n) {
+          solutions++
+          return
+        }
+        for (let c = 0; c < p.n; c++)
+          if (p.board[r * p.n + c] === 0 && cols.every((x, j) => c !== x && Math.abs(c - x) !== r - j))
+            search([...cols, c])
+      }
+      search([])
+      assert.equal(solutions, 1)
+    }
     const at = () => Solo.view(key, pack, save, true)
     assert.equal(at().done, false)
     assert.throws(() => Solo.position(key, p, [-1]))

@@ -1,18 +1,23 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has a private route in development or when exported locally with
+Each volume has two private routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/marble-sweep | 24 gravity puzzles using three coloured stones |
+| 2 | /game/number-trail | 24 full-grid paths with numbered checkpoints |
+| 3 | /game/queens-garden | 24 unique queen placements with trees |
 | 1 | /game/peg-solitaire | 24 reverse-built marble layouts |
 | 2 | /game/lantern-flip | 24 lantern grids |
 | 3 | /game/knights-tour | 24 knight paths, including full 5×5, 6×6 and 7×7 tours |
 
-Each board saves independently. A hint follows one known solution in Peg Solitaire
-and Knight’s Tour. Undo can bring a player back to that route. Lantern Flip hints
+Each board saves independently. A hint follows one known solution in Peg Solitaire, Knight’s Tour, Marble Sweep and Number Trail. Undo can bring a player back to that route. Lantern Flip hints
 account for any combination of previous flips. Other valid solutions also win.
+Queen’s Garden accepts queens in any order. Each board has one solution.
+The game builder emits a shared SoloBoard and soloEngine in each app. The
+individual routes supply only the pack, game key and bundled pieces.
 
 ## Development
 
@@ -21,7 +26,7 @@ Run the following from this directory with the website nested beside apps.
 Omit --check to regenerate the shared catalog or the game files after editing.
 Keep the seed and board order stable for existing saves. Version the storage
 keys if replacing a pack. The builder uses Tile Slide adjacency, chess offsets,
-and the delivered marble, bulb and knight artwork from the three app bundles.
+and the delivered marble, bulb, pawn, tree, queen and knight artwork from the three app bundles.
 
 ```sh
 node ../../../scripts/sync-brain-tables.cjs --check

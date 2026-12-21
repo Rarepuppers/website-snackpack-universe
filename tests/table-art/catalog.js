@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "marble-sweep": [
+      "felt",
+      "#096759"
+    ],
+    "number-trail": [
+      "marble",
+      "#116c69"
+    ],
+    "queens-garden": [
+      "wood",
+      "#754687"
+    ],
     "peg-solitaire": [
       "wood",
       "#096759"

@@ -50,7 +50,7 @@ async function test(browser, key, width, root) {
         await tap(t)
         await p.waitForTimeout(240)
       }
-      await tap(key === 'lantern-flip' ? 'Confirm and continue' : 'Continue')
+      await tap(['lantern-flip', 'number-trail'].includes(key) ? 'Confirm and continue' : 'Continue')
     } else await p.goto(pathToFileURL(path.join(__dirname, 'index.html')).href + '#' + key)
     await p.getByText('Board 1 of 24', { exact: true }).waitFor()
     await p.waitForTimeout(350)
@@ -119,7 +119,7 @@ async function test(browser, key, width, root) {
     const tests = Object.keys(boards).map(async (k, i) => {
       if (roots.length) {
         assert.equal(roots.length, 3)
-        for (const w of [390, 320]) await test(b, k, w, roots[i])
+        for (const w of [390, 320]) await test(b, k, w, roots[i % 3])
       } else for (const w of [390, 320, 1200]) await test(b, k, w)
     })
     const results = await Promise.allSettled(tests)
