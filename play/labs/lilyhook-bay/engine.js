@@ -166,9 +166,13 @@
   // Optional side spots use their parent water for progression and tank access.
   var SPOTS = {
     inlet:{water:"lily",name:"Reed Inlet",fish:["stickleback","dace"]},
-    reef:{water:"kelp",name:"Coral Atoll",fish:["clown","tang","butterfly","goby"]},
-    river:{water:"lily",name:"River Bend",fish:["sockeye"]}
+    reef:{paid:true,water:"kelp",name:"Coral Atoll",fish:["clown","tang","butterfly","goby"]},
+    river:{paid:true,water:"lily",name:"River Bend",fish:["sockeye"]}
   };
+  function spotOpen(save,key,full){
+    if(typeof key!=="string" || !Object.hasOwn(SPOTS,key))return false;
+    return SPOTS[key].paid ? !!full : guideCount(save,"lily")>=5;
+  }
   function resident(spot,id,name,rarity,min,max,len,speed,depth,body,belly,accent,tail,note){
     BY_ID[id]=F(SPOTS[spot].water,id,name,rarity,min,max,0,len,speed,
       {depth,body,belly,accent,pattern:id,tail},note,{spot});
@@ -726,7 +730,18 @@
 
   function planTactic(g,o){
     if(!(o.casts>=10) || o.tutorial || o.request || g.run || g.sighting || g.find ||
-       g.relic && g.relic.d<=g.limit || g.water.id!=="lily" || g.bank)return;
+       g.relic && g.relic.d<=g.limit)return;
+    if(g.bank){
+      // One optional retreat on the reef. Reuse the existing goby and its home.
+      if(g.bank.id!=="goby" || (o.protectedFish||[]).includes("goby"))return;
+      var goby=g.fish[g.fish.length-1];
+      if(goby.rare || g.limit-goby.d<reelSpeed(g)*1.3 ||
+        g.hazards.some(z=>Math.abs(z.d-goby.d)<1.1))return;
+      g.tactic={id:goby.id,kind:"cave",x:goby.home,side:Math.sign(goby.home),
+        d:goby.d,len:goby.len,calm:!!o.calm};
+      return;
+    }
+    if(g.water.id!=="lily")return;
     var rng=mulberry32(hashSeed("shelter:"+o.seed));
     if(rng()>=.15)return;
     var choices=g.fish.filter(function(f){
@@ -759,7 +774,7 @@
         if(gap< -2.4 || Math.abs(g.hook.x-f.x)>3)return false;
         if(gap>0 || Math.abs(f.x)>3.7){a.done=true;return false;}
       }else{
-        if(gap<1.2)return false;
+        if(gap<1.2 || (a.kind==="cave" && (g.t<.5 || gap>6)))return false;
         if(Math.abs(f.x-a.x)>Math.min(.75,f.len))return false;
         if((g.limit-g.hook.d)/g.dropSpeed+(g.limit-f.d)/reelSpeed(g)<2.4)return false;
         a.from=f.x;
@@ -784,7 +799,15 @@
       if(t>(a.bait?.4:.92))a.leave=true;
       f.x=a.from+(a.x-a.from)*Math.min(1,t/.22);
       a.mask=clamp((a.mask||0)+(a.leave?-1:1)*dt/.22,0,1);
-      if(a.leave && !a.mask){a.done=true;f.glance=g.t;}
+      if(a.leave && !a.mask){
+        a.done=true;f.glance=g.t;
+        // Restart the home loop at the lip without snapping to its old phase.
+        if(a.kind==="cave"){
+          f.departed=g.t;
+          // An early reel can interrupt the retreat halfway to the lip.
+          f.exitOffset=f.x-f.home;
+        }
+      }
     }
     return true;
   }
@@ -843,10 +866,11 @@
     if(tacticStep(g,f,dt))return;
     if(f.home!=null){
       var sign=Math.sign(f.home),span={clown:1.2,goby:.65,sockeye:5.5,tang:5.9,stickleback:1.5}[f.sp]||4;
-      var u=g.t*f.speed/span;
+      var u=(g.t-(f.departed||0))*f.speed/span;
       var progress=(1-Math.cos(u*2))*.5;
       if(f.sp==="sockeye")progress=Math.pow(progress,3);
       var next=f.home-sign*span*progress;
+      if(f.exitOffset)next+=f.exitOffset*Math.max(0,1-(g.t-f.departed)/.3);
       if(Math.abs(next-f.x)>.00001)f.dir=Math.sign(next-f.x);
       f.x=next;f.wob+=dt*(3+f.speed);
       return;
@@ -1074,7 +1098,7 @@
     TANKS.forEach(function (t) { var deco = []; for (var i = 0; i < t.spots; i++) deco.push(null); tanks[t.id] = { fish: [], deco: deco }; });
     return {
       v: 3, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
-      lures: { plain: 1 }, lure: "plain", water: "lily", weather: "clear",
+      lures: { plain: 1 }, lure: "plain", water: "lily", spot:null, weather: "clear",
       nextResident:1, guide: {}, relics: {}, furniture: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
@@ -1106,6 +1130,7 @@
       entry.finishes=FINISHES.map((_,i)=>Math.max(0,entry.finishes[i]|0));
       if(!Number.isInteger(entry.latestFinish)||!FINISHES[entry.latestFinish])delete entry.latestFinish;
     }
+    if(!spotOpen(save,save.spot,true) || SPOTS[save.spot].water!==save.water)save.spot=null;
     return save;
   }
   function restoreSave(s) {
@@ -1195,7 +1220,7 @@
     STEP: STEP, RULES_VERSION: RULES_VERSION, HALF: HALF, HOOK_R: HOOK_R, SLICE: SLICE,
     FINDS:FINDS, LETTERS:LETTERS, bankFind:bankFind,
     BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
-    SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
+    spotOpen, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
     LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,
     DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, FRAMES: FRAMES, FRAME_BY_ID: FRAME_BY_ID, DAILY_REWARDS: DAILY_REWARDS,
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,

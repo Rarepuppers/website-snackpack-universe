@@ -155,9 +155,9 @@ function tankCount(id) { return save.tanks[id].fish.length; }
 const capacity=id=>BB.capacity(save,id);
 const tankName=id=>id==="bowl"&&capacity(id)===BB.TANK_BY_ID.bowl.expanded?"Large Bowl":BB.TANK_BY_ID[id].name;
 function tankRoom(id) { return capacity(id) - tankCount(id); }
-let pinned=null,sideTrip=null;
+let pinned=null;
 function spotFor(id){
-  return BB.SPOTS[sideTrip]?.water===id ? sideTrip : null;
+  return BB.spotOpen(save,save.spot,full) && BB.SPOTS[save.spot].water===id ? save.spot : null;
 }
 function refreshHud() {
   if(booted && mode==="dock" && dockSeed!=null)prepareSchool();
@@ -249,9 +249,10 @@ function handleEvents() {
     const ev = g.events[evIndex++];
     const hx = g.hook.x, hy = -g.hook.d;
     if(ev.type==="peek"){
-      if(save.settings.tips && !save.journal.memories.peek){
-        save.journal.memories.peek=dayKey();
-        toast(ev.bait?"Bait draws it out · sweep on the way up":ev.kind==="grass"?"Watch the grass · sweep when it emerges":"Eyes in the sand · wait for the turn","",1800);
+      const clue=ev.kind==="cave"?"cave":"peek";
+      if(save.settings.tips && !save.journal.memories[clue]){
+        save.journal.memories[clue]=dayKey();
+        toast(ev.bait?"Bait draws it out · sweep on the way up":ev.kind==="cave"?"Watch the cave · sweep when the goby emerges":ev.kind==="grass"?"Watch the grass · sweep when it emerges":"Eyes in the sand · wait for the turn","",1800);
       }
     }else if(ev.type==="cleanup"){
       sfx.tap();buzz(10);toast(esc(BB.FINDS[ev.id].name)+" · crew notified","",1100);
@@ -423,7 +424,7 @@ function openStore(preview) {
   sfx.tap();
   if (NATIVE) { post("store", preview || null); return; }
   openSheet(`<h2>Full Game</h2>
-    <p class="sub">Kelp Cove, Lantern Garden and Midnight Deep: 30 more fish to find, four more tanks, 19 decorations, and the deep lines and lanterns to reach them.</p>
+    <p class="sub">Explore Kelp Cove, Lantern Garden and Midnight Deep, plus Coral Atoll and River Bend. Find 35 more fish, earn four more tanks and unlock 19 decorations.</p>
     <p class="lockline">One purchase · no ads · no subscription</p>
     <p class="sub">Lilyhook Bay is coming to the App Store and Google Play. This web version is the free Lily Pond.</p>${closeRow}`);
 }
@@ -632,17 +633,22 @@ function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
     `Look for <b>${save.guide[clue.id]?clue.name:"a new fish"}</b> · ${clue.min}–${clue.max} m`;
   const again=()=>openSpot(id,wx,list,parent);
   const routes=Object.entries(BB.SPOTS).filter(([key,s])=>s.water===id &&
-    (key==="inlet"?BB.guideCount(save,id)>=5:localTest && params.has("habitats") && full));
-  const routeButtons=routes.map(([key,s])=>`<button class="ghost" data-trip="${key}">${s.name} · ${s.fish.filter(k=>save.guide[k]).length}/${s.fish.length}</button>`).join("");
+    (s.paid || BB.spotOpen(save,key,full)));
+  const routeButtons=routes.map(([key,s])=>{
+    const here=spotFor(id)===key,available=BB.spotOpen(save,key,full);
+    const detail=available?(here?"Here · ":"")+s.fish.filter(k=>save.guide[k]).length+"/"+s.fish.length:"Full Game";
+    return `<button class="ghost" data-trip="${key}" aria-pressed="${here}">${s.name} · ${detail}</button>`;
+  }).join("");
   openSheet(`<div class="sheet-head"><h2>Bay chart</h2><button class="ghost" id="layout">${list?"Map":"List"}</button></div>
     <div class="places ${list?"as-list":""}">${list?"":chart}${pins}</div>
     <div class="route"><b>${w.name}</b> · ${w.depth} m<br>${landmarks[id].join(" · ")}</div>
     ${open?`<div class="chips">${w.dark?"":chips}</div>
       <p class="sub small">${note} · Line reaches ${Math.round(reach)} m</p>
       <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>${tip(hosts[id],fishingTip(w,target||clue,reach,wx))}`:'<p class="sub">Included in Full Game</p>'}
-    ${open && routes.some(([key])=>key==="river")?'<p class="sub small">River Bend · Follow the current past the logs for sockeye.</p>':""}
-    ${open && routes.some(([key])=>key==="reef")?'<p class="sub small">Coral Atoll · Try the sandy channel for clownfish and the wall for tangs.</p>':""}
-    ${open && routeButtons?`<div class="row">${routeButtons}</div>`:id==="lily"?'<p class="sub small">Discover five pond species to visit Reed Inlet.</p>':""}
+    ${full && routes.some(([key])=>key==="river")?'<p class="sub small">River Bend · Follow the current past the logs for sockeye.</p>':""}
+    ${full && routes.some(([key])=>key==="reef")?'<p class="sub small">Coral Atoll · Try the sandy channel for clownfish and the wall for tangs.</p>':""}
+    ${routeButtons?`<div class="row">${routeButtons}</div>`:""}
+    ${id==="lily" && !BB.spotOpen(save,"inlet",full)?'<p class="sub small">Discover five pond species to visit Reed Inlet.</p>':""}
     <div class="row"><button class="ghost" data-close>${parent?"Book":"Back"}</button><button class="ghost" id="stall">Tackle</button>
     <button class="primary" id="travel">${open?"Fish here":"Full Game"}</button></div>`,parent);
   if($("#unpin"))$("#unpin").onclick=()=>{pinned=null;again();};
@@ -653,8 +659,8 @@ function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
   for(const b of sheet.querySelectorAll("[data-trip]"))b.onclick=()=>travel(b.dataset.trip);
   $("#travel").onclick=()=>travel(null);
   function travel(spot){
-    if(!waterOpen(id)){openStore(id);if(!NATIVE)veil.onclose=again;return;}
-    sideTrip=spot;save.water=id;save.weather=w.dark?"clear":wx;
+    if(!waterOpen(id) || (spot && !BB.spotOpen(save,spot,full))){openStore(id);if(!NATIVE)veil.onclose=again;return;}
+    save.spot=spot;save.water=id;save.weather=w.dark?"clear":wx;
     R.setWater(id,save.weather,spot);store();sfx.tap();veil.onclose=null;closeSheet();
   }
 }
@@ -662,7 +668,7 @@ function goDaily() {
   if(pinned)return openSpot(pinned.water,pinned.only||save.weather);
   const ds = BB.dailySpot(dayKey());
   if (!waterOpen(ds.water)) { openSpot(); return; }
-  sideTrip=null;save.water = ds.water; save.weather = ds.weather; R.setWater(save.water, save.weather); store(); sfx.tap(); refreshHud();
+  save.spot=null;save.water = ds.water; save.weather = ds.weather; R.setWater(save.water, save.weather); store(); sfx.tap(); refreshHud();
   const dw = BB.WATER_BY_ID[ds.water];
   toast(`${esc(dw.name)}${dw.dark ? "" : " · " + BB.WEATHER.find((x) => x.id === ds.weather).name}<small>Catch a ${esc(BB.BY_ID[ds.sp].name)} today</small>`, "", 2000);
 }
@@ -679,7 +685,7 @@ function journalCard(w) {
   const milestones=[["perfect","First perfect cast"],["harmony","First Harmony"],["cleanup","First cleanup"],["passage","Safe Passage · Sharks swim free"]];
   return `<details class="orderbox logbook"><summary>My fishing log · ${n}/${list.length} visitors</summary>
     <p>${landed(save)} landed · ${save.casts} casts · ${max?max+" m record":"Depth unrecorded"}</p>
-    <p>${BB.SPECIES.filter(s=>save.guide[s.id]).length}/40 species · ${Object.values(save.orders).reduce((a,b)=>a+b,0)}/24 orders · ${Object.keys(save.relics).length}/12 relics · ${save.daily.stamps} daily stamps</p>
+    <p>${BB.SPECIES.filter(s=>save.guide[s.id]).length}/40 core species · ${Object.values(BB.BY_ID).filter(s=>(s.spot||s.id==="bass") && save.guide[s.id]).length}/8 bonus fish · ${Object.values(save.orders).reduce((a,b)=>a+b,0)}/24 orders · ${Object.keys(save.relics).length}/12 relics · ${save.daily.stamps} daily stamps</p>
     <h3>Visitors</h3><ul>${records.join("")}</ul>
     ${visits(save).puffer?tip("captain-brine","Room to breathe · You gave a puffer space to settle."):""}
     <h3>Memories</h3>${milestones.map(([k,label])=>`<p>${label} · ${esc(j.memories[k]||"—")}</p>`).join("")}
@@ -1437,6 +1443,7 @@ let appVersion = "";
 function boot(data) {
   save = data;
   if (!BB.WATER_BY_ID[save.water] || !waterOpen(save.water)) save.water = "lily";
+  save.spot=spotFor(save.water);
   if (!BB.tankOpen(save, save.tank, full)) save.tank = "bowl";
   if (!save.lures[save.lure]) save.lure = "plain";
   if (!save.savedAt && !save.casts && matchMedia("(prefers-reduced-motion: reduce)").matches) save.settings.calm = true;
@@ -1476,7 +1483,11 @@ function setAccess(unlocked) {
   full = !!unlocked;
   if(full)dismissInvitation();
   if (!booted) return;
-  if (!waterOpen(save.water)) { save.water = "lily"; R.setWater("lily", save.weather); if (mode === "dock") toDock(); }
+  if (!waterOpen(save.water) || save.spot!==spotFor(save.water)) {
+    save.water="lily";save.spot=null;
+    R.setWater(save.water,save.weather);
+    if(mode==="dock")toDock();
+  }
   if (!BB.tankOpen(save, save.tank, full)) { save.tank = "bowl"; if (mode === "tank") openTank(); }
   refreshHud();
   if (sheetOpen() && mode !== "results") closeSheet();
@@ -1488,13 +1499,13 @@ const host = {
   },
   start(saveJson, unlocked, version, isReview) {
     dismissInvitation();confirmed=false;
-    sideTrip=null;pinned=null;review = !!isReview; appVersion = version || "";
+    pinned=null;review = !!isReview; appVersion = version || "";
     if($("#tray"))$("#cancel-edit").click();
     hideGuest();
     full = !!unlocked;
     let data = BB.freshSave();
     if (!review && saveJson) { try { data = BB.migrateSave(typeof saveJson === "string" ? JSON.parse(saveJson) : saveJson); } catch { data = BB.freshSave(); } }
-    if (booted) { save = data; setAccess(unlocked); toDock(); return; }
+    if (booted) { save = data; setAccess(unlocked); R.setWater(save.water,save.weather,spotFor(save.water));toDock();return; }
     boot(data);
     if (review) toast("Review session<small>Everything is open. Nothing is saved.</small>", "", 2600);
   },
@@ -1537,7 +1548,7 @@ if(localTest)window.__bb = {
   },
   get mode() { return mode; }, get g() { return g; }, get save() { return save; }, debug, get R() { return R; },
   cast(p = 0.92) { if (mode !== "dock") return false; beginMeter(); meterT = p * 1.1; releaseCast(); return true; },
-  setWater(id, wx) { save.water = id; save.weather = wx || "clear"; R.setWater(save.water, save.weather); refreshHud(); },
+  setWater(id, wx) { save.spot=null;save.water = id; save.weather = wx || "clear"; R.setWater(save.water, save.weather); refreshHud(); },
   setFull(v) { setAccess(v); },
   openGuide, openGear, openOrders, openSpot, openTank, openTanks, openTankFish, openDecorate, openSettings, openPhoto, toDock, store, closeSheet,
   get tilt() { return tilt; }, motion, wantTilt, ripple: (x, y) => R.ripple(x, y), drawFrame,

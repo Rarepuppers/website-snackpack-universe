@@ -24,7 +24,17 @@ const {chromium}=require((process.env.PLAYWRIGHT_HOME||site)+'/node_modules/play
   await p.goto('http://localhost/play/labs/lilyhook-bay/index.html?fresh&q=low')
   await p.waitForFunction(()=>window.__bb?.R)
   await p.evaluate(()=>__bb.openSpot('lily'))
-  assert.equal(await p.locator('[data-trip]').count(),0)
+  assert.equal(await p.locator('[data-trip=inlet]').count(),0)
+  for(const [w,k] of [['lily','river'],['kelp','reef']]){
+    await p.click('[data-w='+w+']')
+    const button=p.locator('[data-trip='+k+']')
+    assert.match(await button.innerText(),/Full Game/i)
+    await button.click()
+    assert.match(await p.innerText('#sheet h2'),/Full Game/i)
+    await p.click('#sheet [data-close]')
+    await button.waitFor()
+    assert.equal(await p.evaluate(()=>__bb.save.spot),null)
+  }
   await p.evaluate(()=>{
     const b=__bb
     b.closeSheet();b.save.casts=20
@@ -50,14 +60,32 @@ const {chromium}=require((process.env.PLAYWRIGHT_HOME||site)+'/node_modules/play
   await p.evaluate(()=>{__bb.toDock();__bb.openGuide("lily")})
   await p.click('.bonus[data-fish]')
   await snap('inlet-book')
-  await p.goto('http://localhost/play/labs/lilyhook-bay/index.html?fresh&habitats&full&q=low')
+  await p.goto('http://localhost/play/labs/lilyhook-bay/index.html?fresh&full&q=low')
   await p.waitForFunction(()=>window.__bb?.R)
   for(const [key,place] of [['reef','kelp'],['river','lily']]){
     await p.evaluate(w=>__bb.openSpot(w),place)
     await p.click('[data-trip='+key+']')
+    assert.equal(await p.evaluate(()=>__bb.save.spot),key)
     if(process.env.SHOTS){
       await p.waitForTimeout(900)
       await snap(key+"-dock")
+      if(key==="reef"){
+        await p.evaluate(()=>{
+          const b=__bb,B=LilyhookBay,g=b.benchmark("kelp",8,"newt")
+          for(let seed=1;seed<=500;seed++){
+            const test=B.createCast({seed,water:"kelp",spot:"reef",casts:20,upgrades:{line:1,hook:0,lantern:0}})
+            if(test.tactic?.kind!=="cave")continue
+            for(let i=0;i<600&&test.phase==="drop"&&!(test.tactic.mask>=.99);i++)B.step(test,{x:0})
+            if(test.tactic.mask>=.99){
+              Object.assign(g,test,{sighting:null})
+              b.panBenchmark(test.hook.d);b.R.setCast(g);return
+            }
+          }
+          throw Error("No cave")
+        })
+        await p.waitForTimeout(500)
+        await snap("cave")
+      }
       for(const depth of [7,25,50]){
         await p.evaluate(({place,depth})=>{
           const b=__bb,g=b.benchmark(place,depth,"newt")

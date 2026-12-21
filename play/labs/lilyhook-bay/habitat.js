@@ -198,7 +198,30 @@ export function habitat(scene,low){
         p(x,-.38-.025*i,-.14,.89,.18,.22,kind==="sand"?"#d4ae72":"#879445",-.08);
         for(let j=0;j<3;j++)p(x+.18*j,-.29-.08*j,-.02,.16,.09,.07,j===1?"#b3ac69":"#728553");
       }
-      if(kind==="grass" || kind==="stickleback" || kind==="dace"){
+      if(kind==="cave"){
+        // Dark recess behind the fish. The near rim overlaps its tail only
+        // when it slips behind the lip. Local +X always points into the bank.
+        // Carry the rock face out of frame, tapering into the shelf below.
+        for(let i=0;i<7;i++){
+          const x=.66+i*.39;
+          p(x,-.78-i*.28,-.63,.69,.78+i*.23,.38,i%2?"#396066":"#36596b",-.22);
+          p(x,-.52-i*.21,-.24,.48,.33+i*.12,.19,i%2?"#54777a":"#446875",.35);
+          if(i>1)p(x,.13+i*.14,-.61,.57,.34+i*.14,.23,i%2?"#4c787a":"#356570",.1);
+        }
+        p(.12,.03,-.97,.79,.54,.19,"#102d43");
+        for(let i=0;i<=10;i++){
+          const t=i*Math.PI/10;
+          p(.12+.71*Math.cos(t),.015+.47*Math.sin(t),-.72,
+            .21,.16+i%3*.025,.13,i%2?"#507678":"#3f6471",t-.8);
+        }
+        p(.41,.06,-.025,.55,.37,.095,"#365963");
+        p(.46,.24,.05,.58,.16,.085,"#679787",.08);
+        for(let i=0;i<6;i++){
+          const x=.14+i*.15;
+          p(x,.41,.04,.05,.12+i%3*.05,.04,i%2?"#ec967d":"#efad71",.21*Math.sin(i));
+          p(x-.58,-.225,.04,.16,.095,.08,i%2?"#aea679":"#638b89");
+        }
+      }else if(kind==="grass" || kind==="stickleback" || kind==="dace"){
         for(let i=-3;i<=3;i++){
           const len=.42+.15*Math.cos(i*4);
           p(i*.12,-.11+.06*Math.cos(i*3),0,.083,len,.06,i%2?"#629445":"#93b95e",-.13*i);
@@ -233,7 +256,7 @@ export function habitat(scene,low){
       if(peek){
         const size=a.len||1;
         shelter.scale.set(a.side*size,size,1);
-        shelter.position.set(a.x+a.side*size*(key==="sand"?.46:.35),-a.d,-.36);
+        shelter.position.set(a.x+a.side*size*(key==="cave"?.19:key==="sand"?.46:.35),-a.d,-.36);
       }else{
         shelter.scale.set(Math.sign(spot.x)*1.23,1.23,1.23);
         shelter.position.set(spot.x,-spot.d-.38,-1.32);
