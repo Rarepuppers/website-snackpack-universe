@@ -39,17 +39,32 @@ export function travelModel(id) {
   switch(id) {
     case 'cup':
       button(.45,.5,0,.39,.075,cream);
-      button(.45,.5,.075,.32,.48,sea);
+      add(new THREE.CylinderGeometry(.33,.26,.48,32),sea,.45,.315,.5);
+      button(.45,.5,.095,.275,.036,gold);
+      button(.45,.5,.51,.336,.026,gold);
       button(.45,.5,.555,.34,.055,cream);
       button(.45,.5,.61,.29,.012,leather);
-      cushion(.44,.49,.624,.26,.2,.02,cream);
+      button(.45,.5,.622,.258,.006,'#c57c42');
+      for(const sign of [-1,1]) {
+        const foam=add(new THREE.SphereGeometry(1,14,8),cream,.45+sign*.06,.629,.5);
+        foam.scale.set(.084,.009,.163);
+        foam.rotation.y=sign*.54;
+      }
       add(new THREE.TorusGeometry(.135,.045,8,18),sea,.795,.34,.5);
       break;
     case 'tart':
-      button(.5,.5,0,.455,.27,gold);
+      add(new THREE.CylinderGeometry(.43,.37,.27,36),'#bf6226',.5,.135,.5);
+      for(let j=0;j<18;j++) {
+        const angle=Math.PI*j/9;
+        add(new THREE.CylinderGeometry(.074,.044,.25,8),gold,
+          .5+.4*Math.cos(angle),.15,.5+.4*Math.sin(angle));
+      }
       button(.5,.5,.27,.39,.07,cream);
       for(let i=0;i<7;i++) cushion(.5+.24*Math.cos(i*2*Math.PI/7),.5+.24*Math.sin(i*2*Math.PI/7),.37,.21,.21,.17,coral);
-      cushion(.5,.5,.4,.28,.28,.23,'#894260');
+      cushion(.5,.5,.4,.28,.28,.23,'#763557');
+      cushion(.59,.4,.49,.23,.12,.05,'#648d38');
+      cushion(.42,.38,.48,.12,.19,.05,'#95b946');
+      for(let i=0;i<7;i++) cushion(.48+.24*Math.cos(i*2*Math.PI/7),.47+.24*Math.sin(i*2*Math.PI/7),.448,.056,.042,.025,'#ffd8ac');
       break;
     case 'server':
       slab(.5,.73,.56,1.28,0,.25,leather,.2);
@@ -137,6 +152,24 @@ export function travelModel(id) {
       slab(1.61,.57,.15,.29,.77,.04,gold,.06);
       break;
     default: throw new Error('Missing travel model '+id);
+  }
+  // Bake the static assembly once so the details cost one draw per item.
+  if(['cup','tart','server'].includes(id)) {
+    const positions=[],normals=[],colors=[];
+    for(const mesh of model.children) {
+      mesh.updateMatrix();
+      const geo=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry;
+      geo.applyMatrix4(mesh.matrix);
+      positions.push(...geo.attributes.position.array);
+      normals.push(...geo.attributes.normal.array);
+      const {r,g,b}=mesh.material.color;
+      for(let i=0;i<geo.attributes.position.count;i++) colors.push(r,g,b);
+    }
+    const result=new THREE.BufferGeometry();
+    for(const [key,array] of Object.entries({position:positions,normal:normals,color:colors}))
+      result.setAttribute(key,new THREE.Float32BufferAttribute(array,3));
+    model.clear();
+    model.add(new THREE.Mesh(result,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.68})));
   }
   return model;
 }

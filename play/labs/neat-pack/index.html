@@ -19,7 +19,9 @@
 <body>
   <main class="game">
     <header class="head">
-      <div id="drag-turn" hidden aria-hidden="true"><span>↻</span>Turn</div>
+      <button id="drag-turn" type="button" hidden aria-label="Turn piece clockwise">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg><span>Turn</span>
+      </button>
       <div>
         <p id="series" class="series">Neat Pack · Morning Bento</p>
         <h1 id="title">Morning Bento</h1>
@@ -78,7 +80,8 @@
     </div>
     <div class="board-wrap">
       <div id="camera-bar" hidden>
-        <button id="scale-board" type="button">Zoom +</button>
+        <button id="scale-board" type="button" aria-label="Zoom to 1.5 times">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="M16 16l6 6M7 10h6"/><path id="zoom-plus" d="M10 7v6"/></svg><span>Zoom</span></button>
         <button id="pan-mode" type="button" hidden>Move view</button>
         <button id="fit-board" type="button" hidden>Fit</button>
         <div id="camera-arrows" hidden>

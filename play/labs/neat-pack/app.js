@@ -320,6 +320,7 @@ async function start() {
   function tools() {
     ui.undo.disabled = !state.history.length;
     ui.turn.disabled = selected === null;
+    corner.disabled=!canTurnHere();
     ui.place.disabled = selected === null || finished;
     ui['move-packed'].hidden = finished || showingInbound || moving !== null ||
       !state.placements.size || state.level === stackingLesson;
@@ -1413,8 +1414,15 @@ async function start() {
       ? positions[0].map((value, axis) => (value + positions[1][axis]) / 2) : null;
   }
 
+  function canTurnHere() {
+    if (selected===null || showingInbound || finished) return false;
+    const item=state.items[selected].item;
+    const signature=r=>orient(item,r,tipped).cells.map(String).sort().join('|');
+    return signature(rotation)!==signature((rotation+3)%4);
+  }
+
   function hideCorner() {
-    corner.hidden = true;
+    corner.hidden = corner.parentElement.id!=='camera-bar';
     corner.classList.remove('engaged');
   }
 
@@ -1423,12 +1431,11 @@ async function start() {
     drag.probe = dragProbe(state,selected,moving!==null);
     const item = state.items[selected].item;
     const pose = orient(item,rotation,tipped);
-    const shape = p => p.cells.map(String).sort().join('|');
-    if (shape(pose)===shape(orient(item,(rotation+3)%4,tipped))) return;
+    if (corner.disabled) return;
     corner.hidden = false;
     const rect = corner.getBoundingClientRect();
-    if (rect.bottom>corner.parentElement.getBoundingClientRect().bottom ||
-        rect.right>document.querySelector('.settings-actions').getBoundingClientRect().left) {
+    if (rect.width<48 || rect.height<48 || (corner.parentElement.id!=='camera-bar' &&
+        rect.right>document.querySelector('.settings-actions').getBoundingClientRect().left)) {
       hideCorner();
       return;
     }
@@ -1636,6 +1643,12 @@ async function start() {
     if (direction) aim(...direction.dataset.step.split(',').map(Number));
   });
   ui.undo.addEventListener('click', undoAction);
+  corner.addEventListener('click',event=>{
+    if (camera.moving || pointer || (event.detail && performance.now()<muteClickUntil) || !canTurnHere()) return;
+    rotation=(rotation+3)%4;
+    updatePiecePreview();
+    at(cell,true);
+  });
   ui.turn.addEventListener('click', turn);
   ui.hint.addEventListener('click', showHint);
   ui['tip-item'].addEventListener('click', () => {

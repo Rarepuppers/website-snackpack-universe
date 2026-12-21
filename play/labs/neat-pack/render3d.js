@@ -1,4 +1,4 @@
-import { tabletop } from './tabletop.js';
+import { tabletop, backdrop } from './tabletop.js';
 import { travelModel } from './travel-models.js';
 import { cafeProps } from './cafe.js';
 import { travel } from './travel.js';
@@ -9,11 +9,6 @@ import { recolourBento } from './theme-asset.js';
 const assets = new URL('./assets/', import.meta.url);
 const axisToScene = [0, 2, 1]; // X, Z, Y to Three's X, Y, Z
 const lighting = { warm: '#fff1d5', fill: '#fff4de', bounce: '#d7b38d' };
-const rooms = {
-  1:{ key:'bakery_table', counter:'#e2bf8f' },
-  2:{ key:'farmhouse_kitchen', counter:'#d8d5bd', worktop:[10.58,9.97] },
-  3:{ key:'depot', counter:'#aa8d73', worktop:[10.58,10.27] },
-};
 const food = {
   sandwich: '#d1974e', rice: '#fff3dc', cheese: '#f7b73d', banana: '#f6c84f',
   juice: '#dd8b74', grapes: '#9970a3', apple: '#d36753', croissant: '#c78248',
@@ -275,34 +270,7 @@ export class PackingView {
     const cap = this.lowMemory || w*d >= 36 ? 1.5 : 2;
     const ratio = Math.min(cap, devicePixelRatio || 1);
     if (this.webgl.getPixelRatio() !== ratio) this.webgl.setPixelRatio(ratio);
-    const scenery = new THREE.Group();
-    this.surface.add(scenery);
-    const {key,counter,worktop} = rooms[state.level.world] ?? rooms[1];
-    this.box(scenery,[w/2,-.23,d/2],[w+14,.32,d+14],
-      this.theme?.vertexColors.remap['#E2BF8F'] ?? counter);
-    if (worktop) {
-      // Keep the original rounded wood apron around the refinished surface.
-      this.box(scenery,[w/2,-.059,d/2-.78],[worktop[0],.056,worktop[1]],counter);
-    }
-    this.containerVisual.add(this.tabletop(state.level,this.lowMemory || state.level.world===3));
-    const cleanTable = ['big','away','cafe'].includes(state.level.collection) || state.level.id==='learn-12';
-    if (!cleanTable) this.getAsset(this.theme?.set ?? this.manifest.sets?.[key]).then((asset) => {
-      if (!asset || this.state !== state) return;
-      const room = asset.clone();
-      room.position.set(w/2-4,0,d/2-4);
-      // Keep the fallback worktop beyond the edge of the authored room.
-      scenery.add(room);
-      this.draw();
-    });
-    const accentFile = !cleanTable && !this.theme && this.manifest.accents?.[key];
-    if (accentFile) this.getAsset(accentFile).then((asset) => {
-      if (!asset || this.state!==state) return;
-      const accent = asset.clone();
-      // Keep the scenery outside the rear rim even on shallow racks.
-      accent.position.set(w*.55,0,-.94);
-      scenery.add(accent);
-      this.draw();
-    });
+    this.backdropKey=null;
     const container = state.level.container;
     const kit = this.manifest.containers?.[container.id]?.parts ?? {};
     if (state.level.collection==='away') {
@@ -337,6 +305,7 @@ export class PackingView {
         specs.push({ file:mark,at:[left+width/2+.5,0,d],angle:Math.PI,scaleY:.49 });
       }
       const edge = (at, angle, size, center) => {
+        if (!container.zones) return;
         const fallback = this.box(this.rim,center,size,'#c3996b');
         specs.push({ file:parts.wall,at,angle,scaleY:.49,fallback,rim:true });
       };
@@ -355,7 +324,7 @@ export class PackingView {
         else this.box(this.containerVisual,[right,.225,z+.5],[.065,.45,1],'#976340');
       }
       for (const [x,z,angle] of [[left,0,0],[left,d,Math.PI/2],[right,d,Math.PI],[right,0,-Math.PI/2]]) {
-        if (x===0 || x===w) specs.push({ file:parts.corner,at:[x,0,z],angle,scaleY:.49,rim:true });
+        if (container.zones && (x===0 || x===w)) specs.push({ file:parts.corner,at:[x,0,z],angle,scaleY:.49,rim:true });
       }
     }
     this.buildParts(specs);
@@ -376,6 +345,7 @@ export class PackingView {
   // One draw per GLB primitive and parent, regardless of the number of cells.
   // Keep the rim separate so its height can animate independently of the floor.
   buildParts(specs) {
+    this.tabletop(this.state.level,this.rim,specs,this.theme);
     const parent = this.containerVisual;
     const groups = new Map();
     for (const spec of specs) {
@@ -489,6 +459,12 @@ export class PackingView {
     this.camera.bottom = -half;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    const key=[width,height,this.turn,this.camera.zoom].join('/');
+    if(this.backdropKey!==key) {
+      this.scene.background.dispose?.();
+      this.scene.background=backdrop(this.state,this.camera,width,height,this.lowMemory,this.theme);
+      this.backdropKey=key;
+    }
     const zones = this.state.level.container.zones ?? [];
     for (const [i, zone] of zones.entries()) {
       const label = this.bays.children[i];

@@ -26,22 +26,10 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   padding: calc(var(--head-top) + var(--safe-top)) calc(var(--head-inline) + var(--safe-right))
     9px calc(var(--head-inline) + var(--safe-left));
 }
-/* Overlay the title only, never the grid or Zoom. Keep the header height stable. */
 .head { position:relative; }
-#drag-turn {
-  position:absolute; left:calc(var(--safe-left) + 10px); top:var(--safe-top);
-  width:54px; height:52px; display:grid; place-content:center; text-align:center;
-  background:var(--np-gold); color:#452c12; border:2px solid var(--np-gold-rim);
-  border-radius:15px; font:800 12px/1 var(--np-font-body); pointer-events:none;
-}
-#drag-turn span { font: bold 28px/1 sans-serif; }
-#drag-turn.engaged { background:#30563e; color:white; border-color:#20432c; }
-#drag-turn:not([hidden]) + div { visibility:hidden; }
-#drag-turn::after {
-  content:"Drag here"; position:absolute; top:18px; left:60px; width:76px;
-  text-align:left; font-size:13px; color:var(--np-ink);
-}
-#drag-turn.engaged::after { content:"Turned!"; }
+.head #drag-turn { position:absolute; left:calc(var(--safe-left) + 10px); top:calc(var(--safe-top) + 2px); }
+.head #drag-turn:not([hidden]) + div { visibility:hidden; }
+#drag-turn svg, #scale-board svg { fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
 .head h1 { margin: 0; font: 700 clamp(26px, 6vw, 39px)/1.06 var(--np-font-heading); letter-spacing: -.03em; }
 .series { margin: 0 0 4px; font-size: 12px; font-weight: 750; color: var(--np-muted); }
 .host {
@@ -418,7 +406,11 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
 
 .pack-row summary small { float:right; color:#615541; font-variant-numeric:tabular-nums; }
 .pack-row > p { font-size:.9rem; margin:0 0 8px; }
-#camera-bar { position:absolute; top:5px; left:6px; z-index:2; max-width:calc(100% - 12px); }
+#camera-bar { position:absolute; top:1px; left:calc(6px + var(--safe-left)); right:calc(6px + var(--safe-right)); z-index:2;
+  display:flex; align-items:center; justify-content:flex-end; gap:4px; height:48px; }
+#camera-bar #scale-board { order:3; }
+#camera-bar #camera-arrows { position:absolute; top:48px; right:0; }
+#camera-bar:has(#pan-mode[aria-pressed=true]) #drag-turn { display:none; }
 #camera-bar button { min-height:44px; min-width:44px; font-size:13px; padding:5px 10px; }
 #camera-arrows { margin-top:4px; }
 #camera-arrows button { font-size:20px; }
@@ -464,4 +456,19 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
   #unload button { display:flex; align-items:center; justify-content:center; }
   .packing:has(#dispatch:not([hidden])) .tray-head { margin-block:2px; }
   .game:has(#dispatch:not([hidden])) { grid-template-rows:auto auto minmax(128px,1fr) auto auto; }
+}
+
+#drag-turn, #camera-bar #drag-turn, #camera-bar #scale-board {
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  height:48px; min-width:48px; padding:4px 9px; font:800 13px var(--np-font-body); border-radius:14px;
+}
+#drag-turn, #camera-bar #drag-turn {
+  margin-right:auto; background:#fff0bc; color:#30573d; border:2px dashed #426444;
+  box-shadow:none; min-width:80px; touch-action:none;
+}
+#drag-turn:disabled { opacity:.74; }
+#drag-turn.engaged, #camera-bar #drag-turn.engaged { background:#30563e; color:white; border-style:solid; }
+@media(max-width:365px){
+  #camera-bar:has(#pan-mode:not([hidden])) #scale-board span { display:none; }
+  #camera-bar button { padding-inline:6px; }
 }
