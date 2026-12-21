@@ -194,6 +194,17 @@
   window.addEventListener("pagehide", onHide);
 
   // Keep the established start count separately from these gameplay milestones.
+  if (game === "solitaire" || game === "rummy-500") {
+    const actions = new Set();
+    window.SnackPack.countCardResult = function (action) {
+      if (["match-finish", "replay-start"].includes(action)) count(action);
+    };
+    window.SnackPack.countCardAction = function (action) {
+      if (!["draw", "placement"].includes(action) || actions.has(action)) return;
+      actions.add(action);
+      count("first-" + action);
+    };
+  }
   if (game === "2048") {
     var quickMoved = false;
     window.SnackPack.countQuickMove = function () {

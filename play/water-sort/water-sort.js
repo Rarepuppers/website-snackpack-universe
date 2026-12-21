@@ -144,7 +144,16 @@
   function resetGame(){if(!moves)return;history=[];tubes=copyTubes(initial);moves=0;elapsed=0;started=false;won=false;selected=-1;stopTimer();winEl.hidden=true;status.textContent="Puzzle reset. Try a different first pour.";play("tick");render();if(resume)resume.changed();}
   function undo(){if(!history.length||won)return;tubes=history.pop();moves=Math.max(0,moves-1);selected=-1;status.textContent="Last pour undone.";play("tick");render();if(resume)resume.changed();}
   function hint(){
+    if (won) return;
     var choice=solutionMap[stateKey(tubes)]||null;
+    if (!choice) {
+      for (var i=history.length-1; i>=0; i--) {
+        if (!solutionMap[stateKey(history[i])]) continue;
+        var count = history.length-i;
+        status.textContent = "Tap Undo " + (count===1 ? "once" : count+" times") + " to return to a known solution.";
+        return;
+      }
+    }
     for(var from=0;from<tubes.length&&!choice;from++)for(var to=0;to<tubes.length;to++)if(canPour(from,to,tubes)&&tubes[to].length&&tubes[from][tubes[from].length-1]===tubes[to][tubes[to].length-1]){choice=[from,to];break;}
     if(!choice)for(var a=0;a<tubes.length&&!choice;a++)for(var b=0;b<tubes.length;b++)if(canPour(a,b,tubes)&&!tubes[b].length&&topRun(tubes[a])<tubes[a].length){choice=[a,b];break;}
     if(!choice)for(var x=0;x<tubes.length&&!choice;x++)for(var y=0;y<tubes.length;y++)if(canPour(x,y,tubes)){choice=[x,y];break;}

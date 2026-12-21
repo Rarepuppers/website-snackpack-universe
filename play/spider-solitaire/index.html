@@ -644,7 +644,7 @@
     var destinations = [];
     for (var i=0; i<COLS; i++) if (i !== selection.col && canDrop(run[0],i)) destinations.push(i+1);
     box.textContent = run.map(c => RANKS[c.r] + ["♠","♥","♦","♣"][c.s]).join(" ") +
-      (destinations.length ? " → Column " + destinations.join(", ") : " · No open destination");
+      (destinations.length ? " → Column " + destinations.join(", ") : " · No open destination. Select another run.");
     return destinations;
   }
 

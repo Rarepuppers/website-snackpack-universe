@@ -839,30 +839,39 @@ function cpuPlayTurn(state) {
 
     var sel = pickedCards();
     meldBtn.disabled = !(laying && sel.length >= 3 && meldKindOf(sel));
-    discardCardBtn.disabled = !(laying && sel.length === 1);
+    discardCardBtn.disabled = !laying || sel.length !== 1 || (hand.length > 1 && cardId(sel[0]) === st.takenDiscardId);
     sortBtn.textContent = byRank ? "Sort by suit" : "Sort by rank";
     hint(laying, sel);
     renderSummary();
   }
 
   function hint(laying, sel) {
-    if (myTurn() && st.phase === "draw") { hintEl.textContent = "Draw from the stock, or take the top discard."; return; }
+    if (myTurn() && st.phase === "draw") { hintEl.textContent = "Draw from stock or take the top discard. You must keep or play a pickup."; return; }
     if (!laying) { hintEl.textContent = ""; return; }
     if (!sel.length) { hintEl.textContent = "Select cards to lay a meld, one card to lay off on a highlighted meld, or one card to discard."; return; }
     if (sel.length === 1) {
       var fits = st.melds.some(function (m) { return canLayOff(m, sel[0]); });
-      hintEl.textContent = fits ? "Tap a highlighted meld to lay it off, or Discard to end your turn." : "Discard it to end your turn, or add cards to build a meld.";
+      var pickup = st.hands[0].length > 1 && cardId(sel[0]) === st.takenDiscardId;
+      var layoff = fits ? "Tap a marked meld for +" + cardValue(sel[0]) + " points. " : "";
+      hintEl.textContent = layoff + (pickup ? "Keep or play the pickup. Discard a different card." : "Discard to end your turn or add cards for a meld.");
       return;
     }
     var kind = sel.length >= 3 ? meldKindOf(sel) : null;
-    hintEl.textContent = kind ? "Ready: a " + kind + " worth " + sel.reduce(function (n, c) { return n + cardValue(c); }, 0) + " points." : "Not a set or a run yet.";
+    hintEl.textContent = kind ? "Ready: a " + kind + " worth " + sel.reduce(function (n, c) { return n + cardValue(c); }, 0) + " points." : "Select 3 or more of one rank or consecutive cards of one suit.";
   }
 
   function renderSummary() {
     summaryEl.innerHTML = "";
     if (st.phase !== "roundover" && st.phase !== "gameover") return;
-    var rows = st.players.map(function (p, i) { return "<tr><td>" + p.name + "</td><td>" + st.hands[i].length + "</td><td>" + st.scores[i] + "</td></tr>"; }).join("");
-    summaryEl.innerHTML = '<table class="tc-roundtable"><thead><tr><th scope="col">Player</th><th scope="col">Cards left</th><th scope="col">Score</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    var rows = st.players.map(function (p, i) { return "<tr><td>" + p.name + "</td><td>" + st.hands[i].length + "</td><td>−" + st.hands[i].reduce((n,c) => n + cardValue(c), 0) + "</td><td>" + st.scores[i] + "</td></tr>"; }).join("");
+    summaryEl.innerHTML = '<table class="tc-roundtable"><thead><tr><th scope="col">Player</th><th scope="col">Left</th><th scope="col">Penalty</th><th scope="col">Total</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    if (st.phase === "gameover") {
+      var again = document.createElement("button");
+      again.type = "button"; again.className = "btn-game btn-game--primary";
+      again.textContent = "Play again";
+      again.onclick = () => $("rm-new").click();
+      summaryEl.appendChild(again);
+    }
     if (st.phase === "roundover") {
       var next = document.createElement("button");
       next.type = "button"; next.className = "btn-game btn-game--primary"; next.id = "rm-next"; next.style.marginTop = "10px";
@@ -895,6 +904,7 @@ function cpuPlayTurn(state) {
     var took = discardTop(st);
     st = fromDiscard ? drawFromDiscard(st) : drawFromStock(st);
     if (st.phase !== "meld") return;
+    window.SnackPack?.countCardAction?.("draw");
     if (window.SnackPackAudio) window.SnackPackAudio.play("place");
     setStatus(fromDiscard ? "You took the " + cardName(took) + ". Lay melds, lay off, then discard." : "You drew a card. Lay melds, lay off, then discard.");
     render(); save();
@@ -906,6 +916,7 @@ function cpuPlayTurn(state) {
     var pts = sel.reduce(function (n, c) { return n + cardValue(c); }, 0);
     st = layMeld(st, picked.slice()); picked = [];
     if (window.SnackPackAudio) window.SnackPackAudio.play("success");
+    window.SnackPack?.countCardAction?.("placement");
     setStatus("You laid a meld for " + pts + " points.");
     afterHumanAction();
   });
@@ -913,6 +924,7 @@ function cpuPlayTurn(state) {
     var sel = pickedCards(); if (!myTurn() || st.phase !== "meld" || sel.length !== 1) return;
     st = layOff(st, meldId, cardId(sel[0])); picked = [];
     if (window.SnackPackAudio) window.SnackPackAudio.play("place");
+    window.SnackPack?.countCardAction?.("placement");
     setStatus("You laid off the " + cardName(sel[0]) + " for " + cardValue(sel[0]) + " points.");
     afterHumanAction();
   }
@@ -956,6 +968,7 @@ function cpuPlayTurn(state) {
   function finishRound() {
     clearTimeout(timer);
     if (st.phase === "roundover") { setStatus(st.message || "Round over."); render(); save(); return; }
+    window.SnackPack?.countCardResult?.("match-finish");
     var high = Math.max.apply(null, st.scores), won = st.scores[0] === high;
     var r = readRecord(); if (won) r.won++; else r.lost++;
     try { localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
@@ -970,6 +983,7 @@ function cpuPlayTurn(state) {
   function save() { if (resume) resume.changed(); }
 
   function newGame() {
+    if (st?.phase === "gameover") window.SnackPack?.countCardResult?.("replay-start");
     clearTimeout(timer); picked = [];
     st = webInitialState(players, level, target, dealRng(1));
     setStatus(daily ? "Daily Rummy 500 #" + dailyNumber() + ": everyone at a " + players + "-player table gets the same deals today." : "New game. Your turn — draw a card.");

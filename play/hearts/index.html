@@ -709,8 +709,12 @@ function sharpHeartsPlay(state, moves) {
       busy = false;
       if (st.trick.length) {
         var led = st.trick[0].c.s, can = st.hands[0].some(function (c) { return c.s === led; });
-        setStatus(can ? "Your turn — follow " + SUIT_NAME[led] + "." : "Your turn — no " + SUIT_NAME[led] + ", so discard any card.");
-      }
+        setStatus(can ? "Your turn — follow " + SUIT_NAME[led] + "."
+          : st.firstTrick ? "No clubs. Avoid points on the first trick if you can."
+          : "No " + SUIT_NAME[led] + ". Play any card.");
+      } else if (st.firstTrick) setStatus("Open with the 2 of clubs.");
+      else if (!st.heartsBroken && st.hands[0].some(c => c.s !== 3)) setStatus("Your lead. Hearts are unbroken, so lead another suit.");
+      else setStatus("Your lead. Play any suit.");
       render(); return;
     }
     busy = true; render();
