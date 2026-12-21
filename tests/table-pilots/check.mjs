@@ -7,6 +7,28 @@ ctx.Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
 runInNewContext(readFileSync(new URL('rules.js',import.meta.url),'utf8'),ctx)
 const {Gin:G,Mancala:M,Boxes:B}=ctx
 const tally={gin:0,mancala:0,boxes:0,layoffs:0,undercuts:0,captures:0,extraTurns:0,double:0}
+// Try one layoff at a time, re-evaluating the defender's hand after each
+// removal. This independent check never uses the scorer's extension groups.
+function bestDefense(cards, melds) {
+  let best=G.analyze(cards).deadwoodValue
+  const rank=c=>c.r===14?1:c.r
+  for(const c of cards) for(const m of melds){
+    const ranks=m.map(rank)
+    const fits=m.every(d=>d.r===m[0].r) ? c.r===m[0].r :
+      c.s===m[0].s && [Math.min(...ranks)-1,Math.max(...ranks)+1].includes(rank(c))
+    if(fits)best=Math.min(best,bestDefense(cards.filter(d=>d!==c),melds.map(x=>x===m?[...x,c]:x)))
+  }
+  return best
+}
+// 5 clubs fits the set of fives or extends 2–4 clubs. Only extending the
+// run lets the 6 follow and turns a 5-point knock into a 26-point undercut.
+const hand=(...pairs)=>pairs.map(([r,s])=>({r,s}))
+const mine=hand([2,0],[3,0],[4,0],[5,1],[5,2],[5,3],[11,0],[11,1],[11,2],[9,3],[13,3])
+const theirs=hand([5,0],[6,0],[12,0],[12,1],[12,2],[12,3],[10,0],[10,1],[10,2],[8,2])
+const example=G.knock({...G.createGame('standard',50),phase:'discard',hands:[mine,theirs]},mine[10])
+assert.equal(example.result.kind,'undercut')
+assert.equal(example.result.points,26)
+assert.equal(example.result.laidOff.map(G.cardLabel).join(' '),'5♣ 6♣')
 let b=B.create(3,true)
 assert.ok(B.snap(b,0.02,0.01).ambiguous)
 assert.equal(B.snap(b,0.5,0.5),null)
@@ -77,7 +99,10 @@ for(const level of ['casual','standard','sharp']){
         const r=next.result
         if(r.kind!=='draw'){
           const off=r.laidOff.reduce((v,c)=>v+G.cardValue(c),0)
-          assert.equal(G.analyze(next.hands[1-r.knocker]).deadwoodValue-off,r.oppDeadwood)
+          const defender=next.hands[1-r.knocker]
+          const targets=r.kind==='gin'?[]:G.analyze(next.hands[r.knocker]).melds
+          assert.equal(bestDefense(defender,targets),r.oppDeadwood)
+          assert.equal(G.analyze(defender.filter(c=>!r.laidOff.includes(c))).deadwoodValue,r.oppDeadwood)
           assert.equal(r.points,Math.abs(r.knockerDeadwood-r.oppDeadwood)+(r.kind==='knock'?0:25))
           if(r.kind==='gin')assert.equal(off,0)
           if(off)tally.layoffs++

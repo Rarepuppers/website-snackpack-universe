@@ -39,10 +39,20 @@ const path=require('node:path')
         assert.match(await p.innerText('#status'),/go again/)
         await p.locator('#actions').getByText('Cancel',{exact:true}).click()
       }
+      let paused=false
       for(let step=0;step<1300;step++){
         assert.deepEqual(errors,[])
         const s=await p.evaluate(()=>({data:JSON.stringify(game),turn:game.turn,phase:game.phase,local:game.local,done:game.finished||game.phase==='gameover',width:document.documentElement.scrollWidth}))
         assert.ok(s.width<=width,'overflow '+slug+' '+s.width)
+        if(!paused&&s.turn&&!s.local&&!s.done&&s.phase!=='roundover'){
+          await p.click('summary')
+          await p.getByText(/Close the rules to resume/).waitFor()
+          await p.clock.runFor(1500)
+          assert.equal(await p.evaluate(()=>JSON.stringify(game)),s.data)
+          await p.click('summary')
+          await p.getByText(/CPU thinking/).waitFor()
+          paused=true
+        }
         if(step===1){
           await p.reload()
           assert.equal(await p.evaluate(()=>JSON.stringify(game)),s.data)
@@ -72,6 +82,13 @@ const path=require('node:path')
           const label=await p.evaluate(()=>Gin.cardLabel(Gin.bestKnockDiscard(game.hands[0],Gin.discardRestriction(game)).card))
           await p.getByLabel('Discard '+label,{exact:true}).tap()
         }
+      }
+      if(level!=='local')assert.ok(paused)
+      if(slug==='gin'&&width===390){
+        await p.locator('header a').click()
+        await p.locator('#rack').waitFor()
+        await p.locator('header a').click()
+        await p.locator('.hand').waitFor()
       }
       await p.evaluate(()=>localStorage.setItem(key(),'{bad'))
       await p.reload()

@@ -47,7 +47,7 @@ footer+p{font-size:14px;color:#695745}
 @media(prefers-reduced-motion:no-preference){#chain .played{animation:drop .15s ease-out}@keyframes drop{from{transform:translateY(-7px);opacity:.65}}}
 </style>
 <main>
-<header><div><small>SnackPack · Preview</small><h1>Dominoes</h1></div><b id="goal"></b></header>
+<header><div><small><a href="../table-pilots/index.html" style="color:inherit">‹ All game pilots</a></small><h1>Dominoes</h1></div><b id="goal"></b></header>
 <details><summary>How to play</summary>
 <p>Pick a tile with a green edge. Match either open end, reading each row from left to right. A blank counts as zero. If a tile fits both ends, choose where to play it.</p>
 <p>Empty your hand to score the other hand’s dots. In Draw, take tiles until you can play or the pile runs out. In Block, pass instead. If both players pass, fewer dots wins the other hand’s dots. A tie scores nothing. Play one hand for a quick game, or keep dealing until someone reaches 50.</p></details>
@@ -181,8 +181,13 @@ function render(focus=false,end=null){
     if(done&&!game.singleHand)message+=game.winner?" CPU wins the match.":" You win the match!";
     action(done?"Play again":"Next hand",done?()=>{restart();el("rack").firstChild.focus()}:()=>{last="";game=nextHand(game);render(true)});
   }else if(turn){
-    message="CPU thinking…";
-    job=setTimeout(()=>legalMoves(game,1).length?move(aiChooseMove(game)):take(),550);
+    message=document.querySelector("details").open?"Close the rules to resume.":"CPU thinking…";
+    const paused=()=>document.hidden || document.querySelector("details").open;
+    if(!paused())job=setTimeout(()=>{
+      if(paused())return;
+      if(legalMoves(game,1).length)move(aiChooseMove(game));
+      else take();
+    },550);
   }else if(!moves.length){
     message="No match.";
     action(canDraw(game)?"Draw a tile":"Pass",take);
@@ -195,6 +200,11 @@ el("restart").onclick=()=>{
   restart();
   el("rack").firstChild.focus();
 };
+function syncTurn(){
+  if(game.phase==="playing"&&game.turn)render();
+}
+document.addEventListener("visibilitychange",syncTurn);
+document.querySelector("details").addEventListener("toggle",syncTurn);
 game=readMatch();
 if(game){
   el("length").value=game.singleHand?"single":"race";

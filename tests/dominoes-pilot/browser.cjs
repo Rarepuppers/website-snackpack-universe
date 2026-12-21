@@ -27,6 +27,14 @@ const {chromium}=require(require.resolve("playwright",{paths:[path.resolve(proce
    const snapshot=await page.evaluate(()=>JSON.stringify(game));
    await page.reload();
    assert.equal(await page.evaluate(()=>JSON.stringify(game)),snapshot);
+   if(state==="playing1"){
+     await page.click('summary')
+     await page.getByText(/Close the rules to resume/).waitFor()
+     await page.clock.runFor(1200);
+     assert.equal(await page.evaluate(()=>JSON.stringify(game)),snapshot);
+     await page.click('summary')
+     await page.getByText(/CPU thinking/).waitFor()
+   }
    tested.add(state);
  }
  if(i===6&&process.argv[3])await page.screenshot({path:path.resolve(process.argv[3],"dom-"+length+"-"+width+".png"),fullPage:true});

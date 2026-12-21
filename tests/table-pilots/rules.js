@@ -183,8 +183,38 @@ function generateMelds(cards        )             {
 
 /** Partition a hand into melds that minimise deadwood (exact search). */
 function analyze(cards        )           {
+  return partition(cards, generateMelds(cards))
+}
+
+// Treat every legal extension as a candidate alongside the defender's melds.
+// Extensions from one end share their first card, so only one can be used.
+function defend(cards        , targets          , laidOff        )         {
+  const groups = generateMelds(cards)
+  const own = groups.length
+  for (const meld of targets) {
+    if (meld.every(c => c.r === meld[0].r)) {
+      const i = cards.findIndex(c => c.r === meld[0].r)
+      if (i >= 0) groups.push([i])
+      continue
+    }
+    const ranks = meld.map(c => runOrder(c.r))
+    for (const step of [-1, 1]) {
+      let rank = step < 0 ? Math.min(...ranks) : Math.max(...ranks)
+      const extension           = []
+      while (true) {
+        rank += step
+        const i = cards.findIndex(c => c.s === meld[0].s && runOrder(c.r) === rank)
+        if (i < 0) break
+        extension.push(i)
+        groups.push([...extension])
+      }
+    }
+  }
+  return partition(cards, groups, own, laidOff).deadwoodValue
+}
+
+function partition(cards        , melds            , own = melds.length, laidOff         )           {
   const val = cards.map(cardValue)
-  const melds = generateMelds(cards)
   const meldMask = melds.map((idxs) => idxs.reduce((m, i) => m | (1 << i), 0))
   const meldVal = melds.map((idxs) => idxs.reduce((s, i) => s + val[i], 0))
 
@@ -206,45 +236,14 @@ function analyze(cards        )           {
 
   const best = solve(0, 0)
   const usedMask = best.chosen.reduce((m, i) => m | meldMask[i], 0)
-  const meldGroups = best.chosen.map((i) => melds[i].map((idx) => cards[idx]))
+  for (const i of best.chosen) if (i >= own) laidOff?.push(...melds[i].map(idx => cards[idx]))
+  const meldGroups = best.chosen.filter(i => i < own).map((i) => melds[i].map((idx) => cards[idx]))
   const deadwood = cards.filter((_, i) => (usedMask & (1 << i)) === 0)
   return {
     melds: meldGroups,
     deadwood,
     deadwoodValue: deadwood.reduce((s, c) => s + cardValue(c), 0),
   }
-}
-
-/** Reduce the opponent's deadwood by laying off onto the knocker's melds. */
-function deadwoodAfterLayoff(knockerMelds          , oppDeadwood        , laidOff        )         {
-
-  const melds        = knockerMelds.map((m) => {
-    const isSet = m.every((c) => c.r === m[0].r)
-    if (isSet) return { type: 'set', rank: m[0].r }
-    return { type: 'run', suit: m[0].s, ros: new Set(m.map((c) => runOrder(c.r))) }
-  })
-  const dead = [...oppDeadwood]
-  let changed = true
-  while (changed) {
-    changed = false
-    for (let i = dead.length - 1; i >= 0; i -= 1) {
-      const c = dead[i]
-      for (const m of melds) {
-        if (m.type === 'set' && c.r === m.rank) {
-          laidOff.push(c); dead.splice(i, 1); changed = true; break
-        }
-        if (m.type === 'run' && c.s === m.suit) {
-          const ro = runOrder(c.r)
-          const min = Math.min(...m.ros)
-          const max = Math.max(...m.ros)
-          if (ro === min - 1 || ro === max + 1) {
-            m.ros.add(ro); laidOff.push(c); dead.splice(i, 1); changed = true; break
-          }
-        }
-      }
-    }
-  }
-  return dead.reduce((s, c) => s + cardValue(c), 0)
 }
 
 // -- Game lifecycle --
@@ -341,10 +340,9 @@ function knock(state          , card      )           {
   const ka = analyze(knockerHand)
   if (ka.deadwoodValue > 10) return state // not a legal knock
 
-  const oa = analyze(state.hands[opp])
   const gin = ka.deadwoodValue === 0
   const laidOff         = []
-  const oppDeadwood = gin ? oa.deadwoodValue : deadwoodAfterLayoff(ka.melds, oa.deadwood, laidOff)
+  const oppDeadwood = gin ? analyze(state.hands[opp]).deadwoodValue : defend(state.hands[opp], ka.melds, laidOff)
 
   let result
   if (gin) {

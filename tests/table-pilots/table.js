@@ -5,9 +5,20 @@ const titles = {gin:'Gin Rummy', mancala:'Mancala', boxes:'Dots & Boxes'}
 const help = {
   gin:'Draw a card, then tap one to discard. Keep a card taken from the discard pile for this turn. Green marks sets of three or four and runs of three or more in a suit. Aces are low. Unmatched cards count as deadwood. Knock at 10 or less. The defender automatically lays off eligible cards before scoring the difference. Gin scores 25 extra and prevents layoffs. A defender who ties or beats a knock earns 25 extra.',
   mancala:'Play the bottom row toward the right store. The top row plays toward the left. Tap to preview, then confirm. Skip the other store. Finish in your store to go again. Finish in an empty pit on your side to capture it and the stones opposite if that pit contains stones. When one side empties, sweep remaining stones into their own store.',
-  boxes:'Draw a line between two dots. Close the fourth side to claim a box and take another turn. Two boxes can share a final line. Near a junction, confirm the gold line or choose another. Most boxes wins.'
+  boxes:'Draw a line between two dots. Close the fourth side to claim a box and take another turn. Two boxes can share a final line. Near a junction, confirm the gold line or choose another. The thick line marks the last move. Most boxes wins.'
 }
 let kind, game, pending, timer
+const instructions=document.querySelector('details')
+function waitForCpu(fn,delay){
+  if(instructions.open) $('status').textContent='Close the rules to resume.'
+  const paused=()=>document.hidden || instructions.open || dialog.open
+  if(!paused())timer=setTimeout(()=>{if(!paused())fn()},delay)
+}
+function resumeCpu(){
+  if(game.turn===1&&!game.local&&!dialog.open&&!game.finished&&!['roundover','gameover'].includes(game.phase))render()
+}
+document.addEventListener('visibilitychange',resumeCpu)
+instructions.addEventListener('toggle',resumeCpu)
 const key = ()=>'sp.pilot.'+kind+'.v1'
 function button(parent,text,fn,cls=''){
   const b=document.createElement('button')
@@ -24,6 +35,11 @@ function validSave(s){
   if(kind==='mancala')return ['playing','gameover'].includes(s.phase)&&typeof s.local==='boolean'&&
     Array.isArray(s.lastSown)&&Array.isArray(s.board)&&s.board.length===14&&s.board.every(i=>Number.isInteger(i)&&i>=0)&&
     s.board.reduce((a,b)=>a+b,0)===48&&(s.phase!=='playing'||Mancala.legalMoves(s.board,s.turn).length>0)
+  if(s.phase==='roundover'||s.phase==='gameover'){
+    const r=s.result
+    if(!r||!['draw','knock','undercut','gin'].includes(r.kind)||!Number.isInteger(r.points)||
+      (r.laidOff!=null&&!Array.isArray(r.laidOff)))return false
+  }
   if(!['draw','discard','roundover','gameover'].includes(s.phase)||![50,100,250].includes(s.target)||
     !Array.isArray(s.hands)||s.hands.length!==2||!s.hands.every((h,i)=>Array.isArray(h)&&h.length===(s.phase==='discard'&&s.turn===i?11:10))||
     !Array.isArray(s.scores)||s.scores.length!==2||!s.scores.every(Number.isInteger)||!Number.isInteger(s.round)||
@@ -39,6 +55,7 @@ function start(){
   commit(Boxes.create(+$('n').value,level==='local'))
 }
 function openGame(){
+  instructions.open=false
   kind=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'gin'
   document.body.className=kind
   document.querySelector('h1').textContent=titles[kind]
@@ -130,7 +147,7 @@ function gin(){
     action('Next round',()=>commit(Gin.nextRound(g)))
   }else if(cpu){
     $('status').textContent='CPU thinking…'
-    timer=setTimeout(()=>commit(draw?Gin.aiDraw(g):Gin.aiDiscardOrKnock(g)),450)
+    waitForCpu(()=>commit(draw?Gin.aiDraw(g):Gin.aiDiscardOrKnock(g)),450)
   }else if(draw)$('status').textContent='Draw from the stock or take the discard.'
   else{
     const kept=Gin.discardRestriction(g)
@@ -172,7 +189,7 @@ function mancala(){
   }else{
     const cue=g.extraTurn?'Extra turn. ':g.captured?'Captured '+g.captured+'. ':''
     $('status').textContent=cue+(cpu?'CPU thinking…':(g.local?names[g.turn]+' · ':'')+'Tap a pit to preview.')
-    if(cpu)timer=setTimeout(()=>commit(Mancala.sow(g,Mancala.aiChoosePit(g))),600)
+    if(cpu)waitForCpu(()=>commit(Mancala.sow(g,Mancala.aiChoosePit(g))),600)
   }
 }
 function boxes(){
@@ -200,7 +217,7 @@ function boxes(){
     line.classList.toggle('preview',pending===id)
     position(line,x+(v?0:.5),y+(v?.5:0),v?.46:1,v?1:.46)
     if(owner>=0){
-      line.style.setProperty('--bar','6px')
+      line.style.setProperty('--bar',b.moves.at(-1)===id?'9px':'5px')
       line.style.setProperty('--line',colors[owner])
       line.style.pointerEvents='none'
     }
@@ -209,7 +226,7 @@ function boxes(){
   if(b.finished)return result(Boxes.message(b))
   $('status').textContent=Boxes.message(b)
   if(cpu){
-    timer=setTimeout(()=>commit(Boxes.play(b,Boxes.cpu(b))),480)
+    waitForCpu(()=>commit(Boxes.play(b,Boxes.cpu(b))),480)
     return
   }
   grid.addEventListener('click',e=>{
