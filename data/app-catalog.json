@@ -109,15 +109,15 @@
   },
   {
     "slug": "oven-to-order",
-    "searchDescription": "Run Mabel’s Bakery for free in this idle bakery game. Bake bread, stock shelves and hire helpers. No ads or subscriptions.",
+    "searchDescription": "Run Mabel’s Bakery and try Ridge Pizzeria free on Android, iPhone and iPad. Bake bread, stock shelves and hire helpers. No ads or subscriptions.",
     "name": "Oven to Order",
     "category": "Games",
-    "play": null,
+    "play": "oventoorder",
     "apple": "https://apps.apple.com/us/app/oven-to-order-idle-tycoon/id6843783063",
     "image": "assets/feature-graphic.webp",
     "pitch": "Check the Recipe Book, track ingredients and serve special orders to VIP guests.",
-    "free": "Run all of Mabel’s Bakery.",
-    "extra": "Open Pete’s Popcorn Diner and the Snack Haul Depot, and get the Golden Tray."
+    "free": "Run all of Mabel’s Bakery and try a five-minute practice shift at Ridge Pizzeria.",
+    "extra": "Open Pete’s Popcorn Diner, the Snack Haul Depot and five counter kitchens. Get the Golden Tray, crew upgrades and timed cups."
   },
   {
     "slug": "snack-karts",
@@ -324,8 +324,8 @@
     "slug": "lilyhook-bay",
     "name": "Lilyhook Bay: Cozy Fishing",
     "category": "Games",
-    "image": "icon.png",
-    "pitch": "Guide your hook past darting fish on the way down and catch them on the way up.",
+    "image": "feature.webp",
+    "pitch": "Catch a Lily Koi, fill your fishing journal and decorate a home for your favourites. Play Lily Pond free with no ads or subscriptions.",
     "free": "Keep five favourites in the Round Bowl. Find all ten Lily Pond species to earn the eight-fish Large Bowl for free.",
     "extra": "One optional Full Game purchase opens Kelp Cove, Lantern Garden and Midnight Deep with 30 more species and four more tanks to earn, including Panorama.",
     "comingSoon": true

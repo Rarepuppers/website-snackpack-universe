@@ -51,7 +51,7 @@ Done:
 - Good Luck Parking's page has both store badges, QR codes, the Smart App Banner
   and a directory listing (19 December).
 - The Snack Karts and Who's Hiding pages link to Google Play (19 December).
-  Oven to Order's Play listing returned 404 on 18 December; link it once public.
+  Oven to Order returned to Google Play and its store links were verified on 21 December.
 
 ## Remaining work, by priority
 
