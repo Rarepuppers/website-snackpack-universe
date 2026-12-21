@@ -1,4 +1,5 @@
 // Run with node scripts/build-classroom-printables.mjs after installing Playwright Chromium.
+import { execFileSync } from 'node:child_process';
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 const logo = readFileSync("assets/studios-horizontal.webp").toString("base64");
@@ -93,7 +94,9 @@ try {
    await tab.setContent('<html lang="en"><title>'+items[0][1]+'</title><style>'+style+'@page{size:'+format+';margin:0}body{--height:'+height+';width:'+(format==='A4'?'210mm':'215.9mm')+'}</style><body>'+html+'</body></html>');
    const gaps=await tab.locator('article').evaluateAll(nodes=>nodes.map(n=>n.querySelector('footer').getBoundingClientRect().top-n.querySelector('main').getBoundingClientRect().bottom));
    if(gaps.some(v=>v<5))throw Error(topic+' '+format+' check spacing '+gaps);
-   await tab.pdf({path:'guides/'+path+'/'+topic+'-'+format.toLowerCase()+'.pdf',preferCSSPageSize:true,printBackground:true,tagged:true});
+   const output = 'guides/'+path+'/'+topic+'-'+format.toLowerCase()+'.pdf';
+   await tab.pdf({path:output,preferCSSPageSize:true,printBackground:true,tagged:true});
+   execFileSync(process.env.PYTHON || 'python3', ['scripts/print_footers.py', output], {stdio:'inherit'});
   }
  }
 } finally { await browser.close(); }

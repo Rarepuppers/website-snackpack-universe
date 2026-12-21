@@ -4,6 +4,7 @@ import json
 import subprocess
 from tempfile import TemporaryDirectory
 from pathlib import Path
+from print_footers import finish
 
 from PIL import Image, ImageChops
 from reportlab import rl_config
@@ -90,6 +91,7 @@ def build_sheet(sheet, art, logo, size, format_name):
                 (right - pdf.stringWidth(book_link, "Helvetica", 10), 38, right, 55))
     pdf.showPage()
     pdf.save()
+    finish(output)
     return output
 
 

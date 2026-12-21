@@ -1,5 +1,6 @@
 """Rebuild the Christmas handouts and previews with Pillow, pypdf, ReportLab and Poppler."""
 from pathlib import Path
+from print_footers import finish
 from io import BytesIO
 from subprocess import check_output
 from PIL import Image
@@ -65,13 +66,16 @@ for size,(w,h) in {"a4":A4,"letter":letter}.items():
         c.save()
         if key in SHEETS:
             pack.add_page(PdfReader(path).pages[0])
+        finish(path)
         if size=="a4":
             preview(path.stem)
     pack.write(OUT/f"friends-{size}.pdf")
+    finish(OUT/f"friends-{size}.pdf")
 for path in sorted(EVENT.glob("colouring-*.pdf")):
     reader=PdfReader(path)
     assert len(reader.pages)==4
     writer=PdfWriter()
     writer.add_page(reader.pages[0])
     writer.write(OUT/f"{path.stem}.pdf")
+    finish(OUT/path.name, reframe=True)
     preview(path.stem)

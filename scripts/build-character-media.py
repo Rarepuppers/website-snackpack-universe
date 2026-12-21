@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+from print_footers import finish
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from reportlab.lib.colors import HexColor
@@ -48,6 +49,7 @@ def write_sheet(destination, art, title, paper):
     pdf.setTitle(title)
     draw_sheet(pdf, art, title, paper)
     pdf.save()
+    finish(destination)
 
 
 def write_preview(media, slug, art):
@@ -168,8 +170,9 @@ def main():
                 for size, paper in paper_sizes:
                     write_sheet(sheets / f'{slug}-{size}.pdf', art, name, paper)
                     draw_sheet(packs[size], art, name, paper)
-        for pack in packs.values():
+        for size, pack in packs.items():
             pack.save()
+            finish(sheets / f'crew-{size}.pdf')
 
 
 if __name__ == '__main__':

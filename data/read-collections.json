@@ -2,208 +2,208 @@
   {
     "id": "first-phonics",
     "pages": 97,
-    "bytes": 22552134,
-    "sha256": "3582d23875bb3142b68945c7445d39196bac948c73c14758e329d7fcdbde38c1",
+    "bytes": 22591896,
+    "sha256": "c847debdd5bed158e96733ca2939f220a819d9e75af86cb68735aa023aa58555",
     "sources": [
       {
         "slug": "tap-pip",
         "title": "Tap, Pip!",
         "pages": 8,
         "start": 2,
-        "sha256": "b04844f35540a8430c862cab576a37add7021c4a540da0573cabbcc7f5a1c669"
+        "sha256": "08cada821c1c4f3f049a84ecd7e8c0922f73519138ad3d05110b0740ad1a5e03"
       },
       {
         "slug": "pat-it-pip",
         "title": "Pat It, Pip!",
         "pages": 8,
         "start": 10,
-        "sha256": "85fb3d5805bed32ded836c0ccfa7df7d923dbfbba91798a582ce1703cc52c0d7"
+        "sha256": "8944085c6b25f2b750b999cdb23ebe25453b24bac3fe8f488b09c463a07f4138"
       },
       {
         "slug": "sip-pip",
         "title": "Sip, Pip!",
         "pages": 8,
         "start": 18,
-        "sha256": "15ef51b5911b082c1c04dc3375bdb95d3c4c1097de593efc3c4c846891451b4b"
+        "sha256": "1ce1741d7065c225f77baca8eb4eb61c325074cdc30af727d99cd11cb392248a"
       },
       {
         "slug": "nap-nan",
         "title": "Nap, Nan!",
         "pages": 8,
         "start": 26,
-        "sha256": "a3e3bd9114c84b4386e9333b36716e7653622aa965b18eba7f74b7c1cdf4e09a"
+        "sha256": "99f561ed78b82b6c8acfe367136e79914ca70aaf40da8c938178101b89b2276b"
       },
       {
         "slug": "sit-tip",
         "title": "Sit, Tip!",
         "pages": 8,
         "start": 34,
-        "sha256": "dd837db78e38485799fcf57fe2129f0c3267f79c6449a18a3b8a918fe5b8b476"
+        "sha256": "56a67329c686c2323e303ca871ae50717771bbefe42d0c1c969fd026b9ee7f65"
       },
       {
         "slug": "pip-sits",
         "title": "Pip Sits",
         "pages": 8,
         "start": 42,
-        "sha256": "69ea3f857c112d8b12be0c634d9e73865fe56ca22b351d987cf8d140978187c9"
+        "sha256": "2798e5d0d1da847ba7c9a3b0dcbb566e4e3861f8fb281590f00c303bf14c5777"
       },
       {
         "slug": "nan-and-pip",
         "title": "Nan and Pip",
         "pages": 8,
         "start": 50,
-        "sha256": "1daeb2db6c7334749733e3c414f4ffc77069f869b0d4068b724acb7aa88a1f2a"
+        "sha256": "877a9018237155f7414a956e1169317770cb6d0eadbc86650a24509d90a59ba8"
       },
       {
         "slug": "ten-red-hens",
         "title": "Ten Red Hens",
         "pages": 10,
         "start": 58,
-        "sha256": "446a45153d70eb57856fab73ecc61fe59df901f21041f2ea6630a511f054fdcf"
+        "sha256": "857c4081295352cf9160d50f3d435a694c00f768bd64076c1ee6e4b4316227c8"
       },
       {
         "slug": "the-cat-and-the-rat",
         "title": "The Cat and the Rat",
         "pages": 10,
         "start": 68,
-        "sha256": "e7bbdfe6b3a7aa23d13ca508a62a373b97c1b1ca5c63f5cb72c0e4afd4e23961"
+        "sha256": "4d89a8faf98db25220d74d35678ae72e65aaa8c30da570f890b6c95242e63c43"
       },
       {
         "slug": "bug-in-a-cup",
         "title": "Bug in a Cup",
         "pages": 10,
         "start": 78,
-        "sha256": "a3fb9469dfa768c2b499b0f732ae713fd38746248fecbc81a832ef48d1f8bf8d"
+        "sha256": "c5296e421645be0818632ca074c45d1b9bf39e97067283af83fe7079d976aa13"
       },
       {
         "slug": "dog-in-the-fog",
         "title": "Dog in the Fog",
         "pages": 10,
         "start": 88,
-        "sha256": "42430257f0ecb717ae7671fb452fd355376aec55bb40f192f7fee853bfccc49c"
+        "sha256": "4b631cc260ef8b47141a5df1d9cecc508e4fd12a0b62b3221aa49ddd27c938fb"
       }
     ]
   },
   {
     "id": "first-pair",
     "pages": 17,
-    "bytes": 3659753,
-    "sha256": "1a8c33ce7ef3349d4a83f0ae8e66d525f46fe3f132cb619e7929db324006b086",
+    "bytes": 3667499,
+    "sha256": "8262cbc3f800b217750f5f7516c44e97d610f855038c74373c85a4e31f189084",
     "sources": [
       {
         "slug": "tap-pip",
         "title": "Tap, Pip!",
         "pages": 8,
         "start": 2,
-        "sha256": "b04844f35540a8430c862cab576a37add7021c4a540da0573cabbcc7f5a1c669"
+        "sha256": "08cada821c1c4f3f049a84ecd7e8c0922f73519138ad3d05110b0740ad1a5e03"
       },
       {
         "slug": "pip-sits",
         "title": "Pip Sits",
         "pages": 8,
         "start": 10,
-        "sha256": "69ea3f857c112d8b12be0c634d9e73865fe56ca22b351d987cf8d140978187c9"
+        "sha256": "2798e5d0d1da847ba7c9a3b0dcbb566e4e3861f8fb281590f00c303bf14c5777"
       }
     ]
   },
   {
     "id": "three-readers",
     "pages": 31,
-    "bytes": 7569863,
-    "sha256": "fadc9bf2f25d1d65942a97a095baefe46108d715c3dd8d698a2805382f9cf36d",
+    "bytes": 7580971,
+    "sha256": "ad34484f3f8908c70d61d044acc868cad6ea3f81ef6c22a9378cf97b34f0a36d",
     "sources": [
       {
         "slug": "ten-red-hens",
         "title": "Ten Red Hens",
         "pages": 10,
         "start": 2,
-        "sha256": "446a45153d70eb57856fab73ecc61fe59df901f21041f2ea6630a511f054fdcf"
+        "sha256": "857c4081295352cf9160d50f3d435a694c00f768bd64076c1ee6e4b4316227c8"
       },
       {
         "slug": "the-cat-and-the-rat",
         "title": "The Cat and the Rat",
         "pages": 10,
         "start": 12,
-        "sha256": "e7bbdfe6b3a7aa23d13ca508a62a373b97c1b1ca5c63f5cb72c0e4afd4e23961"
+        "sha256": "4d89a8faf98db25220d74d35678ae72e65aaa8c30da570f890b6c95242e63c43"
       },
       {
         "slug": "bug-in-a-cup",
         "title": "Bug in a Cup",
         "pages": 10,
         "start": 22,
-        "sha256": "a3fb9469dfa768c2b499b0f732ae713fd38746248fecbc81a832ef48d1f8bf8d"
+        "sha256": "c5296e421645be0818632ca074c45d1b9bf39e97067283af83fe7079d976aa13"
       }
     ]
   },
   {
     "id": "bedtime",
     "pages": 11,
-    "bytes": 1581018,
-    "sha256": "8c799dc80bb7605f53e8be6e2da0f6293f1a8b9b9e788a67d8abf350561c3f53",
+    "bytes": 1585542,
+    "sha256": "2ebfac7b695603d76d548ad4981cdc5d0eadbf4014cdf58240dc1ffb41eaa492",
     "sources": [
       {
         "slug": "ted-e-bears-blanket-fort",
         "title": "Ted-E-Bear’s Blanket Fort",
         "pages": 5,
         "start": 2,
-        "sha256": "1df2b0fbcc11d002682f3c6bb0e0e1f3aec6b471609443de302e7b312b441aee"
+        "sha256": "5167ce2a83aeb9f6f1eed93c3b30ac5dbeaf1fb449502390983d5bb0b4854816"
       },
       {
         "slug": "meow-inaras-moonlight-story",
         "title": "Meow-inara’s Moonlight Story",
         "pages": 5,
         "start": 7,
-        "sha256": "3e1096bd55cffa2942064c31a83917b23b950a78e74e61708af03a739a89af94"
+        "sha256": "2fc3394ab7a8362e9815d9830358248b865cb5418245ed239ae02fbef5921e90"
       }
     ]
   },
   {
     "id": "kindness",
     "pages": 31,
-    "bytes": 5445011,
-    "sha256": "2ec2ae23039027419a66d0f8856db02794cbdaca5aecec8f60adf5e6b819ce49",
+    "bytes": 5457246,
+    "sha256": "2c99d201cb65cfea0f0023f578665f1077e74b293836267bcce3486f1e830c79",
     "sources": [
       {
         "slug": "baby-bulldogs-at-the-playground",
         "title": "Baby Bulldogs at the Playground",
         "pages": 5,
         "start": 2,
-        "sha256": "79ad5a01ba8f1e7c0e7e5485c834e0ea6bfc953352ba6a63de792e0753befc7f"
+        "sha256": "cb24651caaab641bee40db99832bc6ec0e9ac630e81c0b050dbd2f9f3c02604f"
       },
       {
         "slug": "fe-line-mignons-moonlit-cafe",
         "title": "Fe-Line-Mignon’s Moonlit Café",
         "pages": 5,
         "start": 7,
-        "sha256": "841cc25f4d005c051bf3725351994418e8186769c441574d9c914eb230ab502b"
+        "sha256": "502acc7bd6019c0b8d6a0d4ea7e1b90b5d236cf8768abbab2347f02effdd2d49"
       },
       {
         "slug": "hen-berrys-helping-day",
         "title": "Hen-Berry’s Helping Day",
         "pages": 5,
         "start": 12,
-        "sha256": "e864037e5270d6c92182699fcb893371d3888cdc74a6f798a5f0f5a284e15a39"
+        "sha256": "d95a65cc5a4a60ffb3970ebbef16a05d7576ffd62bbb465eb4055dab62f76e57"
       },
       {
         "slug": "ham-and-cheeses-big-maze",
         "title": "Ham-and-Cheese’s Big Maze",
         "pages": 5,
         "start": 17,
-        "sha256": "39124c685cc30883e801169138acf25079e3d02ca773fabe379d1fa857916699"
+        "sha256": "55b86a26744346f2a9a4da6b37324dd00d45a7474c5b2f639ae6a78011b38283"
       },
       {
         "slug": "wise-owls-library-day",
         "title": "Wise Owl’s Library Day",
         "pages": 5,
         "start": 22,
-        "sha256": "aae59f323bea2056a72681317beb94ce96a8a6f719d480c71454be7c5a0389a4"
+        "sha256": "9864dbd835ff152ce6b353ad62e1d8dac6a01341e80ad8e3d57ebf3680feac5b"
       },
       {
         "slug": "centi-peeds-garden-race",
         "title": "Centi-Peed’s Garden Race",
         "pages": 5,
         "start": 27,
-        "sha256": "184152731a5071deb2293635e3bb9f2152bc07376c58b39450f797e76c3489d6"
+        "sha256": "96d82a6d96d0629c2dd528b3ae7f7f278cbbf0caec18d13adb3c239958b46bc7"
       }
     ]
   }

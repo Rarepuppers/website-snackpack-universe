@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from print_footers import finish
 
 from reportlab.lib.pagesizes import A4, LETTER
 from reportlab.lib.utils import simpleSplit
@@ -72,6 +73,7 @@ def draw_guide(guide, books, size_name, size):
     pdf.linkURL(SITE, (right - pdf.stringWidth(domain, "Helvetica", 9), 53, right, 65), relative=0)
     pdf.showPage()
     pdf.save()
+    finish(file)
     print(file.relative_to(ROOT))
 
 
