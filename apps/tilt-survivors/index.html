@@ -12,7 +12,12 @@
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/tilt-survivors/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SnackPack Studios">
-<meta property="og:image" content="https://www.snackpackuniverse.com/apps/tilt-survivors/assets/store-feature.webp">
+<meta property="og:image" content="https://www.snackpackuniverse.com/apps/tilt-survivors/assets/soda-dash.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="Tilt Survivors • Soda Dash illustration">
+<meta name="twitter:image" content="https://www.snackpackuniverse.com/apps/tilt-survivors/assets/soda-dash.jpg">
+<meta name="twitter:image:alt" content="Tilt Survivors • Soda Dash illustration">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
@@ -41,6 +46,9 @@
   .ts-video button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
   .ts-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .ts-video-cap { margin: 10px 2px 0; font-weight: 700; }
+.ts-shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,22px);margin-top:22px}
+.ts-shots img{width:100%;height:auto;display:block;border-radius:16px}
+@media(max-width:700px){.ts-shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script type="application/ld+json">
 {
@@ -159,8 +167,8 @@
             <a class="btn btn-secondary" href="/privacy/tilt-survivors/data-deletion/">Delete game data</a>
           </div>
         </div>
-        <figure style="width: min(100%, 280px); margin: 0 auto;">
-          <img style="width:100%;height:auto;border-radius:24px" src="./assets/store-survivors.jpg" width="1080" height="1920" alt="Survivors gameplay on the Bistro table">
+        <figure style="width: 100%; margin: 0 auto;">
+          <img style="width:100%;height:auto;border-radius:24px" src="./assets/soda-dash.jpg" width="1024" height="500" alt="Tilt Survivors • Soda Dash illustration">
         </figure>
       </div>
     </div>
@@ -180,6 +188,20 @@
         <p class="section-copy">In Survivors, earn up to three stars per stage. Version 1.4.1 has 30 stages across three tables. The first 10 are free on Bistro Counter. Full Game adds 10 each on Picnic Blanket and Frosty Freezer. In version 1.3.0, each extra table has one stage.</p>
         <p class="section-copy">Choose Full Course for a ten-minute run. Collect Sugar Cubes, pick upgrade cards and face bosses at five and ten minutes. You can play offline.</p>
       </article>
+    </div>
+  </section>
+  <section class="shell" aria-labelledby="ts-gallery">
+    <h2 class="section-title" id="ts-gallery">From the first dodge to the boss fight</h2>
+    <p class="section-copy">Open any screenshot for a closer look. Picnic Blanket and Frosty Freezer show Full Game stages from version 1.4.1.</p>
+    <div class="ts-shots">
+        <a href="./assets/dash-01.webp"><img src="./assets/dash-01.webp" width="1080" height="1920" loading="lazy" alt="Corgi dodging crumbs in Classic"></a>
+        <a href="./assets/dash-02.webp"><img src="./assets/dash-02.webp" width="1080" height="1920" loading="lazy" alt="Spicy Chili Bomb clearing crumbs"></a>
+        <a href="./assets/dash-03.webp"><img src="./assets/dash-03.webp" width="1080" height="1920" loading="lazy" alt="Soda Fountain in action"></a>
+        <a href="./assets/dash-04.webp"><img src="./assets/dash-04.webp" width="1080" height="1920" loading="lazy" alt="Bistro Counter stage 4, free to play"></a>
+        <a href="./assets/dash-05.webp"><img src="./assets/dash-05.webp" width="1080" height="1920" loading="lazy" alt="Choosing an upgrade card"></a>
+        <a href="./assets/dash-06.webp"><img src="./assets/dash-06.webp" width="1080" height="1920" loading="lazy" alt="Runaway Donut boss battle"></a>
+        <a href="./assets/dash-07.webp"><img src="./assets/dash-07.webp" width="1080" height="1920" loading="lazy" alt="Picnic Blanket stage 6 with Full Game"></a>
+        <a href="./assets/dash-08.webp"><img src="./assets/dash-08.webp" width="1080" height="1920" loading="lazy" alt="Frosty Freezer stage 8 with Full Game"></a>
     </div>
   </section>
   <section id="trailer">
