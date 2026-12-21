@@ -35,7 +35,7 @@ export async function profile(p,out,count){
    const cold=enter();enter();const warm=enter();
    return {cold,warm,items:document.querySelectorAll("[data-prop]").length};
  });
- console.log("tray [ms, readbacks]",JSON.stringify(times));assert.equal(times.items,220);
+ console.log("tray [ms, readbacks]",JSON.stringify(times));assert.equal(times.items,224);
  await p.evaluate(()=>["menu","life","layouts","garden-canopy","create"].forEach(k=>document.getElementById(k).click()));
  await p.waitForFunction(()=>window.__ljw.stage.moodT===1);
  await measure("canopy");

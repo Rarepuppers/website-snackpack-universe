@@ -83,13 +83,13 @@ export function plate(key,motion,molt=false,trail=false,water=0,brood=-1){
 // Up to nine tiny silhouettes share a single draw. The inspection plates above
 // remain readable even on devices where these marks are only a few pixels.
 export function colony(T,scene){
-  const batch=new T.InstancedMesh(new T.SphereGeometry(1,8,5),new T.MeshStandardMaterial({roughness:.52}),9);
+  const batch=new T.InstancedMesh(new T.SphereGeometry(1,8,5),new T.MeshStandardMaterial({roughness:.52}),10);
   batch.frustumCulled=false;batch.raycast=()=>{};batch.visible=false;scene.add(batch);
   const mat=new T.Matrix4(),ink=new T.Color();
   let spots={};
   return {
     settle(g,p,h){spots=patches(g,p,h);},
-    draw(g,p,t,hidden,trail,brood=-1){
+    draw(g,p,t,hidden,trail,brood=-1,cleanup){
       batch.visible=false;
       if(hidden)return;
       batch.count=0;
@@ -100,7 +100,9 @@ export function colony(T,scene){
       if(spots.shrimp)for(let i=0;i<(brood>0?5:2);i++){
         const a=t*(i<2?1.6:2.1)+i*(i<2?3.14:2.09),x=spots.shrimp.x+Math.cos(a)*.042,z=spots.shrimp.z+Math.sin(a)*.023;
         const ok=p.at(x,z)&&g.topMaterialAt(x,z)==="mud"&&p.basin(x,z)===p.basin(spots.shrimp.x,spots.shrimp.z);
-        const q=ok?{x,z}:spots.shrimp;
+        const food=cleanup?.swimmers&&cleanup.flake;
+        const dx=food&&food.x+.044*Math.cos(a),dz=food&&food.z+.044*Math.sin(a);
+        const q=food&&p.basin(dx,dz)===p.basin(food.x,food.z)?{x:dx,z:dz}:ok?{x,z}:spots.shrimp;
         const size=i<2?1:brood===1?.36:brood===2?.62:.9;
         mark(q.x,p.at(q.x,q.z)-.003,q.z,.018*size,.012*size,.011*size,i?"#efab63":"#ffe396");
       }
@@ -111,6 +113,10 @@ export function colony(T,scene){
       if(spots.pod&&!trail){
         const {x,z}=spots.pod;
         mark(x+.036*Math.sin(t),g.heightAt(x,z)+.052,z+.04,.039,.023,.026,"#718e9c");
+        if(cleanup?.family!=null){
+          const size=cleanup.family<21600000?.46:cleanup.family<43200000?.7:.95;
+          mark(x+.033*Math.cos(t),g.heightAt(x,z)+.05,z-.045,.039*size,.023*size,.026*size,size<.5?"#efe6cc":"#98a9b2");
+        }
       }
       if(batch.count){
         batch.instanceMatrix.needsUpdate=true;batch.instanceColor.needsUpdate=true;batch.visible=true;

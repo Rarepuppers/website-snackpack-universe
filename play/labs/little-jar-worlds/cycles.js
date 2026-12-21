@@ -17,17 +17,18 @@ export const sources=[
   ["Mineral","Crystals call a glimmer to the water"],
   ["Snowmelt","Winter brings ice flowers to the surface"]
 ];
-export function settle(j,h,now){
+export function settle(j,h,now,pool){
   const f=h.facts;
   if(j.source===4&&f.pond&&f.driftwood)h.anchors.halflog=h.of("driftwood")[0];
   f.darkShelter=!!h.anchors.halflog;
   for(const [key,,,host,,test] of families){
     const raft=key==="pondFrog"&&j.source===2&&f.pond&&f.duckweed;
-    const active=!!(test(f)||raft);
+    if(key==="pondFrog"&&j.pondRest)continue;
+    const active=key==="pondFrog"&&pool?!!pool.host:!!(test(f)||raft);
     if(active){
       j.nests||={};
       const n=j.nests[key]||={since:now,elapsed:0,seen:0};
-      n.host=raft?"duckweed":host;
+      n.host=key==="pondFrog"&&pool?pool.host.t:raft?"duckweed":host;
     }
     syncBrood(j.nests?.[key],active,now);
   }
@@ -68,20 +69,23 @@ export function nurseryScene(T,scene,animal){
     return models.get(id);
   }
   let lastRing=-1;
-  return (j,h,pond,ground,now,t,hide)=>{
+  const draw=(j,h,pond,ground,now,t,hide)=>{
+    draw.young=null;
     for(const g of models.values())g.visible=false;
     if(hide||!h)return;
     for(const [key] of families){
       const n=j.nests?.[key];
       if(n?.since==null)continue;
-      const stage=broodStage(n,now),r=h.of(n.host).find(r=>r.p==null);
+      const stage=broodStage(n,now),r=h.of(n.host).find(r=>r.p==null&&(key!=="pondFrog"||r.id===n.hostId));
       if(!r)continue;
+      if(key==="pondFrog"&&stage===3)continue;
       const g=model(key,stage);
+      if(key==="pondFrog")draw.young=g;
       g.visible=true;
       let x=r.x,z=r.z,y=ground.heightAt(x,z);
       if(key==="pondFrog"){
         const u=x+.13*Math.sin(t),v=z+.12*Math.cos(t);
-        if(stage&&pond.at(u,v)){x=u;z=v}
+        if(stage&&pond.basin(u,v)===pond.basin(x,z)){x=u;z=v}
         y=pond.at(x,z)||y;
       }else if(key==="swallow"){
         y+=stage===3?.29+.04*Math.sin(t*4):.15;
@@ -104,6 +108,7 @@ export function nurseryScene(T,scene,animal){
       }
     }
   };
+  return draw;
 }
 
 // A small, optional nutrient cycle. A plant can receive one grazer bonus.

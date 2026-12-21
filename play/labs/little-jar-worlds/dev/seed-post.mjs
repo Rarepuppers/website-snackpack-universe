@@ -89,7 +89,7 @@ try{
   assert.deepEqual(await page.evaluate(()=>Object.values(state().post).map(l=>[l.bits,l.sent,l.read])),routes.map(()=>[3,true,true]));
   assert.equal(await page.evaluate(()=>state().jars.flatMap(j=>j.log).length),0);
   await page.evaluate(()=>JarHost.access(false));
-  assert.equal(await page.locator("[data-prop]").count(),46);
+  assert.equal(await page.locator("[data-prop]").count(),47);
   await page.reload();
   await page.waitForFunction(()=>window.JarHost);
   await page.evaluate(()=>{JarHost.start('{"unreadable":true}',true,"1.1.0");click("journal","journal-post","post-print")});

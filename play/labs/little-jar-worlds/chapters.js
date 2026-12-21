@@ -66,7 +66,8 @@ export const worlds = [
 ];
 const banks="branch boulder pod curlfern litter barktube".split(" ");
 const wetland="driftwood duckweed watermint cattail halflog waterbloom".split(" ");
-export function catalogue(slot, jars, all = false, book) {
+import {frogs} from "./pond-life.js";
+export function catalogue(slot, jars, all = false, book, full = all) {
   const home=i=>jars.find((j,n)=>homeOf(j,n)===i);
   const items = worlds.flatMap((w,i)=>{
     if (slot !== 1 && i !== slot) return [];
@@ -85,6 +86,8 @@ export function catalogue(slot, jars, all = false, book) {
   if((slot===2||slot===1)&&earned(2))items.push("planter","pressframe");
   if((slot===3||slot===1)&&earned(3))items.push("dryer","teapot");
   if(slot===4&&earned(4))items.push(...wetland,"planter");
+  if(slot<=1&&items.includes("lily_pad")&&(home(0)?.stamps?.length>=4||all&&slot===1))
+    items.push(...frogs.slice(1,full?5:2).map(f=>f[1]));
   items.push(...grants(ids[slot],book,all));
   return [...new Set(items)];
 }

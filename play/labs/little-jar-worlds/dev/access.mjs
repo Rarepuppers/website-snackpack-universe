@@ -19,7 +19,7 @@ for(const [i,w] of worlds.entries()){
   for(const piece of [...w.starter,...w.cards.flatMap(c=>c.gives)])assert(earned.includes(piece),piece);
 }
 const free=catalogue(0,[]),woodland=catalogue(0,shelf),all=catalogue(1,[],true);
-assert.deepEqual([free.length,woodland.length,all.length],[13,41,220]);
+assert.deepEqual([free.length,woodland.length,all.length],[13,42,224]);
 for(const id of woodland)assert(all.includes(id),id);
 for(const id of all)assert(PROPS[id]?.name,id);
 for(const id of ["loaf","tart"]) {
@@ -27,4 +27,4 @@ for(const id of ["loaf","tart"]) {
   assert(catalogue(3,shuffled).includes(id));
   assert(!woodland.includes(id));
 }
-console.log("Home IDs, paid and earned routes, recipes, 13 starter / 41 Woodland / 220 full pieces passed");
+console.log("Home IDs, paid and earned routes, recipes, 13 starter / 42 Woodland / 224 full pieces passed");
