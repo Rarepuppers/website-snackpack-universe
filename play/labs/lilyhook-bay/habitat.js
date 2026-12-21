@@ -113,7 +113,26 @@ export function habitat(scene,low){
   function visitor(name){
     return sculpt(p=>{
       const ink="#183e50",ivory="#ffe0ac";
-      if(name==="maris"){
+      if(name==="hammerhead" || name==="pup"){
+        const hammer=name==="hammerhead",blue=hammer?"#43788b":"#75a8b3";
+        p(0,0,0,1.17,.32,.31,blue);
+        p(.1,-.118,.048,1.03,.217,.279,"#e0f3e6");
+        p(-.98,.03,0,.55,.16,.12,blue,-.06);
+        p(-1.46,.29,0,.105,.49,.07,blue,.66);
+        p(-1.43,-.14,0,.103,.33,.066,blue,-.78);
+        p(-.19,.35,0,.15,.39,.075,blue,.44);
+        for(const sign of [-1,1])p(.05,-.23,.24*sign,.43,.085,.15,blue,.52);
+        if(hammer){
+          p(.93,.035,0,.205,.151,1.03,blue);
+          for(const sign of [-1,1])p(.98,.04,sign*.89,.23,.147,.17,"#6596a0");
+        }
+        for(const sign of [-1,1]){
+          const x=hammer?1.02:.79,z=(hammer?.99:.2)*sign;
+          p(x,.052,z,.071,.076,.064,ink);
+          p(x+.018,.071,z+.052*sign,.019,.022,.016,"#fffdfa");
+          for(let j=0;j<3;j++)p(.38+j*.069,.01,.28*sign,.013,.081,.014,"#416975",-.21);
+        }
+      }else if(name==="maris"){
         const skin="#c37d5d",hair="#413785";
         // Curled indigo hair, gold rain cape and waterproof mail pouch.
         for(let j=-2;j<=2;j++)p(j*.22,.38-.07*j*j,-.2,.32,.4,.22,hair);
@@ -168,7 +187,81 @@ export function habitat(scene,low){
       }
     });
   }
+  // A single foreground mesh marks a resting place. Reuse it across casts.
+  let shelter,style;
+  function restingPlace(kind){
+    return sculpt(p=>{
+      // The ledge continues into the near bank, behind the collision lane.
+      for(let i=0;i<6;i++){
+        const x=.35+i*.68;
+        p(x,-.64-.08*i,-.22,.96,.43+.07*i,.28,i%2?"#526140":"#486055",-.13);
+        p(x,-.38-.025*i,-.14,.89,.18,.22,kind==="sand"?"#d4ae72":"#879445",-.08);
+        for(let j=0;j<3;j++)p(x+.18*j,-.29-.08*j,-.02,.16,.09,.07,j===1?"#b3ac69":"#728553");
+      }
+      if(kind==="cave"){
+        // Dark recess behind the fish. The near rim overlaps its tail only
+        // when it slips behind the lip. Local +X always points into the bank.
+        // Carry the rock face out of frame, tapering into the shelf below.
+        for(let i=0;i<7;i++){
+          const x=.66+i*.39;
+          p(x,-.78-i*.28,-.63,.69,.78+i*.23,.38,i%2?"#396066":"#36596b",-.22);
+          p(x,-.52-i*.21,-.24,.48,.33+i*.12,.19,i%2?"#54777a":"#446875",.35);
+          if(i>1)p(x,.13+i*.14,-.61,.57,.34+i*.14,.23,i%2?"#4c787a":"#356570",.1);
+        }
+        p(.12,.03,-.97,.79,.54,.19,"#102d43");
+        for(let i=0;i<=10;i++){
+          const t=i*Math.PI/10;
+          p(.12+.71*Math.cos(t),.015+.47*Math.sin(t),-.72,
+            .21,.16+i%3*.025,.13,i%2?"#507678":"#3f6471",t-.8);
+        }
+        p(.41,.06,-.025,.55,.37,.095,"#365963");
+        p(.46,.24,.05,.58,.16,.085,"#679787",.08);
+        for(let i=0;i<6;i++){
+          const x=.14+i*.15;
+          p(x,.41,.04,.05,.12+i%3*.05,.04,i%2?"#ec967d":"#efad71",.21*Math.sin(i));
+          p(x-.58,-.225,.04,.16,.095,.08,i%2?"#aea679":"#638b89");
+        }
+      }else if(kind==="grass" || kind==="stickleback" || kind==="dace"){
+        for(let i=-3;i<=3;i++){
+          const len=.42+.15*Math.cos(i*4);
+          p(i*.12,-.11+.06*Math.cos(i*3),0,.083,len,.06,i%2?"#629445":"#93b95e",-.13*i);
+          p(i*.12-.02,-.1,.055,.018,len*.8,.018,"#bdda78",-.13*i);
+        }
+      }else if(kind==="sand"){
+        for(let i=-3;i<=3;i++)p(i*.125,-.15+.055*Math.sin(i*1.4),0,.216,.22,.09,i%2?"#eac28b":"#ffda95");
+        for(let i=0;i<13;i++)p(.55*Math.cos(i*5),-.18+.12*Math.sin(i*4),.09,.034,.02,.016,"#fff1b4");
+      }else if(kind==="clown" || kind==="butterfly" || kind==="tang"){
+        for(let i=-5;i<=5;i++){
+          const h=.27+.12*Math.sin(i*4);
+          p(i*.13,0,0,.079,h,.055,"#d77578",-.09*i);
+          p(i*.13+h*Math.sin(.09*i),h*.94,.03,.097,.092,.09,"#ffb699");
+        }
+      }else{
+        p(0,0,0,.83,.58,.28,"#576460");
+        if(kind==="goby")p(.16,-.17,.24,.48,.38,.13,"#173a40");
+        for(let i=-2;i<=2;i++)p(i*.32,.33-.066*i*i,.21,.25,.2,.15,i%2?"#99a076":"#88958a");
+      }
+    });
+  }
   return function update(water,g,time,calm,live){
+    const a=g?.tactic,spot=g?.bank,peek=a?.side!=null;
+    if(shelter)shelter.visible=false;
+    if(peek || spot){
+      const key=peek?a.kind:spot.id;
+      if(style!==key){
+        if(shelter){scene.remove(shelter);shelter.geometry.dispose();}
+        style=key;shelter=restingPlace(key);scene.add(shelter);
+      }
+      shelter.visible=true;
+      if(peek){
+        const size=a.len||1;
+        shelter.scale.set(a.side*size,size,1);
+        shelter.position.set(a.x+a.side*size*(key==="cave"?.19:key==="sand"?.46:.35),-a.d,-.36);
+      }else{
+        shelter.scale.set(Math.sign(spot.x)*1.23,1.23,1.23);
+        shelter.position.set(spot.x,-spot.d-.38,-1.32);
+      }
+    }
     shelves.visible=!live;
     populate(water.id);
     const encounter=g?.sighting;
@@ -183,6 +276,15 @@ export function habitat(scene,low){
     creature.position.set(2.35*encounter.side+.42*Math.sin(t*.84),-encounter.depth+.23*Math.sin(t*1.3),-1.05);
     creature.rotation.z=.1*Math.sin(t*1.42);
     creature.scale.x=-encounter.side;
+    if(kind==="hammerhead" || kind==="pup"){
+      const size=kind==="pup"?.67:1;
+      creature.scale.set(-encounter.side*size,size,size);
+      // Begin the crossing when the camera reaches the animal, even on deep lines.
+      const approach=(encounter.depth-g.start)/g.dropSpeed;
+      creature.position.x=encounter.side*(calm?1.35:Math.max(-5.6,Math.min(4,1.65-(g.t-approach)*1.45)));
+      creature.rotation.y=kind==="hammerhead"?.68*encounter.side:0;
+      creature.rotation.x=kind==="hammerhead"?.77:0;
+    }
     if(kind==="maris"){
       // Animation state stays in the renderer and does not touch replay data.
       if(creature.userData.cast!==g){

@@ -27,9 +27,10 @@
     <button class="spot-chip" id="btn-spot"><i>Map</i><span id="water-name">Lily Pond</span><small id="spot-label">Clear · Plain hook</small></button>
   </div>
   <button class="daily" id="daily">Daily Spot</button>
+  <aside id="guest" hidden></aside>
   <aside id="invitation" hidden>
-    <strong>Where next?</strong> Explore three more waters and earn new homes for your fish.
-    <div><button id="explore">See the waters</button><button id="stay">Keep fishing</button></div>
+    <span id="invite-copy"></span>
+    <div><button id="explore">See Full Game</button><button id="stay">Back to Lily Pond</button></div>
   </aside>
   <p class="cast-hint" id="cast-hint">Hold anywhere to cast</p>
   <nav class="dock-buttons">
@@ -43,7 +44,7 @@
 <div id="wildlife" role="status" hidden></div>
 <div class="meter" id="meter" hidden><div class="track"><span class="sweet"></span><span class="fill" id="meter-fill"></span></div><small>Release in the gold for a perfect cast</small></div>
 <button class="reel-now" id="reel-now" hidden>Reel in</button>
-<p class="drag-hint" id="drag-hint" role="status" hidden>Drag sideways to steer. Miss the fish on the way down!</p>
+<p class="drag-hint" id="drag-hint" role="status" hidden>Drag sideways to dodge fish on the way down.</p>
 
 <div class="tank-ui" id="tank-ui" hidden>
   <button id="tank-back" class="round" aria-label="Back to the pier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
@@ -94,6 +95,7 @@
 <script src="assets/water-lily.js"></script>
 <script src="assets/cove.js"></script>
 <script src="assets/waters.js"></script>
+<script src="assets/side-spots.js"></script>
 <script src="assets/book-icons.js"></script>
 <script src="assets/decor-icons.js"></script>
 <script src="engine.js"></script>

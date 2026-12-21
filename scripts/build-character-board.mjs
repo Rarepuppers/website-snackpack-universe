@@ -299,7 +299,7 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
 <section class="cast-section" id="lilyhook-guide"><h2>${escape(snackverse.games["lilyhook-bay"])} · In development</h2>
-<p>Follow the ferry from ${link("#honey-harbour","Honey Harbour")} to ${link("#lilyhook-bay","Lilyhook Bay")}. Start at Lily Pond, drift past the broken mast in Kelp Cove, listen for rain at Lantern Garden and watch for lanternfish in Midnight Deep.</p>
+<p>Follow the ferry from ${link("#honey-harbour","Honey Harbour")} to ${link("#lilyhook-bay","Lilyhook Bay")}. Listen for rain at Lantern Garden and watch for lanternfish in Midnight Deep. The next update adds Reed Inlet and River Bend off Lily Pond, and Coral Atoll beyond the broken mast in Kelp Cove.</p>
 <div class="snackverse-places">${bayCrew}</div></section>
 <section class="cast-section" id="tracks-guide"><h2>${escape(snackverse.games["tiny-tracks"])} · In development</h2>
 <article class="cast-detail"><img src="/snackverse/crew/pip-pollen.png" alt="" width="96" height="96" loading="lazy">

@@ -1,3 +1,5 @@
+import {requests,visits,offer,resolveTrip,watchPuffer} from "./visits.mjs";
+import {swipeBack} from "./swipe.mjs";
 import {autoQuality,visitors,observe,remember,landed,canInvite} from "./polish.mjs";
 import {tip} from "./locals.mjs";
 /* Lilyhook Bay (phase 2): game flow, input, sheets, saves, sound, haptics and
@@ -23,7 +25,7 @@ const $ = (s) => document.querySelector(s);
 const localTest=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 const params = new URLSearchParams(localTest?location.search:"");
 const NATIVE = !!window.LilyhookNative;
-const SAVE_KEY = "bobberbay_save_v1";
+const SAVE_KEY = params.has("habitats") ? "lilyhook_habitat_preview" : "bobberbay_save_v1";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function post(type, data) { try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type, data })); } catch { /* no host */ } }
 
@@ -83,8 +85,8 @@ function show(el, on) { el.hidden = !on; }
  * them back on in Settings). One line at a time, never blocking play. */
 const tipsOn = () => save.settings.tips && save.casts - (save.settings.tipsFrom || 0) < 3;
 function coach(text) { const el = $("#drag-hint"); if (text && tipsOn()) { el.innerHTML=`<img alt="" src="${R.thumb("host-lily",false)}">${esc(text)}`; show(el, true); } else show(el, false); }
-const STEER_TIP = () => tilt.on ? "Tilt or drag to steer. Miss the fish on the way down!" : "Drag sideways to steer. Miss the fish on the way down!";
-const REEL_TIP = "Reeling up! Now sweep through fish to catch them.";
+const STEER_TIP = () => tilt.on ? "Tilt or drag to dodge fish on the way down." : "Drag sideways to dodge fish on the way down.";
+const REEL_TIP = () => (tilt.on?"Tilt or drag":"Drag")+" left and right through fish to catch more!";
 
 /* ---------- optional tilt steering (drag always works) ----------
  * The app sends gravity through LilyhookHost.motion(x, y, z) (Android's
@@ -154,13 +156,21 @@ const capacity=id=>BB.capacity(save,id);
 const tankName=id=>id==="bowl"&&capacity(id)===BB.TANK_BY_ID.bowl.expanded?"Large Bowl":BB.TANK_BY_ID[id].name;
 function tankRoom(id) { return capacity(id) - tankCount(id); }
 let pinned=null;
+const castsLeft=key=>NATIVE && !review && !full ? BB.remaining(save,key) : 0;
+const currentTrip=()=>castsLeft(save.trip) ? BB.activeTrip(save) : null;
+const destination=key=>BB.SPOTS[key]||BB.WATER_BY_ID[key];
+const countLabel=n=>n+" cast"+(n===1?"":"s");
+function spotFor(id){
+  if(save.spot && currentTrip()===save.spot && id===save.water)return save.spot;
+  return BB.spotOpen(save,save.spot,full) && BB.SPOTS[save.spot].water===id ? save.spot : null;
+}
 function refreshHud() {
   if(booted && mode==="dock" && dockSeed!=null)prepareSchool();
   $("#pearl-count").textContent = save.pearls.toLocaleString();
   $("#pearls").setAttribute("aria-label",save.pearls.toLocaleString()+" pearls");
   $("#pearls").disabled=mode!=="dock";
   const w = W();
-  $("#water-name").textContent = w.name;
+  $("#water-name").textContent = BB.SPOTS[spotFor(w.id)]?.name || w.name;
   $("#spot-label").textContent = `${w.dark ? "Always dark" : BB.WEATHER.find((x) => x.id === save.weather).name} · ${BB.LURE_BY_ID[save.lure].name}`;
   $("#guide-count").textContent = `${BB.guideCount(save, save.water)}/10`;
   const t = save.tank;
@@ -171,14 +181,17 @@ function refreshHud() {
   show($("#gear-dot"), canBuy);
   const ds = BB.dailySpot(dayKey()), done = save.daily.last === ds.day;
   const dw = BB.WATER_BY_ID[ds.water];
+  $("#daily").removeAttribute("data-trips");
   $("#daily").innerHTML = `<b>Daily Spot</b> ${done ? "✓ done · " : ""}${esc(dw.name)}${dw.dark ? "" : " · " + BB.WEATHER.find((x) => x.id === ds.weather).name} · ${esc(BB.BY_ID[ds.sp].name)}${!waterOpen(ds.water) ? " · Full Game" : ""}`;
   if(!waterOpen(ds.water))$("#daily").innerHTML="<b>Local tip</b> Explore the reed beds · Open map";
   if(pinned && (!waterOpen(pinned.water)||save.guide[pinned.id]?.n>pinned.atCount))pinned=null;
   if(pinned)$("#daily").innerHTML=`<b>Book pin</b> ${BB.WATER_BY_ID[pinned.water].name} · ${pinned.min}–${pinned.max} m`;
-  $("#daily").classList.toggle("done", !pinned && done && waterOpen(ds.water));
+  const trip=currentTrip();
+  if(trip)$("#daily").innerHTML=`<b>Free trip</b> ${countLabel(castsLeft(trip))} left · Map`;
+  $("#daily").classList.toggle("done", !trip && !pinned && done && waterOpen(ds.water));
 }
 function setMode(m) {
-  if(m!=="dock")dismissInvitation();
+  if(m!=="dock"){dismissInvitation();hideGuest();}
   if(m!=="tank" && rotated)turnRoom(false);
   if(mode==="tank"||m==="tank"){tilt.x=null;drag=null;}
   mode = m; view.mode = m === "fishing" || m === "flying" ? "fishing" : m;
@@ -202,14 +215,16 @@ function beginMeter() { if (sheetOpen() || !booted) return; sfx.wake(); setMode(
 let dockSeed, previewKey;
 function castOptions(power) {
   return {
+    spot:spotFor(save.water),calm:save.settings.calm,request:visits(save).active===save.water,
+    protectedFish:[pinned?.id,BB.orderOf(save.water,save.orders[save.water])?.sp,BB.dailySpot(dayKey()).sp],
     casts:save.casts,cleanup:save.cleanup,tutorial:tipsOn(),scatter:!!save.settings.scatter,
     seed: debug.seed ?? dockSeed, water:save.water, weather:save.weather,
-    lure:save.lure, upgrades:save.up, relics:save.relics, power, x:.6
+    lure:save.lure, upgrades:BB.tripGear(save,currentTrip()), relics:save.relics, power, x:.6
   };
 }
 function prepareSchool(){
   const o=castOptions(0);
-  const key=JSON.stringify([o.seed,o.water,o.weather,o.lure,o.upgrades,o.scatter]);
+  const key=JSON.stringify([o.seed,o.water,o.weather,o.lure,o.upgrades,o.scatter,o.spot]);
   if(key===previewKey)return;
   R.previewSchool(BB.createCast(o));
   previewKey=key;
@@ -218,6 +233,7 @@ function releaseCast() {
   const power = meterValue();
   if(!save.cleanup.seed){save.cleanup.seed=Math.floor(Math.random()*2147483646)+1;store();}
   g = BB.createCast(castOptions(power));
+  g.trip=currentTrip();
   view.castNumber=save.casts;
   const variant=(save.casts+(dockSeed>>>5)%2)%3;
   const flex=(.68+power*.45)*[.86,1,1.1][variant];
@@ -241,7 +257,13 @@ function handleEvents() {
   while (evIndex < g.events.length) {
     const ev = g.events[evIndex++];
     const hx = g.hook.x, hy = -g.hook.d;
-    if(ev.type==="cleanup"){
+    if(ev.type==="peek"){
+      const clue=ev.kind==="cave"?"cave":"peek";
+      if(save.settings.tips && !save.journal.memories[clue]){
+        save.journal.memories[clue]=dayKey();
+        toast(ev.bait?"Bait draws it out · sweep on the way up":ev.kind==="cave"?"Watch the cave · sweep when the goby emerges":ev.kind==="grass"?"Watch the grass · sweep when it emerges":"Eyes in the sand · wait for the turn","",1800);
+      }
+    }else if(ev.type==="cleanup"){
       sfx.tap();buzz(10);toast(esc(BB.FINDS[ev.id].name)+" · crew notified","",1100);
     }else if (ev.type === "catch" || ev.type === "snag") {
       const sp = BB.BY_ID[ev.sp], fresh = !save.guide[ev.sp] && !g.caught.slice(0, -1).some((f) => f.sp === ev.sp);
@@ -258,6 +280,17 @@ function handleEvents() {
     } else if (ev.type === "turtle") { sfx.turtle(); buzz(30); R.shake(0.25); toast("Bonk! Slow turtle", "", 800); }
     else if (ev.type === "log" || ev.type === "pillar") { sfx.bonk(); buzz(12); }
     else if (ev.type === "puffer") { sfx.puff(); buzz(30); R.shake(0.3); toast("Puff!", "", 700); }
+    else if(ev.type==="rush") {
+      const label=ev.kind==="eel"?"Passing eel · just visiting":ev.chase?
+        (BB.tripGear(save,g.trip).line?"Bass chase · catch either fish!":"Aim for the minnow · bass need the 30 m Line"):"Fast fish · sweep across its path!";
+      $("#wildlife").textContent=label;
+      show($("#wildlife"),true);
+      g.rushUntil=g.t+1.9;
+    }
+    else if(ev.type==="weakRod"){
+      $("#wildlife").textContent="Bass slipped free · upgrade Line to 30 m";
+      g.rushUntil=g.t+1.5;
+    }
     else if (ev.type === "shock") {
       sfx.zap(); buzz([15, 30, 15]); R.shake(0.3);
       toast(ev.sp ? `Zap! A ${esc(BB.BY_ID[ev.sp].name)} wriggled free` : "Zap! Eel", "", 1100); renderSlots();
@@ -351,7 +384,21 @@ $("#reel-now").addEventListener("click", () => { if (g && g.phase === "drop") { 
 const veil = $("#veil"), sheet = $("#sheet");
 function sheetOpen() { return !veil.hidden; }
 let previousFocus;
+let swipeUntil=0;
+const resetSwipe=swipeBack(sheet,()=>{
+  if(mode!=="dock" || !sheetOpen())return;
+  swipeUntil=performance.now()+320;
+  sfx.tap();closeSheet();
+});
+function menu(html,onClose){
+  openSheet('<div class="swipe-strip" aria-hidden="true"></div>'+html,onClose);
+  sheet.setAttribute("data-swipe","");
+}
 function openSheet(html,onClose){
+  resetSwipe();
+  sheet.removeAttribute("data-swipe");
+  hideGuest();
+  dismissInvitation();
   if(veil.hidden)previousFocus=document.activeElement;
   const old=sheet.contains(document.activeElement)?document.activeElement:null;
   const index=old?[...sheet.querySelectorAll("button,select")].indexOf(old):-1;
@@ -373,7 +420,7 @@ addEventListener("keydown",e=>{
     e.preventDefault();items[e.shiftKey?items.length-1:0].focus();
   }
 });
-function closeSheet() { veil.hidden = true; const f = veil.onclose; veil.onclose = null; if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true}); if (f) f(); refreshHud(); }
+function closeSheet() { resetSwipe();sheet.removeAttribute("data-swipe"); veil.hidden = true; const f = veil.onclose; veil.onclose = null; if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true}); if (f) f(); refreshHud(); }
 veil.addEventListener("pointerdown", (e) => { if (e.target === veil && mode !== "results") closeSheet(); });
 sheet.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) { sfx.tap(); closeSheet(); } });
 const closeRow = '<div class="row"><button class="ghost" data-close>Close</button></div>';
@@ -387,7 +434,7 @@ function openStore(preview) {
   sfx.tap();
   if (NATIVE) { post("store", preview || null); return; }
   openSheet(`<h2>Full Game</h2>
-    <p class="sub">Kelp Cove, Lantern Garden and Midnight Deep: 30 more fish to find, four more tanks, 19 decorations, and the deep lines and lanterns to reach them.</p>
+    <p class="sub">Explore Kelp Cove, Lantern Garden and Midnight Deep, plus Coral Atoll and River Bend. Find 35 more fish, earn four more tanks and unlock 19 decorations.</p>
     <p class="lockline">One purchase · no ads · no subscription</p>
     <p class="sub">Lilyhook Bay is coming to the App Store and Google Play. This web version is the free Lily Pond.</p>${closeRow}`);
 }
@@ -406,7 +453,8 @@ function orderLine(o) {
 
 function showResults() {
   setMode("results");
-  const water = W(), ord = BB.orderOf(water.id, save.orders[water.id]);
+  const water = W(), ord = waterOpen(water.id) ? BB.orderOf(water.id, save.orders[water.id]) : null;
+  const trial=g.trip && g.trip===currentTrip() ? g.trip : null;
   const found=g.find?.got?BB.FINDS[g.find.id]:null;
   const cleanup=found?`<div class="orderbox"><b>Harbour cleanup +${found.value} pearls · ${esc(found.name)}</b><br>${g.find.letter?`<details><summary>Open note · saved in Book</summary>${esc(BB.LETTERS[g.find.letter])}</details>`:esc(found.text)}</div>`:"";
   const choice = {};           // i -> "keep" | "release" | "give"
@@ -441,12 +489,13 @@ function showResults() {
     const lost = g.lost.length ? ` · ${g.lost.length} wriggled free` : "";
     openSheet(`<h2>${g.caught.length ? `${g.caught.length} fish caught` : "Nothing this time"}</h2>
       <p class="sub">Deepest ${Math.round(g.deepest * g.scale)} m${g.pearls ? ` · ${g.pearls} pearls from bubbles` : ""}${relic ? ` · found the ${esc(relic.name)}` : ""}${lost}</p>
+      ${trial?`<p class="sub">Free trip · Cast ${BB.TRIP_CASTS-castsLeft(trial)+1} of ${BB.TRIP_CASTS}</p>`:""}
       ${cleanup}
       ${ord && given >= 0 ? `<p class="orderbox"><b>${esc(water.local.name)}:</b> “${esc(ord.text)}”</p>` : ""}
       ${tipsOn() && g.caught.length ? `<p class="tip">Keep sends a fish to your tank. Release it for pearls. Every catch fills the Guide either way. <button class="linkish" id="skip-tips">Skip tips</button></p>` : ""}
       <div class="cards">${cards || '<p class="sub">Steer around fish on the way down, then sweep through them on the way up.</p>'}</div>
       <p class="total">${grows?"Large Bowl earned!":esc(tankName(target))} ${tankCount(target) + Object.values(choice).filter((c) => c === "keep").length}/${limit} · release the rest for <b>${total.toLocaleString()}</b> ${pearl}<br><small>Every fish you catch goes in the Guide, kept or not.</small></p>
-      <div class="row"><button class="primary" id="res-done">Back to the pier</button></div>`);
+      <div class="row"><button class="primary" id="res-done">${trial && castsLeft(trial)===1?"Return to Lily Pond":"Back to the pier"}</button></div>`);
     sheet.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => {
       const i = +b.dataset.i, c = b.dataset.c;
       if (c === "give") given = i;
@@ -466,10 +515,16 @@ function showResults() {
 function finishCast(choice, given, total, relic, ord) {
   const water = W(), notes = [];
   recordTrip(water);
+  const q=visits(save);
+  const newPass=g.calmPass&&!q.puffer;
+  const complete=resolveTrip(save,g,dayKey());
+  if(complete)notes.push(["Postcard in Orders · "+complete.title,"rare",2200]);
+  else if(newPass)notes.push(["Room to breathe · saved in your Book","",1900]);
+  if(g.caught.length>=2 && tipsOn())save.settings.swept=true;
   const completedBefore=BB.completedWaters(save);
   const before = BB.guideCount(save, water.id);
   save.pearls += total+BB.bankFind(save,g); save.casts++;
-  if (save.settings.tips && !tipsOn()) save.settings.tips = false;
+  // tipsOn() expires first-trip coaching. Keep the preference for discovery clues.
   g.caught.forEach((f, i) => {
     const e = save.guide[f.sp] || (save.guide[f.sp] = { n: 0, best: 0, rare: false });
     if(!e.n)e.first=dayKey();
@@ -506,6 +561,7 @@ function finishCast(choice, given, total, relic, ord) {
     }
   }
   const after = BB.guideCount(save, water.id);
+  if(water.id==="lily" && before<5 && after>=5)notes.push(["Reed Inlet opened!<small>Find two bonus fish on the map.</small>","rare",2400]);
   if(before<water.species.length && after===water.species.length && water.id==="lily")
     notes.push(["Large Bowl earned!<small>Room for eight fish, free at home.</small>","rare",2600]);
   if(full && completedBefore<2 && BB.completedWaters(save)>=2)
@@ -527,9 +583,26 @@ function finishCast(choice, given, total, relic, ord) {
     if (d) { save.decos[d] = 1; extra += ` · ${BB.DECO_BY_ID[d].name}`; }
     notes.push([`Daily Spot done!<small>${esc(extra)}</small>`, "rare", 2400]);
   }
+  // Commit one use in the same save as the haul, including a settled miss.
+  // The result button already guards both cast identity and banked state.
+  const trip=currentTrip();
+  const ended=trip && g.trip===trip && castsLeft(trip)===1;
+  if(trip && g.trip===trip){
+    save.tripUses[trip]=(save.tripUses[trip]||0)+1;
+    if(ended){
+      save.trip=null;save.water="lily";save.spot=null;save.weather="clear";
+    }
+  }
+  const propose=!trip && !review && !guestShown && !g.run?.started && !notes.length && !g.find?.got && !g.sighting && !tipsOn()
+    && !canInvite(save,{native:NATIVE,review,full,confirmed,online:navigator.onLine})
+    && offer(save,BB.mulberry32(BB.hashSeed("guest:"+dockSeed+":"+save.casts))());
+  if(propose)q.next=save.casts+5;
   store();
+  if(ended)R.setWater("lily","clear");
   closeSheet(); toDock();
-  invitePending=!!NATIVE && !save.journal.invited && !full && !review && !notes.length;
+  if(propose){guestShown=true;guestWater=water.id;showGuest();}
+  invitePending=!invitedThisSession && (ended ? trip :
+    !trip && !propose && NATIVE && !save.journal.invited && !full && !review && !notes.length);
   notes.forEach((n, i) => setTimeout(() => { sfx.chime(); toast(...n); }, 300 + i * 50));
 }
 
@@ -571,10 +644,16 @@ function fishingTip(w,fish,reach,wx){
   if(w.id==="lantern")return "The Raindrop Tetra only visits in rain. I put the kettle on when the clouds roll in.";
   return "Slip past the school on the way down. Sweep through it on the way up.";
 }
+function trialButton(key){
+  const n=castsLeft(key);
+  if(!n)return "";
+  return `<button class="trial" data-trial="${key}"><span>${destination(key).name}</span>
+    <b>${n===BB.TRIP_CASTS?"Try":"Resume"} ${countLabel(n)} free</b></button>`;
+}
 function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
   const w=BB.WATER_BY_ID[id], open=waterOpen(id), reach=BB.reach(w,save.up)*w.scale;
   const pins=BB.WATERS.map(a=>`<button data-w="${a.id}" aria-pressed="${id===a.id}">
-    <b>${a.name}</b><small>${waterOpen(a.id)?(a.id===save.water?"Here · ":"")+BB.guideCount(save,a.id)+"/10":"Full Game"}</small></button>`).join("");
+    <b>${a.name}</b><small>${waterOpen(a.id)?(a.id===save.water?"Here · ":"")+BB.guideCount(save,a.id)+"/10":castsLeft(a.id)?countLabel(castsLeft(a.id))+" free":"Full Game"}</small></button>`).join("");
   const chips=BB.WEATHER.map(x=>`<button data-x="${x.id}" class="${x.id===wx?"on":""}" aria-pressed="${x.id===wx}">${x.name}</button>`).join("");
   const available=w.species.map(k=>BB.BY_ID[k]).filter(s=>s.min<=reach&&(!s.only||s.only===wx));
   const clue=available.find(s=>!save.guide[s.id])||available[0];
@@ -583,12 +662,25 @@ function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
   const hint=target ? `Book pin · ${target.min}–${target.max} m${target.only?" · "+target.only+" only":""}${target.min>reach?" · Upgrade your line":""}` :
     `Look for <b>${save.guide[clue.id]?clue.name:"a new fish"}</b> · ${clue.min}–${clue.max} m`;
   const again=()=>openSpot(id,wx,list,parent);
+  const routes=Object.entries(BB.SPOTS).filter(([key,s])=>s.water===id &&
+    (s.paid || BB.spotOpen(save,key,full)));
+  const routeButtons=routes.filter(([key])=>open || !castsLeft(key)).map(([key,s])=>{
+    const here=spotFor(id)===key,available=BB.spotOpen(save,key,full);
+    const detail=available?(here?"Here · ":"")+s.fish.filter(k=>save.guide[k]).length+"/"+s.fish.length:"Full Game";
+    return `<button class="ghost" data-trip="${key}" aria-pressed="${here}">${s.name} · ${detail}</button>`;
+  }).join("");
   openSheet(`<div class="sheet-head"><h2>Bay chart</h2><button class="ghost" id="layout">${list?"Map":"List"}</button></div>
     <div class="places ${list?"as-list":""}">${list?"":chart}${pins}</div>
     <div class="route"><b>${w.name}</b> · ${w.depth} m<br>${landmarks[id].join(" · ")}</div>
     ${open?`<div class="chips">${w.dark?"":chips}</div>
       <p class="sub small">${note} · Line reaches ${Math.round(reach)} m</p>
-      <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>${tip(hosts[id],fishingTip(w,target||clue,reach,wx))}`:'<p class="sub">Included in Full Game</p>'}
+      <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>${tip(hosts[id],fishingTip(w,target||clue,reach,wx))}`:castsLeft(id)?'':'<p class="sub">Included in Full Game</p>'}
+    ${trialButton(id)}
+    ${routes.map(([key])=>trialButton(key)).join("")}
+    ${full && routes.some(([key])=>key==="river")?'<p class="sub small">River Bend · Follow the current past the logs for sockeye.</p>':""}
+    ${full && routes.some(([key])=>key==="reef")?'<p class="sub small">Coral Atoll · Try the sandy channel for clownfish and the wall for tangs.</p>':""}
+    ${routeButtons?`<div class="row">${routeButtons}</div>`:""}
+    ${id==="lily" && !BB.spotOpen(save,"inlet",full)?'<p class="sub small">Discover five pond species to visit Reed Inlet.</p>':""}
     <div class="row"><button class="ghost" data-close>${parent?"Book":"Back"}</button><button class="ghost" id="stall">Tackle</button>
     <button class="primary" id="travel">${open?"Fish here":"Full Game"}</button></div>`,parent);
   if($("#unpin"))$("#unpin").onclick=()=>{pinned=null;again();};
@@ -596,17 +688,35 @@ function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
   $("#stall").onclick=()=>openGear("gear",again);
   for(const b of sheet.querySelectorAll("[data-w]"))b.onclick=()=>{sfx.tap();openSpot(b.dataset.w,wx,list,parent);};
   for(const b of sheet.querySelectorAll("[data-x]"))b.onclick=()=>{sfx.tap();openSpot(id,b.dataset.x,list,parent);};
-  $("#travel").onclick=()=>{
-    if(!waterOpen(id)){openStore(id);if(!NATIVE)veil.onclose=again;return;}
-    save.water=id;save.weather=w.dark?"clear":wx;
-    R.setWater(id,save.weather);store();sfx.tap();veil.onclose=null;closeSheet();
+  for(const b of sheet.querySelectorAll("[data-trip]"))b.onclick=()=>travel(b.dataset.trip);
+  $("#travel").onclick=()=>travel(null);
+  for(const button of sheet.querySelectorAll("[data-trial]"))button.onclick=()=>{
+    const key=button.dataset.trial,n=castsLeft(key);
+    if(!n)return again();
+    const kit=BB.tripGear(save,key);
+    openSheet(`<h2>${destination(key).name}</h2>
+      <p class="sub">Free trip · ${countLabel(n)} left</p>
+      <div class="clue">${BB.TRIPS[key].tip}<br>Trip gear · ${BB.lineDepth(kit)} m line${w.dark?" and lantern":""}</div>
+      <p>Keep fish that fit in your bowl or release them for pearls. Every catch stays in your Book.</p>
+      <p>Each finished cast counts, even a miss. Leave and resume anytime. After this trip, return with Full Game.</p>
+      <div class="row"><button class="ghost" data-close>Back</button><button class="primary" id="begin-trip">Fish free</button></div>`,again);
+    $("#begin-trip").onclick=()=>travel(BB.SPOTS[key]?key:null,key);
   };
+  function travel(spot,trip=null){
+    if(trip && (trip!==(spot||id) || !castsLeft(trip)))return again();
+    if(!trip && (!waterOpen(id) || (spot && !BB.spotOpen(save,spot,full)))){openStore(id);if(!NATIVE)veil.onclose=again;return;}
+    save.trip=trip;
+    if(trip)save.journal.invited=true;
+    save.spot=spot;save.water=id;save.weather=w.dark?"clear":wx;
+    R.setWater(id,save.weather,spot);store();sfx.tap();veil.onclose=null;closeSheet();
+  }
 }
 function goDaily() {
+  if(currentTrip() || $("#daily").hasAttribute("data-trips"))return openSpot();
   if(pinned)return openSpot(pinned.water,pinned.only||save.weather);
   const ds = BB.dailySpot(dayKey());
   if (!waterOpen(ds.water)) { openSpot(); return; }
-  save.water = ds.water; save.weather = ds.weather; R.setWater(save.water, save.weather); store(); sfx.tap(); refreshHud();
+  save.spot=null;save.water = ds.water; save.weather = ds.weather; R.setWater(save.water, save.weather); store(); sfx.tap(); refreshHud();
   const dw = BB.WATER_BY_ID[ds.water];
   toast(`${esc(dw.name)}${dw.dark ? "" : " · " + BB.WEATHER.find((x) => x.id === ds.weather).name}<small>Catch a ${esc(BB.BY_ID[ds.sp].name)} today</small>`, "", 2000);
 }
@@ -620,11 +730,12 @@ function journalCard(w) {
   });
   const n=list.filter(([id])=>j.visitors[id]).length;
   const max=Math.max(0,...BB.WATERS.map(x=>j.depths[x.id]|0));
-  const milestones=[["perfect","First perfect cast"],["harmony","First Harmony"],["cleanup","First cleanup"]];
+  const milestones=[["perfect","First perfect cast"],["harmony","First Harmony"],["cleanup","First cleanup"],["passage","Safe Passage · Sharks swim free"]];
   return `<details class="orderbox logbook"><summary>My fishing log · ${n}/${list.length} visitors</summary>
     <p>${landed(save)} landed · ${save.casts} casts · ${max?max+" m record":"Depth unrecorded"}</p>
-    <p>${Object.keys(save.guide).length}/40 species · ${Object.values(save.orders).reduce((a,b)=>a+b,0)}/24 orders · ${Object.keys(save.relics).length}/12 relics · ${save.daily.stamps} daily stamps</p>
+    <p>${BB.SPECIES.filter(s=>save.guide[s.id]).length}/40 core species · ${Object.values(BB.BY_ID).filter(s=>(s.spot||s.id==="bass") && save.guide[s.id]).length}/8 bonus fish · ${Object.values(save.orders).reduce((a,b)=>a+b,0)}/24 orders · ${Object.keys(save.relics).length}/12 relics · ${save.daily.stamps} daily stamps</p>
     <h3>Visitors</h3><ul>${records.join("")}</ul>
+    ${visits(save).puffer?tip("captain-brine","Room to breathe · You gave a puffer space to settle."):""}
     <h3>Memories</h3>${milestones.map(([k,label])=>`<p>${label} · ${esc(j.memories[k]||"—")}</p>`).join("")}
     <small>Depth, dates and sightings begin with this journal update.</small></details>`;
 }
@@ -642,7 +753,7 @@ function homes(id){
 function matchesFilter(s,e){
   switch(guideFilter){
     case "missing":return !e;
-    case "now":return s.min<=BB.lineDepth(save.up) && (!s.only||s.only===save.weather);
+    case "now":return (s.id!=="bass" || save.up.line>=1) && s.min<=BB.lineDepth(save.up) && (!s.only||s.only===save.weather);
     case "rare":return e?.rare;
     case "tank":return homes(s.id).length>0;
     default:return true;
@@ -655,7 +766,48 @@ function recordTrip(water){
   if(g.perfect)j.memories.perfect??=dayKey();
   if(g.find?.got)j.memories.cleanup??=dayKey();
 }
-let invitePending=false,confirmed=false;
+let guestShown=false, guestWater=null;
+const guest=$("#guest");
+function hideGuest(){
+  guest.hidden=true;
+  guestWater=null;
+}
+function showGuest(){
+  const id=guestWater;
+  if(!id || id!==save.water || mode!=="dock" || !invitation.hidden || review)return hideGuest();
+  const r=requests[id];
+  guest.innerHTML=tip(r.host,"Got a minute for a little fishing challenge?")+
+    '<div class="actions"><button id="listen">Hear more</button><button id="later">Later</button></div>';
+  guest.hidden=false;
+  $("#listen").onclick=()=>{
+    hideGuest();
+    openSheet(`<h2>${r.title}</h2>${tip(r.host,r.ask)}
+      <p class="sub">Optional · No time limit · Earn a postcard</p>
+      <div class="row"><button class="ghost" data-close>Later</button><button class="primary" id="accept-task">Take request</button></div>`);
+    $("#accept-task").onclick=()=>{
+      if(!waterOpen(id))return;
+      const q=visits(save);
+      q.active=id;q.tries=0;store();closeSheet();
+      toast("Request saved in Orders");
+    };
+  };
+  $("#later").onclick=()=>{hideGuest();$("#btn-orders").focus({preventScroll:true});};
+}
+function requestPanel(){
+  const q=visits(save),id=q.active,r=requests[id];
+  const cards=Object.keys(requests).filter(k=>q.cards[k]).map(k=>
+    tip(requests[k].host,`<strong>${requests[k].title}</strong><br>${requests[k].card}<br><small>${requests[k].clue}</small>`));
+  let task="";
+  if(r){
+    const goal=q.tries>=3?"Try an easier route · bring up any fish at "+BB.WATER_BY_ID[id].name+".":r.ask;
+    task=`<section class="local-task"><h3>Local request · ${r.title}</h3>
+      ${tip(r.host,waterOpen(id)?goal:"Paused until this water is available again.")}
+      <button class="ghost" id="drop-task">Set aside</button></section>`;
+  }
+  return task+(cards.length?`<details class="orderbox"><summary>Postcards · ${cards.length}/4</summary>${cards.join("")}</details>`:"");
+}
+
+let invitePending=false,confirmed=false,invitedThisSession=false,inviteWater="kelp";
 const invitation=$("#invitation");
 function dismissInvitation(){
   invitePending=false;
@@ -663,13 +815,26 @@ function dismissInvitation(){
 }
 function checkInvitation(){
   if(!invitePending || !active || mode!=="dock" || sheetOpen() || toasts.length)return;
+  const trip=typeof invitePending==="string"?invitePending:null;
   invitePending=false;
-  if(!canInvite(save,{native:NATIVE,review,full,confirmed,online:navigator.onLine}))return;
-  save.journal.invited=true;
-  store();
+  if(invitedThisSession || !confirmed || !navigator.onLine || review || full || !NATIVE)return;
+  // The old early sales prompt becomes a map tip. Reserve the invitation
+  // for the end of an actual trip, even if both happen in one session.
+  if(!trip){
+    if(pinned || !canInvite(save,{native:NATIVE,review,full,confirmed,online:navigator.onLine}))return;
+    save.journal.invited=true;
+    store();
+    $("#daily").setAttribute("data-trips","");
+    $("#daily").innerHTML="<b>Free trips</b> Try 3 casts · Open map";
+    $("#daily").classList.remove("done");
+    return;
+  }
+  invitedThisSession=true;
+  inviteWater=BB.SPOTS[trip]?.water||trip;
+  $("#invite-copy").textContent="Trip complete! Revisit "+destination(trip).name+" anytime with Full Game.";
   show(invitation,true);
 }
-$("#explore").onclick=()=>openStore("kelp");
+$("#explore").onclick=()=>openStore(inviteWater);
 $("#stay").onclick=dismissInvitation;
 window.addEventListener("offline",dismissInvitation);
 
@@ -703,12 +868,13 @@ function openGuide(wid) {
   const relics = w.relics.map((r) => `<div class="relic ${save.relics[r.id] ? "" : "locked"}"><b>${save.relics[r.id] ? esc(r.name) : "???"}</b><br>${save.relics[r.id] ? esc(r.note) : `Somewhere near ${r.d} m`}</div>`).join("");
   const count = BB.guideCount(save, w.id), relicN = w.relics.filter((r) => save.relics[r.id]).length;
   const bob = BB.BOBBERS.find((b) => b.water === w.id);
-  openSheet(`<div class="tabs">${tabs}</div><h2>${esc(w.name)} Guide</h2>
+  menu(`<div class="tabs">${tabs}</div><h2>${esc(w.name)} Guide</h2>
     <p class="sub">${count} of 10 fish · relics ${relicN}/3 · finish it for the ${esc(bob.name)} bobber</p>
     ${open ? "" : `<button class="lockbar" data-store="${w.id}">Full Game opens ${esc(w.name)}</button>`}
     ${open && w.id==="lily" ? `<p class="sub">${BB.largeEarned(save)?"Large Bowl earned · eight spaces":"Find all ten species to expand your free bowl"}</p>` : ""}
     ${open && full ? `<p class="sub">Panorama · ${BB.completedWaters(save)>=2?"earned":"complete two waters ("+BB.completedWaters(save)+"/2)"}</p>` : ""}
     ${journalCard(w)}${guideControls(w,open)}
+    ${Object.values(BB.BY_ID).filter(s=>(s.spot || s.id==="bass") && s.water===w.id && save.guide[s.id] && matchesFilter(s,save.guide[s.id])).map(s=>`<button class="orderbox bonus" data-fish="${s.id}"><img alt="" width="68" src="${R.thumb(s.id,save.guide[s.id].latestFinish)}">${s.spot?BB.SPOTS[s.spot].name:"Bonus"} · ${s.name} × ${save.guide[s.id].n}</button>`).join("")}
     ${save.cleanup.count?`<details class="orderbox"><summary>Harbour cleanup · ${save.cleanup.count} finds · ${save.cleanup.letters.length} notes</summary>${save.cleanup.letters.filter(k=>Object.hasOwn(BB.LETTERS,k)).map(k=>`<p>${esc(BB.LETTERS[k])}</p>`).join("")}</details>`:""}
     <div class="guide">${entries||"<p>No matches. Try All.</p>"}</div><div class="relics">${relics}</div>${closeRow}`);
   for(const b of sheet.querySelectorAll("[data-filter]"))b.onclick=()=>{
@@ -727,8 +893,8 @@ function openGuide(wid) {
   sheet.querySelectorAll("[data-fish]").forEach(button=>button.onclick=()=>{
     const id=button.dataset.fish, s=BB.BY_ID[id], e=save.guide[id];
     const scroll=sheet.scrollTop;
-    openSheet(`<h2>${esc(s.name)}</h2><canvas class="turn" width="256" height="176"></canvas>
-      <p class="sub">${esc(w.name)} · ${s.min}–${s.max} m · ${s.rarity}${s.only?" · "+s.only+" only":""}</p>
+    menu(`<h2>${esc(s.name)}</h2><canvas class="turn" width="256" height="176"></canvas>
+      <p class="sub">${esc(BB.SPOTS[s.spot]?.name||w.name)} · ${s.min}–${s.max} m · ${s.rarity}${s.only?" · "+s.only+" only":""}</p>
       <p>Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare?" · Rare or higher found":""}</p>
       ${e.finishes?finishLog(id,e):e.rare?`<div class="pair"><figure><img src="${R.thumb(id,false)}"><figcaption>Standard</figcaption></figure><figure><img src="${R.thumb(id,true)}"><figcaption>Rare · ${e.colours||0} logged</figcaption></figure></div>`:""}
       ${e.last?`<p>${e.first?"First "+esc(e.first)+" · ":""}Last ${esc(e.last)} · ${esc(w.dark?"dark":e.weather)}</p>`:""}
@@ -759,7 +925,7 @@ function openGear(tab="gear",parent=null) {
   const redraw=()=>openGear(tab,parent);
   const choices=BB.LURES.filter(l=>save.lures[l.id]).map(l=>
     `<button class="lure ${l.id===save.lure?"on":""}" data-l="${l.id}" aria-pressed="${l.id===save.lure}"><b>${l.id===save.lure?"✓ ":""}${l.name}</b><span>${l.note}</span></button>`).join("");
-  const advice=tab==="gear"?"Line upgrades reach deeper fish. Hooks carry more fish. Neither changes colour odds.":
+  const advice=tab==="gear"?"The 30 m Line reinforces your rod for Willow Bass. Hooks carry more fish.":
     !save.lures.shiny?"Maple’s third order earns Shiny. It triples odds of Rare or higher, even in rain.":
     ["Sweet attracts Sleepy fish. The bait is awake, though.","Big bait favours larger fish, with fewer around.","Lucky brings more pearl bubbles and helps you find relics.","Shiny triples odds of Rare or higher. It won’t summon a particular species."][save.casts%4];
   const header=`<div class="sheet-head"><h2>Pier stall</h2><b>${save.pearls.toLocaleString()} ${pearl}</b></div>
@@ -769,7 +935,7 @@ function openGear(tab="gear",parent=null) {
     for(const b of sheet.querySelectorAll("[data-tab]"))b.onclick=()=>openGear(b.dataset.tab,parent);
   }
   if(tab==="bait"){
-    openSheet(header+`<p class="sub">Choose one reusable rig. Earn more through orders.</p><div class="lures">${choices}</div>
+    menu(header+`<p class="sub">Choose one reusable rig. Earn more through orders.</p><div class="lures">${choices}</div>
       <button id="scatter" class="lure ${save.settings.scatter?"on":""}" aria-pressed="${!!save.settings.scatter}"><b>Free bait scatter · ${save.settings.scatter?"On":"Off"}</b><span>Once per cast, crumbs draw up to two nearby fish on the way back. Your lure stays equipped.</span></button>`+exit,parent);
     wire();
     $("#scatter").onclick=()=>{save.settings.scatter=!save.settings.scatter;store();sfx.tap();redraw();};
@@ -785,7 +951,7 @@ function openGear(tab="gear",parent=null) {
     return `<div class="item"><div><b>${U.name}</b> · ${val(lv)}${cost != null ? ` → ${val(lv + 1)}` : ""}<div class="sub" style="margin:2px 0">${GEAR_TEXT[k]}</div><div class="levels">${levels}</div></div>${btn}</div>`;
   };
   const bobbers = BB.BOBBERS.filter((b) => save.bobbers[b.id]).map((b) => `<button class="bob ${save.bobber === b.id ? "on" : ""}" data-bob="${b.id}" aria-label="${esc(b.name)} bobber"><i style="background:linear-gradient(${b.colours[0]} 50%, ${b.colours[1]} 50%)"></i>${esc(b.name)}</button>`).join("");
-  openSheet(`${header}
+  menu(`${header}
     <div class="gear">${item("line")}${item("hook")}${item("lantern")}</div>
     <h3>Bobber</h3><div class="bobs">${bobbers}</div><p class="sub small">Finish a water's Guide for its bobber.</p>${exit}`,parent);
   wire();
@@ -813,7 +979,12 @@ function openOrders() {
       ${!open ? `<button class="lockbar" data-store="${w.id}">Full Game</button>` : o ? `<p>“${esc(o.text)}”</p><div class="want"><img alt="" src="${R.thumb(o.sp, false)}"><span><b>${esc(orderLine(o))}</b><br><small>Reward: ${esc(reward)}</small></span></div>` : "<p>All six orders done. Thank you!</p>"}
       <div class="pips">${[0, 1, 2, 3, 4, 5].map((k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div></div>`;
   }).join("");
-  openSheet(`<h2>Orders</h2>${tip("captain-comb",["From Honey Harbour, welcome aboard! Catch a match and choose Give after the cast.","A fish went missing. I checked the school register. Present, but swimming backwards.","The ferry has room for one more sole. Brine insists that’s a shoe joke."][save.casts%3])}<div class="orders">${rows}</div>${closeRow}`);
+  menu(`<h2>Orders</h2>${requestPanel()}${tip("captain-comb",["From Honey Harbour, welcome aboard! Catch a match and choose Give after the cast.","A fish went missing. I checked the school register. Present, but swimming backwards.","The ferry has room for one more sole. Brine insists that’s a shoe joke."][save.casts%3])}<div class="orders">${rows}</div>${closeRow}`);
+  const drop=$("#drop-task");
+  if(drop)drop.onclick=()=>{
+    const q=visits(save);
+    q.active=null;q.next=save.casts+5;q.tries=0;store();openOrders();
+  };
   sheet.querySelectorAll("[data-store]").forEach((b) => b.onclick = () => openStore(b.dataset.store));
 }
 
@@ -1158,7 +1329,7 @@ function openSettings() {
   const s = save.settings;
   const q = (v, label) => `<button class="${s.quality === v ? "on" : ""}" aria-pressed="${s.quality===v}" data-q="${v}">${label}</button>`;
   const tg = (k, label) => `<button class="${s[k] ? "on" : ""}" data-t="${k}" aria-pressed="${!!s[k]}"><span>${label}</span><b>${s[k] ? "On" : "Off"}</b></button>`;
-  openSheet(`<header class="bay-header">
+  menu(`<header class="bay-header">
       <div><small>${W().name}</small><h2>Settings</h2>
       <div id="build-label">Lilyhook Bay · ${esc(appVersion || "Web")}</div></div>
       <svg viewBox="0 0 90 74" aria-hidden="true">
@@ -1179,7 +1350,7 @@ function openSettings() {
     <div class="row"><button class="primary" data-close>Back to dock</button></div>`);
   sheet.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
     const k = b.dataset.t; s[k] = !s[k];
-    if (k === "tips" && s.tips) s.tipsFrom = save.casts;
+    if (k === "tips" && s.tips) {s.tipsFrom=save.casts;s.swept=false;}
     store(); applyComfort();
     if(k==="sound"){if(s.sound){sfx.wake();sfx.resume();}else sfx.pause();}
     sfx.tap(); openSettings();
@@ -1194,12 +1365,13 @@ function openSettings() {
     s.tilt = on; store(); openSettings();
   });
   $("#prefs").onclick=()=>{
-    openSheet(`<h2>Preferences</h2>
+    const y=sheet.scrollTop;
+    menu(`<h2>Preferences</h2>
     <h3>Graphics</h3><div class="chips">${q("auto", "Auto")}${q("low", "Low")}${q("standard", "Standard")}${q("high", "High")}</div>
     <p class="sub small">Low saves battery on older phones. Changing this restarts the scene.</p>
     <h3>Fishing tips</h3><p>Steer around fish as you drop. Sweep across them as you reel. Wildlife in the background stays in the bay.</p>
     <p class="sub small">Lilyhook Bay ${esc(appVersion || "web")} · no ads, accounts or tracking.</p>
-    <div class="row"><button class="primary" data-close>Back to settings</button></div>`,openSettings);
+    <div class="row"><button class="primary" data-close>Back to settings</button></div>`,()=>{openSettings();sheet.scrollTop=y;$("#prefs").focus({preventScroll:true});});
   sheet.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
     if (s.quality === b.dataset.q) return;
     s.quality = b.dataset.q; store(); setTimeout(() => location.reload(), 120);
@@ -1232,10 +1404,12 @@ $("#tank-relax").onclick = () => { const on = !document.body.classList.contains(
 document.addEventListener("pointerdown", () => { if (document.body.classList.contains("relax") && mode === "tank") setTimeout(() => { document.body.classList.remove("relax"); R.setRelax(false); }, 50); }, true);
 
 function back() {
+  if(performance.now()<swipeUntil)return;
   if($("#tray")){$("#cancel-edit").click();return;}
   if (sheetOpen()) { if (mode !== "results") closeSheet(); return; }
   if (mode === "tank") { toDock(); return; }
   if (mode === "meter") { setMode("dock"); return; }
+  if(!invitation.hidden)return dismissInvitation();
   if (mode === "dock") post("exit");
 }
 
@@ -1284,9 +1458,10 @@ function frame(now) {
     view.hookX = view.lerpX(g.hook);
     view.hookD = view.lerpD(g.hook);
     view.hookY = -view.hookD;
+    if(g.rushUntil && g.t>=g.rushUntil){show($("#wildlife"),false);g.rushUntil=0;}
     if(g.sighting && !g.spotted && Math.abs(view.hookD-g.sighting.depth)<3){
       g.spotted=true;
-      const names={maris:"Maris",squid:"Ribbon squid",dangler:"Great dangler",blobfish:"Blobfish",shrimp:"Garden shrimp",newt:"Pond newt"};
+      const names=visitors;
       $("#wildlife").innerHTML=g.sighting.kind==="maris"?tip("maris-post","Sea mail! Oh, wrong current…"):names[g.sighting.kind]+" · Just visiting";
       show($("#wildlife"),true);
     }
@@ -1294,14 +1469,27 @@ function frame(now) {
     view.bobberX = g.hook.x * 0.25 + 0.45; view.bobberY = 0.05;
     const depthLabel = $("#depth"), metres = String(Math.round(view.hookD * g.scale));
     if(depthLabel.textContent!==metres)depthLabel.textContent=metres;
-    if (g.phase === "reel" && !g.reelTip) { g.reelTip = true; coach(REEL_TIP); setTimeout(() => { if ($("#drag-hint").textContent === REEL_TIP) show($("#drag-hint"), false); }, 2600); }
+    if(g.phase==="reel" && g.tipEnd==null){
+      g.tipEnd=g.t+2.6;
+      coach(save.settings.swept?null:REEL_TIP());
+    }
+    if(!$("#drag-hint").hidden && (g.phase==="done" || g.t>=g.tipEnd || g.caught.length>=g.slots))coach(null);
+
     if (g.phase === "reel") { show($("#reel-now"), false); tickT -= dt; if (tickT <= 0) { sfx.tick(); tickT = 0.12; } }
     if (g.phase === "done") { doneT += dt; if (doneT > 0.7) { doneT = 0; showResults(); } }
   }
   if (mode === "tank") {R.renderTank(dt);editing?.();} else R.renderPond(view, dt);
+  if(mode==="fishing" && g && !sheetOpen()){
+    const calmPuffer=watchPuffer(g,dt);
+    if(calmPuffer)R.settle(calmPuffer,g);
+  }
   if(mode==="fishing" && g?.sighting && !sheetOpen()){
     const seen=observe(g,dt,view.visitorVisible,dayKey());
-    if(seen){remember(save.journal,seen);store();}
+    if(seen){
+      const first=!save.journal.memories.passage;
+      remember(save.journal,seen);store();
+      if(first && save.journal.memories.passage)toast("Safe Passage · Sharks swim free<small>Book stamp earned</small>","rare",1800);
+    }
   }
   if(invitePending)checkInvitation();
   if (!painted) { painted = true; post("painted"); }
@@ -1316,7 +1504,9 @@ function frame(now) {
 let appVersion = "";
 function boot(data) {
   save = data;
-  if (!BB.WATER_BY_ID[save.water] || !waterOpen(save.water)) save.water = "lily";
+  save.trip=currentTrip();
+  if (!BB.WATER_BY_ID[save.water] || (!waterOpen(save.water) && !save.trip)) save.water = "lily";
+  save.spot=spotFor(save.water);
   if (!BB.tankOpen(save, save.tank, full)) save.tank = "bowl";
   if (!save.lures[save.lure]) save.lure = "plain";
   if (!save.savedAt && !save.casts && matchMedia("(prefers-reduced-motion: reduce)").matches) save.settings.calm = true;
@@ -1344,7 +1534,7 @@ function boot(data) {
   if(window.requestIdleCallback)window.requestIdleCallback(prime);
   else setTimeout(prime,650);
   R.resize(); addEventListener("resize", () => R.resize());
-  R.setWater(save.water, save.weather);
+  R.setWater(save.water, save.weather, spotFor(save.water));
   R.setBobber((BB.BOBBERS.find((b) => b.id === save.bobber) || BB.BOBBERS[0]).colours);
   booted = true;
   toDock();
@@ -1352,10 +1542,16 @@ function boot(data) {
 }
 function setAccess(unlocked) {
   if($("#tray") && !unlocked && save.tank!=="bowl")$("#cancel-edit").click();
+  if(guestWater && guestWater!=="lily" && !unlocked)hideGuest();
   full = !!unlocked;
   if(full)dismissInvitation();
   if (!booted) return;
-  if (!waterOpen(save.water)) { save.water = "lily"; R.setWater("lily", save.weather); if (mode === "dock") toDock(); }
+  save.trip=currentTrip();
+  if (!save.trip && (!waterOpen(save.water) || save.spot!==spotFor(save.water))) {
+    save.water="lily";save.spot=null;
+    R.setWater(save.water,save.weather);
+    if(mode==="dock")toDock();
+  }
   if (!BB.tankOpen(save, save.tank, full)) { save.tank = "bowl"; if (mode === "tank") openTank(); }
   refreshHud();
   if (sheetOpen() && mode !== "results") closeSheet();
@@ -1369,10 +1565,11 @@ const host = {
     dismissInvitation();confirmed=false;
     pinned=null;review = !!isReview; appVersion = version || "";
     if($("#tray"))$("#cancel-edit").click();
+    hideGuest();
     full = !!unlocked;
     let data = BB.freshSave();
     if (!review && saveJson) { try { data = BB.migrateSave(typeof saveJson === "string" ? JSON.parse(saveJson) : saveJson); } catch { data = BB.freshSave(); } }
-    if (booted) { save = data; setAccess(unlocked); toDock(); return; }
+    if (booted) { save = data; setAccess(unlocked); R.setWater(save.water,save.weather,spotFor(save.water));toDock();return; }
     boot(data);
     if (review) toast("Review session<small>Everything is open. Nothing is saved.</small>", "", 2600);
   },
@@ -1415,7 +1612,7 @@ if(localTest)window.__bb = {
   },
   get mode() { return mode; }, get g() { return g; }, get save() { return save; }, debug, get R() { return R; },
   cast(p = 0.92) { if (mode !== "dock") return false; beginMeter(); meterT = p * 1.1; releaseCast(); return true; },
-  setWater(id, wx) { save.water = id; save.weather = wx || "clear"; R.setWater(save.water, save.weather); refreshHud(); },
+  setWater(id, wx) { save.spot=null;save.water = id; save.weather = wx || "clear"; R.setWater(save.water, save.weather); refreshHud(); },
   setFull(v) { setAccess(v); },
   openGuide, openGear, openOrders, openSpot, openTank, openTanks, openTankFish, openDecorate, openSettings, openPhoto, toDock, store, closeSheet,
   get tilt() { return tilt; }, motion, wantTilt, ripple: (x, y) => R.ripple(x, y), drawFrame,
