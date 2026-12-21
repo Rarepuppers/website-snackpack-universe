@@ -64,6 +64,12 @@ async function test(browser, key, width, root) {
     await p.getByText(/^Try row/).waitFor()
     assert.ok(Math.abs(before - (await hintY())) < 2, 'Hint must not move the controls')
     const seq = pack[0].moves
+    if (key === 'disc-sweep') {
+      const flipped = Solo.discFlips(pack[0].board, pack[0].n, seq[0])
+      assert.equal(await p.getByLabel(/will flip/).count(), flipped.length)
+      for (const i of flipped) assert.match(await cell(i).getAttribute('aria-label'), /will flip/)
+      await shot('-preview')
+    }
     if (!root && key === 'marble-sweep') {
       const expected = Solo.group(pack[0].board, pack[0].n, seq[0])
       assert.equal(await p.locator('.tile.hint').count(), expected.length)
@@ -72,6 +78,17 @@ async function test(browser, key, width, root) {
     const first = key === 'peg-solitaire' || key === 'pearl-pairs' ? 2 : 1
     for (const i of seq.slice(0, first)) await cell(i).tap()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
+    if (key === 'disc-sweep') assert.equal(await p.getByLabel(/will flip/).count(), 0)
+    if (key === 'dice-tens') {
+      const value = pack[0].board[seq[0]]
+      await p.getByText((10 - value) + ' more to reach 10.', { exact: true }).waitFor()
+      const next = pack[0].board[seq[1]]
+      if (value + next < 10) {
+        await cell(seq[1]).tap()
+        await p.getByText(value + ' + ' + next + ' = ' + (value + next), {exact:true}).waitFor()
+        await tap('Undo')
+      }
+    }
     if (key === 'knight-watch') assert.ok(await p.getByLabel(/, guarded crown/).count())
     if (key === 'pearl-pairs') {
       await cell(seq[2]).tap()

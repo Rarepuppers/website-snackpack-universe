@@ -72,6 +72,21 @@ for (const [key, pack] of Object.entries(boards)) {
       assert.ok(state.targets.includes(i))
       const next = state.change(state.tap(i))
       const after = Solo.view(key, pack, next, false)
+      if (key === 'disc-sweep') {
+        // A hint should mark precisely the white discs changed by the move.
+        const off = Solo.view(key, pack, save, false)
+        state.board.forEach((v, j) => {
+          const flips = v === 2 && after.board[j] === 1
+          assert.equal(state.cell(j).label.includes('will flip'), flips)
+          assert.equal(state.cell(j).bg !== off.cell(j).bg, flips)
+          assert.ok(!off.cell(j).label.includes('will flip'))
+        })
+      }
+      if (key === 'dice-tens' && after.metric.includes(' = ')) {
+        const [chain, sum] = after.metric.split(' = ')
+        assert.equal(chain.split(' + ').map(Number).reduce((a, b) => a + b, 0), Number(sum))
+        assert.equal(after.status, (10 - Number(sum)) + ' more to reach 10.')
+      }
       if (key === 'color-flood') {
         assert.ok(after.progress > state.progress)
         assert.equal(after.board[0], state.board[i])

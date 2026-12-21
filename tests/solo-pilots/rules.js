@@ -822,7 +822,11 @@ function tactics(key, p, steps) {
     const metric = discs
         ? progress + ' / ' + total + ' flipped'
         : dice
-            ? done ? 'All dice cleared' : 'Sum · ' + sum + ' / 10'
+            ? done
+                ? 'All dice cleared'
+                : path.length >= 2 && path.length <= 4
+                    ? path.map(i => board[i]).join(' + ') + ' = ' + sum
+                    : 'Sum · ' + sum + ' / 10'
             : (done && steps.length === total ? 'Perfect route · ' : 'Best route · ') + limit;
     const left = limit - steps.length;
     const status = stuck
@@ -831,7 +835,7 @@ function tactics(key, p, steps) {
             ? left + (left === 1 ? ' disc left' : ' discs left') + ' · Tap a ring.'
             : dice
                 ? sum
-                    ? 'Add ' + (10 - sum) + ' along the path.'
+                    ? (10 - sum) + ' more to reach 10.'
                     : 'Start a chain of ten.'
                 : 'Move to a ring or the crown.';
     function cell(i) {
@@ -1136,6 +1140,7 @@ function view(key, pack, save, showHint) {
                 : null;
     const highlights = hint == null ? [] : key === 'marble-sweep' ? group(s.board, p.n, hint)
         : key === 'color-flood' ? s.targets.filter(i => s.board[i] === s.board[hint]) : [hint];
+    const captures = key === 'disc-sweep' && hint != null ? discFlips(s.board, p.n, hint) : [];
     const status = s.done
         ? cleared.length === pack.length
             ? 'All boards complete!'
@@ -1147,10 +1152,17 @@ function view(key, pack, save, showHint) {
                     : key === 'disc-sweep' || key === 'rook-sweep' || key === 'dice-jump' || key === 'ice-glide' || key === 'knight-watch'
                         ? 'No winning route. Undo a move.'
                         : 'Undo to return to the suggested path.'
-                : 'Try row ' + (Math.floor(hint / p.n) + 1) + ', column ' + ((hint % p.n) + 1) + '.'
+                : 'Try row ' + (Math.floor(hint / p.n) + 1) + ', column ' + ((hint % p.n) + 1) +
+                    (captures.length ? ' · Flip ' + captures.length + (captures.length === 1 ? ' disc.' : ' discs.') : '.')
             : s.status;
     return {
         ...s,
+        cell(i) {
+            const cell = s.cell(i);
+            return captures.includes(i)
+                ? { ...cell, bg: '#ffca54', label: cell.label + ', will flip' }
+                : cell;
+        },
         highlights,
         tray,
         steps,
