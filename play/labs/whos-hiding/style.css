@@ -173,3 +173,32 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 #atlas button:focus-visible{outline:3px solid #ffb43e;outline-offset:-3px}
 @media(max-width:660px){#atlas header span{display:none}#atlas .rose{display:none}#atlas header{gap:3px}#atlas{padding:7px}}
 @media(max-height:365px){#atlas{width:min(95vw,170vh)}}
+
+.home-peek .slot-button{color:var(--spruce-deep);position:absolute;z-index:2;right:max(12px,var(--safe-right));top:max(10px,var(--safe-top));padding:3px 12px 3px 4px;gap:6px}
+.slot-button img,.seekers img,.find-thumb{border-radius:50%;background:#ffe4a6}
+.slot-button img{width:36px}
+.seekers,.find-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.seekers article,.reset-slot{padding:12px;text-align:center}
+.seekers img{margin:auto;width:clamp(46px,15vh,90px);border:2px solid #a56c48}
+.seekers h2,.seekers p{margin:3px 0}
+.seekers .button{margin-top:6px}
+.find-grid article{padding:8px;display:flex;align-items:center;gap:9px;line-height:1.15}
+.find-grid small{display:block;font-size:.82rem;margin-top:4px}
+.find-thumb{display:grid;place-items:center;flex:0 0 52px;height:52px;background-size:cover;font-size:24px}
+#Collection{max-width:42vw}
+.preview{display:flex;align-items:center;gap:6px}
+.preview img{width:54px;height:34px;border-radius:6px;object-fit:cover}
+@media(max-width:760px){.find-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.seekers article{padding:6px}.seekers .button{font-size:.85rem}}
+.trail{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);background:#234f3e;color:#fff4cb}
+.trail header,.trail footer{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:4px 9px;text-align:center}
+.trail header strong{font:750 clamp(15px,2.7vw,26px) var(--title);margin-right:auto}
+.trail .button{color:var(--ink);padding:4px 12px;min-height:38px}
+.trail footer svg{flex:0 0 44px}
+.trail footer{background:var(--paper);color:var(--ink);font-size:clamp(14px,2vw,20px)}
+.trail .scene{overflow:auto;overscroll-behavior:contain;background:#3d9194;touch-action:pan-x pan-y}
+.trail .scene svg{width:100%;height:100%;display:block}
+.trail .zoom svg{width:max(180%,1020px);height:auto}
+.trail .tick{display:none;pointer-events:none}
+.trail .found .tick{display:block}
+.trail [data-piece]{cursor:pointer}
+.trail [data-piece]:focus-visible{outline:4px solid var(--spruce)}

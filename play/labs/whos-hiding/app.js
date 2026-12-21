@@ -1,3 +1,8 @@
+import {activeClock,selectedSlot,webKey} from './playtime.js';
+import {trails,trailPage,mountTrail} from './trails.js';
+import {names,switchLocal,seekerPage} from './seekers.js';
+import {record,rowsFor,findsPage,fillThumbs} from './finds.js';
+import {page} from './ui.js';
 import {notebook,readBook,pages as notebookPages} from './notebook.js';
 import {picnic} from './picnic.js';
 import { paintAtlas } from './atlas.js';
@@ -37,6 +42,8 @@ const boot = native && new Promise(resolve => {
   postNative('hydrate');
 });
 const initial = boot ? await boot : null;
+// Keep untested maps off public menus until the five-player pilot is signed off.
+const pilot=fullPlaceReview || initial?.trailTest===true;
 const storyPages = ['index','honey-harbour','bakery-hills-grand','honey-harbour-grand','festival','festival-detective'];
 const storyPage = storyPages.includes(initial?.storyPage) ? initial.storyPage : storyPages[0];
 nativePaid = initial?.fullGame === true;
@@ -48,7 +55,8 @@ const buildLabel = /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.version ?? '') &&
 const reviewName = fullPlaceReview && Object.keys(scenes).find(name=>params.get(name)==='1');
 const review = reviewName ? scenes[reviewName] : null;
 const artReview = fullPlaceReview && !review && params.get('art')==='1';
-const KEY = artReview ? 'whoshiding_art_review_v1' : review ? `whoshiding_${reviewName}_review_v1` : fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
+const activeSlot=native?initial.slot??0:fullPlaceReview?0:selectedSlot();
+const KEY = artReview ? 'whoshiding_art_review_v1' : review ? `whoshiding_${reviewName}_review_v1` : fullPlaceReview?'whoshiding_g3a_v1':webKey(activeSlot,'whoshiding_save_v1');
 const CONTENT_REV = 3;
 const defaults = {
   rev: 1, contentRev: CONTENT_REV, savedAt: 0, practice:null, best: {}, now: null, stickers: [], collection: [], secrets: [], daily: {}, outfit: 0, shuffle: 0, regions: {},
@@ -57,21 +65,32 @@ const defaults = {
 let save = defaults;
 try {
   const raw = JSON.parse(native ? initial?.save ?? null : localStorage.getItem(KEY));
+  if(raw && raw.rev!==1)throw Error('Unsupported save version');
   if (raw?.rev === 1) {
     save = { ...defaults, ...raw, contentRev:CONTENT_REV, settings:{...defaults.settings,...raw.settings} };
+    for(const field of ['stickers','collection','secrets','finds'])if(!Array.isArray(save[field]))save[field]=[];
+    for(const field of ['best','daily','regions'])if(!save[field] || typeof save[field]!=='object' || Array.isArray(save[field]))save[field]={};
     if (raw.contentRev !== CONTENT_REV) {
       // Legacy snapshots contain positional figure IDs from the old spot map.
+      save.legacyLayout=true;
       save.now = null;
       delete save.interrupted;
       if (typeof raw.settings?.sound === 'boolean') save.settings.sound = raw.settings.sound ? 85 : 0;
     }
   }
-} catch {}
+} catch {
+  document.body.innerHTML='<main class="page"><h1>Couldn’t read your progress</h1><button class="button">Try again</button></main>';
+  document.querySelector('button').onclick=()=>location.reload();
+  throw Error('Storage unavailable');
+}
 const store = () => {
-  save.savedAt = Date.now();
+  save.savedAt = Math.max((Number(save.savedAt)||0)+1, Date.now());
   const data = JSON.stringify(save);
   if (native) postNative('save',data);
-  else try { localStorage.setItem(KEY, data); } catch {}
+  else try {
+    if(!fullPlaceReview && activeSlot!==selectedSlot()) return;
+    localStorage.setItem(KEY, data);
+  } catch { say('Cannot save. Check device storage and try again.',5000); }
 };
 const haptic = pattern => {
   if (!save.settings.haptic) return;
@@ -195,6 +214,7 @@ const mapButton=document.createElement('button');
 mapButton.className='hunt-pill';
 mapButton.id='atlas-button';
 mapButton.textContent='Map';
+mapButton.setAttribute('aria-label','Neighbourhoods map');
 mapButton.hidden=true;
 $('top').append(mapButton);
 const atlas=document.createElement('dialog');
@@ -377,7 +397,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   drawTask();
   drawFlock();
   portraits = {};
-  for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
+  // Read back only visible portraits. A Tour starts with five cards out of thirty.
 
   Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??(practice?76:56) });
   view.clampView();
@@ -389,6 +409,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   $('hud').classList.toggle('practice',practice);
   playing = true; $('veil').hidden = true; $('hud').inert = false; $('hud').hidden = false; drawTray(); drawTop();
   applySettings();
+  if(resume && hunt.doneAt!==null && !perf)return finish(0,0);
   keep();
   syncMusic();
   const pinned=readBook(save,canPlay).pin;
@@ -397,7 +418,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   else if (practice) sayPracticeClue();
   else if (place.tour && !resume && !perf) say('Grand Tour · Find 10 in each neighbourhood. Tap Map to travel.',4900);
   else if (errand && errand.index<3 && !perf) say('Find your cards. Tap ⚑ for a side quest · '+errand.title,4500);
-  else if (!resume && !perf) say(windows.length && regionProgress(place).birds!==7 ? 'Find your cards and wake three cuckoos. Tap ♪ for a clue.' : id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
+  else if (!resume && !perf) say(windows.length && regionProgress(place).birds!==7 ? `Find all ${hunt.targets.length} cards. Optional · ♪ Cuckoo choir` : id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
 }
 let shown = [];
 function dressSeeker() {
@@ -417,7 +438,7 @@ function drawTray() {
   const now = practice ? hunt.targets : tray(hunt);
   $('tray').replaceChildren(...now.map(id => {
     const li = document.createElement('li'), b = document.createElement('button'), img = document.createElement('img'), c = cardFor(made.figures[id]);
-    img.src = portraits[id]; img.alt = ''; b.setAttribute('aria-label', save.settings.kid ? c.name : `${c.name}. ${c.clue}`);
+    img.src = portraits[id] ??= view.portrait(made.figures[id]); img.alt = ''; b.setAttribute('aria-label', save.settings.kid ? c.name : `${c.name}. ${c.clue}`);
     b.append(img);
     if (practice || (save.settings.safe && !save.settings.kid)) {
       const name = document.createElement('span');
@@ -609,6 +630,7 @@ function touch(px, py, radius) {
     if (effects) { view.fx(r.id, FX.found); confetti(p.x, p.y); }
     fanfare(); haptic([20, 50, 20]);
     if (r.type === 'found') {
+      if(!practice && authoredRun())record(save,place,f);
       orchard.invite();
       if(f.look==='foxy')orchard.accept('foxy');
       if (!practice && (f.kind==='cast'||f.kind==='animal')) collectSticker(place,f.kind+':'+f.look);
@@ -637,6 +659,9 @@ function touch(px, py, radius) {
     else if (r.bubble) { bubble(WRONG[(r.id + hunt.wrong) % WRONG.length], f); babble(r.id); }
   }
   return r;
+}
+function authoredRun(){
+  return Number.isInteger(huntId) && made.seed===0 && made.count===place.districts[huntId-1]?.count;
 }
 function keep() {
   if (perf) return;
@@ -701,7 +726,10 @@ readBook(save,canPlay);
 function portraitFor(figure, key) {
   view.colourSafe(save.settings.safe);
   key=save.settings.safe+':'+key;
-  if (!portraitCache.has(key)) portraitCache.set(key,view.portrait(figure));
+  if (!portraitCache.has(key)) {
+    if (portraitCache.size >= 64) portraitCache.delete(portraitCache.keys().next().value);
+    portraitCache.set(key,view.portrait(figure));
+  }
   return portraitCache.get(key);
 }
 const samplePose = {kind:'npc',body:'slim',pose:'stand',phase:0,scale:1,legs:'#5b4636',skin:'#e8b48c',hair:'#6b4023'};
@@ -738,6 +766,19 @@ function bonusText() {
   if (n) items.push(n+' '+(n===1?'secret':'secrets'));
   return items.length ? items.join(' + ')+' left here' : 'All bonuses found here!';
 }
+const avatar=i=>portraitFor({...samplePose,...outfits[i]},'seeker-'+i);
+if(!native && !fullPlaceReview){
+  const checkSlot=()=>{if(selectedSlot()!==activeSlot)location.reload()};
+  addEventListener('pageshow',checkSlot);
+  addEventListener('storage',checkSlot);
+}
+let sourceIndex=0,groupIndex=0;
+function chooseSlot(id,reset=false){
+  if(id===activeSlot && !reset)return back();
+  if(native)return postNative(reset?'reset-seeker':'select-seeker',id);
+  try { switchLocal(activeSlot,id,save.settings,reset); }
+  catch {navigate('detail',{title:'Unable to switch',body:'Check device storage and try again.'});}
+}
 function screen() {
   if(atlas.open) atlas.close();
   if(orchard.card.open)orchard.card.close();
@@ -749,7 +790,12 @@ function screen() {
   $('glow').className = ''; $('arrow').className = '';
   syncMusic();
   const pages = {
-    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel,initial?.storyLabel,canOffer()),
+    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel,initial?.storyLabel,canOffer(),
+      fullPlaceReview?'':`<button class="button slot-button" data-a="seekers" aria-label="Seekers · ${names[activeSlot]}"><img src="${avatar(activeSlot)}" alt="">${names[activeSlot]}</button>`),
+    trail:()=>trailPage(data),
+    seekers:()=>seekerPage(page,activeSlot,save,initial,avatar),
+    reset:()=>page('Reset '+names[activeSlot]+'?',`<div class="panel reset-slot"><p>This erases this seeker’s finds, pictures, play time and stars. Purchases and other seekers stay.</p><div class="actions"><button class="button primary" data-a="back">Cancel</button><button class="button" data-a="erase-slot">Erase ${names[activeSlot]}’s progress</button></div></div>`),
+    finds:()=>findsPage(page,sourceIndex,groupIndex,save,initial?.book,activeSlot),
     places:()=>'<section class="wm"></section>',
     placeList:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best,save.practice),
@@ -769,10 +815,28 @@ function screen() {
     detail:()=>noticeScreen(data.title,data.body),
   };
   sheet(pages[name](), name==='locked'||name==='hunt-locked'||name==='detail');
+  if(name==='trail')mountTrail(data,save,store,()=>{fanfare();haptic([20,50,20])});
+  if(name==='finds'){
+    $('Collection').onchange=e=>{sourceIndex=+e.target.value;groupIndex=0;screen();$('Collection').focus()};
+    $('Type').onchange=e=>{groupIndex=+e.target.value;screen();$('Type').focus()};
+    void fillThumbs($('sheet'),sourceIndex,rowsFor(sourceIndex,save,initial?.book,activeSlot),native,portraitFor);
+  }
   if(name==='daily'&&!save.daily[today()]&&pending(dailyPlace(today()),'daily')){
     $('sheet').querySelector('[data-a=start-daily]').textContent='Resume Daily Hunt';
   }
   if(name==='districts'){
+    if(pilot && canPlay(data)){
+      for(const t of trails.filter(t=>t.town===data.id)){
+        const button=document.createElement('button');
+        button.className='button honey';
+        button.dataset.a='trail';
+        button.dataset.id=t.id;
+        button.disabled=!fullPlaceReview && !regionProgress(data).best[t.requires];
+        const n=save.trails?.[t.id]?.found?.length??0;
+        button.textContent='Side trip · '+t.title+(button.disabled?' · Clear Hunt '+t.requires:n?' · '+n+'/'+(t.targets.length+1):'');
+        $('sheet').querySelector('.actions').append(button);
+      }
+    }
     if(pending(data,'shuffle'))$('sheet').querySelector('[data-a=shuffle]').textContent='Resume Shuffle';
     if(pending(data,'tour'))$('sheet').querySelector('[data-a=tour]').textContent='Resume Grand Tour';
     for(const card of $('sheet').querySelectorAll('[data-a="hunt"][data-unavailable="false"]')){
@@ -811,7 +875,7 @@ function visitTown(id){
   navigate('districts',town);
 }
 function navigate(name,data) { stack.push({name,data}); screen(); }
-function back() { if (stack.length>1) stack.pop(); screen(); }
+function back() { if(stack.at(-1).name==='trail')store(); if (stack.length>1) stack.pop(); screen(); }
 function home() { stack.splice(1); screen(); }
 let pauseSettings = false;
 function showPauseSettings() {
@@ -888,6 +952,16 @@ $('sheet').addEventListener('click',event=>{
   if (!control) return;
   const index=Number(control.dataset.index);
   const handlers={
+    trail:()=>{
+      const t=trails.find(t=>t.id===control.dataset.id);
+      const town=stack.at(-1).data;
+      if(pilot && t && town.id===t.town && canPlay(town) && (fullPlaceReview || regionProgress(town).best[t.requires]))navigate('trail',t);
+    },
+    seekers:()=>navigate('seekers'),
+    'choose-slot':()=>chooseSlot(index),
+    'confirm-reset':()=>navigate('reset'),
+    'erase-slot':()=>chooseSlot(activeSlot,true),
+    finds:()=>{sourceIndex=PLACES.findIndex(p=>p.id===stickerPlace.id);groupIndex=0;navigate('finds')},
     notebook:journal.open,
     places:()=>navigate('places'), daily:()=>navigate('daily'),
     settings:()=>navigate('settings'),
@@ -1064,6 +1138,12 @@ $('compass').onclick = () => {
   say(save.settings.kid?location:`${name}. ${clue}. ${location}`,5000);
   keep();
 };
+$('view').addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  if (playing) pause();
+  navigate('detail',{title:'Picture paused',body:'Your hunt is paused while the picture reloads.'});
+});
+$('view').addEventListener('webglcontextrestored', () => location.reload());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
   syncSoundEffects();
@@ -1074,6 +1154,7 @@ if (native) {
     nativePaid = unlocked === true;
     readBook(save,canPlay);store();journal.refresh();
     const page = stack.at(-1);
+    if (!isPaid() && page.name==='trail')return home();
     if (!isPaid() && playing && !place.free && huntId!=='daily') {
       keep();
       home();
@@ -1164,10 +1245,14 @@ const perf = params.has('perf') && (!native || nativeBenchmark) ? {
   frames:[],t0:null,calls:0,tris:0,
 } : null;
 if (params.get('lines') === '0') view.outlines(false);
+const onTrail=()=>stack.at(-1).name==='trail';
+activeClock(()=>onTrail() || (playing && !perf && !orchard.card.open),ms=>save.activeMs=(save.activeMs??0)+ms,()=>onTrail()?store():keep());
+addEventListener('pagehide',()=>{if(playing)keep();else if(onTrail())store()});
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const gap = now - last, dt = Math.min(100, gap); last = now;
+  if (document.hidden || (!playing && !perf && !$('veil').hidden)) return;
   view.time(now / 1000 % 10000);
   if (playing && hunt && !orchard.card.open) { clock += dt; elapsed += dt; }
   if (!drag && !pinch && Math.hypot(fling.x, fling.y) > .3) { panBy(fling.x, fling.y); const k = Math.pow(.93, dt / 16.7); fling.x *= k; fling.y *= k; }

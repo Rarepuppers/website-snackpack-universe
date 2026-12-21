@@ -113,13 +113,13 @@ try{
     assert.match(await page.locator('.journal header').textContent(),/3\/12/);
     await page.screenshot({path:'/tmp/wh12-free.png'});
     await click('[data-page="snackville"]');
-    assert.equal(await page.locator('[data-act=shop]').count(),kid?0:1);
-    assert.equal(await page.evaluate(()=>offers.length),0);
+    assert.equal(await page.evaluate(()=>offers.length),kid?0:1);
     if(!kid){
-      await click('[data-act=shop]');
-      assert.equal(await page.evaluate(()=>offers[0].reduce((sum,x)=>sum+x.discoveries,0)),9);
-    }
+      assert.equal(await page.evaluate(()=>offers[0].place),'notebook');
+      assert.equal(await page.evaluate(()=>offers[0].places.reduce((sum,x)=>sum+x.discoveries,0)),9);
+    }else assert.equal(await page.locator('[data-act=shop]').count(),0);
     await page.evaluate(()=>window.whosHidingEntitlement(true));
+    await click('[data-page="snackville"]');
     assert.match(await page.locator('.journal header').textContent(),/12\/12/);
     await click('[data-act=ending]');
     assert.equal(await page.locator('.panorama img').count(),4);
@@ -128,5 +128,5 @@ try{
     assert.match(await page.locator('.journal header').textContent(),/12\/12/);
     await page.close();
   }
-  console.log('PASS free, Kid Mode, grown-up entry, simulated unlock and revocation');
+  console.log('PASS free, Kid Mode, direct price, simulated unlock and revocation');
 }finally{await mobile.close();}

@@ -1,3 +1,4 @@
+import {activeClock,selectedSlot,webKey} from '../playtime.js';
 import {mountWorld} from '../world-map.js';
 import {adventure,soundPlayer} from './adventure.js?v=10';
 import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=10';
@@ -116,8 +117,14 @@ const initial=native && new Promise(resolve=>{
   postNative('storybook-hydrate',key);
 });
 const host=await initial;
+const slot=native?0:selectedSlot();
+if(!native){
+  const checkSlot=()=>{if(selectedSlot()!==slot)location.reload()};
+  addEventListener('pageshow',checkSlot);
+  addEventListener('storage',checkSlot);
+}
 const read=k=>{
-  try { return JSON.parse(native ? host.book?.[k]??null : localStorage.getItem(k)); } catch { return null; }
+  try { return JSON.parse(native ? host.book?.[k]??null : localStorage.getItem(webKey(slot,k))); } catch { return null; }
 };
 const settings=host?.settings ?? read('whoshiding_save_v1')?.settings ?? {};
 document.body.classList.toggle('calm',Boolean(settings.calm));
@@ -127,6 +134,8 @@ if (saved && (!Array.isArray(saved.hunt?.found) || !Array.isArray(saved.hunt.gag
     ![saved.camera?.x,saved.camera?.y,saved.camera?.zoom].every(Number.isFinite) ||
     saved.camera.zoom<1 || saved.camera.zoom>maxZoom)) saved=null;
 let hunt = createHunt(brief,saved?.hunt);
+const seen=new Set([...(Array.isArray(saved?.seen)?saved.seen:[]),...hunt.found]);
+let activeMs=Number(saved?.activeMs)||0, foreground=true;
 let zoom = saved?.camera?.zoom;
 let x = saved?.camera?.x ?? chapter.start?.x ?? .5, y = saved?.camera?.y ?? chapter.start?.y ?? .5;
 let scale, regionTimer, noticeTimer, saveTimer, holdTimer, reactionTimer;
@@ -181,9 +190,10 @@ const clamp = (n,min,max) => Math.max(min,Math.min(n,max));
 function persist() {
   clearTimeout(saveTimer);
   if (!scale || !art.naturalWidth) return;
-  const value=JSON.stringify({hunt:saveHunt(hunt),camera:{zoom,x,y},souvenir,cleared,updated:Date.now()});
+  for(const id of hunt.found)seen.add(id);
+  const value=JSON.stringify({activeMs,seen:[...seen],hunt:saveHunt(hunt),camera:{zoom,x,y},souvenir,cleared,updated:Date.now()});
   if (native) postNative('storybook-save',{key,value});
-  else try { localStorage.setItem(key,value); } catch {}
+  else try { if(slot===selectedSlot())localStorage.setItem(webKey(slot,key),value); } catch { announce('Cannot save. Check device storage.',true); }
 }
 function drawScene() {
   const w=scene.clientWidth, h=scene.clientHeight;
@@ -528,6 +538,7 @@ $('replay').onclick=()=>{
   result.close();
   renderProgress(); persist();
 };
+activeClock(()=>foreground && !document.querySelector('dialog[open]'),ms=>activeMs+=ms,persist);
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) {
@@ -547,6 +558,7 @@ if (hunt.doneAt!==null) showResult();
 mission(); updateBook();
 if (native) {
   window.whosHidingVisibility=visible=>{
+    foreground=visible;
     if (!visible) {
       points.clear();
       clearTimeout(holdTimer);
@@ -569,12 +581,12 @@ if (native) {
   void imageURL(chapter.image).then(showArt).catch(()=>announce('Picture unavailable. Open Places to retry.',true));
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=11';
+  const worker='./offline.js?v=12';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=11')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=12')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

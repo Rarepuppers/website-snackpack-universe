@@ -13,7 +13,7 @@ const iconPaths = {
 };
 const icon = id => id ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[id]}"/></svg>` : '';
 const button = (name, action, style = '', symbol = '', attrs = '') => `<button class="button ${style}" type="button" data-a="${action}" ${attrs}>${icon(symbol)}${name}</button>`;
-const page = (title, body, extra = '', back = 'back') => `<section class="page"><header class="topbar"><div class="left"><button class="icon-button" type="button" data-a="${back}" aria-label="Back">${icon('back')}</button><h1 id="title">${title}</h1></div>${extra}</header>${body}</section>`;
+export const page = (title, body, extra = '', back = 'back') => `<section class="page"><header class="topbar"><div class="left"><button class="icon-button" type="button" data-a="${back}" aria-label="Back">${icon('back')}</button><h1 id="title">${title}</h1></div>${extra}</header>${body}</section>`;
 const rating = (value = 0) => `<span class="stars" aria-label="${value} of 3 stars">${'★'.repeat(value)}${'☆'.repeat(3-value)}</span>`;
 export const totalStars = best => bakery.districts.reduce((n, _, i) => n+(best[i+1] || 0),0);
 export const districtOpen = (best, index) => bakery.districts.slice(0, index).every((_, i) => best[i+1] > 0);
@@ -25,7 +25,7 @@ export const outfits = [
 ];
 const unlockFullGame = (style = '') => button('Unlock Full Game','billing',style,'lock');
 const gameplayLock = label => icon('lock')+' '+label;
-export function homeScreen(canResume,native=false,owned=false,buildLabel='',storyLabel='Play the picture',showPrice=native) {
+export function homeScreen(canResume,native=false,owned=false,buildLabel='',storyLabel='Play the picture',showPrice=native,avatar="") {
   const daily=button('Daily Hunt','daily','', 'day');
   const actions=native ? [
     button(storyLabel,'storybook','primary','book'),
@@ -38,11 +38,11 @@ export function homeScreen(canResume,native=false,owned=false,buildLabel='',stor
   ];
   return `<section class="home home-peek">
   <picture class="peek-art" aria-hidden="true"><img src="${artworkUrl('./assets/hiding-hero.webp')}" alt="" fetchpriority="high"></picture>
-  <div class="home-menu">
+  ${avatar}<div class="home-menu">
     <h1 id="title" class="home-title">Who’s <span>Hiding?</span><small>Seek &amp; Find</small></h1>
     <div class="home-actions">${actions.join('')}</div>
     <nav class="home-links" aria-label="More game modes and settings">
-      ${canResume?button('Daily Hunt','daily','','day'):''}${native?button('Stickers','stickers','','book'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}
+      ${canResume?button('Daily Hunt','daily','','day'):''}${native?button('Stickers','stickers','','book'):''}${button('Outfits','seeker','','person')}${button('Settings','settings','','settings')}
       ${native?(owned?button('Full Game unlocked','places','home-full-game','unlock'):showPrice?unlockFullGame('home-full-game'):''):''}
     </nav>
   </div>
@@ -92,12 +92,15 @@ export function resultScreen(result,elapsed,canPlay,remaining,postcard,showPrice
     : !canPlay(place) && id==='daily'
       ? showPrice ? unlockFullGame('honey') : button('Choose a place','result-places')
       : button('Sticker Book','stickers','','book');
+  const paid=PLACES.filter(p=>!p.free);
+  const preview=showPrice && id===4 && place.free
+    ? `<small class="preview"><img alt="" src="${imageFor(paid[0])}">${paid.length} more towns · ${paid.reduce((n,p)=>n+p.districts.length,0)} hunts</small>` : '';
   return page('Hunt complete',`<article class="feature panel"><div class="feature-copy"><span class="label">${mode}</span><h2>${detail}</h2>
     <div class="result-stars">${rating(Number(clear)+Number(sharp)+Number(golden))}</div><div class="result-summary">
     <span>${clear?'✓':'○'} ${found ? `${found} of ${found} found` : 'Hunt cleared'}</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
     <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'} this hunt</p><div class="actions">
     ${primary}
-    ${secondary}${id===4?button('Grand Tour · 30 finds','tour','honey','play'):''}</div></div>
+    ${secondary}${preview}${id===4?button('Grand Tour · 30 finds','tour','honey','play'):''}</div></div>
     <div class="result-art"><img src="${imageFor(place)}" alt="">
       ${postcard?button('Postcard from '+place.host,'postcard','honey'):''}
       ${authored && canPlay(place)?button('Keep exploring','explore')+'<span>'+remaining+'</span>':''}
@@ -115,14 +118,14 @@ export function postcardScreen(place, portrait, count) {
 export function stickerScreen(place,unlocked,portraitFor,best) {
   const cards=stickersFor(place);
   const tab = candidate => `<button class="button" type="button" data-a="sticker-place" data-place="${candidate.id}" aria-pressed="${place.id===candidate.id}">${candidate.short}</button>`;
-  return page('Sticker Book',`<nav class="actions sticker-tabs" aria-label="Places">${PLACES.map(tab).join('')}${earnedPostcard(place,best)?button('Host postcard','postcard','honey'):''}</nav>
+  return page('Sticker Book',`<nav class="actions sticker-tabs" aria-label="Places">${button("My finds","finds","honey")}${PLACES.map(tab).join('')}${earnedPostcard(place,best)?button('Host postcard','postcard','honey'):''}</nav>
     <div class="sticker-grid">${cards.map(card=>`<button class="sticker-card" data-a="sticker" data-id="${card.id}">
       ${unlocked(card.id)?`<img src="${portraitFor(card)}" alt="">`:`<div class="seal">${icon('lock')}</div>`}
       <span><span class="card-title">${unlocked(card.id)?card.name:'Undiscovered'}</span><small>${place.short}</small></span></button>`).join('')}</div>`,
     `<span class="badge">${cards.filter(card=>unlocked(card.id)).length} / ${cards.length} stickers</span>`);
 }
 export function seekerScreen(stars,selected,portraitFor) {
-  return page('My Seeker',`<div class="sticker-grid">${outfits.map((outfit,i)=>`<button class="sticker-card" data-a="outfit" data-index="${i}" aria-pressed="${selected===i}">
+  return page('Seeker outfits',`<div class="sticker-grid">${outfits.map((outfit,i)=>`<button class="sticker-card" data-a="outfit" data-index="${i}" aria-pressed="${selected===i}">
   <img src="${portraitFor(outfit)}" alt=""><span><span class="card-title">${outfit.name}</span>
   <small>${stars<outfit.stars?gameplayLock(`Earn ${outfit.stars-stars} more ${outfit.stars-stars===1?'star':'stars'}`):selected===i?'Wearing':'Try on'}</small></span></button>`).join('')}</div>`,`<span class="badge">${stars} stars</span>`);
 }
