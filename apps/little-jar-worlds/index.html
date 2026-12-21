@@ -73,6 +73,10 @@
 .jar-play span {position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#fff4ce;color:#0a3024;border-radius:50%;display:grid;place-items:center;width:clamp(44px,9vw,80px);aspect-ratio:1;box-shadow:0 2px 18px #0006}
 .jar-play:hover span,.jar-play:focus-visible span {background:#ffce76}
 .jar-play:focus-visible {outline:4px solid currentColor;outline-offset:4px}
+.jar-shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.8vw,22px);margin:1.25rem auto 2rem}
+.jar-shots img{display:block;width:100%;height:auto;border-radius:14px}
+.jar-shots a:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+@media(max-width:760px){.jar-shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script type="application/ld+json">
 {
@@ -169,6 +173,19 @@
         </div>
         <img src="garden.png" width="390" height="844" alt="The Amber Bend jar in Little Jar Worlds">
       </div>
+    </div>
+  </section>
+  <section class="shell" aria-labelledby="jar-gallery">
+    <h2 id="jar-gallery">From a patch of moss to a shelf of tiny worlds</h2>
+    <div class="jar-shots">
+      <a href="01-fern.webp"><img src="01-fern.webp" width="1080" height="1920" alt="Fern in a finished free Woodland jar" loading="lazy"></a>
+      <a href="02-moss.webp"><img src="02-moss.webp" width="1080" height="1920" alt="Plant moss with the ground tools" loading="lazy"></a>
+      <a href="03-tadpole.webp"><img src="03-tadpole.webp" width="1080" height="1920" alt="A free tadpole swims beside a lily pad in Pond Life" loading="lazy"></a>
+      <a href="04-clover.webp"><img src="04-clover.webp" width="1080" height="1920" alt="Clover’s Leaf Green portrait in My frogs" loading="lazy"></a>
+      <a href="05-cupbell.webp"><img src="05-cupbell.webp" width="1080" height="1920" alt="Grow both Cupbell forms in Fern’s free Seed Post" loading="lazy"></a>
+      <a href="06-nook.webp"><img src="06-nook.webp" width="1080" height="1920" alt="Pip in Rainy Reading Nook with the Full Game purchase" loading="lazy"></a>
+      <a href="07-hollow.webp"><img src="07-hollow.webp" width="1080" height="1920" alt="Firefly Hollow at night with the Full Game purchase" loading="lazy"></a>
+      <a href="08-shelf.webp"><img src="08-shelf.webp" width="1080" height="1920" alt="A shelf of Woodland and paid homes" loading="lazy"></a>
     </div>
   </section>
   <section class="shell" aria-labelledby="trailer-title">
