@@ -32,9 +32,10 @@
   b.toDock();
   await measure("book",()=>b.openGuide("lily"),1200);
   b.closeSheet();
+  for(const sp of B.SPECIES)b.save.guide[sp.id]={n:1,best:1};
   for(const tank of B.TANKS){
     const species=B.WATER_BY_ID[tank.water].species;
-    b.save.tanks[tank.id].fish=Array.from({length:tank.size},(_,i)=>({sp:species[i%10],finish:i%6,rare:i%6>=2,size:i%3,pers:i%3}));
+    b.save.tanks[tank.id].fish=Array.from({length:B.capacity(b.save,tank.id)},(_,i)=>({uid:B.nextResident(b.save),sp:species[i%10],finish:i%6,rare:i%6>=2,size:i%3,pers:i%3}));
   }
   for(let i=0;i<20;i++){
     const id=B.TANKS[i%4].id;
@@ -43,7 +44,7 @@
       for(const item of B.DECOS)b.save.decos[item.id]=1;
       for(const [j,t] of B.TANKS.entries()){
         const tank=b.save.tanks[t.id];
-        tank.deco=B.DECOS.slice(j*7,j*7+t.spots).map(d=>d.id);
+        tank.deco=Array.from({length:t.spots},(_,k)=>B.DECOS[(j*7+k)%B.DECOS.length].id);
         tank.display={fern:true,lamp:true,mist:true,stand:true};
       }
     }
@@ -54,5 +55,25 @@
   await measure("change",()=>click("[data-item=anchor]"),1000);
   click("#cancel-edit");
   b.toDock();
+  await measure("first-panorama",()=>b.openTank("panorama"),1700);
+  await measure("panorama-feed",()=>click("#tank-feed"),3200);
+  await measure("pan-right",()=>click("#pan-right"),1100);
+  await measure("turn",()=>click("#pan-turn"),1300);
+  await measure("upright",()=>click("#pan-turn"),1300);
+  b.toDock();
+  if(window.LilySoak){
+    const start=performance.now();
+    for(let i=0;performance.now()-start<1200000;i++){
+      const id=B.TANKS[i%B.TANKS.length].id;
+      const water=B.WATERS[i%B.WATERS.length].id;
+      b.save.settings.evening=!!(i%10>=5);
+      await measure("switch-"+id,()=>b.openTank(id),1100);
+      if(id==="panorama"||id==="galleon")click(i%2?"#pan-left":"#pan-right");
+      await measure("feed-"+id,()=>click("#tank-feed"),8500);
+      b.toDock();b.setWater(water,"clear");await pause(900);
+      await measure("cast-"+water,()=>b.cast(.90),8500);
+      b.toDock();
+    }
+  }
   send("COMPLETE");
 })().catch(e=>console.error("Aquarium benchmark failed",String(e)));

@@ -26,8 +26,8 @@ try{
       for(const sp of B.SPECIES)s.guide[sp.id]={n:1,best:2}
       for(const item of B.DECOS)s.decos[item.id]=1
       const rows=[]
-      for(const sp of ["marigold","starsnapper","lanternfin","oarfish","grandglow","mixed"]){
-        const t=B.TANKS.find(t=>t.id==="abyss"),tank=s.tanks[t.id]
+      for(const id of ["abyss","panorama"])for(const sp of ["marigold","starsnapper","lanternfin","oarfish","grandglow","mixed"]){
+        const t=B.TANKS.find(t=>t.id===id),tank=s.tanks[t.id]
         tank.deco=B.DECOS.slice(0,t.spots).map(d=>d.id)
         tank.display={fern:true,lamp:true,mist:true,stand:true}
         tank.fish=Array.from({length:t.size},(_,i)=>({
@@ -36,7 +36,8 @@ try{
         }))
         b.openTank(t.id)
         for(let j=0;j<8;j++)await new Promise(requestAnimationFrame)
-        rows.push([sp,b.R.stats().calls,b.R.stats().tris])
+        if(b.R.visibleResidents>15)throw Error("resident budget")
+        rows.push([id+"-"+sp,b.R.stats().calls,b.R.stats().tris])
       }
       return rows
     })

@@ -242,10 +242,11 @@
    * fish. Decorations come from orders, relic sets, Guide pages and Daily
    * Spot stamps (`from` says which). */
   var TANKS = [
-    { id: "bowl", name: "Round Bowl", size: 5, spots: 3, water: "lily", free: true },
+    { id: "bowl", name: "Round Bowl", size: 5, expanded: 8, spots: 3, water: "lily", free: true },
     { id: "galleon", name: "Pirate Galleon", size: 12, spots: 6, water: "kelp" },
     { id: "zen", name: "Bamboo Zen", size: 10, spots: 5, water: "lantern" },
-    { id: "abyss", name: "Neon Abyss", size: 15, spots: 7, water: "deep" }
+    { id: "abyss", name: "Neon Abyss", size: 15, spots: 7, water: "deep" },
+    { id: "panorama", name: "Panorama", size: 24, spots: 9, water: "kelp", complete: 2 }
   ];
   var TANK_BY_ID = {}; TANKS.forEach(function (t) { TANK_BY_ID[t.id] = t; });
 
@@ -881,7 +882,7 @@
     return {
       v: 3, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
       lures: { plain: 1 }, lure: "plain", water: "lily", weather: "clear",
-      guide: {}, relics: {}, furniture: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
+      nextResident:1, guide: {}, relics: {}, furniture: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
       cleanup:{seed:0,wait:0,letters:[],history:{},count:0},
@@ -891,10 +892,20 @@
   }
   function migrateSave(s) {
     var save=restoreSave(s);
-    for(var tank of Object.values(save.tanks)){
+    var used=new Set();
+    if(!Number.isSafeInteger(save.nextResident)||save.nextResident<1)save.nextResident=1;
+    for(var home of TANKS){
+      for(var resident of save.tanks[home.id].fish){
+        if(Number.isSafeInteger(resident.uid))save.nextResident=Math.max(save.nextResident,resident.uid+1);
+      }
+    }
+    for(var tank of TANKS.map(t=>save.tanks[t.id])){
       for(var fish of tank.fish){
         if(!Number.isInteger(fish.finish)||!FINISHES[fish.finish])fish.finish=fish.rare?2:0;
         fish.rare=fish.finish>=2;
+        if(!Number.isSafeInteger(fish.uid)||fish.uid<=0||used.has(fish.uid))fish.uid=nextResident(save);
+        used.add(fish.uid);
+
       }
     }
     for(var entry of Object.values(save.guide)){
@@ -913,7 +924,7 @@
       var fresh = freshSave();
       TANKS.forEach(function (t) {
         var x = out.tanks[t.id] = out.tanks[t.id] || { fish: [], deco: [] };
-        x.fish = Array.isArray(x.fish) ? x.fish.slice(0, t.size) : []; x.deco = Array.isArray(x.deco) ? x.deco.slice(0, t.spots) : [];
+        x.fish = Array.isArray(x.fish) ? x.fish.slice(0, t.expanded||t.size) : []; x.deco = Array.isArray(x.deco) ? x.deco.slice(0, t.spots) : [];
         while (x.deco.length < t.spots) x.deco.push(null);
       });
       if (!TANK_BY_ID[out.tank]) out.tank = "bowl";
@@ -967,9 +978,23 @@
   function guideCount(save, water) {
     var w = WATER_BY_ID[water]; return w.species.filter(function (id) { return save.guide[id]; }).length;
   }
+  function nextResident(save) {
+    return save.nextResident++;
+  }
+  function completedWaters(save) {
+    return WATERS.filter(w=>guideCount(save,w.id)===w.species.length).length;
+  }
+  function largeEarned(save) {
+    return guideCount(save,"lily")===WATER_BY_ID.lily.species.length || save.tanks.bowl.fish.length>TANK_BY_ID.bowl.size;
+  }
+  function capacity(save,id) {
+    if(id==="bowl" && largeEarned(save) && (!save.tanks.bowl.compact || save.tanks.bowl.fish.length>TANK_BY_ID.bowl.size))return TANK_BY_ID.bowl.expanded;
+    return TANK_BY_ID[id].size;
+  }
   function tankOpen(save, tank, full) {
     var t = TANK_BY_ID[tank];
     if (t.free) return true;
+    if(t.complete)return !!full && completedWaters(save)>=t.complete;
     return !!full && guideCount(save, t.water) >= 5;
   }
 
@@ -984,7 +1009,7 @@
     castValue: castValue, lineDepth: lineDepth, slots: slots, lanternRadius: lanternRadius, reach: reach,
     upgradeCost: upgradeCost, upgradeNeedsFull: upgradeNeedsFull, matchesOrder: matchesOrder, orderOf: orderOf,
     FINISHES, finishFor, dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
-    guideCount: guideCount, tankOpen: tankOpen,
+    nextResident, completedWaters, largeEarned, capacity, guideCount: guideCount, tankOpen: tankOpen,
     hashSeed: hashSeed, mulberry32: mulberry32
   };
 });

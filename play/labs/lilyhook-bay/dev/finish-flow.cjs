@@ -26,6 +26,29 @@ const B=require('../engine.js')
   for(const quality of ['standard','low']){
     await p.goto('http://localhost/play/labs/lilyhook-bay/index.html?fresh&full&q='+quality)
     await p.waitForFunction(()=>window.__bb?.R,null,{polling:50,timeout:10000})
+    await p.evaluate(()=>{
+      const b=window.__bb,s=b.save,B=window.LilyhookBay
+      b.setFull(false)
+      s.casts=5;s.settings.tips=false;s.settings.sound=false
+      const all=B.WATER_BY_ID.lily.species
+      for(const id of all.slice(0,9))s.guide[id]={n:1,best:1,rare:false}
+      const kept=sp=>({sp,size:0,pers:1,finish:0,rare:false,uid:B.nextResident(s)})
+      s.tanks.bowl.fish=all.slice(0,5).map(kept)
+      b.cast(.86)
+      b.g.caught=[kept(all[8]),kept(all[9])]
+      b.showResults()
+      for(const i of [0,1]){
+        const button=document.querySelector('[data-c=keep][data-i="'+i+'"]')
+        if(button.disabled)throw Error('unlock not available in reward haul')
+        button.click()
+      }
+      document.querySelector('#res-done').click()
+      b.reload()
+      const stored=b.save.tanks.bowl.fish
+      if(stored.length!==7||stored[6].sp!==all[9]||B.capacity(b.save,"bowl")!==8)throw Error("lost reward haul")
+    })
+    await p.goto('http://localhost/play/labs/lilyhook-bay/index.html?fresh&full&q='+quality+'&again')
+    await p.waitForFunction(()=>window.__bb?.R,null,{polling:50,timeout:10000})
     for(const [i,id] of Object.keys(B.BY_ID).entries()){
       const k=i%6
       await p.evaluate(({id,k})=>{

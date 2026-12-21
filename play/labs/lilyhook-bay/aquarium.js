@@ -155,16 +155,36 @@ export function aquarium(low){
     if(shape.liner)shape.liner.material.opacity=items.mist?.95:.73;
   }
   const point=new T.Vector3();
-  const painted=(id,evening)=>paintings[low?id+"Small":id][Number(evening)];
-  let primed;
+  function painted(id,evening){
+    const room=id==="panorama"?"galleon":id;
+    return paintings[low?room+"Small":room][Number(evening)];
+  }
+  // One in-flight decode per plate. Never evict the currently displayed
+  // texture, even if an earlier request finishes after a room change.
+  const plates=new Map();
   function prime(id,evening){
-    if(current || primed)return;
     const src=painted(id,evening);
-    const image=new Image();
-    image.decoding="async";
-    image.src=src;
-    primed={src,image};
-    image.decode().catch(()=>{primed=null;});
+    let task=plates.get(src);
+    if(task){plates.delete(src);plates.set(src,task);return task;}
+    task={};
+    plates.set(src,task);
+    task.ready=loader.loadAsync(src).then(map=>{
+      map.generateMipmaps=false;
+      map.minFilter=T.LinearFilter;
+      map.colorSpace=T.SRGBColorSpace;
+      task.map=map;
+      if(plates.get(src)!==task){map.dispose();return null;}
+      return map;
+    }).catch(()=>{plates.delete(src);return null;});
+    return task;
+  }
+  function trim(){
+    for(const [src,entry] of plates){
+      if(plates.size<=(low?4:5))break;
+      if(entry.map===texture)continue;
+      plates.delete(src);
+      entry.map?.dispose();
+    }
   }
   function light(evening){
     if(!active)return;
@@ -181,30 +201,19 @@ export function aquarium(low){
     // Keep the previous painting until the new one has decoded. Discard stale loads.
     const ticket=++serial;
     const use=map=>{
-      if(ticket!==serial){map.dispose();return;}
-      // Fixed backdrop fills the screen. It never needs a mipmap chain.
-      map.generateMipmaps=false;
-      map.minFilter=T.LinearFilter;
-      map.colorSpace=T.SRGBColorSpace;
-      texture?.dispose();
+      if(ticket!==serial)return;
+      if(!map){current="";backdrop.visible=false;old.forEach(o=>{if(o)o.visible=true});return;}
       texture=map;
       u.plate.value=map;
       u.ratio.value=map.image.width/map.image.height;
       u.night.value=Number(evening);
       old.forEach(o=>{if(o)o.visible=false});
       backdrop.visible=true;
+      trim();
     };
-    const src=painted(id,evening);
-    const ready=primed;
-    primed=null;
-    if(ready?.src===src && ready.image.naturalWidth && ready.image.complete){
-      const map=new T.Texture(ready.image);
-      map.needsUpdate=true;
-      use(map);return;
-    }
-    loader.load(src,use,undefined,()=>{if(ticket===serial){
-      current="";backdrop.visible=false;old.forEach(o=>{if(o)o.visible=true});
-    }});
+    const entry=prime(id,evening);
+    if(entry.map)use(entry.map);
+    else entry.ready.then(use);
   }
   backdrop.visible=false;
   return {
@@ -213,10 +222,19 @@ export function aquarium(low){
       active=scene;
       const {room,shape,id}=scene;
       room.add(backdrop);
-      const plants=garden(id);
+      if(!shape.planted){
+      shape.planted=true;
+      const plants=garden(id==="panorama"?"galleon":id);
+      if(id==="panorama"){
+        plants.scale.x=1.10;
+        plants.position.x=-3;
+        const right=plants.clone();
+        right.position.x=3;right.scale.x=-1.10;
+        shape.group.add(right);
+      }
       shape.group.add(plants);
       shape.procedural.push(...plants.children);
-      backdrop.material.uniforms.roundTank.value=Number(id==="bowl");
+
       if(id==="bowl"){
         const gravel=shape.gravel;
         gravel.scale.setScalar(.82);
@@ -225,7 +243,7 @@ export function aquarium(low){
         for(let i=0;i<gravel.count;i++)gravel.setColorAt(i,tones[i%5]);
         gravel.instanceColor.needsUpdate=true;
       }
-      if(id==="zen"||id==="galleon"){
+      if(id==="zen"||id==="galleon"||id==="panorama"){
         // A translucent frosted back pane keeps the window from competing with fish.
         const liner=new T.Mesh(new T.PlaneGeometry(shape.size[0]-.14,shape.waterY+2.1),
           new T.MeshBasicMaterial({color:id==="zen"?0x236c60:0x145e71,transparent:true,depthWrite:false}));
@@ -235,6 +253,8 @@ export function aquarium(low){
         shape.procedural.push(liner);
         shape.liner=liner;
       }
+      }
+      backdrop.material.uniforms.roundTank.value=Number(id==="bowl");
       decorate(items);
       light(evening);
     },
@@ -251,7 +271,7 @@ export function aquarium(low){
         const x=(key==="lamp"?1:-1)*(1-w*.81);
         piece.material.uniforms.place.value.set(x,2*Math.max(.09,bottom-.10)-1+h,w,h);
       }
-      u.foot.value.set(bottom,point.set(active.id==="galleon"?3:2.4,0,0).project(cam).x*.5*cam.aspect);
+      u.foot.value.set(bottom,point.set(cam.position.x+(active.id==="panorama"?6:active.id==="galleon"?3:2.4),0,0).project(cam).x*.5*cam.aspect);
     }
   };
 }
