@@ -166,5 +166,11 @@
     "Collecting",
     "How do I catch a fish?",
     "Steer between fish on the way down. On the way up, guide your hook towards a favourite."
+  ],
+  "tiny-tracks": [
+    "3D train puzzle",
+    "Railway logic",
+    "What happens if my train falls in?",
+    "Watch where the wheels leave the track. Change a curve or add a bridge, then send the train out again."
   ]
 }
