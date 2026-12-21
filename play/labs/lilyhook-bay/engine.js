@@ -173,6 +173,30 @@
     if(typeof key!=="string" || !Object.hasOwn(SPOTS,key))return false;
     return SPOTS[key].paid ? !!full : guideCount(save,"lily")>=5;
   }
+  // A pass names exactly one route. Never use it as a general entitlement.
+  const TRIPS={
+    kelp:{line:3,tip:"Look for silver schools above the broken mast."},
+    lantern:{line:4,tip:"Watch the lotus roots for darting fish."},
+    deep:{line:5,tip:"Follow the little lights around the basalt ridge."},
+    reef:{line:3,tip:"Look for clownfish near the anemones."},
+    river:{line:2,tip:"Watch for sockeye darting past the boulders."}
+  };
+  const TRIP_CASTS=3;
+  function remaining(save,key){
+    if(typeof key!=="string" || !Object.hasOwn(TRIPS,key) || !(save.casts>=3))return 0;
+    return TRIP_CASTS-(save.tripUses[key]||0);
+  }
+  function activeTrip(save){
+    const key=save.trip;
+    if(!remaining(save,key))return null;
+    const side=SPOTS[key];
+    return save.water===(side?.water||key) && save.spot===(side?key:null) ? key : null;
+  }
+  function tripGear(save,key){
+    if(!key)return save.up;
+    return {...save.up,line:Math.max(save.up.line,TRIPS[key].line),
+      lantern:Math.max(save.up.lantern,key==="deep"?3:0)};
+  }
   function resident(spot,id,name,rarity,min,max,len,speed,depth,body,belly,accent,tail,note){
     BY_ID[id]=F(SPOTS[spot].water,id,name,rarity,min,max,0,len,speed,
       {depth,body,belly,accent,pattern:id,tail},note,{spot});
@@ -1097,7 +1121,7 @@
     var tanks = {};
     TANKS.forEach(function (t) { var deco = []; for (var i = 0; i < t.spots; i++) deco.push(null); tanks[t.id] = { fish: [], deco: deco }; });
     return {
-      v: 3, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
+      v: 3, savedAt: 0, trip:null, tripUses:{}, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
       lures: { plain: 1 }, lure: "plain", water: "lily", spot:null, weather: "clear",
       nextResident:1, guide: {}, relics: {}, furniture: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
@@ -1131,6 +1155,12 @@
       if(!Number.isInteger(entry.latestFinish)||!FINISHES[entry.latestFinish])delete entry.latestFinish;
     }
     if(!spotOpen(save,save.spot,true) || SPOTS[save.spot].water!==save.water)save.spot=null;
+    const uses=save.tripUses;
+    save.tripUses={};
+    for(const key of Object.keys(TRIPS)){
+      if(Number.isInteger(uses?.[key]))save.tripUses[key]=clamp(uses[key],0,TRIP_CASTS);
+    }
+    save.trip=activeTrip(save);
     return save;
   }
   function restoreSave(s) {
@@ -1220,7 +1250,7 @@
     STEP: STEP, RULES_VERSION: RULES_VERSION, HALF: HALF, HOOK_R: HOOK_R, SLICE: SLICE,
     FINDS:FINDS, LETTERS:LETTERS, bankFind:bankFind,
     BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
-    spotOpen, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
+    TRIPS, TRIP_CASTS, remaining, activeTrip, tripGear, spotOpen, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
     LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,
     DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, FRAMES: FRAMES, FRAME_BY_ID: FRAME_BY_ID, DAILY_REWARDS: DAILY_REWARDS,
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,

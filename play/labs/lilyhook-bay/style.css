@@ -455,3 +455,12 @@ button.bonus { display:flex; align-items:center; gap:12px; width:100%; color:#15
   #guest img {width:32px;height:32px}
   .dock-ui:has(#guest:not([hidden])) :is(.title,.daily) {display:none}
 }
+
+.sheet button.trial {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;min-height:48px;margin:10px 0;padding:10px 12px;
+  border:1px solid #a2cebb;border-radius:16px;background:#e1f4e9;
+  color:#15484b;font-size:15px;text-align:left;box-shadow:0 3px #a2cebb;
+}
+.sheet .trial b {color:#fff;background:#20696d;border-radius:12px;padding:7px;text-align:center}
+.sheet .trial:active {transform:translateY(2px);box-shadow:none}
