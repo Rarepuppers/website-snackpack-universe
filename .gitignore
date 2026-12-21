@@ -51,3 +51,6 @@ tools/pinball/shots/
 
 # Keep local playtests out of the published tree
 /dev/
+
+# Local Python helpers for print generation
+__pycache__/

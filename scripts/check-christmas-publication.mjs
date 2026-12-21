@@ -72,7 +72,7 @@ for(const [slug,manifest] of selected){
  }
  if((source && book.reviewedPrintableSha256) || (write && book.event && book.event !== 'christmas')){
   const localPdf=path.join(source,book.sourceFolder ?? book.id,`${slug}.pdf`);
-  assert.equal(record.pdf_sha256,hash(localPdf),`${slug}: reviewed source PDF differs`);
+  assert.equal(book.sourcePrintableSha256 ?? record.pdf_sha256,hash(localPdf),`${slug}: reviewed source PDF differs`);
  }
  const old=evidence.books.find(b=>b.slug===slug);
  if(write){

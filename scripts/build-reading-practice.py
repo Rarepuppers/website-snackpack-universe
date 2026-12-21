@@ -1,5 +1,6 @@
 """One-page, text-only companions for first readers, using verified story lines."""
 from pathlib import Path
+from print_footers import finish
 import json
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.pagesizes import A4
@@ -48,5 +49,6 @@ for book in books:
     c.drawString(44, 48, 'Read the illustrated book at ' + url)
     c.linkURL('https://' + url, (44, 39, 540, 62))
     c.save()
+    finish(path)
     printed = PdfReader(path).pages[0].extract_text()
     assert all(line in printed for line in book['text'])

@@ -1,5 +1,6 @@
 """Import reviewed web-original event books, with the original Christmas defaults."""
 from pathlib import Path
+from print_footers import finish as finish_pdf
 from datetime import date
 import argparse, hashlib, json, html, re, shutil, subprocess
 ROOT=Path(__file__).resolve().parent.parent
@@ -104,9 +105,6 @@ for source,slug in selected:
     stored=ROOT/'data/web-originals'/slug; stored.mkdir(parents=True,exist_ok=True)
     shutil.copy2(src/'manuscript.md',stored/'manuscript.md')
     data['publicationStatus']='published';data['webSlug']=slug
-    if args.use_reviewed_printable:
-        data['reviewedPrintableSha256'] = hashlib.sha256(printable.read_bytes()).hexdigest()
-    (stored/'manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     registry[slug]=f'data/web-originals/{slug}/manifest.json'
     assets = [('cover', data['cover']), *((f'p{p["number"]:02}', p['art']) for p in data['pages'])]
     for key, art in assets:
@@ -158,6 +156,13 @@ for source,slug in selected:
     finish_copy = 'A SnackPack original picture book, free to read together.' if reading_level == 'Read together' else 'A SnackPack original story, free to read online or print.'
     finish=f'<section><div class="shell story-finish-card"><span class="eyebrow">The end · Thank you for reading</span><h2>Share another story</h2><p>{finish_copy}</p><!-- read-next:generated --><!-- /read-next:generated --><div class="stack-inline"><a class="btn btn-secondary" href="./{slug}.pdf" download>Print this book (PDF)</a><a class="btn btn-secondary" href="../">Back to the bookshelf</a></div></div></section>'
     (folder/'index.html').write_text(head+'<body class="story-reader-page"><header class="topbar">'+header+'</header><main>'+hero+'<section class="story-pages" aria-label="Story pages"'+advent_attrs+'><div class="shell">'+chapter_nav+''.join(cards)+'</div></section>'+finish+'</main>'+tail,encoding='utf-8')
+    if install_printable:
+        data['sourcePrintableSha256'] = hashlib.sha256(printable.read_bytes()).hexdigest()
+        published = folder / printable.name
+        finish_pdf(published)
+        if args.use_reviewed_printable:
+            data['reviewedPrintableSha256'] = hashlib.sha256(published.read_bytes()).hexdigest()
+    (stored/'manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 registry_path.write_text(json.dumps(registry,indent=2)+'\n',encoding='utf-8')
 print('Imported',len(selected),'web-original books')
 

@@ -1,7 +1,7 @@
 {
  "version": 2,
  "books": 85,
- "bytes": 238492790,
+ "bytes": 238502834,
  "shared": [
   "/read/",
   "/read/offline-manifest.json",
@@ -84,7 +84,7 @@
     "/read/nutmeg-and-the-tree-that-wouldnt-come/pages/p23.webp",
     "/read/nutmeg-and-the-tree-that-wouldnt-come/pages/p24.webp"
    ],
-   "html_sha256": "8cf865de3ad846c24df2f42e1d01c557e830eecc477e860c912686d1dd095b8e",
+   "html_sha256": "a78fd2618cb97869efec49385f1ceb69f159b9e55b6f25e812367c0a5f4ba95c",
    "bytes": 10146370
   },
   {
@@ -739,7 +739,7 @@
     "/read/wise-owls-library-day/pages/wise-owl-library-day-p3-r2.webp",
     "/read/wise-owls-library-day/pages/wise-owl-library-day-p4-r2.webp"
    ],
-   "html_sha256": "5c68bafc94a191e792b36be33e2ddb1544287a64110210a5ceb2f10261d9ed39",
+   "html_sha256": "8a9fc7ebe10a49992c3af37d6971a2b86433196cd0887867e8b2599fd59cd850",
    "bytes": 520758
   },
   {

@@ -74,3 +74,22 @@ browser. No account or analytics event is created. Forget reading position
 clears the saved book/page. Malformed, retired or structurally stale book
 positions are ignored, and blocked storage never blocks reading. A shared
 explicit page fragment wins; a bare book visit does not jump automatically.
+
+## Printable footers
+
+Install `pymupdf`, `qrcode`, `Pillow`, `reportlab`, `pypdf` and `zxing-cpp` in
+the Python environment used for publishing. Set `PYTHON` for Node builders
+if the interpreter is different from `python3`.
+
+The book and sheet builders use `scripts/print_footers.py`. For handouts
+made outside the website, copy the undecorated PDF into its final site
+directory and run `python3 scripts/print_footers.py path/to/file.pdf` before
+capturing reviewed hashes or making previews. Existing marked downloads
+are skipped. To change the design, start from a fresh body or the original
+source PDF. Keep the source and published hashes separate for event imports.
+
+Rebuild affected collection PDFs with `python3 scripts/build-read-collection-pdfs.py`,
+then run the shelf and collection page builders to update download sizes.
+Run `python3 scripts/print_footers.py --check` to check all page numbers,
+copying terms, final-page app links and QR destinations from rendered pages.
+Inspect the bottom margin on both paper sizes, especially on cut-out sheets.

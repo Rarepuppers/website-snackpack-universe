@@ -1,7 +1,7 @@
 // Builds a printable PDF for each book under read/.
 //
-// Zero dependencies on purpose: this repo has no package.json and no build
-// step, and a static site shouldn't grow a node_modules tree for one script.
+// Dry runs are dependency-free. For --write set PYTHON to an interpreter
+// with the packages documented in scripts/print_footers.py.
 // A PDF can embed a JPEG verbatim as a /DCTDecode stream, so no image library
 // or headless browser is needed -- the source JPEGs are copied in byte-for-byte.
 //
@@ -19,6 +19,8 @@
 //   node scripts/build-read-pdfs.mjs --slug=ten-red-hens --write
 
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
+const written = [];
 import path from "node:path";
 
 const READ = path.resolve("read");
@@ -355,7 +357,9 @@ for (const slug of slugs) {
   const out = path.join(READ, slug, `${slug}.pdf`);
   const mb = (pdf.length / 1048576).toFixed(2);
   console.log(`  ${slug}: ${images.length} pages + ${textPages.length} questions page(s) (${questions.items.length} questions, ${questions.answers.length} answers), ${mb} MB${pdf.length > 3 * 1048576 ? "  <- OVER 3 MB budget" : ""}`);
-  if (WRITE) fs.writeFileSync(out, pdf);
+  if (WRITE) { fs.writeFileSync(out, pdf); written.push(out); }
   built++;
 }
+if (written.length) execFileSync(process.env.PYTHON || 'python3',
+  ['scripts/print_footers.py', ...written], {stdio: 'inherit'});
 console.log(`\n${built} PDF(s) ${WRITE ? "written" : "ready"}.`);
