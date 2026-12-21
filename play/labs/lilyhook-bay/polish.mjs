@@ -18,7 +18,7 @@ export function autoQuality(initial) {
   };
 }
 
-export const visitors={newt:"Pond newt",shrimp:"Garden shrimp",squid:"Ribbon squid",maris:"Maris",dangler:"Great dangler",blobfish:"Blobfish"};
+export const visitors={hammerhead:"Hammerhead shark",pup:"Shark pup",newt:"Pond newt",shrimp:"Garden shrimp",squid:"Ribbon squid",maris:"Maris",dangler:"Great dangler",blobfish:"Blobfish"};
 export function observe(g,seconds,visible,day){
   if(!g.sighting || g.observed)return;
   g.visibleTime=visible?(g.visibleTime||0)+seconds:0;
@@ -27,6 +27,7 @@ export function observe(g,seconds,visible,day){
   return {kind:g.sighting.kind,water:g.water.id,depth:Math.round(g.sighting.depth*g.scale),day};
 }
 export function remember(journal,entry){
+  if(entry.kind==="pup" || entry.kind==="hammerhead")journal.memories.passage ||= entry.day;
   const old=journal.visitors[entry.kind];
   journal.visitors[entry.kind]={...entry,first:old?.first||entry.day,n:(old?.n||0)+1};
 }

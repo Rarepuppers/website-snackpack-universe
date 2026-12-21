@@ -34,6 +34,25 @@ function paint(look, p, x, yn, zs, out) {
   const s = look.seed || 0;
   let a = 0;
   switch (look.pattern) {
+    case "clown": {
+      const stripe=Math.min(Math.abs(x+.28),Math.abs(x+.03+.055*Math.cos(yn*4)),Math.abs(x-.21+.028*yn));
+      if(stripe<.045)out.set("#fff9df");
+      else if(stripe<.077)a=.95;
+      break;
+    }
+    case "tang":
+      if(yn>.69 || Math.hypot((x-.035)*.78,(yn-.33+.55*x)*.9)<.22 ||
+         Math.hypot(x+.115,(yn+.05)*.24)<.102)a=1;
+      if(x<-.28 && Math.abs(yn)<(-x-.28)*6)out.set("#ffce22");
+      break;
+    case "butterfly":
+      if(Math.abs(x-.24-.055*yn)<.057 || Math.hypot(x+.18,(yn-.25)*.25)<.075)a=1;
+      else if(Math.sin((x+.09*yn)*46)>.45)out.lerp(p.belly,.55);
+      break;
+    case "stickleback": a=yn>.04 && Math.sin(x*50+yn*2)>.2?.75:0;break;
+    case "dace": a=Math.abs(yn+.1)<.2?.92:0;break;
+    case "goby": a=yn>-.5 && Math.sin(x*34+yn)>.15?.86:0;break;
+    case "sockeye": a=x>.24-.035*yn || (yn>.4 && Math.sin(x*76+zs)>.7)?.94:0;break;
     case "bass":
       a=x<.3 && Math.abs(yn-.05)<.23 ? .8+.15*Math.cos(x*90) : 0;
       if(yn>.15)out.multiplyScalar(.86+.14*Math.cos(56*x+yn*3));
@@ -71,13 +90,13 @@ class Builder {
 
 export function buildFishGeometry(look, rare) {
   const p = palette(look, rare), B = new Builder();
-  const depth = look.depth, N = 22, M = 14, x0 = -0.42, x1 = 0.5;
+  const depth = look.depth, N = look.resident?44:22, M = look.resident?20:14, x0 = -0.42, x1 = 0.5;
   const ring = [];
   const col = new THREE.Color();
   for (let i = 0; i <= N; i++) {
     const u = i / N, x = x0 + (x1 - x0) * u;
     // Blunt nose, deep shoulders, slim tail stem.
-    const h = Math.max(0.03, depth * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85) * (u > 0.92 ? 1 - (u - 0.92) * 4 : 1));
+    const h = Math.max(0.03, depth * Math.pow(Math.sin(Math.PI * Math.pow(u, look.resident?.92:.72)), look.resident?.55:.85) * (!look.resident && u > 0.92 ? 1 - (u - 0.92) * 4 : 1));
     const cy = -0.06 * depth * Math.sin(Math.PI * u);
     const w = h * 0.56;
     const r = [];
@@ -109,10 +128,28 @@ export function buildFishGeometry(look, rare) {
   };
   const finCol = p.accent.clone().lerp(p.body, look.pattern === "patches" ? 0.6 : 0.25).lerp(new THREE.Color("#ffffff"), 0.12);
   const ts = depth / 0.34;
-  fin(TAILS[look.tail] || TAILS.fork, x0 + 0.02, 0, 1, ts, finCol);
+  if(look.resident){
+    // Separate rays in the caudal fin, with a darker edge at the outer arc.
+    const tail=look.pattern==="tang"?new THREE.Color("#ffce22"):p.body.clone().lerp(p.accent,.35);
+    const fork=look.tail==="fork",fan=look.tail==="veil";
+    const height=fan?.176:fork?.19:.142;
+    const arc=(v)=>{
+      const y=Math.sin(v*1.25);
+      const x=(fan?.37:.26)*(fork?.48+.52*Math.abs(y):Math.cos(v*.91));
+      return [-x,height*y];
+    };
+    const inset=a=>a.map(x=>x*.86);
+    for(let j=-10;j<10;j++){
+      const l=arc(j/10),r=arc((j+1)/10);
+      fin([l,r],x0+.035,0,1,1,p.accent);
+      const colour=tail.clone().lerp(p.belly,j%3===0?.23:.06);
+      for(const sign of [-1,1])fin([inset(l),inset(r)],x0+.035,0,1,1,colour,sign*.004);
+    }
+  }else fin(TAILS[look.tail] || TAILS.fork, x0 + 0.02, 0, 1, ts, finCol);
+  if(look.pattern==="stickleback")for(let i=0;i<3;i++)fin([[0,0],[-.034,.115],[.046,0]],.012+i*.072,.115,1,1,p.accent);
   // Dorsal fin follows the back.
   const top = (x) => { const u = (x - x0) / (x1 - x0); return -0.06 * depth * Math.sin(Math.PI * u) + 0.5 * depth * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85); };
-  const dx0 = look.tail === "veil" ? -0.2 : -0.1, dx1 = 0.2, dh = 0.11 * ts + 0.03;
+  const dx0 = look.tail === "veil" ? -0.2 : -0.1, dx1 = 0.2, dh = look.pattern==="stickleback"?.025:0.11 * ts + 0.03;
   const dors = [];
   for (let k = 0; k <= 6; k++) { const x = dx0 + (dx1 - dx0) * (k / 6); dors.push([x, top(x) - 0.01]); }
   for (let k = 6; k >= 0; k--) { const x = dx0 + (dx1 - dx0) * (k / 6); dors.push([x - 0.06, top(x) + dh * Math.sin(Math.PI * Math.pow(k / 6, 0.7))]); }
@@ -140,8 +177,9 @@ export function buildFishGeometry(look, rare) {
   const halfW = (x) => { const u = (x - x0) / (x1 - x0); return 0.28 * depth * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85); };
   for (const side of [1, -1]) {
     const z = side * (halfW(ex) * 0.82);
-    ball(ex, ey, z, eyeR, new THREE.Color("#1d2326"));
-    ball(ex + eyeR * 0.35, ey + eyeR * 0.4, z + side * eyeR * 0.75, eyeR * 0.32, new THREE.Color("#ffffff"));
+    if(look.resident)ball(ex,ey,z,eyeR*1.13,p.belly);
+    ball(ex, ey, z+(look.resident?side*.017:0), eyeR, new THREE.Color("#1d2326"));
+    ball(ex + eyeR * 0.35, ey + eyeR * 0.4, z + side * (eyeR * 0.75+(look.resident?.017:0)), eyeR * 0.32, new THREE.Color("#ffffff"));
   }
   if (look.whiskers) {
     for (const side of [1, -1]) {

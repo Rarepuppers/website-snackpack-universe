@@ -45,13 +45,20 @@ export function createRenderer(canvas, opts = {}) {
   const fishGeo = {}, fishMat = {}, glowMats = [];
   function speciesKey(sp, rare) {
     return BB.BY_ID[sp]?sp+"#"+tier(rare):sp; }
-  function willowBass(level) {
+  function bonusGeometry(sp,level) {
     const [body,belly,accent]=[
       ["#809743","#fff5cc","#224633"],["#469980","#fff9cc","#14384c"],
       ["#5285c6","#d7fafa","#1b3152"],["#c58740","#ffebba","#5c2920"],
       ["#ef642b","#ffdd8e","#712b24"],["#603c9f","#9aefdc","#231d47"]
     ][level];
-    const geo=buildFishGeometry({...BB.BY_ID.bass.look,body,belly,accent,pattern:"bass"},false);
+    const look={...BB.BY_ID[sp].look};
+    if(sp==="bass")Object.assign(look,{body,belly,accent,pattern:"bass"});
+    else if(level>0){
+      for(const [key,c] of Object.entries({body,belly,accent}))
+        look[key]=new THREE.Color(look[key]).lerp(new THREE.Color(c),level===1?.26:.5);
+    }
+    look.resident=!!BB.BY_ID[sp].spot;
+    const geo=buildFishGeometry(look,false);
     const p=geo.attributes.position,coat=new Float32Array(p.count*4);
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i);
@@ -61,7 +68,7 @@ export function createRenderer(canvas, opts = {}) {
   }
   function geoFor(sp, rare, animate=false) {
     const k = speciesKey(sp, rare)+(animate?":tank":"");
-    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = sp==="bass"?willowBass(tier(rare)):ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2); }
+    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = (s?.spot || sp==="bass")?bonusGeometry(sp,tier(rare)):ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2); }
     return fishGeo[k];
   }
   // Glowing fish draw after the darkness veil, so they shine in the deep.
@@ -1323,6 +1330,12 @@ export function createRenderer(canvas, opts = {}) {
         m.position.set(fx,-fd,0);
         const away=THREE.MathUtils.smoothstep(Math.hypot(fx-view.hookX,fd-view.hookD),f.len*.6+.35,f.len*.6+1.9);
         const bank=swimLane(m,f,swimTime.value,camera,away,calm);
+        if(g.tactic?.id===f.id && g.tactic.mask && !f.caught){
+          const t=g.tactic.mask;
+          m.position.z+=( -.79-m.position.z)*t;
+          m.position.x+=(fx-m.position.x)*t;
+          m.position.y+=(-fd-.045*f.len-m.position.y)*t;
+        }
         if (f.caught) {
           if (m.material !== matFor(f.sp, true)) m.material = matFor(f.sp, true);
           if(m.userData.caughtAt==null){
