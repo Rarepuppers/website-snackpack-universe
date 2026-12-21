@@ -146,3 +146,52 @@ for (const key of ['dice-jump', 'rook-sweep']) {
   assert.ok(recovered && stranded)
   console.log(key, recovered, 'alternate wins and', stranded, 'dead ends')
 }
+
+// Check the new boards against geometry independent of the hint routines.
+for (const p of boards['ice-glide']) {
+  const { n, board, moves } = p
+  let from = board.indexOf(2)
+  for (const to of moves) {
+    const dx = to % n - from % n, dy = Math.floor(to/n) - Math.floor(from/n)
+    assert.ok((dx === 0) !== (dy === 0))
+    const d = Math.sign(dx) || n * Math.sign(dy)
+    for (let i = from+d; i !== to; i += d) assert.ok([0,2].includes(board[i]))
+    assert.notEqual(board[to],1)
+    const edge = dx ? to % n === (dx > 0 ? n-1 : 0) : board[to+d] == null
+    assert.ok(board[to] === 3 || edge || board[to+d] === 1)
+    from = to
+  }
+  assert.equal(board[from],3)
+}
+for (const p of boards['pearl-pairs']) {
+  const board = p.board.slice()
+  const selected = Solo.position('pearl-pairs',p,[p.moves[0]])
+  assert.deepEqual(selected.tap(p.moves[0]),[])
+  assert.equal(selected.moves,0)
+  for (let i=0; i<p.moves.length; i+=2) {
+    const a=p.moves[i], b=p.moves[i+1]
+    assert.ok(a !== b && board[a] && board[a] === board[b])
+    board[a]=board[b]=0
+    const clear = (x,y) => {
+      const step = Math.sign(y-x)*(x%p.n === y%p.n ? p.n : 1)
+      for (let j=x; j!==y; j+=step) if (board[j]) return false
+      return !board[y]
+    }
+    assert.ok([a-a%p.n+b%p.n,b-b%p.n+a%p.n].some(c => clear(a,c) && clear(c,b)))
+  }
+  assert.ok(board.every(v=>!v))
+}
+for (const p of boards['knight-watch']) {
+  const { n, board, moves } = p
+  assert.ok(moves.every(i => board[i] === 1))
+  const covers = (list) => board.every((v,i) => v !== 2 || list.some(j =>
+    (i%n - j%n)**2 + (Math.floor(i/n) - Math.floor(j/n))**2 === 5))
+  assert.ok(covers(moves))
+  const slots = board.flatMap((v,i) => v === 1 ? [i] : [])
+  function shorter(start,list) {
+    if (list.length === moves.length-1) return covers(list)
+    return slots.some((v,i) => i >= start && shorter(i+1,list.concat(v)))
+  }
+  assert.ok(!shorter(0,[]))
+}
+console.log('Slide stops, clear links, selection cancellation and minimum knight counts verified')

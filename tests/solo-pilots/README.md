@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has three private solo routes in development or when exported locally with
+Each volume has four private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/ice-glide | 24 ice mazes with shortest routes |
+| 2 | /game/pearl-pairs | 24 reverse-built matching trays |
+| 3 | /game/knight-watch | 24 minimum-knight coverage puzzles |
 | 1 | /game/color-flood | 24 connected regions with a verified move budget |
 | 2 | /game/dice-jump | 24 exact-distance routes to the crown |
 | 3 | /game/rook-sweep | 24 captures-only rook puzzles |
@@ -15,6 +18,10 @@ EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 | 1 | /game/peg-solitaire | 24 reverse-built marble layouts |
 | 2 | /game/lantern-flip | 24 lantern grids |
 | 3 | /game/knights-tour | 24 knight paths, including full 5×5, 6×6 and 7×7 tours |
+
+Ice Glide finds a shortest route from the current square. Pearl Pairs searches
+for a complete continuation within a fixed search budget. Knight Watch checks
+whether the remaining knights can cover every unguarded crown.
 
 Each board saves independently. A hint follows one known solution in Peg Solitaire, Knight’s Tour, Marble Sweep, Number Trail, Color Flood, Dice Jump and Rook Sweep. Undo can bring a player back to that route. Lantern Flip hints
 account for any combination of previous flips. Other valid solutions also win.
@@ -35,6 +42,7 @@ and the delivered marble, bulb, pawn, tree, queen and knight artwork from the th
 node ../../../scripts/sync-brain-tables.cjs --check
 node ../../../shared-game-logic/brain-table/solo/build.cjs --check
 node check.cjs
+SOLO_GAMES=ice-glide,pearl-pairs,knight-watch node browser.cjs
 node browser.cjs
 node browser.cjs /path/to/volume1-export /path/to/volume2-export /path/to/volume3-export
 node ../table-art/verify.cjs

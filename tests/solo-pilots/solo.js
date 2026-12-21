@@ -102,6 +102,7 @@ function render() {
       img.draggable = false
       tile.append(img)
       if (key === 'number-trail' && a.active) tile.dataset.step = String(v)
+      if (key === 'knight-watch' && a.text) tile.dataset.step = a.text
     } else if (a.text) {
       tile.textContent = a.text
       tile.style.color = a.ink

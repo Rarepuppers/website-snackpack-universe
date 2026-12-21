@@ -69,9 +69,15 @@ async function test(browser, key, width, root) {
       assert.equal(await p.locator('.tile.hint').count(), expected.length)
       for (const i of expected) assert.ok(await cell(i).locator('.tile.hint').isVisible())
     }
-    const first = key === 'peg-solitaire' ? 2 : 1
+    const first = key === 'peg-solitaire' || key === 'pearl-pairs' ? 2 : 1
     for (const i of seq.slice(0, first)) await cell(i).tap()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
+    if (key === 'knight-watch') assert.ok(await p.getByLabel(/, guarded crown/).count())
+    if (key === 'pearl-pairs') {
+      await cell(seq[2]).tap()
+      await cell(seq[2]).tap()
+      await p.getByText('Choose a framed pearl.', {exact:true}).waitFor()
+    }
     await p.waitForTimeout(180)
     await p.reload()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
@@ -131,7 +137,10 @@ async function test(browser, key, width, root) {
 ;(async () => {
   const b = await chromium.launch()
   try {
+    const only = process.env.SOLO_GAMES?.split(',')
+    if (only) for (const key of only) assert.ok(Object.hasOwn(boards,key), 'Unknown game ' + key)
     const tests = Object.keys(boards).map(async (k, i) => {
+      if (only && !only.includes(k)) return
       if (roots.length) {
         assert.equal(roots.length, 3)
         for (const w of [390, 320]) await test(b, k, w, roots[i % 3])

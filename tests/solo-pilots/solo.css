@@ -243,6 +243,7 @@ nav + nav {
   border-color: #fff2a5;
   outline: none;
 }
+[data-game='knight-watch'] .tile[data-step]::after,
 [data-game='number-trail'] .tile[data-step]::after {
   content: attr(data-step);
   position: absolute;
@@ -258,7 +259,7 @@ nav + nav {
   text-align: center;
 }
 
-:is([data-game='color-flood'], [data-game='dice-jump'], [data-game='rook-sweep']) #board .tile.ready:not(.hint) {
+:is([data-game='color-flood'], [data-game='dice-jump'], [data-game='rook-sweep'], [data-game='ice-glide'], [data-game='pearl-pairs'], [data-game='knight-watch']) #board .tile.ready:not(.hint) {
   border-color: #51e8bf;
   box-shadow: inset 0 -3px 4px #005e5040;
 }
@@ -278,3 +279,6 @@ nav + nav {
 .cleared-tray strong { font-size: 1.4rem; color: #fff2a5 }
 #board .cleared-tray img { width: 42px; height: 42px; vertical-align: middle }
 #board .cleared-tray img:nth-child(2) { width: 64px; height: 64px }
+[data-game='ice-glide'] .tile { box-shadow: inset 0 3px 0 #ffffff45, inset 0 -3px 0 #0d3d6426; }
+[data-game='pearl-pairs'] .tile { border-radius: 25%; }
+[data-game='knight-watch'] .tile img { width: 86%; height: 86%; }

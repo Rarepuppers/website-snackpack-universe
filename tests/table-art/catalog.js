@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "ice-glide": [
+      "night",
+      "#166587"
+    ],
+    "pearl-pairs": [
+      "felt",
+      "#08655f"
+    ],
+    "knight-watch": [
+      "wood",
+      "#65428a"
+    ],
     "color-flood": [
       "felt",
       "#096759"
