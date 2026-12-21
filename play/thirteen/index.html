@@ -286,7 +286,7 @@
         <div>
           <span class="eyebrow">Play on the go</span>
           <h2>Like it? Take it offline.</h2>
-          <p data-store-copy="play">Keep this tab for online tables with friends. For solo games away from Wi-Fi, Brain Games Vol 2 includes Standard Thirteen, Picross and Ludo on Android.</p>
+          <p data-store-copy="play">Keep this tab for online tables with friends. Brain Games Vol 2 includes Standard Thirteen free on Android. Play offline against three computer players. Practise tricky hands in eight lessons and eight challenges.</p>
           <p data-store-copy="apple">On iPhone or iPad? Snackpack Brain Games has Hearts, Spades, Solitaire and more card games to play offline. No ads.</p>
           <ul class="funnel-points">
             <li>Plays fully offline — flights, commutes, anywhere</li>
@@ -1124,6 +1124,15 @@ function cpuChoosePlay(state, playerIdx) {
     }
   }
 
+  function replyHint(table) {
+    var high = table.cards[table.cards.length - 1];
+    if (gs.mode === "standard" && high.value === 2) {
+      if (table.type === "single") return "Play a higher 2, chop with a quad or 3+ consecutive pairs, or pass.";
+      if (table.type === "pair") return "Play a higher pair of 2s, chop with 4+ consecutive pairs, or pass.";
+    }
+    return comboName(table) + " · Beat " + cardLabel(high) + " with the same shape and length, or pass.";
+  }
+
   function updateActions() {
     var myTurn = gs.phase === "playing" && gs.currentPlayer === 0 && !(practice && practice.done);
     var combo = identifyCombo(selected, gs.mode);
@@ -1143,10 +1152,13 @@ function cpuChoosePlay(state, playerIdx) {
         : combo ? "Picked for your turn: " + comboName(combo) + "." : "";
       return;
     }
-    if (selected.length === 0) hintEl.textContent = gs.isFirstTurn ? "Tap cards to select — your opening play must include 3♠." : "Tap cards to build a combination.";
-    else if (!combo) hintEl.textContent = "That's not a valid combination.";
-    else if (!validPlay) hintEl.textContent = gs.isFirstTurn ? "Your first play must include 3♠." : "Selected " + comboName(combo) + " — doesn't beat the table.";
-    else hintEl.textContent = "Ready: " + comboName(combo) + ".";
+    if (gs.isFirstTurn && !selected.some(c => c.value === 3 && c.suit === 0))
+      hintEl.textContent = "Include 3♠ in your opening play.";
+    else if (validPlay) hintEl.textContent = selected.length === gs.players[0].hand.length
+      ? "Play these cards to win the deal." : "Ready: " + comboName(combo) + ".";
+    else if (gs.lastCombo) hintEl.textContent = replyHint(gs.lastCombo);
+    else if (selected.length) hintEl.textContent = "Try matching ranks or a run of 3 or more consecutive cards.";
+    else hintEl.textContent = "Choose a single card or a combination to lead.";
   }
 
   function scheduleCpu() {
@@ -1177,6 +1189,7 @@ function cpuChoosePlay(state, playerIdx) {
       else practicePrompt.textContent = "Goal missed. Retry this position when you’re ready.";
       return;
     }
+    window.SnackPack?.countRoundFinish?.();
     if (series) {
       series.results = sessionApi.settleDeal(series, series.deal, gs.winner, gs.players.map(player => player.hand.length)).results;
       updateSeries();
@@ -1272,6 +1285,7 @@ function cpuChoosePlay(state, playerIdx) {
     if (gs.isFirstTurn && !selected.some(function (c) { return c.value === 3 && c.suit === 0; })) return;
     if (checkPracticeAction(combo)) return;
     var isChop = gs.lastCombo && combo.type !== gs.lastCombo.type;
+    if (!practice) window.SnackPack?.countFirstMove?.();
     applyPlay(gs, 0, combo);
     if (window.SnackPackAudio) window.SnackPackAudio.play(isChop ? "success" : "place");
     selected = [];
@@ -1285,6 +1299,7 @@ function cpuChoosePlay(state, playerIdx) {
   passBtn.addEventListener("click", function () {
     if (gs.currentPlayer !== 0 || gs.phase !== "playing" || !gs.lastCombo || gs.lastPlayerIdx === 0) return;
     if (checkPracticeAction("pass")) return;
+    if (!practice) window.SnackPack?.countFirstMove?.();
     applyPass(gs, 0);
     if (window.SnackPackAudio) window.SnackPackAudio.play("tick");
     selected = [];

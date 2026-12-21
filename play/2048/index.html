@@ -125,6 +125,13 @@
 <style>
 @media (max-width: 420px) {
   .game-board-wrap { margin-inline: -14px; }
+  #g-sizes button { padding-inline: 8px; min-height: 44px; }
+  #g-sizes { font-size: .9rem; }
+
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g2048-tile.merged { animation: merge-pop 160ms ease-out; }
+  @keyframes merge-pop { 45% { transform: scale(1.09); } }
 }
 #g-board[data-swipe]::after {
   content: "↔  Swipe to slide";
@@ -185,7 +192,8 @@
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;margin-bottom:10px;">
-          <div class="seg" role="group" aria-label="Board size" id="g-sizes">
+          <div class="seg" role="group" aria-label="Board size or Quick game" id="g-sizes">
+            <button type="button" data-size="quick" aria-pressed="false">Quick 64</button>
             <button type="button" data-size="3" aria-pressed="false">3×3</button>
             <button type="button" data-size="4" aria-pressed="true">4×4</button>
             <button type="button" data-size="5" aria-pressed="false">5×5</button>
@@ -208,7 +216,7 @@
         </div>
         <aside class="sp-suggestion" id="t-app-reminder" hidden>
           <strong>Play 2048 offline</strong>
-          <p>Brain Games is free to start, with no ads and an optional one-time unlock.</p>
+          <p>Play Quick, Tiny and Classic free. Try Giant 6×6 with the optional Pro unlock.</p>
           <span data-result-link></span>
           <button type="button" id="t-app-reminder-dismiss">Maybe later</button>
           <button type="button" data-hide>Hide suggestions</button>
@@ -224,7 +232,7 @@
         <div>
           <span class="eyebrow">Snackpack Brain Games</span>
           <h2>Play 2048 offline. No ads.</h2>
-          <p>Try Dominoes in the same app. Every game has a free mode. Unlock more with one optional purchase.</p>
+          <p>Play Quick, Tiny and Classic free in Brain Games Vol 1. Keep your top three scores for each board. One optional Pro purchase adds 5×5 and Giant 6×6.</p>
           <ul class="funnel-points">
             <li><span data-game-count="vol1Ios">26</span> games on iPhone and iPad</li>
             <li><span data-game-count="vol1">25</span> games on Android</li>
@@ -251,7 +259,7 @@
   <section>
     <div class="shell seo-prose">
       <h2>How to play 2048</h2>
-      <p>2048 is played on a 4×4 grid. Each move slides every tile as far as it can go in one direction — up, down, left, or right. When two tiles with the same number collide, they merge into a single tile worth their sum: two 2s become a 4, two 4s become an 8, and so on. After every move that changes the board, a new tile (usually a 2, occasionally a 4) appears in a random empty cell. Reach the 2048 tile to win — but you can keep going to push your score as high as possible.</p>
+      <p>Classic uses a 4×4 grid. For a shorter round, choose Quick 64 and merge two 32s to win. Each move slides every tile as far as it can go in one direction — up, down, left, or right. When two tiles with the same number collide, they merge into a single tile worth their sum: two 2s become a 4, two 4s become an 8, and so on. After every move that changes the board, a new tile (usually a 2, occasionally a 4) appears in a random empty cell. Reach the 2048 tile to win — but you can keep going to push your score as high as possible.</p>
 
       <h3>Strategy tips</h3>
       <ul>
@@ -351,12 +359,17 @@
   // the same moves give everyone the same board.
   var SIZES = [3, 4, 5];
   var SIZE = 4;
+  var quick = false;
   var dailyIso = null;
-  try { SIZE = SIZES.indexOf(+localStorage.getItem("sp_2048_size")) >= 0 ? +localStorage.getItem("sp_2048_size") : 4; } catch (e) {}
+  try {
+    var savedSize = localStorage.getItem("sp_2048_size");
+    quick = savedSize === "quick";
+    if (SIZES.includes(+savedSize)) SIZE = +savedSize;
+  } catch (e) {}
   var dq = new URLSearchParams(location.search).get("daily");
   var todayIso = window.SnackPackDaily ? window.SnackPackDaily.today() : new Date().toISOString().slice(0, 10);
-  if (dq && dq === todayIso) { dailyIso = dq; SIZE = 4; }
-  function bestKey() { return dailyIso ? "sp_2048_best_daily_" + dailyIso : SIZE === 4 ? "sp_2048_best" : "sp_2048_best_" + SIZE; }
+  if (dq && dq === todayIso) { dailyIso = dq; quick = false; SIZE = 4; }
+  function bestKey() { return quick ? "sp_2048_best_quick" : dailyIso ? "sp_2048_best_daily_" + dailyIso : SIZE === 4 ? "sp_2048_best" : "sp_2048_best_" + SIZE; }
   function mulberry32(a) {
     return function () {
       a = (a + 0x6d2b79f5) | 0;
@@ -406,7 +419,8 @@
     var st = JSON.parse(history.pop());
     grid = st.g; score = st.s; over = st.o; won = st.w; uid = st.u;
     if (undoBtn) undoBtn.disabled = history.length === 0;
-    statusEl.textContent = "Move undone.";
+    window.SnackPackShare?.hide?.();
+    statusEl.textContent = quick ? "Move undone. Reach 64." : "Move undone.";
     statusEl.className = "game-status";
     render();
   }
@@ -421,15 +435,17 @@
       cell.className = "g2048-cell";
       gridEl.appendChild(cell);
     }
-    best = parseInt(localStorage.getItem(bestKey()) || "0", 10) || 0;
+    try { best = parseInt(localStorage.getItem(bestKey()), 10) || 0; } catch { best = 0; }
+    document.getElementById("g-daily").setAttribute("aria-pressed", String(!!dailyIso));
     bestEl.textContent = best;
     document.querySelectorAll("#g-sizes [data-size]").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(!dailyIso && +b.dataset.size === SIZE));
+      b.setAttribute("aria-pressed", String(!dailyIso && b.dataset.size === (quick ? "quick" : String(SIZE))));
     });
   }
   buildBoard();
 
   function reset() {
+    window.SnackPackShare?.hide?.();
     grid = [];
     for (var r = 0; r < SIZE; r++) { grid[r] = []; for (var c = 0; c < SIZE; c++) grid[r][c] = null; }
     score = 0; over = false; won = false; uid = 1;
@@ -438,7 +454,7 @@
     scoreEl.textContent = "0";
     rnd = dailyIso ? dailyRandom(0) : Math.random;
     boardEl.toggleAttribute("data-swipe", navigator.maxTouchPoints > 0);
-    statusEl.textContent = dailyIso ? "Today's daily: the same tiles for everyone today. Play until no moves are left." : navigator.maxTouchPoints ? "Swipe in any direction to merge matching tiles." : "Use the arrow keys or swipe to start.";
+    statusEl.textContent = quick ? "Quick · Merge two 32s to reach 64." : dailyIso ? "Today's daily: the same tiles for everyone today. Play until no moves are left." : navigator.maxTouchPoints ? "Swipe in any direction to merge matching tiles." : "Use the arrow keys or swipe to start.";
     statusEl.className = "game-status";
     addRandom(); addRandom();
     if (boardEl.hasAttribute("data-swipe")) {
@@ -477,6 +493,10 @@
       if (!t) continue;
       var el = document.createElement("div");
       el.className = "g2048-tile";
+      if (t.merged) {
+        el.classList.add("merged");
+        delete t.merged;
+      }
       el.dataset.v = t.v;
       var number = document.createElement("span");
       number.textContent = t.v;
@@ -489,7 +509,7 @@
       tilesEl.appendChild(el);
     }
     scoreEl.textContent = score;
-    if (score > best) { best = score; bestEl.textContent = best; localStorage.setItem(bestKey(), String(best)); }
+    if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem(bestKey(), String(best)); } catch {} }
   }
 
   function slide(line) {
@@ -499,9 +519,8 @@
     for (var i = 0; i < vals.length; i++) {
       if (i + 1 < vals.length && vals[i].v === vals[i + 1].v) {
         var nv = vals[i].v * 2;
-        out.push({ v: nv });
+        out.push({ v: nv, merged: true });
         gained += nv;
-        if (nv === 2048) won = true;
         i++;
       } else {
         out.push({ v: vals[i].v });
@@ -545,14 +564,35 @@
 
     if (!moved) return;
     boardEl.removeAttribute("data-swipe");
-    if (!dailyIso && !history.length) statusEl.textContent = "Merge two matching tiles to double their value.";
+    if (!dailyIso && !quick && !history.length) statusEl.textContent = "Merge two matching tiles to double their value.";
     snapshot();
+    var peak = Math.max(...newGrid.flat().map(t => t?.v || 0));
+    var previousPeak = Math.max(...grid.flat().map(t => t?.v || 0));
+    won = previousPeak < 2048 && peak >= 2048;
     grid = newGrid;
     score += gained;
     addRandom();
     window.SnackPack?.countFirstMove?.();
+    if (quick) window.SnackPack?.countQuickMove?.();
     render();
 
+    if (gained) window.SnackPackAudio?.play(won || (quick && peak >= 64) ? "win" : "pop");
+    if (quick && peak >= 64) {
+      over = true;
+      history = [];
+      undoBtn.disabled = true;
+      statusEl.textContent = "Quick complete! You made 64 in " + (uid - 3) + " moves.";
+      statusEl.className = "game-status game-status--win";
+      document.getElementById("after-game").hidden = false;
+      window.SnackPack?.countRoundFinish?.(true);
+      window.SnackPack?.roundComplete?.();
+      window.SnackPackShare?.result({ game: "2048", headline: "Quick 64 in " + (uid - 3) + " moves" });
+      resume?.clear();
+      return;
+    }
+    if (quick) statusEl.textContent = "Quick · Highest " + peak + " · Goal 64";
+    else if (!dailyIso && peak > previousPeak && peak >= 32 && peak < 2048)
+      statusEl.textContent = "You made " + peak + "! Next tile: " + (peak * 2) + ".";
     if (won) {
       statusEl.textContent = "You reached 2048! 🎉 Keep going for a higher score.";
       var w = won; won = false; // only celebrate once
@@ -568,6 +608,7 @@
       });
     }
     if (!hasMoves()) {
+      window.SnackPack?.countRoundFinish?.(false);
       over = true;
       document.getElementById("after-game").hidden = false;
       if (!dailyIso) window.SnackPack?.roundComplete?.();
@@ -622,10 +663,10 @@
   });
   document.querySelectorAll("#g-sizes [data-size]").forEach(function (b) {
     b.addEventListener("click", function () {
-      var n = +b.dataset.size;
-      if (n === SIZE && !dailyIso) return;
+      var n = b.dataset.size;
+      if (b.getAttribute("aria-pressed") === "true") return;
       if (resume) resume.save();
-      SIZE = n; dailyIso = null;
+      quick = n === "quick"; SIZE = quick ? 4 : +n; dailyIso = null;
       try { localStorage.setItem("sp_2048_size", String(n)); } catch (e) {}
       if (window.history.replaceState && location.search) window.history.replaceState(null, "", location.pathname);
       buildBoard();
@@ -636,7 +677,7 @@
   document.getElementById("g-daily").addEventListener("click", function () {
     if (dailyIso) return;
     if (resume) resume.save();
-    dailyIso = todayIso; SIZE = 4;
+    dailyIso = todayIso; quick = false; SIZE = 4;
     if (window.history.replaceState) window.history.replaceState(null, "", location.pathname + "?daily=" + dailyIso);
     buildBoard();
     reset();
@@ -666,7 +707,7 @@
     resume = window.SnackPackResume.attach({
       game: "2048",
       // 4×4 keeps the original "default" variant so existing saved runs resume.
-      variant: function () { return dailyIso ? "daily-" + dailyIso : SIZE === 4 ? "default" : "size-" + SIZE; },
+      variant: function () { return quick ? "quick" : dailyIso ? "daily-" + dailyIso : SIZE === 4 ? "default" : "size-" + SIZE; },
       serialize: function () {
         return { grid: grid, score: score, over: over, won: won, uid: uid, history: history.slice(-50) };
       },
@@ -679,7 +720,7 @@
         scoreEl.textContent = String(score);
         statusEl.className = "game-status";
         boardEl.removeAttribute("data-swipe");
-        statusEl.textContent = "Saved game restored.";
+        statusEl.textContent = quick ? "Quick restored · Reach 64." : "Saved game restored.";
         render();
         return true;
       },

@@ -174,6 +174,9 @@ test("Thirteen offers the Android app once, after two completed solo deals", asy
     }
     await expect(page.locator("#t-status")).toContainText(/win/);
     await expect(page.locator("#after-game")).toBeVisible();
+    const counts = await page.evaluate(() => window.SP_EVENTS_DEBUG);
+    expect(counts.filter(e => e.endsWith("/first-move"))).toHaveLength(deal === 2 ? 0 : 1);
+    expect(counts.filter(e => e.endsWith("/round-finish"))).toHaveLength(1);
     if (deal === 3) {
       await page.locator("[data-invite]").click();
       await expect(page.locator(".th-friends-dialog")).toBeVisible();

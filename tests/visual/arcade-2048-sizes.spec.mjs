@@ -103,3 +103,39 @@ test("a scoreless move saves, and switching sizes offers the old board", async (
   await page.locator("#g-new").click();
   await expect(page.getByRole("button", { name: "Resume game" })).toHaveCount(0);
 });
+
+test("Quick 64 ends on target and leaves Classic saves, wins and records alone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    window.SP_EVENTS_DEBUG = [];
+    localStorage.setItem("sp_2048_best", "999");
+    const grid = Array.from({ length: 4 }, () => Array(4).fill(null));
+    grid[0][0] = { v: 32 };
+    grid[0][1] = { v: 32 };
+    localStorage.setItem("sp_2048_save_quick", JSON.stringify({
+      schemaVersion: 1, gameVersion: 1, updatedAt: Date.now(), variant: "quick",
+      payload: { grid, score: 200, uid: 31, history: [] }
+    }));
+  });
+  await page.goto("/play/2048/");
+  for (const key of ["ArrowUp", "ArrowLeft", "ArrowDown"]) await page.keyboard.press(key);
+  const classic = await layout(page);
+  await page.getByRole("button", { name: "Quick 64" }).click();
+  await page.getByRole("button", { name: "Resume game" }).click();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#g-status")).toContainText("Quick complete");
+  await expect(page.locator("#g-best")).toHaveText("264");
+  await expect(page.locator("#g-undo")).toBeDisabled();
+  await page.keyboard.press("ArrowDown");
+  await page.getByRole("button", { name: "Play again" }).click();
+  await expect(tiles(page)).toHaveCount(2);
+  const events = await page.evaluate(() => window.SP_EVENTS_DEBUG);
+  expect(events.filter(e => e.endsWith("/quick-move"))).toHaveLength(1);
+  expect(events.filter(e => e.endsWith("/quick-win"))).toHaveLength(1);
+  expect(events).not.toContain("/arcade/2048/win");
+  await page.locator('[data-size="4"]').click();
+  await page.getByRole("button", { name: "Resume game" }).click();
+  expect(await layout(page)).toBe(classic);
+  await expect(page.locator("#g-best")).toHaveText("999");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

@@ -13,7 +13,7 @@
  * couple of shared scripts. So we precache the shell and let each game page
  * cache itself the first time it's visited.
  */
-const CACHE = "snackpack-arcade-v82";
+const CACHE = "snackpack-arcade-v83";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
@@ -81,6 +81,7 @@ const SHELL = [
   "/cloudflareinsights.js",
   "/play/play.css?v=13",
   "/play/tiles/2048.webp",
+  "/play/2048/",
   "/play/lit-card-table.css",
   "/play/table-art/classic-felt-wide.webp",
   "/play/table-art/classic-felt-tall.webp",
