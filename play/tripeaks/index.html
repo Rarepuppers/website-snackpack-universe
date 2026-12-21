@@ -649,7 +649,8 @@
     } else if (state.phase === "lost") {
       statusEl.textContent = "No moves left. Every deal here is winnable — try Undo, or take a new one.";
     } else if (play.length) {
-      statusEl.textContent = play.length + (play.length === 1 ? " card" : " cards") + " playable" +
+      var ranks = Array.from(new Set(play.map(function (i) { return RANK[state.tableau[i].r]; })));
+      statusEl.textContent = "Play " + ranks.join(" or ") + " · " + play.length + (play.length === 1 ? " choice" : " choices") +
         (state.streak > 1 ? " — streak of " + state.streak + "." : ".");
     } else {
       statusEl.textContent = state.stock.length ? "Nothing playable — draw from the stock." : "No moves left.";

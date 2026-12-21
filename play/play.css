@@ -2676,3 +2676,11 @@ body.sp-play-focused { overflow: hidden; }
   .sp-focus-play .cs-pad, .sp-focus-play .as-controls { grid-column: 2; grid-row: 2; margin: 0; }
   .sp-focus-play .game-hint, .sp-focus-play .tt-colors { display: none; }
 }
+
+.arcade-categories.arcade-seats { margin-top: 6px; flex-wrap: wrap; }
+.arcade-seats button { font-size: .84rem; padding: 6px 10px; }
+.after-game .arcade-feedback {
+  flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px;
+  align-items: center; justify-content: center; font-size: .85rem; color: var(--muted);
+}
+.arcade-feedback .btn-game { font-size: .82rem; padding: 6px 10px; min-height: 44px; }

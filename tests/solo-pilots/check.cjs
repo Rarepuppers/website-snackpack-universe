@@ -85,6 +85,9 @@ for (const [key, pack] of Object.entries(boards)) {
           assert.deepEqual(Solo.view(key, pack, alternate, false).board, after.board)
         }
         assert.deepEqual(after.highlights, [])
+      } else if (key === 'color-flood') {
+        assert.deepEqual(state.highlights, state.targets.filter(t => state.board[t] === state.board[i]))
+        for (const t of state.highlights) assert.deepEqual(Solo.view(key, pack, state.change(state.tap(t)), false).board, after.board)
       } else assert.deepEqual(state.highlights, [i])
       assert.deepEqual(Solo.restore(key, pack, JSON.stringify(next)).plays[level], next.plays[level])
       if (key === 'peg-solitaire' && m % 2 === 0) assert.deepEqual(after.tap(i), state.steps)
@@ -117,4 +120,29 @@ for (const [key, pack] of Object.entries(boards)) {
     [],
   )
   console.log(key, '24 unique boards solved, saved and undone')
+}
+
+// Try a different first move. A suggested recovery must lead to a win
+// without revisiting a square or undoing the player's choice.
+for (const key of ['dice-jump', 'rook-sweep']) {
+  const pack = boards[key]
+  let recovered = 0, stranded = 0
+  pack.forEach((p, level) => {
+    const start = Solo.view(key, pack, { ...Solo.blank(), level }, true)
+    for (const first of start.targets.filter(i => i !== start.hint)) {
+      let s = Solo.view(key, pack, start.change([first]), true)
+      if (s.hint == null && !s.done) {
+        stranded++
+        assert.match(s.status, /Undo/)
+        continue
+      }
+      while (!s.done) {
+        assert.ok(s.moves < p.n * p.n && s.targets.includes(s.hint))
+        s = Solo.view(key, pack, s.change(s.tap(s.hint)), true)
+      }
+      recovered++
+    }
+  })
+  assert.ok(recovered && stranded)
+  console.log(key, recovered, 'alternate wins and', stranded, 'dead ends')
 }

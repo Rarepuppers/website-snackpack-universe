@@ -93,11 +93,23 @@ async function app(browser,root){
   await p.getByLabel('Undo',{exact:true}).tap()
   assert.equal(await cards.count(),52)
   await p.getByLabel('Hint',{exact:true}).tap()
+  await p.setViewportSize({width:844,height:390})
+  await p.waitForTimeout(700)
+  const first=await cards.first().boundingBox()
+  const slot=await p.getByLabel('Empty free cell 1',{exact:true}).boundingBox()
+  assert.ok(slot.x<first.x && slot.y>first.y,'Reserve should be alongside the tableau')
+  for (const box of await cards.evaluateAll(els=>els.map(el=>el.getBoundingClientRect().bottom))) assert.ok(box<=390)
+  await p.setViewportSize({width:390,height:844})
+  await p.waitForTimeout(500)
+  await p.reload()
+  await p.getByLabel('Resume last FreeCell game').tap()
+  await p.getByText(/Winnable deal/).first().waitFor()
   console.log('FreeCell app passed')
   assert.deepEqual(errors,[])
   await p.close()
 }
-;(async()=>{
+module.exports={preview}
+if(require.main===module) (async()=>{
   const browser=await chromium.launch()
   try{
     await Promise.all([320,390,1080].map(w=>check(browser,w)).concat(process.argv[2]?[app(browser,process.argv[2])]:[]))

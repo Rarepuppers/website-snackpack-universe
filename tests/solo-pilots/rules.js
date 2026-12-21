@@ -282,6 +282,37 @@ function landings(board, n, head, dice) {
     }
     return out;
 }
+// Recalculate a route after an alternate jump. Only landing squares
+// are consumed, so the shortest route never needs to repeat a square.
+function crownRoute(board, n, head) {
+    const queue = [{ head, distance: 0, first: undefined }];
+    const seen = new Set([head]);
+    for (const path of queue) {
+        if (board[path.head] === 7)
+            return path;
+        for (const i of landings(board, n, path.head, true)) {
+            if (seen.has(i))
+                continue;
+            seen.add(i);
+            queue.push({ head: i, distance: path.distance + 1, first: path.first ?? i });
+        }
+    }
+}
+// At most 13 pawns. Cache failed positions during this hint request only.
+function captureHint(board, n, head, failed = new Set()) {
+    const id = board.join('');
+    if (failed.has(id))
+        return undefined;
+    for (const i of landings(board, n, head, false)) {
+        const next = board.slice();
+        next[head] = 0;
+        next[i] = 2;
+        if (!next.includes(1) || captureHint(next, n, i, failed) !== undefined)
+            return i;
+    }
+    failed.add(id);
+    return undefined;
+}
 function expedition(key, p, steps) {
     const flood = key === 'color-flood', dice = key === 'dice-jump';
     const { n } = p;
@@ -316,10 +347,11 @@ function expedition(key, p, steps) {
         }
         targets = flood && turn + 1 >= limit ? [] : available();
     }
-    const progress = flood ? region.length : dice ? (board[head] === 7 ? total : Math.min(steps.length, total - 1)) : steps.length;
-    const done = progress === total, stuck = !done && !targets.length;
+    const route = dice ? crownRoute(board, n, head) : undefined;
+    const progress = flood ? region.length : dice ? Math.max(0, total - (route?.distance ?? total)) : steps.length;
+    const done = progress === total, stuck = !done && (dice ? !route : !targets.length);
     const metric = flood ? region.length + ' / ' + total + ' tiles' : dice ? 'Best route · ' + limit : progress + ' / ' + total + ' captured';
-    const status = stuck ? 'No moves left. Undo to try again.' : flood
+    const status = stuck ? (dice ? 'Crown out of reach. Undo a jump.' : 'No moves left. Undo to try again.') : flood
         ? 'Grow the gold area · ' + (limit - steps.length) + ' moves left'
         : dice ? 'Jump exactly ' + board[head] + (board[head] === 1 ? ' square.' : ' squares.') : 'Capture a highlighted pawn.';
     function cell(i) {
@@ -341,7 +373,17 @@ function expedition(key, p, steps) {
     return {
         board, done, stuck, targets, cell, metric, status, progress, total,
         moves: steps.length, undo: steps.slice(0, -1),
-        hint: !done && onPath ? p.moves[steps.length] : undefined,
+        get hint() {
+            if (done)
+                return undefined;
+            if (onPath)
+                return p.moves[steps.length];
+            if (dice)
+                return route?.first;
+            if (!flood)
+                return captureHint(board, n, head);
+            return undefined;
+        },
         tap: (i) => targets.includes(i) ? steps.concat(i) : steps,
     };
 }
@@ -548,14 +590,17 @@ function view(key, pack, save, showHint) {
     const steps = plays[level] || [];
     const p = pack[level], s = position(key, p, steps);
     const hint = showHint && !s.done ? s.hint : undefined;
-    const highlights = hint == null ? [] : key === 'marble-sweep' ? group(s.board, p.n, hint) : [hint];
+    const highlights = hint == null ? [] : key === 'marble-sweep' ? group(s.board, p.n, hint)
+        : key === 'color-flood' ? s.targets.filter(i => s.board[i] === s.board[hint]) : [hint];
     const status = s.done
         ? cleared.length === pack.length
             ? 'All boards complete!'
             : 'Board complete!'
         : showHint
             ? hint == null
-                ? 'Undo to return to the suggested path.'
+                ? key === 'rook-sweep' || key === 'dice-jump'
+                    ? 'No winning route. Undo a move.'
+                    : 'Undo to return to the suggested path.'
                 : 'Try row ' + (Math.floor(hint / p.n) + 1) + ', column ' + ((hint % p.n) + 1) + '.'
             : s.status;
     return {

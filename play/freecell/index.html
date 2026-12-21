@@ -575,7 +575,11 @@ function click(e){
       return;
     }
     selected={kind:type,i:i,at:at};render();
-    statusEl.textContent=fcTableEl.querySelector('.legal')?'Tap a mint outline to move.':'No destination available. Try another card.';
+    var count=sourceCards(selected).length;
+    var empty=cascades.findIndex(function(column){return !column.length});
+    statusEl.textContent=count>1
+      ? count+' selected · Max '+capacity(-1)+(empty<0?'':' · Empty column '+capacity(empty))
+      : fcTableEl.querySelector('.legal')?'Tap a mint outline to move.':'No destination available. Try another card.';
   }
 }
 function dblclick(e){

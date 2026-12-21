@@ -190,6 +190,7 @@
             <button class="btn-game btn-game--primary" id="sp-new" type="button">New game</button>
           </div>
         </div>
+        <div id="sp-contracts" style="display:flex;justify-content:space-evenly;gap:6px;font-size:.8rem;text-align:center;flex-wrap:wrap;font-weight:700"></div>
         <p class="game-status" id="sp-status" aria-live="polite">Your bid: how many tricks will you take?</p>
 
         <div class="game-board-wrap" style="display:block;">
@@ -639,6 +640,16 @@ function aiPlay(state, rng = Math.random) {
   function render() {
     $("sp-us").textContent = st.teamScores[0];
     $("sp-them").textContent = st.teamScores[1];
+    var summary = $("sp-contracts");
+    summary.replaceChildren();
+    ["Us", "Them"].forEach(function (name, i) {
+      var won = st.tricksWon[i] + st.tricksWon[i+2];
+      var bid = (st.bids[i] || 0) + (st.bids[i+2] || 0);
+      var line = document.createElement("span");
+      line.textContent = name + " · " + (st.phase === "bidding" ? "" : won + " tricks · bid " + bid + " · ") + st.teamBags[i] + " bags";
+      summary.appendChild(line);
+    });
+    if (st.phase === "bidding") summary.append("10 bags cost 100 points.");
     $("sp-round").textContent = st.round;
     showRecord();
     for (var p = 0; p < 4; p++) {

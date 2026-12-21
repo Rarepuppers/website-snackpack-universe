@@ -143,9 +143,47 @@
   function count(action) { send(game + "/" + action, game + " " + action); }
 
   var endPanel = document.getElementById("after-game");
+  // One optional response per page. No room, deal, score or free text.
+  if (endPanel && !query.has("classroom") && ["2048", "solitaire", "thirteen"].includes(game)
+      && typeof IntersectionObserver === "function") {
+    var feedback = document.createElement("div");
+    feedback.className = "arcade-feedback";
+    feedback.setAttribute("role", "group");
+    feedback.setAttribute("aria-label", "Optional game feedback");
+    feedback.textContent = "Feedback (optional)";
+    var feedbackSeen = false;
+    function note(action) {
+      send(game + "/feedback-" + action, game + " feedback " + action, true);
+    }
+    function expose() {
+      if (!feedbackSeen) { feedbackSeen = true; note("shown"); }
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      if (entries.some(function (entry) { return entry.intersectionRatio >= 0.5; })) {
+        expose();
+        observer.disconnect();
+      }
+    }, {threshold: 0.5});
+    [["controls","Controls"],["rules","Rules"],["bug","Bug"],["enjoyed","Enjoyed it"]].forEach(function (pair) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-game";
+      button.textContent = pair[1];
+      button.onclick = function () {
+        expose();
+        observer.disconnect();
+        note(pair[0]);
+        feedback.setAttribute("role", "status");
+        feedback.textContent = "Thanks for the feedback!";
+      };
+      feedback.appendChild(button);
+    });
+    endPanel.appendChild(feedback);
+    observer.observe(feedback);
+  }
   if (endPanel) endPanel.addEventListener("click", function (event) {
     var choice = event.target.closest("a,button");
-    if (!choice) return;
+    if (!choice || choice.closest(".arcade-feedback")) return;
     var action = choice.hasAttribute("data-replay") ? "replay" :
       choice.hasAttribute("data-invite") ? "invite-choice" :
       choice.pathname === "/play/" ? "return-hub" : "next-game";
@@ -156,7 +194,7 @@
   var started = false;
   var visibleMs = 0, visibleSince = 0, timeSent = false;
   function onInput(event) {
-    if (started) return;
+    if (started || event.target?.closest?.(".arcade-feedback")) return;
     var target = event.target;
     if (event.type === "keydown") {
       if (event.ctrlKey || event.metaKey || event.altKey || event.key === "Tab") return;

@@ -44,6 +44,11 @@
   }
   function writeJSON(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) {} }
 
+  // Count people, not CPU seats. Snakes & Ladders' four-seat mode has three bots.
+  categories.local = categories.together.filter(function (slug) { return slug !== "thirteen"; });
+  categories.online = ["thirteen"];
+  categories.solo = Array.from(new Set([].concat(categories.cards, categories.puzzles,
+    categories.board, categories.arcade, categories.word, categories.soccer)));
   var favs = readJSON("sp_favs", []);
   if (!Array.isArray(favs)) favs = [];
 
@@ -85,6 +90,11 @@
         return '<button type="button" data-category="' + cat + '" aria-pressed="' + (cat === 'all') + '">' + name + '</button>';
       }).join("") +
     '</div>' +
+    '<div class="arcade-categories arcade-seats" role="group" aria-label="Players">' +
+      '<button type="button" data-seats="solo" aria-pressed="false">Solo</button>' +
+      '<button type="button" data-seats="local" aria-pressed="false">Same device</button>' +
+      '<button type="button" data-seats="online" aria-pressed="false">Online friends</button>' +
+    '</div>' +
     '<p class="arcade-result-count" aria-live="polite"></p>' +
     '<p class="arcade-empty" hidden>No games match those filters. <button type="button">Show all games</button></p>';
   grid.parentNode.insertBefore(panel, grid);
@@ -125,7 +135,7 @@
   var select = panel.querySelector("select");
   var count = panel.querySelector(".arcade-result-count");
   var empty = panel.querySelector(".arcade-empty");
-  var activeCategory = "all";
+  var activeCategory = "all", seats = "";
 
   function resumeParams(slug, variant) {
     var match;
@@ -181,7 +191,7 @@
       record.tile.setAttribute("href", record.href + (daily
         ? "?daily=" + new Date().toISOString().slice(0, 10) + (record.slug === "thirteen" ? "&featured=1" : "")
         : ""));
-      record.wrap.hidden = !(matchesCategory && matchesText);
+      record.wrap.hidden = !(matchesCategory && matchesText && (!seats || record.cats.includes(seats)));
       if (!record.wrap.hidden) visible++;
       var starred = favs.indexOf(record.slug) >= 0;
       record.fav.classList.toggle("is-favourite", starred);
@@ -195,13 +205,18 @@
     else if (select.value === "favourites") ordered.sort(function (a, b) { return (favs.indexOf(b.slug) >= 0) - (favs.indexOf(a.slug) >= 0) || a.index - b.index; });
     else ordered.sort(function (a, b) { return featuredRank(a) - featuredRank(b) || a.index - b.index; });
     ordered.forEach(function (record) { grid.appendChild(record.wrap); });
-    count.textContent = visible + (visible === 1 ? " game" : " games") + " shown";
+    count.textContent = visible + (visible === 1 ? " game" : " games") + " shown" +
+      (seats === "local" ? " · 2 people sharing one screen" :
+       seats === "online" ? " · 2–4 people by invitation" :
+       seats === "solo" ? " · 1 person, including games against the computer" : "");
     empty.hidden = visible !== 0;
-    var searching = !!query || activeCategory !== "all" || select.value !== "featured";
+    var searching = !!seats || !!query || activeCategory !== "all" || select.value !== "featured";
     recentPanel.hidden = searching || !recentPanel.querySelector("a.arcade-recent-card");
     togetherPanel.hidden = searching;
   }
   function clearFilters() {
+    seats = "";
+    panel.querySelectorAll("[data-seats]").forEach(function (b) { b.setAttribute("aria-pressed","false"); });
     input.value = ""; select.value = "featured"; activeCategory = "all";
     panel.querySelectorAll("[data-category]").forEach(function (button) { button.setAttribute("aria-pressed", String(button.dataset.category === "all")); });
     render(); input.focus();
@@ -210,6 +225,15 @@
     button.addEventListener("click", function () {
       activeCategory = button.dataset.category;
       panel.querySelectorAll("[data-category]").forEach(function (item) { item.setAttribute("aria-pressed", String(item === button)); });
+      render();
+    });
+  });
+  panel.querySelectorAll("[data-seats]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      seats = seats === button.dataset.seats ? "" : button.dataset.seats;
+      panel.querySelectorAll("[data-seats]").forEach(function (item) {
+        item.setAttribute("aria-pressed", String(item.dataset.seats === seats));
+      });
       render();
     });
   });
