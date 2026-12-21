@@ -34,6 +34,10 @@ function paint(look, p, x, yn, zs, out) {
   const s = look.seed || 0;
   let a = 0;
   switch (look.pattern) {
+    case "bass":
+      a=x<.3 && Math.abs(yn-.05)<.23 ? .8+.15*Math.cos(x*90) : 0;
+      if(yn>.15)out.multiplyScalar(.86+.14*Math.cos(56*x+yn*3));
+      break;
     case "stripe": a = Math.abs(yn - 0.05) < 0.14 && x < 0.36 ? 0.85 : 0; break;
     case "bars": a = yn > -0.35 && Math.sin(x * 36 + 1) > 0.45 && x < 0.3 && x > -0.38 ? 0.8 : 0; break;
     case "scales": out.multiplyScalar(Math.sin(x * 70) * Math.sin(yn * 11 + zs * 3) > 0.35 ? 0.86 : 1); break;

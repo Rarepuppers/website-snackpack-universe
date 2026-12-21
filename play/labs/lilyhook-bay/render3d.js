@@ -45,9 +45,23 @@ export function createRenderer(canvas, opts = {}) {
   const fishGeo = {}, fishMat = {}, glowMats = [];
   function speciesKey(sp, rare) {
     return BB.BY_ID[sp]?sp+"#"+tier(rare):sp; }
+  function willowBass(level) {
+    const [body,belly,accent]=[
+      ["#809743","#fff5cc","#224633"],["#469980","#fff9cc","#14384c"],
+      ["#5285c6","#d7fafa","#1b3152"],["#c58740","#ffebba","#5c2920"],
+      ["#ef642b","#ffdd8e","#712b24"],["#603c9f","#9aefdc","#231d47"]
+    ][level];
+    const geo=buildFishGeometry({...BB.BY_ID.bass.look,body,belly,accent,pattern:"bass"},false);
+    const p=geo.attributes.position,coat=new Float32Array(p.count*4);
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i);
+      coat.set([(x+.42)/.92,y/.18,level+1,x>-.42 && x<.29 && Math.abs(y)<.16?1:0],i*4);
+    }
+    return geo.setAttribute("coat",new THREE.BufferAttribute(coat,4));
+  }
   function geoFor(sp, rare, animate=false) {
     const k = speciesKey(sp, rare)+(animate?":tank":"");
-    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2); }
+    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = sp==="bass"?willowBass(tier(rare)):ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2); }
     return fishGeo[k];
   }
   // Glowing fish draw after the darkness veil, so they shine in the deep.
@@ -593,6 +607,10 @@ export function createRenderer(canvas, opts = {}) {
   const pufferMat = std("#e8c860", { roughness: 0.5 }), spikeMat = std("#a87a30");
   const pillarMat = std("#7a7898", { roughness: 0.9 });
   const eelMat = swimMaterial({ rate: 9, amp: 0.12, rim: "#b0ffe0" });
+  const passingMat=swimMaterial({rate:7,amp:.115,rim:"#71f8ea",glow:.24});
+  passingMat.emissive.setRGB(.035,.23,.19);
+  passingMat.transparent=true;
+  passingMat.fog=false;
   const eelGeo = buildFishGeometry({ depth: 0.09, body: "#2a5a4a", belly: "#8ac0a0", accent: "#e8f060", pattern: "spots", tail: "round", seed: 3 }, false);
   const currentMat = new THREE.ShaderMaterial({
     uniforms: { uTiles: waterU.uTiles, uTime: waterU.uTime, uDir: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -805,6 +823,13 @@ export function createRenderer(canvas, opts = {}) {
       castGroup.add(group);
     }
     hazardMeshes = g.hazards.map((z) => { const o = hazardModel(z); castGroup.add(o); return o; });
+    if(g.run?.kind==="eel"){
+      // A far-bank visitor, separate from the electric eel collision list.
+      const eel=hazardModel({kind:"eel",x:0,d:0,len:2.35,dir:g.run.dir,passing:true});
+      eel.children[0].material=passingMat;
+      eel.children[0].renderOrder=920;
+      eel.visible=false;castGroup.add(eel);hazardMeshes.push(eel);
+    }
     bubbleMeshes = g.bubbles.map((b,i) => {
       if(!bubblePool[i]){
         const node=bubblePool[i]=new THREE.Group();
@@ -1327,7 +1352,8 @@ export function createRenderer(canvas, opts = {}) {
             m.geometry=geoFor(f.sp,f.finish??f.rare);
             m.updateMorphTargets();
           }
-          const want=(f.dir>0?0:Math.PI)+bank;
+          const glance=(g.t-f.glance)/.66;
+          const want=(f.dir>0?0:Math.PI)+bank+(glance<1?.25*Math.sin(glance*Math.PI):0);
           // Quaternion blends can wrap Euler yaw past 90 degrees. Retain the
           // actual swimming heading independently of the transition pose.
           const heading=m.userData.heading??want;
@@ -1372,6 +1398,12 @@ export function createRenderer(canvas, opts = {}) {
       eelMat.emissive.multiplyScalar(Math.exp(-dt*8));
       for (const o of hazardMeshes) {
         const z = o.userData.z;
+        if(z.passing){
+          const t=g.t-g.run.at;
+          o.visible=t>=0 && t<2.5;
+          if(!o.visible)continue;
+          z.d=g.run.depth;z.x=z.dir*(t*6.4-8);
+        }
         if(o.userData.wood){
           for(const part of o.children)part.visible=live===(part===o.userData.wood);
           o.rotation.y=live?.26:0;
@@ -1389,12 +1421,15 @@ export function createRenderer(canvas, opts = {}) {
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 1.7 + z.d) * 0.2, -0.05);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;
           const morph=o.children[0].morphTargetInfluences;
-          if(morph)morph[0]=THREE.MathUtils.smoothstep(z.hitT,.34,1.12);
-          else o.scale.setScalar(z.hitT>.8?1.6:1);
+          v3.copy(o.position).project(camera);
+          z.onScreen=Math.abs(v3.x)<.96 && Math.abs(v3.y)<.92 && Math.abs(v3.z)<1;
+          const swell=calm?Number(z.hitT>0):THREE.MathUtils.smoothstep(1.5-z.hitT,0,.16)*THREE.MathUtils.smoothstep(z.hitT,0,.93);
+          if(morph)morph[0]=swell;
+          else o.scale.setScalar(1+.6*swell);
         } else if (z.kind === "eel") {
           if(o.children[0].material===eelMat && z.hitT>1.45 && !calm)
             eelMat.emissive.setRGB(.09,.55,.49);
-          o.position.set(z.x, -z.d + Math.sin(swimTime.value * 2 + z.d) * 0.1, 0.05);
+          o.position.set(z.x, -z.d + Math.sin(swimTime.value * 2 + z.d) * 0.1, z.passing?-1.1:0.05);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;
         }
       }
@@ -1740,6 +1775,15 @@ export function createRenderer(canvas, opts = {}) {
     }, setLighting:rooms.light, furnish:rooms.decorate, arrange, burst, thumb, feed, placement, tankTap, ripple, photo,
     dip(){dip=1;},
     thanks(){gratitude=1;},
+    settle(z,g){
+      if(calm || low)return;
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        burst(z.x+.66*Math.cos(a),-z.d+.66*Math.sin(a),1,.18,.6);
+      }
+      const neighbour=g.fish.find(f=>!f.caught && !f.runner && f.arrival==null && Math.hypot(f.x-z.x,f.d-z.d)<3);
+      if(neighbour)neighbour.glance=g.t;
+    },
     celebrate(x,y){hero=1;burst(x,y,28,3.7,1.5);},
     standard(){this.setQuality("standard");},
     setQuality(tier){

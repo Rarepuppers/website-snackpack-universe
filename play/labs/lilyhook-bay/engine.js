@@ -158,6 +158,11 @@
   var BY_ID = {};
   SPECIES.forEach(function (s) { BY_ID[s.id] = s; });
 
+  // Bonus catches do not enter the core pools, daily picks or completion counts.
+  BY_ID.bass = F("lily","bass","Willow Bass","uncommon",2,16,0,1.65,3,
+    { depth:.36, body:"#70934b", belly:"#fff0bf", accent:"#203f32", pattern:"stripe", tail:"round" },
+    "Follows a darting minnow. The 30 m Line upgrade reinforces your rod.");
+
   /* Each water's palette drives the renderer until Codex art lands. */
   var WATERS = [
     { id: "lily", name: "Lily Pond", depth: 60, scale: 1, pay: 1, free: true, dark: false,
@@ -659,7 +664,41 @@
       swimmer.rare=swimmer.finish>=2;
     }
     spaceSchool(g, o.seed == null ? 1 : o.seed, o.scatter);
+    planRun(g,o,id);
     return g;
+  }
+
+  // Reserve the meshes before flight, but only enter from the bank on ascent.
+  // This stream never rerolls a resident, cleanup item, relic or visitor.
+  function planRun(g,o,id) {
+    if(!(o.casts>=5) || o.tutorial || g.sighting || (g.relic && g.relic.d<=g.limit))return;
+    var roll=mulberry32(hashSeed("rush:"+o.seed)), water=g.water.id;
+    if(roll()>=.18)return;
+    var chase=water==="lily" && roll()<.55;
+    var run=g.run={chase,dir:roll()<.5?-1:1,kind:water==="deep" && roll()<.5?"eel":"fish"};
+    if(run.kind==="eel")return;
+    var prey={lily:"minnow",kelp:"sprat",lantern:"blossom",deep:"hatchet"}[water];
+    for(var key of chase?[prey,"bass"]:[prey]){
+      var f=makeFish(g,roll,++id,BY_ID[key],0);
+      f.finish=finishFor(f.finish,g.rareChance);
+      f.rare=f.finish>=2;
+      f.arrival=Infinity; f.lead=1; f.runner=true;
+      f.dir=run.dir; f.speed=6; f.x=-run.dir*(HALF+1+(key==="bass"?2.35:0));
+      g.fish.push(f);
+    }
+  }
+
+  function moveRunner(g,f,dt,slow){
+    var run=g.run;
+    if(!run.started || f.gone)return;
+    if(!f.entered){
+      f.d=f.pd=run.depth;
+      f.entered=true;
+    }
+    f.x+=f.dir*f.speed*dt*slow;
+    f.wob+=dt*10;
+    if(f.x*f.dir>HALF+1){f.gone=true;f.entered=false;f.arrival=Infinity;}
+    else if(Math.abs(f.x)<=HALF+.2)f.arrival=null;
   }
 
   // In the dark only fish inside the lantern, or that glow, can be seen.
@@ -678,7 +717,8 @@
     return (dx * dx) / (a * a) + (dd * dd) / (b * b) < 1;
   }
 
-  function moveFish(g, f, dt) {
+  function moveFish(g, f, dt, slow) {
+    if(f.runner){moveRunner(g,f,dt,slow);return;}
     if(f.arrival!=null){arrive(g,f,dt);return;}
     if(f.greeter && !g.caught.length && g.phase==="reel" && g.hook.d>f.d){
       var target=g.hook.x-f.x;
@@ -728,8 +768,15 @@
     g.slowT = Math.max(0, g.slowT - dt);
     g.stunT = Math.max(0, g.stunT - dt);
 
+    var run=g.run;
+    if(run && !g.find && !run.started && g.phase==="reel" && h.d>=reelSpeed(g)*1.55 &&
+       h.d<=Math.min(g.limit,14/g.scale+reelSpeed(g)*1.28) && g.caught.length<g.slots){
+      run.started=true;run.at=g.t;
+      run.depth=h.d-reelSpeed(g)*1.28;
+      g.events.push({type:"rush",chase:run.chase,kind:run.kind,t:g.t});
+    }
     var f;
-    for (i = 0; i < g.fish.length; i++) { f = g.fish[i]; if (!f.caught) moveFish(g, f, dt); }
+    for (i = 0; i < g.fish.length; i++) { f = g.fish[i]; if (!f.caught) moveFish(g, f, dt, slow); }
     for (i = 0; i < g.hazards.length; i++) {
       z = g.hazards[i];
       if (z.kind === "turtle" || z.kind === "puffer" || z.kind === "eel") {
@@ -802,6 +849,13 @@
     for (i = 0; i < g.fish.length; i++) {
       f = g.fish[i];
       if (f.caught || f.arrival!=null || g.t<f.ready || g.lost.indexOf(f.id) >= 0 || !hitsFish(g, f)) continue;
+      if(f.sp==="bass" && !(g.up.line>=1)){
+        if(!f.escaped && g.caught.length<g.slots){
+          f.escaped=true;
+          g.events.push({type:"weakRod",t:g.t});
+        }
+        continue;
+      }
       if (g.phase === "drop") { catchFish(g, f, true); g.phase = "reel"; h.vd = 0; break; }
       if (g.caught.length < g.slots) catchFish(g, f, false);
     }
