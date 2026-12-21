@@ -11,7 +11,9 @@
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/oven-to-order/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SnackPack Studios">
-<meta property="og:image" content="https://www.snackpackuniverse.com/apps/oven-to-order/assets/feature-graphic.webp">
+<meta property="og:image" content="https://www.snackpackuniverse.com/apps/oven-to-order/assets/bakery.jpg">
+<meta property="og:image:alt" content="Oven to Order: Idle Tycoon. Mabel carries a loaf, a croissant and a strawberry cake.">
+<meta name="twitter:image" content="https://www.snackpackuniverse.com/apps/oven-to-order/assets/bakery.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
@@ -85,6 +87,12 @@
 </script>
 <!-- /store-schema -->
 <script defer src="/apps/store-events.js"></script>
+<style>
+.oven-shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.8vw,22px);margin:1.25rem auto 0}
+.oven-shots img{display:block;width:100%;height:auto;border-radius:14px}
+.oven-shots a:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+@media(max-width:760px){.oven-shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="/"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Oven to Order</span></span></a><nav aria-label="Primary">
@@ -121,7 +129,7 @@
 </div>
 <!-- /offer -->
         </div>
-        <img class="showcase-feature" style="height:auto;align-self:center" src="./assets/feature-graphic.webp" width="1024" height="500" alt="A bakery manager balances bread, a croissant and a strawberry cake in front of a busy bakery.">
+        <img class="showcase-feature" style="height:auto;align-self:center" src="./assets/bakery.jpg" width="1796" height="876" alt="A bakery manager balances bread, a croissant and a strawberry cake in front of a busy bakery.">
       </div>
     </div>
   </section>
@@ -138,6 +146,19 @@
           <li>Keep three local profiles. Play offline with no ads, account or subscription. Purchase and restore require an internet connection.</li>
         </ul>
       </article>
+    </div>
+  </section>
+  <section class="shell" aria-labelledby="bakery-gallery">
+    <h2 id="bakery-gallery" class="section-title">From the first loaf to the last scoop</h2>
+    <div class="oven-shots">
+      <a href="assets/01-carry.webp"><img src="assets/01-carry.webp" width="1080" height="1920" loading="lazy" alt="Carry flour to the mixer in the free bakery"></a>
+      <a href="assets/02-bread.webp"><img src="assets/02-bread.webp" width="1080" height="1920" loading="lazy" alt="Restock the bread shelf as customers arrive"></a>
+      <a href="assets/03-crew.webp"><img src="assets/03-crew.webp" width="1080" height="1920" loading="lazy" alt="Hire a helper in Mabel’s Bakery"></a>
+      <a href="assets/04-pizza.webp"><img src="assets/04-pizza.webp" width="1080" height="1920" loading="lazy" alt="Start a free five-minute practice shift at Ridge Pizzeria"></a>
+      <a href="assets/05-bakery.webp"><img src="assets/05-bakery.webp" width="1080" height="1920" loading="lazy" alt="Stock the cake case in the expanded bakery"></a>
+      <a href="assets/06-diner.webp"><img src="assets/06-diner.webp" width="1080" height="1920" loading="lazy" alt="Serve the drive-through at Pete’s Popcorn Diner with Full Game"></a>
+      <a href="assets/07-depot.webp"><img src="assets/07-depot.webp" width="1080" height="1920" loading="lazy" alt="Load trucks at Snack Haul Depot with Full Game"></a>
+      <a href="assets/08-ice.webp"><img src="assets/08-ice.webp" width="1080" height="1920" loading="lazy" alt="Earn a tip for a vanilla cone in the Full Game Ice Cream Parlour"></a>
     </div>
   </section>
   <section id="support" style="scroll-margin-top:100px">
