@@ -56,13 +56,13 @@ const library = args.includes("--library");
 const offset = (date, days) => new Date(Date.parse(date+"T00:00:00Z")+days*86400000).toISOString().slice(0,10);
 // A long exclude_paths URL can return 404 on a busy month. Use bounded
 // weekly windows, splitting again if pagination approaches the proxy limit.
-async function discoveryHits(start, end) {
+async function discoveryHits(start, end, allEvents = false) {
   const result = new Map();
   for (let from=start; from<=end; from=offset(from,7)) {
     const to=offset(from,6)<end ? offset(from,6) : end;
     const rows = await windowHits(from,to);
     for (const h of rows) {
-      if (!h.event || !/^\/?(?:storefront\/|arcade\/[^/]+\/(?:start$|guide-to-play$|store-|offer-)|library\/.*(?:app-info|apple-tap|play-tap))/.test(h.path)) continue;
+      if (!h.event || (!allEvents && !/^\/?(?:storefront\/|arcade\/[^/]+\/(?:start$|guide-to-play$|store-|offer-)|library\/.*(?:app-info|apple-tap|play-tap))/.test(h.path))) continue;
       result.set(h.path,(result.get(h.path)||0)+h.count);
     }
   }
@@ -73,7 +73,7 @@ async function windowHits(start,end) {
   const rows = [], ids = new Set();
   for (;;) {
     const exclude_paths = [...ids].join(',');
-    if (encodeURIComponent(exclude_paths).length > 4000) {
+    if (encodeURIComponent(exclude_paths).length > 2900) {
       if (start===end) throw Error('Too many event paths on '+start);
       const mid = offset(start, Math.floor((Date.parse(end)-Date.parse(start))/172800000));
       return [...await windowHits(start,mid), ...await windowHits(offset(mid,1),end)];
@@ -87,6 +87,11 @@ async function windowHits(start,end) {
     if (!page.more) return rows;
     if (!page.hits.length) throw Error('Incomplete event page');
   }
+}
+// Include all anonymous events for the combined weekly report, without page URLs.
+if (args.includes('--weekly-events')) {
+  console.log(JSON.stringify(await discoveryHits(FROM,TO,true)));
+  process.exit(0);
 }
 if (args.includes('--discovery')) {
   console.log(JSON.stringify(await discoveryHits(FROM,TO)));
