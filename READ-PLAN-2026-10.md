@@ -1,8 +1,8 @@
-# Reads plan · 14 December 2026
+# Reads plan · 21 December 2026
 
 [Bookshelf](https://www.snackpackuniverse.com/read/) · [November record](docs/archive/READS-2026-11-delivery.md) · [Release notes](docs/RELEASE-NOTES.md)
 
-The 13 December release is live. The shelf has 77 books, 807 story pages, 77 individual PDFs with 904 printed pages, five collections and eight drawing activities. The new search covers books and resources. Keep the full stories alongside the two low-ink practice sheets.
+The shelf has 85 books, 874 story pages, 85 individual PDFs, five collections and eight drawing activities. The first phonics collection includes 11 books. Pat It, Pip!, Sip, Pip!, Nap, Nan! and Sit, Tip! are original six-page web readers. Each has a blending activity and a low-ink practice sheet. Compare starts, finishes, read-aloud use and illustrated PDF taps in the private weekly dashboard. Treat the week of 21 December as a partial launch week.
 
 ## Next decisions
 

@@ -126,8 +126,10 @@ test('first-sound readers keep the printable sequence and offer an ordered blend
     await expect(letters.first()).toBeFocused();
   }
   await expect(status).toContainText('Word 1 of 3');
-  await page.locator('.story-finish-card').getByRole('link', { name: 'Pip Sits' }).click();
-  await expect(page.getByRole('heading', { name: 'Pip Sits', exact: true })).toBeVisible();
+  for (const title of ['Pat It, Pip!', 'Sip, Pip!', 'Nap, Nan!', 'Sit, Tip!', 'Pip Sits']) {
+    await page.locator('.story-finish-card').getByRole('link', { name: title }).click();
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  }
 
   await page.goto('/read/events/christmas/');
   await page.getByRole('link', { name: /Pip and the Red Hat/ }).click();

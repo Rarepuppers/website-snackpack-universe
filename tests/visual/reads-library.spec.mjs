@@ -17,7 +17,7 @@ test("readers can choose an activity and find printables privately", async ({pag
   expect(paths).toContain("/library/shelf/choose-read");
   expect(JSON.stringify(paths)).not.toContain("handwriting");
   await page.goto("/read/?type=phonics");
-  await expect(page.locator(".read-library-card:visible")).toHaveCount(16);
+  await expect(page.locator(".read-library-card:visible")).toHaveCount(20);
 });
 test("colouring remains available outside the calendar and can be customised",async ({page})=>{
   await page.clock.setFixedTime(new Date("2027-05-10T12:00:00Z"));

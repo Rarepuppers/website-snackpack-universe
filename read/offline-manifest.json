@@ -1,7 +1,7 @@
 {
  "version": 2,
- "books": 81,
- "bytes": 233797888,
+ "books": 85,
+ "bytes": 238492790,
  "shared": [
   "/read/",
   "/read/offline-manifest.json",
@@ -1589,8 +1589,72 @@
     "/read/tap-pip/pages/tap-pip-page-5.webp",
     "/read/tap-pip/pages/tap-pip-page-6.webp"
    ],
-   "html_sha256": "44dc3ba851952ff914ce45e49e42ead758ca31160c5343e1343363e66248bc9e",
+   "html_sha256": "9eb985360cec951f42c32b1a887380c8c42ce56a15b057167ba7a28d74bc7147",
    "bytes": 1317028
+  },
+  {
+   "slug": "pat-it-pip",
+   "title": "Pat It, Pip!",
+   "urls": [
+    "/read/pat-it-pip/",
+    "/read/pat-it-pip/pages/cover.webp",
+    "/read/pat-it-pip/pages/pat-it-pip-page-1.webp",
+    "/read/pat-it-pip/pages/pat-it-pip-page-2.webp",
+    "/read/pat-it-pip/pages/pat-it-pip-page-3.webp",
+    "/read/pat-it-pip/pages/pat-it-pip-page-4.webp",
+    "/read/pat-it-pip/pages/pat-it-pip-page-5.webp",
+    "/read/pat-it-pip/pages/pat-it-pip-page-6.webp"
+   ],
+   "html_sha256": "74d6dca37d3a0b10e746c65af3dd57f96a4ebd4e5abd0ff28525ec7393bb24eb",
+   "bytes": 1220062
+  },
+  {
+   "slug": "sip-pip",
+   "title": "Sip, Pip!",
+   "urls": [
+    "/read/sip-pip/",
+    "/read/sip-pip/pages/cover.webp",
+    "/read/sip-pip/pages/sip-pip-page-1.webp",
+    "/read/sip-pip/pages/sip-pip-page-2.webp",
+    "/read/sip-pip/pages/sip-pip-page-3.webp",
+    "/read/sip-pip/pages/sip-pip-page-4.webp",
+    "/read/sip-pip/pages/sip-pip-page-5.webp",
+    "/read/sip-pip/pages/sip-pip-page-6.webp"
+   ],
+   "html_sha256": "17e60b31e6af8aeb521c146b3673ac8bed10f5512ffda518a8cf31eabc6588e8",
+   "bytes": 1202232
+  },
+  {
+   "slug": "nap-nan",
+   "title": "Nap, Nan!",
+   "urls": [
+    "/read/nap-nan/",
+    "/read/nap-nan/pages/cover.webp",
+    "/read/nap-nan/pages/nap-nan-page-1.webp",
+    "/read/nap-nan/pages/nap-nan-page-2.webp",
+    "/read/nap-nan/pages/nap-nan-page-3.webp",
+    "/read/nap-nan/pages/nap-nan-page-4.webp",
+    "/read/nap-nan/pages/nap-nan-page-5.webp",
+    "/read/nap-nan/pages/nap-nan-page-6.webp"
+   ],
+   "html_sha256": "df9ab06703527881a43bed0294eef11c74172adcc33f12a74d9e349358dab21f",
+   "bytes": 1102568
+  },
+  {
+   "slug": "sit-tip",
+   "title": "Sit, Tip!",
+   "urls": [
+    "/read/sit-tip/",
+    "/read/sit-tip/pages/cover.webp",
+    "/read/sit-tip/pages/sit-tip-page-1.webp",
+    "/read/sit-tip/pages/sit-tip-page-2.webp",
+    "/read/sit-tip/pages/sit-tip-page-3.webp",
+    "/read/sit-tip/pages/sit-tip-page-4.webp",
+    "/read/sit-tip/pages/sit-tip-page-5.webp",
+    "/read/sit-tip/pages/sit-tip-page-6.webp"
+   ],
+   "html_sha256": "f201251bd59bdc2c2e441b5579c28605c232d738bb1189c6c20b53df6de9340b",
+   "bytes": 1170040
   },
   {
    "slug": "pip-and-the-red-hat",
@@ -1607,7 +1671,7 @@
     "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.webp",
     "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.webp"
    ],
-   "html_sha256": "cd49024ebbb95d02b0993f8f1359bb6dd90e33767c32752de2383e681c92a4a3",
+   "html_sha256": "971dd83814b561a3fedf9dd28e1601a64bd84a868b6c2448af16ce91c5f37904",
    "bytes": 892108
   },
   {
@@ -1627,7 +1691,7 @@
     "/read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-8.webp",
     "/read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-9.webp"
    ],
-   "html_sha256": "09f9859baab941f42771e1c7fb3f2b7af8be74e46cf62938cca6dfca64d62f0c",
+   "html_sha256": "3d69b8b21f0cf89a08c32128d587faf1553ff3cc5422503501341c59457549a2",
    "bytes": 3296016
   },
   {
@@ -1651,7 +1715,7 @@
     "/read/the-little-lantern-that-stayed-awake/pages/p13.webp",
     "/read/the-little-lantern-that-stayed-awake/pages/p14.webp"
    ],
-   "html_sha256": "b0a2cc7e2bce5df70043386c87e8a7b929aa88cd188deb96b2db6209dfd0bba7",
+   "html_sha256": "45b74dcc91fe9e299fb299d42213b3df4b54b28a97b133d7d72531cb381292ef",
    "bytes": 3756618
   },
   {
@@ -1675,7 +1739,7 @@
     "/read/the-littlest-christmas-jar/pages/p11.webp",
     "/read/the-littlest-christmas-jar/pages/p12.webp"
    ],
-   "html_sha256": "055fe067f53d5de9397260a3c35ae8d6eb4cbb0131eb9020150e6d39ba89dd0e",
+   "html_sha256": "d148b7bd871ed60850acda8f4399b0a6066e4d6e34c038674147dabe728675ed",
    "bytes": 1755486
   }
  ],
@@ -2612,6 +2676,38 @@
   "/read/tap-pip/pages/tap-pip-page-4.webp",
   "/read/tap-pip/pages/tap-pip-page-5.webp",
   "/read/tap-pip/pages/tap-pip-page-6.webp",
+  "/read/pat-it-pip/",
+  "/read/pat-it-pip/pages/cover.webp",
+  "/read/pat-it-pip/pages/pat-it-pip-page-1.webp",
+  "/read/pat-it-pip/pages/pat-it-pip-page-2.webp",
+  "/read/pat-it-pip/pages/pat-it-pip-page-3.webp",
+  "/read/pat-it-pip/pages/pat-it-pip-page-4.webp",
+  "/read/pat-it-pip/pages/pat-it-pip-page-5.webp",
+  "/read/pat-it-pip/pages/pat-it-pip-page-6.webp",
+  "/read/sip-pip/",
+  "/read/sip-pip/pages/cover.webp",
+  "/read/sip-pip/pages/sip-pip-page-1.webp",
+  "/read/sip-pip/pages/sip-pip-page-2.webp",
+  "/read/sip-pip/pages/sip-pip-page-3.webp",
+  "/read/sip-pip/pages/sip-pip-page-4.webp",
+  "/read/sip-pip/pages/sip-pip-page-5.webp",
+  "/read/sip-pip/pages/sip-pip-page-6.webp",
+  "/read/nap-nan/",
+  "/read/nap-nan/pages/cover.webp",
+  "/read/nap-nan/pages/nap-nan-page-1.webp",
+  "/read/nap-nan/pages/nap-nan-page-2.webp",
+  "/read/nap-nan/pages/nap-nan-page-3.webp",
+  "/read/nap-nan/pages/nap-nan-page-4.webp",
+  "/read/nap-nan/pages/nap-nan-page-5.webp",
+  "/read/nap-nan/pages/nap-nan-page-6.webp",
+  "/read/sit-tip/",
+  "/read/sit-tip/pages/cover.webp",
+  "/read/sit-tip/pages/sit-tip-page-1.webp",
+  "/read/sit-tip/pages/sit-tip-page-2.webp",
+  "/read/sit-tip/pages/sit-tip-page-3.webp",
+  "/read/sit-tip/pages/sit-tip-page-4.webp",
+  "/read/sit-tip/pages/sit-tip-page-5.webp",
+  "/read/sit-tip/pages/sit-tip-page-6.webp",
   "/read/pip-and-the-red-hat/",
   "/read/pip-and-the-red-hat/pages/cover.webp",
   "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-1.webp",
