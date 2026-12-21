@@ -102,7 +102,7 @@ let refreshRunners=true;
 import {habitatFor,settleFrog,tidy,frogs,matches,jobs,waterPiece} from "./pond-life.js";
 import {pondActors} from "./pond-art.js";
 import {pondBook} from "./pond-book.js";
-const actors=pondActors(THREE,stage.scene);
+const actors=pondActors(THREE,stage.scene,id=>props.get(id)?.obj);
 let pool;
 const drawNursery=nurseryScene(THREE,stage.scene,animal);
 wildlife.lampPosition = r => props.get(r.id).obj.getWorldPosition(new THREE.Vector3());

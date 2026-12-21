@@ -48,6 +48,7 @@ export const sightings=[
 ];
 export function nurseryScene(T,scene,animal){
   const models=new Map(),geo=new T.SphereGeometry(.015,8,6);
+  const tadpole=new T.SphereGeometry(.015,20,14);
   const ivory=new T.MeshStandardMaterial({color:"#fff3ca"});
   const dark=new T.MeshStandardMaterial({color:"#342138"});
   function model(key,phase){
@@ -55,7 +56,7 @@ export function nurseryScene(T,scene,animal){
     if(!models.has(id)){
       let g=new T.Group();
       const dot=(x,y,z,w,h,d,mat)=>{
-        const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);
+        const m=new T.Mesh(key==="pondFrog"&&phase>0?tadpole:geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);
       };
       if(!phase){
         for(let i=0;i<5;i++)dot(.026*Math.cos(i*1.26),.018,.026*Math.sin(i*1.26),.94,1.2,.94,ivory);
@@ -68,6 +69,8 @@ export function nurseryScene(T,scene,animal){
     }
     return models.get(id);
   }
+  // Keep a continuous swim path by turning back at the bank.
+  let swimAngle=0, lastSwim=0, direction=1, lastPad;
   let lastRing=-1;
   const draw=(j,h,pond,ground,now,t,hide)=>{
     draw.young=null;
@@ -84,15 +87,31 @@ export function nurseryScene(T,scene,animal){
       g.visible=true;
       let x=r.x,z=r.z,y=ground.heightAt(x,z);
       if(key==="pondFrog"){
-        const u=x+.13*Math.sin(t),v=z+.12*Math.cos(t);
-        if(stage&&pond.basin(u,v)===pond.basin(x,z)){x=u;z=v}
+        if(stage){
+          // Stay outside the grown leaf, with the tail tangent to the rim.
+          const radius=r.t==="lily_pad" ? .14*(r.sc||1)*(r.stage===2?1.06:1)+.032 : .13;
+          const basin=pond.basin(x,z);
+          if(!t||lastPad!==r){swimAngle=t;direction=1;lastSwim=t;lastPad=r}
+          const delta=Math.max(0,Math.min(t-lastSwim,.1));
+          lastSwim=t;
+          for(let k=0;basin&&k<25;k++){
+            // Scan for a new starting point only after the pad or water moves.
+            const angle=swimAngle+(k<2 ? direction*delta : (k-1)*Math.PI/12);
+            const u=r.x+radius*Math.sin(angle),v=r.z+radius*Math.cos(angle);
+            if(pond.basin(u,v)===basin){
+              x=u;z=v;swimAngle=angle;g.rotation.y=angle+direction*Math.PI/2;
+              break;
+            }
+            if(!k)direction*=-1;
+          }
+        }
         y=pond.at(x,z)||y;
       }else if(key==="swallow"){
         y+=stage===3?.29+.04*Math.sin(t*4):.15;
         if(stage===3)x+=.14*Math.sin(t);
       }else{z+=.14;y=ground.heightAt(x,z);if(stage)x+=.06*Math.sin(t*.6)}
       g.position.set(x,y+.013,z);
-      g.rotation.y=key==="pondFrog"?t:.5*Math.sin(t);
+      if(key!=="pondFrog")g.rotation.y=.5*Math.sin(t);
       g.scale.setScalar(stage&&key==="hatch"?stage*.34:1);
       g.userData.wings?.forEach((w,i)=>w.rotation.z=(i?1:-1)*(.5+.43*Math.sin(t*9)));
     }

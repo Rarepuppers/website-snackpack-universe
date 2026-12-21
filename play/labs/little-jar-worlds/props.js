@@ -174,12 +174,12 @@ const B = {
     leaf(L,"#75ad4f",.032,.016,{x:.023,y:.101,ry:1});
   },
   lily_pad(L) {
-    part(L,new THREE.CylinderGeometry(.14,.133,.015,30,1,false,.32,5.8),"#58984d",{y:.01});
+    part(L,new THREE.CylinderGeometry(.14,.133,.015,48,1,false,.32,5.8),"#58984d",{y:.01});
     for(let i=0;i<7;i++) {
       const a=i*.89;
-      part(L,sph(.032,6,5),"#ffb9ba",{x:.052+.023*Math.sin(a),z:.023*Math.cos(a),y:.035,ry:a,rx:-.54,sx:.51,sy:.38});
+      part(L,sph(.032,11,8),"#ffb9ba",{x:.075+.023*Math.sin(a),z:.023*Math.cos(a),y:.035,ry:a,rx:-.54,sx:.51,sy:.38});
     }
-    part(L,sph(.016,6,4),"#ffc145",{x:.052,y:.048});
+    part(L,sph(.016,11,8),"#ffc145",{x:.075,y:.048});
   },
   reed(L) {
     for(let i=0;i<5;i++) {
@@ -487,6 +487,13 @@ export function setGrowth(obj, type, stage, scale) {
         }
         break;
       case "lily_pad":
+        // The left half is reserved for landings. Grow over the original bud.
+        for(let i=0;i<7;i++){
+          const a=i*2*Math.PI/7;
+          part(extra,sph(.024,11,8),"#ffc7dd",{x:.075+.031*Math.sin(a),y:.058,z:.031*Math.cos(a),ry:a,rx:-.42,sx:.67,sy:.46});
+        }
+        part(extra,sph(.018,11,8),"#ffd665",{x:.075,y:.068});
+        break;
       case "lotus":
         bloom(.032,.068,.016,.038,"#ffc7dd");
         break;

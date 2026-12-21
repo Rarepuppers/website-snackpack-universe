@@ -43,7 +43,7 @@ export function furniture(B,defs,{part,cyl,sph,ring}){
 }
 
 // Fixed pool of actors. Only the selected adult is attached to the visible scene.
-export function pondActors(T,scene){
+export function pondActors(T,scene,propFor){
   const sphere=new T.SphereGeometry(1,10,7),materials=new Map(),models=[];
   const dot=(g,c,x,y,z,w,h,d)=>{
     if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.68}));
@@ -119,8 +119,21 @@ export function pondActors(T,scene){
       g.position.set(r.x,y+(spot?[0,.078,.127,.081,.006][i]:.014),r.z);
       g.rotation.set(0,.4*Math.sin(t),0);
       g.scale.setScalar(.79);
-      if(i===0&&t){g.position.y+=.058*Math.max(0,Math.sin(t*3));g.position.x+=.045*Math.cos(t*3);}
-      if(i===1)g.scale.y=.52+.28*u;
+      const pad=!spot&&r.t==="lily_pad"&&propFor?.(r.id);
+      if(pad){
+        // Position in pad space so the frog follows rotation, size, growth and bobbing.
+        // The notch faces +Z and the flower is on +X. Hop along the solid left half.
+        const size=pad.scale.z, step=i===0&&t?Math.cos(t*3):0;
+        const hop=i===0&&t?Math.max(0,Math.sin(t*3)):0;
+        const radius=Math.min(size,pad.scale.x);
+        g.scale.setScalar(.69*radius);
+        g.position.set(-.045,.0175,.018*step-.008);
+        g.position.applyQuaternion(pad.children[0].quaternion).multiply(pad.scale)
+          .applyQuaternion(pad.quaternion).add(pad.position);
+        g.position.y+=hop*.058*size;
+        g.rotation.y=pad.rotation.y-.85+.14*Math.sin(t);
+      }else if(i===0&&t){g.position.y+=.058*Math.max(0,Math.sin(t*3));g.position.x+=.045*Math.cos(t*3);}
+      if(i===1)g.scale.y=g.scale.x*(.52+.28*u)/.79;
       if(i===2){g.rotation.z=.31*Math.sin(t*2);g.rotation.y+=.85;}
       if(i===3){g.rotation.x=.32*u;if(t&&u>.995&&!g.userData.tap)p.ripple(r.x,r.z);g.userData.tap=u>.995;}
       if(i===4)g.userData.throat.scale.set(.045+u*.019,.023+u*.021,.025+u*.022);
