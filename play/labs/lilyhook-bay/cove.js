@@ -68,10 +68,11 @@ export function cove(scene,low){
     fragmentShader:`varying vec3 paint;uniform float sunlight;
       void main(){gl_FragColor=vec4(paint*mix(vec3(.28,.39,.56),vec3(1.),sunlight),1.);}`
   });
-  const rng=window.LilyhookBay.mulberry32(451);
+  let rng=window.LilyhookBay.mulberry32(451);
   function grove(id,group,side,y,height,n,deep){
     const pos=[],color=[],bend=[],indices=[];
     // Taper the supporting rock into the side wall below each holdfast.
+    const channel=id==="reef" || id==="river";
     for(let layer=0;layer<3;layer++){
       const start=pos.length/3;
       const top=y+.2-layer*.14;
@@ -80,10 +81,11 @@ export function cove(scene,low){
         const f=row/4;
         for(let j=0;j<=12;j++){
           const t=j/12;
-          const x=4.14+.17*layer+t*3.8+f*f*(1.14+.42*Math.sin(y));
+          const lip=channel?4.69+.19*Math.sin(t*12+y+layer)+.08*Math.sin(34*t+f*5):4.14;
+          const x=lip+.17*layer+t*3.8+f*f*(1.14+.42*Math.sin(y));
           pos.push(side*x,top-length*f+.08*Math.sin(t*9+layer)+.24*t,-1.09+layer*.11-.69*f*f);
           const k=(1-f*.74)*(1-t*.44)*(1-.13*layer);
-          const rock=id==="lily"?[.46,.45,.21]:id==="lantern"?[.39,.46,.42]:id==="deep"?[.17,.27,.51]:deep?[.39,.37,.49]:[.35,.52,.43];
+          const rock=id==="reef"?(deep?[.27,.34,.51]:[.27,.55,.59]):id==="river"?[.29,.43,.31]:id==="lily"?[.46,.45,.21]:id==="lantern"?[.39,.46,.42]:id==="deep"?[.17,.27,.51]:deep?[.39,.37,.49]:[.35,.52,.43];
           color.push(...rock.map(v=>v*k));
           bend.push(0);
           if(j&&row){
@@ -131,9 +133,18 @@ export function cove(scene,low){
       });
     }
     for(let i=0;i<n;i++){
-      const x=side*(4.75+rng()*1.25), z=-1.26+rng()*.23;
+      const x=side*((channel?4.69:4.75)+rng()*(channel?.72:1.25)), z=-1.26+rng()*.23;
       const h=height*(.52+.48*rng()),lean=-side*(.12+rng()*.82);
-      if(id==="deep"){
+      if(id==="river"){
+        blade(x,y,z,.52+rng()*.88,h,.058+rng()*.06,i%3?"#75a23c":"#c3cc5a");
+      }else if(id==="reef"){
+        const hue=deep?"#e06f5c":i%2?"#eca276":"#ce89bc";
+        blade(x,y,z,lean*.5,h,.085,hue);
+        for(let j=0;j<4;j++){
+          const f=.32+.135*j;
+          blade(x+lean*.5*f,y+h*f,z+.03,(j%2?1:-1)*.24,h*.31,.052,hue);
+        }
+      }else if(id==="deep"){
         sponge(x,z,h,lean*.65);
       }else if(id==="lily"){
         blade(x,y,z,lean,h,.13+rng()*.15,deep?"#bf8a39":i%2?"#aabc44":"#61974b");
@@ -161,20 +172,25 @@ export function cove(scene,low){
     geo.boundingSphere.radius+=2;
     group.add(new T.Mesh(geo,material));
   }
-  for(const id of ["kelp","lily","lantern","deep"]){
+  function prepare(id){
+    if(id==="reef" || id==="river")rng=window.LilyhookBay.mulberry32(id==="reef"?390:563);
     const group=groups[id]=new T.Group();scene.add(group);group.visible=false;
     for(const side of [-1,1]){
       for(const d of [10,17,25,33,41,50,60]){
-        const [h,n]=id==="kelp"?[d<18?2.1:d<45?9:2.5,d<18?23:d<45?4:11]:
+        const [h,n]=id==="reef"?[1.05,4]:id==="river"?[1.36,8]:id==="kelp"?[d<18?2.1:d<45?9:2.5,d<18?23:d<45?4:11]:
           id==="deep"?[d<35?1.2:2.2,d<35?3:6]:id==="lantern"?[d<20?4:2.3,5]:[d<30?2.7:1.6,10];
         const offset=id==="kelp"?0:rng()*3-1.5;
         grove(id,group,side,-d+offset,h,n,d>=45);
       }
     }
   }
+  for(const id of ["kelp","lily","lantern","deep"])prepare(id);
   back.visible=false;
   function update(id,cam,time,weather,calm){
-    if(id&&id!==current)load(id);
+    if(id&&id!==current){
+      if(!groups[id])prepare(id);
+      load(id);
+    }
     back.visible=!!id&&ready===3;
     for(const key in groups)groups[key].visible=back.visible&&key===id;
     u.abyss.value=back.visible&&id==="deep";
