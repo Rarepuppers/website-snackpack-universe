@@ -123,9 +123,9 @@ async function check(browser,width){
   await p.close()
 }
 // A saved deal with nothing left to untangle finishes itself after one move.
-async function finish(browser,reducedMotion){
-  const context=await browser.newContext({reducedMotion,serviceWorkers:'block',hasTouch:true})
-  const {page:p,errors}=await preview(context,path.resolve(__dirname,'..'),'/play/freecell/?daily=0',390)
+async function finish(browser,reducedMotion,width=390,tapFinish=false){
+  const context=await browser.newContext({reducedMotion,viewport:{width,height:844},serviceWorkers:'block',hasTouch:true})
+  const {page:p,errors}=await preview(context,path.resolve(__dirname,'..'),'/play/freecell/?daily=0',width)
   await p.evaluate(()=>{
     const card=(s,r)=>({s,r,id:s+'-'+r}),cascades=[[],[],[],[],[],[],[],[]]
     for(let s=0;s<4;s++)for(let r=13;r;r--)cascades[s].push(card(s,r))
@@ -135,14 +135,21 @@ async function finish(browser,reducedMotion){
   await p.reload()
   await p.locator('[data-resume]').click()
   await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect.target.closest?.('.fc-table')))
-  await p.locator('#fc-cascades .fc-tableau').first().locator('.fc-card').last().tap()
+  // A finishable deal shows the glowing button, inside the screen.
+  const button=p.locator('#fc-auto'),box=await button.boundingBox()
+  if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/fc-${width}.png`})
+  assert(box&&box.x>=0&&box.x+box.width<=width&&box.height>=44,JSON.stringify(box)+width)
+  assert.equal(await p.locator('#fc-hint').isVisible(),false)
+  if(tapFinish)await button.tap()
+  else await p.locator('#fc-cascades .fc-tableau').first().locator('.fc-card').last().tap()
+  assert.equal(await button.isVisible(),false)
   await p.waitForFunction(()=>/You won/.test(document.getElementById('fc-status').textContent),null,{timeout:9000})
   assert.equal(await p.locator('.fc-foundation .fc-card').count(),52)
-  assert.equal(await p.innerText('#fc-moves'),'6')
+  assert.equal(await p.innerText('#fc-moves'),tapFinish?'5':'6')
   await p.waitForTimeout(600)
   assert.equal(await p.evaluate(()=>window.SnackPackResume.latest('freecell')),null)
   assert.deepEqual(errors,[])
-  console.log('FreeCell finish passed, motion',reducedMotion)
+  console.log('FreeCell finish passed, motion',reducedMotion,width)
   await context.close()
 }
 // Toolbar: tables, the shared-table switch, held clock, restart and reports.
@@ -239,6 +246,6 @@ module.exports={preview}
 if(require.main===module) (async()=>{
   const browser=await chromium.launch()
   try{
-    await Promise.all([320,390,1080].map(w=>check(browser,w)).concat(['reduce','no-preference'].map(m=>finish(browser,m)),toolbar(browser),process.argv[2]?[app(browser,process.argv[2])]:[]))
+    await Promise.all([320,390,1080].map(w=>check(browser,w)).concat(['reduce','no-preference'].map(m=>finish(browser,m)),finish(browser,'no-preference',320,true),finish(browser,'no-preference',1080,true),toolbar(browser),process.argv[2]?[app(browser,process.argv[2])]:[]))
   }finally{await browser.close()}
 })()

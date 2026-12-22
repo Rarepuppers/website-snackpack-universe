@@ -198,6 +198,7 @@ body:has(.fc-board) .page-hero h1 { margin:0;font-size:1.45rem;line-height:1.2 }
             <span class="readout-chip"><span>Best</span><b id="fc-best">–</b></span>
           </div>
           <button class="tb-mode" type="button">4 cells</button>
+          <button class="btn-game tb-finish" id="fc-auto" type="button" hidden>Finish<span> deal</span></button>
           <div class="game-controls">
             <button class="btn-game" id="fc-undo" type="button">Undo</button>
             <button class="btn-game" id="fc-redo" type="button">Redo</button>
@@ -211,7 +212,6 @@ body:has(.fc-board) .page-hero h1 { margin:0;font-size:1.45rem;line-height:1.2 }
           <div class="seg fc-seg" role="group" aria-label="Free cells" data-game-options-url><button type="button" data-cells="4" aria-pressed="true">4 cells</button><button type="button" data-cells="2" aria-pressed="false">2 cells</button><button type="button" data-cells="1" aria-pressed="false">1 cell</button></div>
           <p>Fewer cells are harder. Changing this starts another deal.</p>
           <button class="tb-pick" id="fc-daily" type="button" aria-pressed="false" data-tb-close><span>Daily deal<small>Everyone gets the same deal today, and it can be won.</small></span></button>
-          <button class="tb-link" id="fc-auto" type="button" data-tb-close>Finish the deal for me</button>
         </div>
 <p class="game-status fc-status" id="fc-status" aria-live="polite">Tap a card to move it, or drag it where you want.</p><div class="fc-board lit-card-table lit-card-table--tableau"><div class="fc-table" id="fc-table"><div class="fc-row fc-top" id="fc-top"></div><div class="fc-row" id="fc-cascades"></div></div></div>
 <p class="fc-hint" id="fc-verified">This starting deal was solved with four free cells.</p></div></div></section>
@@ -481,8 +481,9 @@ function canAutoFinish(){
 // Cards go up one at a time. Each step is a complete, saveable position, and
 // the player never has to wait: touching the board settles the rest at once.
 // These cards do not count as moves or add undo steps of their own.
+function showFinish(){document.getElementById('fc-auto').hidden=!!chainTimer||finishing||won()||!canAutoFinish()}
 function startChain(){
-  finishing=canAutoFinish();
+  finishing=canAutoFinish();showFinish();
   if(finishing)stopClock();
   if(!nextAuto()){finishMoveEffects();return}
   if(!motion.enabled()){chainTimer=1;settleChain();return}
@@ -495,7 +496,7 @@ function stepChain(){
   if(!next){finishMoveEffects();return}
   sendUp(next);render();
   if(window.SnackPackAudio)window.SnackPackAudio.play('place');
-  chainTimer=setTimeout(stepChain,finishing?75:120);
+  chainTimer=setTimeout(stepChain,finishing?90:120);
 }
 function settleChain(){
   if(!chainTimer)return;
@@ -616,7 +617,7 @@ function columnPeeks(){
 // position, for cards the player just let go of.
 function render(options){
   options=options||{};
-  hintDest=null;
+  hintDest=null;showFinish();
   buildPiles();
   var peeks=columnPeeks(),spots=[];
   function put(cards,home,type,i,peek){

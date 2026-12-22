@@ -60,7 +60,7 @@ async function check(browser, base, slug, width) {
   const oneRow = width > 500 || slug === 'solitaire';
   assert(row.height <= (oneRow ? 52 : 104), 'controls take ' + row.height + 'px');
   const stage = await page.locator('.game-stage').boundingBox();
-  for (const b of await page.locator('.tb-row button').all()) {
+  for (const b of await page.locator('.tb-row button:not([hidden])').all()) {
     const box = await b.boundingBox();
     assert(box.height >= 44 && box.width >= 44, 'comfortable tap target');
     assert(box.x + box.width <= stage.x + stage.width - 3 && await b.evaluate((e) => e.scrollWidth <= e.clientWidth), 'button fits');
