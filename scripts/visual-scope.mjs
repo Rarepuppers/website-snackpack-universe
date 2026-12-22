@@ -35,7 +35,7 @@ function htmlChange(path, base, head) {
 export function scope(files, base, head) {
   const selected = new Set();
   for (const path of files) {
-    if (!path || /^(play\/(last-bastion|labs)\/|tests\/visual\/last-bastion-)/.test(path)) continue;
+    if (!path || /^(privacy\/last-bastion\/|play\/(last-bastion|labs)\/|tests\/visual\/last-bastion-)/.test(path)) continue;
     const game = path.match(/^play\/([a-z0-9-]+)\//)?.[1];
     const spec = path.match(/^tests\/visual\/([a-z0-9-]+)\.spec\.mjs$/)?.[1];
     const change = files.length <= 20 && htmlChange(path, base, head);

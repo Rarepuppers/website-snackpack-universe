@@ -26,6 +26,7 @@ assert.equal(scope(['read/index.html', game, ...launch]), 'game-thirteen,reads')
 assert.equal(scope(['play/thirteen/rooms.js', 'play/shared-assets/foo.png']), 'all');
 assert.equal(scope(['tests/visual/helpers/save.mjs']), 'all');
 assert.equal(scope(['play/last-bastion/a.js', 'sitemap.xml']), 'none');
+assert.equal(scope(['privacy/last-bastion/index.html']), 'none'); // Dedicated Last Bastion job
 assert.equal(scope(['unknown.json']), 'all');
 assert.throws(() => selection('game-.*'));
 assert.throws(() => selection('none'));

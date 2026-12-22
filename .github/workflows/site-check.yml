@@ -115,7 +115,7 @@ jobs:
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
           fi
-          if grep -Eq '^(play/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files"; then
+          if grep -Eq '^(play/last-bastion/|privacy/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files"; then
             lb=true
           fi
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
@@ -398,6 +398,8 @@ jobs:
         with:
           sparse-checkout: |
             play/last-bastion
+            privacy/last-bastion
+            assets/fonts
             play/shared-assets
             play/profile
             play/2048
