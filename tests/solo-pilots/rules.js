@@ -62,7 +62,7 @@ exports.view = view;
 exports.games = {
     'coin-lines': {
         name: 'Coin Lines',
-        rule: 'Tap sand to add or remove coins. Match each row and column count. Coins may touch diagonally but never along an edge. Trees block spaces.',
+        rule: 'Tap sand to add a coin. Tap a coin to remove it. Match the row and column counts. Coins may touch only diagonally.',
         accent: '#83502c', base: '#493226', mark: '#ffca54',
     },
     'paint-trail': {
@@ -92,7 +92,7 @@ exports.games = {
     },
     'skyline': {
         name: 'Skyline',
-        rule: 'Tap mint lots to cycle heights. Use each height once per row and column. Edge clues count visible towers from that side. Taller towers hide shorter ones.',
+        rule: 'Tap a mint lot to change its height. Use each height once per row and column. Clues count towers visible from that edge. Tall ones hide shorter ones.',
         accent: '#575092', base: '#272746', mark: '#ffca54',
     },
     'sum-trail': {
@@ -102,7 +102,7 @@ exports.games = {
     },
     'rook-posts': {
         name: 'Rook Posts',
-        rule: 'Place all rooks so every open square is covered. Rooks guard along rows and columns up to trees. No two may guard each other. Tap a rook to remove it.',
+        rule: 'Guard every square. Rooks see along rows and columns until a tree blocks them. Use all rooks without letting them see each other. Tap again to remove.',
         accent: '#85512e', base: '#453448', mark: '#ffca54',
     },
     'treasure-map': {
@@ -2462,6 +2462,12 @@ function view(key, pack, save, showHint) {
     const highlights = hint == null ? [] : key === 'marble-sweep' ? group(s.board, p.n, hint)
         : key === 'color-flood' ? s.targets.filter(i => s.board[i] === s.board[hint]) : [hint];
     const captures = key === 'crossout' && hint != null ? crossGroup(s.board, p.n, hint) : key === 'disc-sweep' && hint != null ? discFlips(s.board, p.n, hint) : [];
+    // Show which clues or sightlines the suggested move affects.
+    const clueEdges = hint == null ? [] : key === 'skyline'
+        ? skylineLines(p.n).filter(line => line.includes(hint)).map(line => line[0])
+        : key === 'coin-lines' ? [hint % p.n, hint - hint % p.n] : [];
+    const rookPreview = key === 'rook-posts' && hint != null && !s.board[hint]
+        ? rookSight(s.board, p.n, hint) : [];
     const paintPreview = key === 'paint-trail' && hint != null
         ? paintRays(s.board, p.n).find(ray => ray[ray.length - 1] === hint) : undefined;
     const shifting = key === 'gem-shift' && hint != null ? gemLine(p.n, hint) : [];
@@ -2540,6 +2546,10 @@ function view(key, pack, save, showHint) {
         pipe: 'pipe' in s ? s.pipe : () => null,
         cell(i) {
             const cell = s.cell(i);
+            if (clueEdges.includes(i))
+                return { ...cell, bg: '#ffdc82', ink: '#412911', label: cell.label + ', clue for hint' };
+            if (rookPreview.includes(i) && i !== hint && cell.ring)
+                return { ...cell, bg: '#90ebca', ring: false, label: cell.label + ', will be guarded' };
             if (tilted && (tilted[i] === 2 || tilted[i] === 4) && s.board[i] !== tilted[i])
                 return { ...cell, bg: '#86efd2', ring: !cell.piece, label: cell.label + ', crate destination' };
             if (key === 'knight-swap' && hint != null && cell.ring)

@@ -74,6 +74,9 @@ async function test(browser, key, width, root) {
       : key === 'knight-swap' ? /^Jump the (white|black) knight at row/
       : key === 'capture-chess' ? /^Select the .* at row/ : /^Try row/
     await p.getByText(hintText).waitFor()
+    if (key === 'skyline' || key === 'coin-lines')
+      assert.equal(await p.getByLabel(/clue for hint/).count(), key === 'skyline' ? 4 : 2)
+    if (key === 'rook-posts') assert.ok(await p.getByLabel(/will be guarded/).count())
     if (key === 'gem-turn') assert.equal(await p.getByLabel(/will rotate/).count(),4)
     if (key === 'seven-drop') assert.equal(await p.getByLabel(/will drop/).count(),2)
     if (key === 'gem-shift') assert.equal(await p.getByLabel(/will shift/).count(), pack[0].n - 1)
