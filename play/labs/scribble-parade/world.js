@@ -141,7 +141,9 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
         "eggs-benedict": ["sun","spin","hop"], "honey-beats": ["star","dance","hop"],
         "belgian-waffle": ["cloud","hop","wave"], "fe-line-mignon": ["heart","spin","giggle"],
         "nutmeg": ["leaf","hop","spin"], "sub-zero": ["drop","dance","spin"],
-        "octo-pop": ["bubble","wave","spin"]
+        "octo-pop": ["bubble","wave","spin"],
+        "hop-tart": ["flower","hop","hop"], "tick-tusk": ["drop","wave","dance"],
+        "stripe-scout": ["star","spin","hop"], "shelly-pop": ["bubble","spin","giggle"]
       }[p.special];
       if (!trick) return false;
       const [stamp, first, second] = trick;

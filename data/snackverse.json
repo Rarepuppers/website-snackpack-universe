@@ -970,10 +970,14 @@
       "whos-hiding",
       "scribble-parade"
     ],
+    "shelly-pop": ["scribble-parade"],
+    "stripe-scout": ["scribble-parade"],
+    "tick-tusk": ["scribble-parade"],
     "hop-tart": [
       "snack-haul",
       "snack-karts",
-      "good-luck-parking"
+      "good-luck-parking",
+      "scribble-parade"
     ],
     "sub-zero": [
       "snack-haul",

@@ -19,6 +19,12 @@
       "special": "foxy-lox"
     },
     {
+      "id": "hop-tart",
+      "name": "Hop-Tart",
+      "free": true,
+      "special": "hop-tart"
+    },
+    {
       "id": "panda-cake",
       "name": "Panda-Cake",
       "free": false,
@@ -71,6 +77,24 @@
       "name": "Octo-Pop",
       "free": false,
       "special": "octo-pop"
+    },
+    {
+      "id": "tick-tusk",
+      "name": "Tick-Tusk",
+      "free": false,
+      "special": "tick-tusk"
+    },
+    {
+      "id": "stripe-scout",
+      "name": "Stripe-Scout",
+      "free": false,
+      "special": "stripe-scout"
+    },
+    {
+      "id": "shelly-pop",
+      "name": "Shelly-Pop",
+      "free": false,
+      "special": "shelly-pop"
     }
   ],
   "places": [
