@@ -1,0 +1,327 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 496px;
+  padding: 14px 12px;
+  margin: auto;
+}
+header,
+.heading,
+.levels,
+#score,
+#actions,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+header,
+#score,
+#clear {
+  font-size: 14px;
+  font-weight: 800;
+}
+nav {
+  border-radius: 16px;
+  margin-top: 12px;
+  padding: 4px;
+  gap: 2px;
+}
+nav a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 44px;
+  font-size: clamp(12px, 3.5vw, 15px);
+  font-weight: 800;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 13px;
+}
+h1 {
+  font:
+    700 clamp(25px, 7vw, 36px) Georgia,
+    serif;
+  margin: 14px 0;
+}
+button {
+  border: none;
+  background: #fffdf5;
+  border-radius: 15px;
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  box-shadow: 0 2px 4px #412a141e;
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #ed5365;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.levels,
+#clear {
+  color: var(--accent);
+}
+.levels button {
+  font-size: 26px;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 12px 0 16px;
+  padding: 9px;
+  border-radius: 19px;
+  background: var(--base);
+  isolation: isolate;
+  position: relative;
+  box-shadow:
+    0 4px 0 var(--base),
+    0 8px 12px #38232230;
+}
+#board:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--surface) center/cover;
+  opacity: 0.22;
+  border-radius: inherit;
+  z-index: -1;
+}
+#board button {
+  min-height: 0;
+  min-width: 0;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  opacity: 1;
+}
+.tile {
+  position: absolute;
+  inset: 2%;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background: var(--bg);
+  color: white;
+  box-shadow: inset 0 -3px 3px #22183422;
+}
+.tile img {
+  position: absolute;
+  width: 96%;
+  height: 96%;
+  object-fit: contain;
+  pointer-events: none;
+}
+[data-game='peg-solitaire'] #board:before {
+  opacity: 0.53;
+}
+[data-game='peg-solitaire'] .tile {
+  border-radius: 50%;
+  inset: 8%;
+  border-color: #a7794c;
+  box-shadow: inset 0 5px 9px #180c07;
+}
+[data-game='lantern-flip'] .tile {
+  border-radius: 15%;
+}
+.tile.off img {
+  opacity: 0.22;
+}
+.tile.glow {
+  box-shadow:
+    inset 0 0 12px #fff7d3,
+    0 0 10px #ffaa446b;
+}
+.tile.ring:after {
+  content: '';
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #136e60;
+}
+[data-game='peg-solitaire'] .tile.ring:after {
+  border-color: #73efcb;
+}
+#board .tile.ready {
+  border: 4px solid #ffdf6a;
+  box-shadow: 0 0 7px #ffda6a99;
+}
+#board .tile.active {
+  border-color: #ffca54;
+}
+#board .tile.hint {
+  border-color: #e84359;
+  outline: 2px solid white;
+}
+#board button:enabled:hover .tile {
+  filter: brightness(1.18);
+}
+#score {
+  gap: 9px;
+}
+#status,
+#rule {
+  text-align: center;
+  margin: 12px 0;
+}
+#status {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  font-weight: 750;
+}
+#rule {
+  color: #544761;
+  font-size: 15px;
+}
+
+[data-game='peg-solitaire'] .tile:is(.active, .ring) {
+  background: #085950;
+}
+[data-game='knights-tour'] #board > span {
+  margin: 2px;
+  border-radius: 6px;
+  background: #152b4655;
+  border: 1px solid #ffffff18;
+}
+
+nav + nav {
+  margin-top: 4px;
+}
+[data-game='marble-sweep'] .tile {
+  border-radius: 50%;
+  inset: 3%;
+  border-width: 2px;
+  box-shadow: inset 0 4px 6px #04282099;
+}
+[data-game='marble-sweep'] .tile img {
+  width: 100%;
+  height: 100%;
+}
+[data-game='number-trail'] .tile,
+[data-game='queens-garden'] .tile {
+  font-size: clamp(15px, 5vw, 23px);
+  font-weight: 850;
+  border-radius: 16%;
+  font-variant-numeric: tabular-nums;
+}
+[data-game='number-trail'] .tile.ring:after {
+  width: 30%;
+  border-color: #13735e;
+}
+[data-game='queens-garden'] .tile img {
+  height: 100%;
+  width: 100%;
+}
+
+[data-game='marble-sweep'] #board .tile.hint {
+  border-color: #fff2a5;
+  outline: none;
+}
+[data-game='knight-watch'] .tile[data-step]::after,
+[data-game='number-trail'] .tile[data-step]::after {
+  content: attr(data-step);
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  padding: 0 2px;
+  min-width: 20px;
+  line-height: 20px;
+  border-radius: 10px;
+  background: #ffdf85;
+  color: #40250f;
+  font-size: 13px;
+  text-align: center;
+}
+
+:is([data-game='color-flood'], [data-game='dice-jump'], [data-game='rook-sweep'], [data-game='ice-glide'], [data-game='pearl-pairs'], [data-game='knight-watch']) #board .tile.ready:not(.hint) {
+  border-color: #51e8bf;
+  box-shadow: inset 0 -3px 4px #005e5040;
+}
+[data-game='color-flood'] .tile { border-radius: 26%; }
+[data-game='dice-jump'] .tile img { width: 88%; height: 88%; }
+
+.cleared-tray {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 8px;
+  color: #fffaf0;
+  pointer-events: none;
+}
+.cleared-tray strong { font-size: 1.4rem; color: #fff2a5 }
+#board .cleared-tray img { width: 42px; height: 42px; vertical-align: middle }
+#board .cleared-tray img:nth-child(2) { width: 64px; height: 64px }
+[data-game='disc-sweep'] .tile img, [data-game='dice-tens'] .tile img { width: 88%; height: 88%; }
+:is([data-game='disc-sweep'], [data-game='dice-tens'], [data-game='kings-escape']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='ice-glide'] .tile { box-shadow: inset 0 3px 0 #ffffff45, inset 0 -3px 0 #0d3d6426; }
+[data-game='pearl-pairs'] #board .tile.hint { border-color: #6124ae; }
+[data-game='dice-tens'] #board .cleared-tray div { display: flex; justify-content: center; gap: 4px; }
+[data-game='dice-tens'] #board .cleared-tray img { width: min(54px, calc(74vw / var(--chain))); height: auto; }
+[data-game='pearl-pairs'] #board .cleared-tray img { width: 56px; height: 56px; margin: 0 3px; }
+[data-game='pearl-pairs'] .tile { border-radius: 25%; }
+[data-game='knight-watch'] .tile img { width: 86%; height: 86%; }
+
+[data-game='gem-shift'] .tile { font-size: clamp(19px, 5.8vw, 32px); font-weight: 900; }
+[data-game='gem-shift'] .tile img { width: 85%; height: 85%; }
+[data-game='capture-chess'] #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='pipe-garden'] .tile img { width: 74%; height: 74%; }
+[data-game='gem-shift'] .row-marker { display: flex; align-items: center; justify-content: center; font-size: clamp(14px, 4vw, 24px); }
+[data-game='gem-shift'] .row-marker img { position: static; width: 46%; height: 46%; }
+.pipe { position: absolute; top: 40%; left: 40%; background: var(--line); border-radius: 2px; }
+.arm-1, .arm-3 { width: 60%; height: 20%; }
+.arm-0, .arm-2 { width: 20%; height: 60%; }
+.arm-0 { top: 0; }
+.arm-3 { left: 0; }
+
+:is([data-game='crossout'],[data-game='dice-latin'],[data-game='crate-tilt']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='crate-tilt'] .tile img { width: 128%; height: 128%; }
+[data-game='crate-tilt'] .tile { font-size: clamp(20px,5.5vw,32px); font-weight: 900; }
+[data-game='crossout'] .tile { border-radius: 26%; }
+[data-game='dice-latin'] .tile { font-weight: 800; font-size: 22px; }
+:is([data-game='river-run'], [data-game='knight-swap']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='treasure-map'] .tile { font-weight: 900; font-size: clamp(18px, 5.4vw, 26px); }
+:is([data-game='skyline'], [data-game='sum-trail'], [data-game='rook-posts']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+:is([data-game='gem-turn'], [data-game='seven-drop'], [data-game='crown-relay']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+:is([data-game='coin-lines'], [data-game='paint-trail'], [data-game='pawn-rescue']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+:is([data-game='magic-square'], [data-game='domino-hunt'], [data-game='lily-leap']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='magic-square'] .tile { font-size: clamp(22px, 6vw, 34px); font-weight: 900; }
+:is([data-game='cross-sums'], [data-game='mirror-maze'], [data-game='last-bite']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='mirror-maze'] .tile { font-size: clamp(23px, 7vw, 34px); font-weight: 900; }
+
+/* Show only the current trio. All titles remain available in the arcade. */
+nav[hidden] { display: none; }
+@media (max-height: 740px), (max-width: 360px) {
+  main { padding-top: 4px; }
+  h1 { font-size: 22px; margin: 6px 0; }
+  #clear { font-size: 13px; }
+  #status { margin: 6px 0; }
+  #actions button { padding-inline: 10px; }
+}
