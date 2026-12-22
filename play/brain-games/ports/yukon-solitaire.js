@@ -52,6 +52,8 @@ export function view(s, set) {
             return card(c, drop || pick, drop ? 'target' : selected ? 'selected' : '');
         }));
     }
+    if (s.source >= 0 && !scene.rows.some(row => row.some(k => k.style === 'target')))
+        scene.message = 'No landing for this stack. Pick another face-up card.';
     scene.actions.push(key('Undo', s.history.length ? () => set({ ...s, ...s.history[s.history.length - 1], history: s.history.slice(0, -1), source: -1, moves: s.moves - 1 }, false) : undefined));
     if (s.source >= 0)
         scene.actions.push(key('Cancel', () => set({ ...s, source: -1 }, false)));

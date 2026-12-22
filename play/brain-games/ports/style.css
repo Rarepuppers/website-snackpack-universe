@@ -98,18 +98,21 @@ button.pawn{outline:.7cqw solid #132333;z-index:2;scale:1.18}
 .dice .part:not(.banner){width:16cqw;height:20cqw;border-radius:2.4cqw;font-size:8cqw;background:linear-gradient(#ffe8ae,#dfa465);box-shadow:inset 0 2px 2px #fffa,0 4px 1px #613019;color:#512b18}
 .dice .part.closed{background:#352223a1;box-shadow:inset 0 3px 6px #2a1d1c;color:#ccaa87}
 .dice .part.die{background:linear-gradient(#fffef8,#eee2d2);font:normal 14.5cqw/1 system-ui;color:#24233e;aspect-ratio:1;height:16cqw}
-.dice button.selected{translate:0 -4px;background:#ffd161}
+.dice button.part.selected{translate:0 -4px;background:linear-gradient(#fff4ba,#ffbc42)}
+.dice .unavailable{opacity:.55}
+[data-game=shut-the-box] .dice .strip:first-child{min-height:22cqw}
 .dice .banner{font-size:clamp(19px,6cqw,32px)}
 #table.tableau{padding:6px}
 .tableau .surface{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1cqw;align-items:start;padding-bottom:1cqw}
 .tableau .strip:first-child{grid-column:1/-1;margin:1.6cqw 0;gap:2cqw}
 .tableau .strip:not(:first-child){flex-direction:column;align-items:stretch;gap:0}
 .tableau .part{width:13.3cqw;height:19cqw;font-size:min(4.5cqw,1.45rem);border-radius:1.4cqw}
-.tableau .strip:not(:first-child) .part:not(:last-child){margin-bottom:-12.6cqw}
+.tableau .strip:not(:first-child) .part:not(:last-child){margin-bottom:max(-12cqw,26px - 19cqw)}
 .tableau .part.back{background:url(../../shared-assets/game-ui/card-decks/backs/classic-navy.webp) center/cover;border:1px solid #fef2cb}
 .tableau .strip:not(:first-child) .part.back:not(:last-child){margin-bottom:-15.5cqw}
 .tableau .part.slot:not(.card),.tableau .target:not(.card){background:#001e2840;border:1px dashed #fffa;color:#fffd;font-size:6cqw}
 .tableau .selected{z-index:auto}
+.tableau .part.target{outline-color:#77ffce;box-shadow:0 0 9px #77ffce}
 .tableau .strip:not(:first-child) .part:focus-visible{z-index:3}
 .pegs .strip{margin:3cqw auto;gap:1.4cqw}
 .pegs .caption{padding:2cqw;font-size:4.4cqw}

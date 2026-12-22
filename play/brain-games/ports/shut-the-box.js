@@ -14,7 +14,7 @@ export function view(s, set) {
     const tiles = start().open.map(n => {
         const on = s.selected.includes(n);
         const valid = on || options.some(a => a.includes(n) && s.selected.every(m => a.includes(m)));
-        return key(String(n), valid ? () => set({ ...s, selected: toggle(s.selected, n) }, false) : undefined, !s.open.includes(n) ? 'closed' : on ? 'selected' : 'wood', 'Tile ' + n);
+        return key(String(n), valid ? () => set({ ...s, selected: toggle(s.selected, n) }, false) : undefined, !s.open.includes(n) ? 'closed' : on ? 'wood selected' : total && !valid ? 'wood unavailable' : 'wood', 'Tile ' + n);
     });
     scene.rows.push(tiles.slice(0, 5), tiles.slice(5));
     if (!score)
