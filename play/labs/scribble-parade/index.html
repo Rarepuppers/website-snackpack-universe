@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Scribble Parade · Colour him in, watch him play</title>
+<!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Scribble Parade is a colouring toy prototype from SnackPack Studios.">
+<meta name="theme-color" content="#bfe6ff">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/scribble-parade/">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+<canvas id="world" aria-label="A picnic by Kernel Cottage. Tap the pal, the tree, the toadstool, the basket and the door, or drag him a snack."></canvas>
+
+<main id="desk">
+  <div class="tools" role="toolbar" aria-label="Tools">
+    <button class="tool" data-tool="bucket" aria-label="Paint bucket" aria-pressed="false"><svg viewBox="0 0 48 48"><path class="ink" d="M9 24 25 8l15 15-15 15a4 4 0 0 1-5 0L9 28a3 3 0 0 1 0-4z" style="fill:#fff"/><path class="tint" d="M10 25h29L25 38a4 4 0 0 1-5 0L9 28z"/><path class="ink" d="M9 24 25 8l15 15-15 15a4 4 0 0 1-5 0L9 28a3 3 0 0 1 0-4zM20 13 15 6"/><path class="tint ink" d="M41 29c3 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z"/></svg></button>
+    <button class="tool" data-tool="crayon" aria-label="Crayon" aria-pressed="true"><svg viewBox="0 0 48 48"><g transform="rotate(45 24 24)"><path class="tint ink" d="M17 14h14v27a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z"/><path class="tint ink" d="M18 14 22 4h4l4 10z"/><path d="M17 20h14v4H17zm0 14h14v4H17z" style="fill:#0003"/></g></svg></button>
+    <button class="tool" data-tool="sparkle" aria-label="Sparkle brush" aria-pressed="false"><svg viewBox="0 0 48 48"><path class="tint ink" d="M21 5c2 10 5 14 15 17-10 3-13 7-15 17-2-10-5-14-15-17 10-3 13-7 15-17z"/><path class="tint ink" d="M37 30c1 5 2 6 7 8-5 2-6 3-7 8-1-5-2-6-7-8 5-2 6-3 7-8z"/></svg></button>
+    <span class="gap"></span>
+    <button class="small" id="undo" aria-label="Undo" disabled><svg viewBox="0 0 48 48"><path class="ink" d="M19 10 8 20l11 10M9 20h18a11 11 0 0 1 0 22h-9" fill="none"/></svg></button>
+    <button class="small" id="clear" aria-label="Hold to start again"><svg class="ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/></svg><svg viewBox="0 0 48 48"><path class="ink" d="M12 6h17l8 8v28H12z" style="fill:#fff"/><path class="ink" d="M29 6v8h8M19 24l11 11m0-11L19 35" fill="none"/></svg></button>
+  </div>
+  <div class="paper" id="paper"><canvas id="page" width="1024" height="1024" aria-label="Colouring page of Corgi-on-the-Cob"></canvas><canvas id="twinkle" width="512" height="512" aria-hidden="true"></canvas><div id="hand" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="ink" d="M18 26V9a4 4 0 0 1 8 0v12l10 3c4 1 5 3 4 7l-2 10a5 5 0 0 1-5 4H22c-2 0-4-1-5-3L8 30c-2-4 3-7 6-4z" style="fill:#fff"/></svg></div></div>
+  <div class="side">
+    <div class="colours" id="colours" role="group" aria-label="Colours"></div>
+    <div class="go"><button class="small" id="palette" aria-label="More colours"><i></i><i></i><i></i><i></i></button>
+    <button id="play" aria-label="Bring him to life"><svg viewBox="0 0 48 48"><path d="M16 9v30l24-15z" style="fill:#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></button></div>
+  </div>
+</main>
+
+<nav id="outside" aria-label="Playing" hidden>
+  <button id="back" aria-label="Colour him some more"><svg viewBox="0 0 48 48"><g transform="rotate(45 24 24)"><path class="ink" d="M17 14h14v27a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z" style="fill:#ff7a59"/><path class="ink" d="M18 14 22 4h4l4 10z" style="fill:#ff7a59"/></g></svg></button>
+  <button id="parade" aria-label="Start the parade" aria-pressed="false" hidden><svg viewBox="0 0 48 48"><path class="ink" d="M8 20v16c0 4 7 7 16 7s16-3 16-7V20" style="fill:#ff5d5d"/><path class="ink" d="m9 25 7 15m0-18 8 20m0 0 8-20m0 18 7-15" fill="none"/><ellipse class="ink" cx="24" cy="20" rx="16" ry="6" style="fill:#fff"/><path class="ink" d="M6 6l14 11M42 6 28 17"/></svg></button>
+  <button id="fresh" aria-label="Colour another pal"><svg viewBox="0 0 48 48"><path class="ink" d="M10 6h20l8 8v28H10z" style="fill:#fff"/><path class="ink" d="M24 18v16m-8-8h16" stroke="#3aa655" fill="none"/></svg></button>
+</nav>
+<button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 48 48"><path class="ink" d="M8 19h8l11-9v28l-11-9H8z" style="fill:#fff"/><path class="ink on" d="M33 18c3 4 3 8 0 12m5-17c6 7 6 15 0 22" fill="none"/><path class="ink off" d="m33 19 9 10m0-10-9 10" fill="none"/></svg></button>
+<div id="loader" role="status" aria-label="Loading"><i></i><i></i><i></i></div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
