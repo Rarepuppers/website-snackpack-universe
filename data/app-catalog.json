@@ -366,7 +366,7 @@
     "searchDescription": "Build a wooden railway across islands, bridge gaps and deliver apples in Tiny Tracks. Play 12 offline 3D train puzzles free with no ads or subscriptions.",
     "name": "Tiny Tracks",
     "category": "Games",
-    "play": null,
+    "play": "tinytracks",
     "apple": "https://apps.apple.com/us/app/tiny-tracks-train-puzzle-3d/id6849513149",
     "image": "assets/apple-crossing.jpg",
     "pitch": "Lay curved tracks and build bridges to deliver your cargo by toy train.",
