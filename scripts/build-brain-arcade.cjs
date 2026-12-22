@@ -5,7 +5,10 @@ const root = path.join(__dirname, '..')
 const { withBreadcrumbs } = require('./lib/breadcrumbs.mjs')
 const check = process.argv.includes('--check')
 const {ports,page}=require('./brain-ports.cjs')
-for(const game of ports){
+const source={}
+require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/catalog.js'),'utf8'),source)
+const expansions=source.arcadeGames.filter(g=>g.expansion)
+for(const game of [...ports,...expansions]){
   const file=path.join(root,'play/brain-games',game.id,'index.html')
   const html=withBreadcrumbs(page(game,fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8')),
     'play/brain-games/'+game.id+'/index.html')
@@ -31,7 +34,7 @@ function release(text, folder, file) {
   }
   if(file === 'index.html') {
     const home = folder === 'arcade'
-    if (home) text = text.replace(/<meta name="robots"[^>]*>/,'<meta name="description" content="Play 57 free card, board, arcade and logic games. Search by name or category and save favourites in this browser.">')
+    if (home) text = text.replace(/<meta name="robots"[^>]*>/,'<meta name="description" content="Play 63 free card, board, arcade and logic games. Search by name or category and save favourites in this browser.">')
       .replace('<main>', '<main>\n  <a href="../../" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700">‹ Search all online games</a>')
       .replace('</main>', '  <p style="margin-top:20px"><a href="../../../privacy/arcade/">Arcade privacy</a></p>\n</main>')
       .replace('  <script defer src="library.js"></script>\n','')

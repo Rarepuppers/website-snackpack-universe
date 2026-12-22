@@ -5,10 +5,10 @@ require('./catalog.js')
 const games=globalThis.arcadeGames
 const roots=process.argv.slice(2)
 assert.ok(!roots.length || roots.length===3)
-assert.equal(new Set(games.map(g=>g.id)).size,52)
-assert.equal(new Set(games.map(g=>g.url)).size,52)
+assert.equal(new Set(games.map(g=>g.id)).size,58)
+assert.equal(new Set(games.map(g=>g.url)).size,58)
 for(const game of games) {
-  for(const f of [game.image,game.url.split('#')[0]])assert.ok(fs.existsSync(path.resolve(__dirname,'..',f)), f)
+  for(const f of [game.image,game.expansion?'../play/brain-games/'+game.url+'index.html':game.url.split('#')[0]])assert.ok(fs.existsSync(path.resolve(__dirname,'..',f)), f)
 }
 async function check(browser,dir,index){
  const volume=index+1, app=!!dir, root=path.resolve(dir||path.join(__dirname,'../..'))
@@ -47,12 +47,35 @@ async function check(browser,dir,index){
  await search.waitFor()
  await page.waitForTimeout(400)
  await shot('library')
+ if(app){
+   for(const g of all.filter(g=>g.expansion)){
+     await search.fill(g.name)
+     await card(g).tap()
+     await page.getByRole('button',{name:'New game',exact:true}).waitFor()
+     await page.waitForTimeout(600)
+     await shot(g.id)
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),g.id)
+     await tap('Rules')
+     await page.getByText(g.rules,{exact:true}).waitFor()
+     await tap('Rules')
+     const first=page.getByRole('button',{name:/^Roll (two|six) dice/}).first()
+     if(g.id==='chinese-checkers')await page.getByRole('button',{name:/Blue$/}).first().tap()
+     else if(g.category==='Cards')await page.getByRole('button',{name:/ of (clubs|spades|hearts|diamonds)$/}).first().tap()
+     else if(g.id==='ultimate-tic-tac-toe')await page.getByRole('button',{name:/Board 1 square 1/}).first().tap()
+     else await first.tap()
+     await page.waitForTimeout(200)
+     await shot(g.id+'-move')
+     await tap('‹ Arcade')
+     await search.waitFor()
+     await search.fill('')
+   }
+ }
  const cards=app?page.getByRole('button',{name:/^Play /}):page.locator('li a')
  assert.equal(await cards.count(),all.length)
  for(const g of all) {
    const c=card(g)
    assert.ok(await c.count(),g.name)
-   if(!app)assert.equal(new URL(await c.getAttribute('href')).pathname+new URL(await c.getAttribute('href')).hash,'/tests/'+g.url)
+   if(!app)assert.equal(new URL(await c.getAttribute('href')).pathname+new URL(await c.getAttribute('href')).hash,(g.expansion?'/play/brain-games/':'/tests/')+g.url)
  }
  if(!app){
   assert.equal(await page.locator('li img').evaluateAll(images=>images.filter(i=>!i.naturalWidth).length),0)

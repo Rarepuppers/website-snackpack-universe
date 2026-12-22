@@ -278,6 +278,30 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "shut-the-box": [
+      "wood",
+      "#96521d"
+    ],
+    "farkle": [
+      "night",
+      "#634095"
+    ],
+    "yukon-solitaire": [
+      "felt",
+      "#117458"
+    ],
+    "cribbage": [
+      "wood",
+      "#8d4525"
+    ],
+    "ultimate-tic-tac-toe": [
+      "night",
+      "#494292"
+    ],
+    "chinese-checkers": [
+      "wood",
+      "#92521d"
+    ],
     "cross-sums": [
       "felt",
       "#704091"

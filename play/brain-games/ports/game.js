@@ -3,7 +3,11 @@ const id=document.body.dataset.game
 const $=selector=>document.querySelector(selector)
 const table=$('#table'), moves=$('#moves'), stats=$('#stats'), status=$('#status')
 const modal=$('dialog'), mode=$('#mode'), key='sp.port.'+id+'.v1'
+const expansion=window.arcadeGames.find(g=>g.id===id)?.expansion
+const versus={cpu:'Play computer',local:'Two on one device'}
 const variants={
+  'shut-the-box':{solo:'Solo'},'yukon-solitaire':{solo:'Classic deal'},
+  farkle:versus,cribbage:{cpu:'Play computer'},'ultimate-tic-tac-toe':versus,'chinese-checkers':versus,
   ludo:{classic:'You vs computer','2p':'Two players · pass and play',challenge:'Sharp rival','4p':'Three computer rivals','4p-local':'Four players · pass and play',teams:'Teams'},
   speed:{relaxed:'Relaxed',practice:'Practice',standard:'Standard','time-attack':'60 seconds'},
   euchre:{standard:'Standard',casual:'Casual',sharp:'Sharp'},
@@ -110,9 +114,9 @@ function card(row,rank,suit,act,extra=''){
 }
 const ui={table,stats,moves,status,play,later,finish,draw,pause,el,button,action,card,portrait,save}
 async function init(){
-  const [rules,view]=await Promise.all([import('./'+id+'.js'),import('./'+id+'-view.js')])
+  const [rules,view]=await Promise.all([import('./'+id+'.js'),import(expansion?'./expansion-view.js':'./'+id+'-view.js')])
   game=view.create(ui,rules)
-  if(['speed','euchre'].includes(id)){
+  if(['speed','euchre','yukon-solitaire','cribbage'].includes(id)){
     const faces=button($('details'),'Card faces · '+(characters?'SnackPack':'Classic'),()=>{
       characters=!characters
       try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}

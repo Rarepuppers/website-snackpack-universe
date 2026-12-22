@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Shut the Box online for free | SnackPack Arcade</title>
+<meta name="description" content="Roll dice and close every numbered tile. Play Shut the Box for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/shut-the-box/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Shut the Box","url":"https://www.snackpackuniverse.com/play/brain-games/shut-the-box/","description":"Roll dice and close every numbered tile.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Shut the Box online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/shut-the-box/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="shut-the-box" style="--accent:#96521d">
+<main>
+<header><a class="arcade-return" href="../arcade/">‹ All games</a><span>Brain Games · Vol 2</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script src="../arcade/return.js"></script>
+<div class="heading"><img src="../table-art/shut-the-box.png" alt="" width="48" height="48"><h1>Shut the Box</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Roll two dice. Close one or more open tiles whose numbers add to the roll. When the open tiles total six or less, you can choose one die. A blocked roll ends the game. Score as little as possible, or close all nine tiles for a perfect zero.</p></details>
+<section aria-label="Shut the Box game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Shut the Box game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<footer><a href="../arcade/?vol=2">More Vol 2 games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

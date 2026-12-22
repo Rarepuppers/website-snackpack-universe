@@ -80,6 +80,60 @@ button.pawn{outline:.7cqw solid #132333;z-index:2;scale:1.18}
 #status[data-mode]:not([data-mode=""])::after{content:attr(data-mode);display:block;font-size:.77rem;font-weight:550;opacity:.78;margin-top:3px}
 @media(prefers-reduced-motion:no-preference){
  button{transition:scale .14s,translate .14s}
- button.pawn,.target{animation:lift .55s ease-in-out infinite alternate}
+ button.pawn,.piles .target{animation:lift .55s ease-in-out infinite alternate}
  @keyframes lift{to{translate:0 -3px}}
 }
+
+/* Shared table games */
+#table.expansion{padding:12px;background:linear-gradient(#053e36a1,#083b34db),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+#table.star,#table.pegs,[data-game=shut-the-box] #table{background:linear-gradient(#462b1f70,#311a18a3),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-walnut.webp) center/cover}
+#table.ultimate,[data-game=farkle] #table{background:linear-gradient(#29275799,#191638cf),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-arcade-night.webp) center/cover}
+.expansion .strip{display:flex;align-items:center;justify-content:center;gap:1cqw}
+.expansion .part{display:grid;place-items:center;min-width:0;min-height:0;padding:0;line-height:1;font-weight:800;border:0}
+.expansion .selected,.expansion .target{outline:3px solid #ffd563;outline-offset:-2px;box-shadow:0 0 9px #ffd563;z-index:1}
+.expansion .card{display:flex;width:15cqw;font-size:min(5.4cqw,1.6rem);padding:1cqw 0;gap:0}
+.expansion .card .pip{margin-bottom:1cqw}
+.dice .strip{gap:2.5cqw;margin:3cqw 0}
+.dice .strip:first-child:not(:empty){min-height:22cqw}
+.dice .part:not(.banner){width:16cqw;height:20cqw;border-radius:2.4cqw;font-size:8cqw;background:linear-gradient(#ffe8ae,#dfa465);box-shadow:inset 0 2px 2px #fffa,0 4px 1px #613019;color:#512b18}
+.dice .part.closed{background:#352223a1;box-shadow:inset 0 3px 6px #2a1d1c;color:#ccaa87}
+.dice .part.die{background:linear-gradient(#fffef8,#eee2d2);font:normal 14.5cqw/1 system-ui;color:#24233e;aspect-ratio:1;height:16cqw}
+.dice button.selected{translate:0 -4px;background:#ffd161}
+.dice .banner{font-size:clamp(19px,6cqw,32px)}
+#table.tableau{padding:6px}
+.tableau .surface{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1cqw;align-items:start;padding-bottom:1cqw}
+.tableau .strip:first-child{grid-column:1/-1;margin:1.6cqw 0;gap:2cqw}
+.tableau .strip:not(:first-child){flex-direction:column;align-items:stretch;gap:0}
+.tableau .part{width:13.3cqw;height:19cqw;font-size:min(4.5cqw,1.45rem);border-radius:1.4cqw}
+.tableau .strip:not(:first-child) .part:not(:last-child){margin-bottom:-12.6cqw}
+.tableau .part.back{background:url(../../shared-assets/game-ui/card-decks/backs/classic-navy.webp) center/cover;border:1px solid #fef2cb}
+.tableau .strip:not(:first-child) .part.back:not(:last-child){margin-bottom:-15.5cqw}
+.tableau .part.slot:not(.card),.tableau .target:not(.card){background:#001e2840;border:1px dashed #fffa;color:#fffd;font-size:6cqw}
+.tableau .selected{z-index:auto}
+.tableau .strip:not(:first-child) .part:focus-visible{z-index:3}
+.pegs .strip{margin:3cqw auto;gap:1.4cqw}
+.pegs .caption{padding:2cqw;font-size:4.4cqw}
+.pegs .card.selected{translate:0 -5px}
+.pegs .hand:not(button){opacity:.7}
+.peg-track{height:12px;margin:8px 3%;border-radius:10px;background:radial-gradient(circle,#2e150e 28%,transparent 34%) left center/3.33% 100%,#f3ce93;position:relative}
+.peg{position:absolute;top:50%;translate:-50% -50%;width:17px;height:17px;border-radius:50%;background:#32afff;border:2px solid white;box-shadow:0 2px 4px #171422}
+.peg-1{background:#f67651}
+.ultimate .surface{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw}
+.ultimate .strip{display:grid;grid-template-columns:repeat(3,1fr);gap:.55cqw}
+.ultimate .part{aspect-ratio:1;width:100%;background:#b4b5cb;border-radius:1cqw;font-size:5.8cqw;color:#125099}
+.ultimate .part.o{color:#b13528}
+.ultimate .open{background:#fff3d5;box-shadow:inset 0 -2px 0 #e6c28a}
+.ultimate .won{background:#51466b;color:white}
+#table.star{padding:6px}
+.star .strip{gap:0;height:6.72cqw}
+.star .part{width:7.65cqw;height:7.65cqw;border:.48cqw solid transparent;background-clip:padding-box;border-radius:50%;box-shadow:inset 1px 2px 5px #200d1799;font-size:5cqw}
+.star .hole{background-color:#492f31}
+.star .north{background-color:#79afd1}
+.star .south{background-color:#e09577}
+.star .landing{background-color:#ffdc63;color:#583217}
+.star .blue,.star .coral{background:radial-gradient(circle at 32% 23%,#fff,transparent 18%),radial-gradient(circle at 40% 32%,var(--piece) 20%,#1b203c 105%);background-clip:padding-box;box-shadow:inset 0 -2px 3px #090e2666}
+.star .blue{--piece:#219eff}.star .coral{--piece:#ff6341}
+.star .last{border-color:white}
+.heading #new{flex:none;white-space:nowrap}
+[data-game=ultimate-tic-tac-toe] h1{text-wrap:balance}
+.star .hole{box-shadow:inset 0 2px 5px #160d13aa, inset 0 0 0 1px #ffdc963b}

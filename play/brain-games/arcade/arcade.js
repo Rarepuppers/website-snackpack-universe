@@ -23,7 +23,7 @@ function gameCard(g) {
   art.src='../'+g.image
   art.alt=''
   art.style.backgroundColor=g.tint
-  const target=new URL('../'+g.url,location.href)
+  const target=new URL((g.expansion?'/play/brain-games/':'../')+g.url,location.href)
   const filters=new URLSearchParams({vol:volume.value,show:mode==='All'?'':mode,type})
   for (const key of ['vol','show','type']) if(!filters.get(key)) filters.delete(key)
   filters.set('back','1')

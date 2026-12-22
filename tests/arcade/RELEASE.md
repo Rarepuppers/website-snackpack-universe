@@ -14,10 +14,18 @@ the 52-game native Arcade list. Page metadata and instructions are in
 `scripts/brain-ports.cjs`. Rebuild with the command above, then run
 `node scripts/build-arcade-schema.mjs` and `node scripts/build-game-counts.mjs`.
 
+The six shared additions are generated from the companion app checkout with
+`node scripts/sync-brain-tables.cjs`. Edit their rule sources in
+`shared-game-logic/brain-table/expansion/`, then regenerate both checkouts.
+The volume browser includes 58 shared games and five additional web ports.
+
 ## Before merging
 
+- Run `node tests/arcade/expansion.cjs` for the six new boards. Yukon uses a
+  saved endgame for the final move. The other five play through via controls.
+
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 111 links.
+  `node tests/arcade/unified.cjs` for all 117 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.

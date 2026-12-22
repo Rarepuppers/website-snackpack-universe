@@ -5,7 +5,7 @@ const {pathToFileURL}=require('node:url')
 const {chromium}=require('playwright')
 const output=process.argv[2]
 require('../arcade/catalog.js')
-const entries=Object.fromEntries(globalThis.arcadeGames.map(({id,url})=>[id,url.replace('/index.html','')]))
+const entries=Object.fromEntries(globalThis.arcadeGames.filter(g=>!g.expansion).map(({id,url})=>[id,url.replace('/index.html','')]))
 async function check(browser,game){
   const page=await browser.newPage({viewport:{width:375,height:740},hasTouch:true,reducedMotion:'reduce'})
   const errors=[]
@@ -24,7 +24,7 @@ async function check(browser,game){
   const back=page.locator('header .arcade-return')
   assert.ok(await back.isVisible())
   assert.equal(await back.evaluate(a=>new URL(a.href).pathname.endsWith('/arcade/index.html')),true)
-  assert.equal(await page.evaluate(()=>Object.keys(tableCatalog.games).length),52)
+  assert.equal(await page.evaluate(()=>Object.keys(tableCatalog.games).length),58)
   if(dir==='solo-pilots'){
     assert.equal(await page.locator('nav [aria-current]').count(),1)
     await page.getByText('Hint',{exact:true}).tap()
