@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
 <link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
 <script src="../table-bar.js" data-table="slate"></script>
 <style>
 /* Spider Solitaire (local styles). Ten columns rather than Klondike's seven,
@@ -34,11 +35,20 @@
   box-shadow: inset 0 1px 8px #092f2380;
 }
 @media (max-width: 620px) {
-  .spi-board-wrap { margin-inline: -14px; padding-inline: 7px; }
+  .spi-board-wrap { padding-inline: 5px; border-radius: 12px; }
 }
 .spi-table { --preferred-card-width: clamp(28px, 8.2vw, 52px); --gap: clamp(3px, 1vw, 9px);
   --cw: min(var(--preferred-card-width), calc((100cqw - 9 * var(--gap)) / 10));
   --ch: calc(var(--cw) * 1.4); margin: 0 auto; width: fit-content; max-width: 100%; }
+/* A screen with room gets a table to match: cards follow its height. */
+@media (min-width: 761px) {
+  .game-stage:has(.spi-table) { max-width: 1240px; }
+  .spi-table { --preferred-card-width: clamp(56px, 10.4vh, 104px); --gap: clamp(5px, .8vw, 12px); min-height: min(100vh - 300px, var(--ch) * 4.5); }
+  .spi-table.is-large { --preferred-card-width: clamp(68px, 12.6vh, 126px); }
+  .spi-table .spi-headrow { margin-bottom: calc(var(--ch) * .1); }
+  .spi-board-wrap { padding-block: 10px; }
+}
+@media (max-width: 760px) { .spi-table.is-large { --preferred-card-width: clamp(32px, 9vw, 64px); } }
 .spi-row { display: grid; grid-template-columns: repeat(10, var(--cw)); gap: var(--gap); }
 .spi-top { margin-bottom: calc(var(--ch) * 0.3); }
 .spi-slot { width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * 0.13); }
@@ -85,6 +95,13 @@
   font-size: max(9px, calc(var(--cw) * .29));
 }
 .spi-card:not(:last-child) .card-suit-icon { filter: none; }
+/* Full faces do the same: rank left, suit right, as long columns close up. */
+.card-rich .spi-card:not(:last-child) > .cf > .cf-r { top: 2.5%; }
+.card-rich .spi-card:not(:last-child) > .cf > .cf-s { top: 3%; left: auto; right: 4%; }
+.spi-card.lifted { opacity: 0; }
+/* A finished run on its way to its marker. */
+.spi-lift { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.spi-lift .spi-card { transform-origin: 0 0; }
 .spi-card.red { color: #c0392b; }
 .spi-card.black { color: #201713; }
 .spi-card.down {
@@ -259,7 +276,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:880px;">
+      <div class="game-stage">
         <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="spi-time">0:00</b></span>
@@ -281,7 +298,7 @@
         </div>
         <p class="game-status" id="spi-status" aria-live="polite">Build columns downward. Same-suit runs move together.</p>
         <div class="game-board-wrap spi-board-wrap lit-card-table lit-card-table--tableau">
-          <div class="spi-table" id="spi-table">
+          <div class="big-table spi-table" id="spi-table">
             <div class="spi-headrow">
               <div class="spi-stock" id="spi-stock" role="button" tabindex="0" aria-label="Deal a new row of cards"></div>
               <div class="spi-dones" id="spi-dones"></div>
@@ -415,6 +432,7 @@
 
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/spider-solitaire/braingames3/";</script>
 <script src="../funnel.js"></script>
+<script src="../card-motion.js"></script><script src="../card-faces.js"></script>
 <script src="../keyboard-grid.js"></script>
 <script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script><script src="../daily-state.js"></script><script src="../share-result.js"></script>
 <script>
@@ -444,7 +462,7 @@
   var CARD_SIZE_KEY = "sp-cards-large";
   function largeCards() { try { return localStorage.getItem(CARD_SIZE_KEY) === "1"; } catch (e) { return false; } }
   function applyCardSize() {
-    tableEl.style.setProperty("--preferred-card-width", largeCards() ? "clamp(32px, 9vw, 64px)" : "");
+    tableEl.classList.toggle("is-large", largeCards());
   }
   applyCardSize();
 
@@ -488,7 +506,15 @@
       var j = Math.floor(Math.random() * (i + 1));
       var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
     }
+    nameCards(deck);
     return deck;
+  }
+
+  // Two decks hold twins, so every card carries its own number to be followed by.
+  function nameCards(cards) {
+    var used = {}, next = 0;
+    cards.forEach(function (c) { if (c.n >= 0 && !used[c.n]) used[c.n] = true; else delete c.n; });
+    cards.forEach(function (c) { if (c.n >= 0) return; while (used[next]) next++; used[next] = true; c.n = next; });
   }
 
   function deal() {
@@ -511,6 +537,9 @@
     statusEl.textContent = "Build columns downward. Same-suit runs move together.";
     renderBest();
     render();
+    dealIn(dealt);
+    if (dealt && window.SnackPackAudio) window.SnackPackAudio.play("whoosh");
+    dealt = true;
   }
 
   function startTimer() {
@@ -549,16 +578,19 @@
   }
 
   function restoreSnapshot(s) {
+    var move = captureMotion();
     var st = JSON.parse(s);
     cols = st.cols; stock = st.stock; completed = st.completed; moves = st.moves;
     sel = null; solved = false;
     statusEl.className = "game-status";
     render();
+    motion.glide(rowEl, "n", move.seen);
   }
 
   // A finished King-to-Ace run in one suit lifts off the board.
   function harvest() {
     var found = false;
+    lifted = [];
     for (var c = 0; c < COLS; c++) {
       var pile = cols[c];
       if (pile.length < 13) continue;
@@ -566,6 +598,7 @@
       if (!pile[start].up || pile[start].r !== 13) continue;
       if (runLength(c, start) !== 13) continue;
       var run = pile.splice(start, 13);
+      lifted.push(run);
       completed.push(run[0].s);
       if (pile.length) pile[pile.length - 1].up = true;
       found = true;
@@ -573,7 +606,7 @@
     return found;
   }
 
-  function afterMove() {
+  function afterMove(move) {
     moves++;
     // A completed run is the bigger event, so it gets the chime instead of the
     // placement tap rather than both firing on the same move.
@@ -584,7 +617,63 @@
       window.SnackPackAudio.play("place");
     }
     render();
+    settleMove(move);
     checkWin();
+  }
+
+  // ── Movement ─────────────────────────────────────
+  // render() rebuilds every card, so a card is followed by its number.
+  var motion = window.SnackPackCards, dealt = false, dropped = null, lifted = [];
+  function captureMotion() {
+    var shut = {};
+    cols.forEach(function (pile) { pile.forEach(function (c) { if (!c.up) shut[c.n] = true; }); });
+    // A dropped run carries on from the pointer, not from its old column.
+    return { seen: Object.assign(motion.spots(rowEl, "n"), dropped), shut: shut, stock: stockEl.getBoundingClientRect() };
+  }
+  function settleMove(move) {
+    if (!motion.enabled()) return;
+    motion.glide(rowEl, "n", move.seen);
+    var fresh = 0;
+    rowEl.querySelectorAll(".spi-card:not(.down)").forEach(function (el) {
+      var from = move.seen[el.dataset.n];
+      if (!from) motion.flip(el, move.stock, cardEl({}, false), 45 * fresh++);       // dealt from the stock
+      else if (move.shut[el.dataset.n]) motion.flip(el, from, cardEl({}, false), 90); // turned over in place
+    });
+    lifted.forEach(function (run, i) { liftRun(run, completed.length - lifted.length + i, move); });
+    lifted = [];
+  }
+  // Ace first, each card of a finished run flies to its marker.
+  function liftRun(run, marker, move) {
+    var to = donesEl.children[marker].getBoundingClientRect(), layer = document.createElement("div");
+    layer.className = "spi-lift" + (rich ? " card-rich" : "");
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.setProperty("--cw", stockEl.offsetHeight / 1.4 + "px");
+    layer.style.setProperty("--ch", stockEl.offsetHeight + "px");
+    run.forEach(function (card) {
+      var from = move.seen[card.n] || move.stock, el = cardEl(card, true);
+      el.style.left = from.left + "px"; el.style.top = from.top + "px";
+      layer.appendChild(el);
+    });
+    document.body.appendChild(layer);
+    [].slice.call(layer.children).reverse().forEach(function (el, i) {
+      var from = el.getBoundingClientRect(), scale = to.width / from.width;
+      var there = "translate(" + (to.left - from.left) + "px," + (to.top - from.top) + "px) scale(" + scale + ")";
+      setTimeout(function () { el.style.zIndex = i + 1; }, 120 + i * 40);
+      el.animate([{ transform: "none", opacity: 1 }, { transform: there, opacity: 1, offset: .85 }, { transform: there, opacity: 0 }],
+        { duration: 420, delay: 120 + i * 40, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" });
+    });
+    setTimeout(function () { layer.remove(); }, 1100);
+  }
+  function clearLifts() { document.querySelectorAll(".spi-lift").forEach(function (el) { el.remove(); }); }
+  function dealIn(quick) {
+    var els = [], from = stockEl.getBoundingClientRect();
+    var piles = [].map.call(rowEl.children, function (pile) { return pile.querySelectorAll(".spi-card"); });
+    var deepest = Math.max.apply(null, piles.map(function (p) { return p.length; }));
+    for (var row = 0; row < deepest; row++) for (var col = 0; col < COLS; col++) {
+      var el = piles[col][row];
+      if (el) els.push(el);
+    }
+    motion.deal(els, { x: from.left + from.width / 2, y: from.top + from.height / 2 }, quick);
   }
 
   function checkWin() {
@@ -614,21 +703,43 @@
   }
 
   // ── Rendering ─────────────────────────────────────
+  var rich = false; // full faces, once the cards are wide enough
   function cardEl(card, faceUp) {
     var el = document.createElement("div");
     el.className = "spi-card " + (faceUp ? (isRed(card.s) ? "red" : "black") : "down");
     if (faceUp) {
       var icon = '<span class="card-suit-icon card-suit-icon--' + SUITS[card.s] + '" aria-hidden="true"></span>';
-      el.innerHTML = '<span class="r">' + RANKS[card.r] + "</span>" +
-                     '<span class="big">' + icon + "</span>";
+      el.innerHTML = rich ? window.SnackPackFaces.html(card.r, SUITS[card.s]) :
+        '<span class="r">' + RANKS[card.r] + "</span>" + '<span class="big">' + icon + "</span>";
     }
+    if (card.n >= 0) el.dataset.n = card.n;
     return el;
   }
 
   function offsets() {
     // The stock is always one card high, even when it is empty.
     var ch = stockEl.getBoundingClientRect().height;
-    return { height: ch, up: Math.max(18, Math.ceil(ch * .32)), down: Math.round(ch * .16) };
+    return { height: ch, up: Math.max(18, Math.ceil(ch * .32)), down: Math.round(ch * (rich ? .11 : .16)) };
+  }
+  // A long column closes up rather than running off a large screen. Face-down
+  // cards go first; they have nothing to read. Phones scroll instead.
+  function closeUp(pile, off, room) {
+    var shut = pile.filter(function (c) { return !c.up; }).length, fanned = pile.length - shut - 1;
+    if (innerWidth <= 760 || fanned * off.up + shut * off.down <= room) return off;
+    var down = shut ? Math.min(off.down, Math.max(off.height * .045, (room - fanned * off.up) / shut)) : 0;
+    var up = fanned > 0 ? Math.min(off.up, Math.max(off.height * (rich ? .205 : .27), (room - shut * down) / fanned)) : off.up;
+    return { up: up, down: down };
+  }
+
+  // Show what is picked up and where it can go, without redrawing the cards.
+  function applySel() {
+    var destinations = preview(sel);
+    [].forEach.call(rowEl.children, function (pile, c) {
+      pile.classList.toggle("destination", destinations.includes(c + 1));
+      pile.querySelectorAll(".spi-card").forEach(function (el) {
+        el.classList.toggle("sel", !!sel && sel.col === c && +el.dataset.idx >= sel.idx);
+      });
+    });
   }
 
   function preview(selection) {
@@ -647,7 +758,10 @@
     // Replacing the columns removes the focused card after Enter or Space.
     var restoreFocus = grid && rowEl.contains(document.activeElement);
     var destinations = preview(sel);
+    rich = innerWidth > 760 && stockEl.getBoundingClientRect().height / 1.4 >= window.SnackPackFaces.minWidth;
+    tableEl.classList.toggle("card-rich", rich);
     var off = offsets();
+    var room = Math.max(innerHeight - rowEl.getBoundingClientRect().top - scrollY - 36, off.height * 3.2) - off.height;
 
     // Stock: one visible back per remaining deal of ten.
     stockEl.innerHTML = "";
@@ -680,7 +794,7 @@
       var pile = document.createElement("div");
       pile.className = "spi-pile" + (destinations.includes(c + 1) ? " destination" : "");
       pile.dataset.col = c;
-      var y = 0;
+      var y = 0, gap = closeUp(cols[c], off, room);
       if (!cols[c].length) {
         var empty = document.createElement("div");
         empty.className = "spi-slot spi-empty kbd-target";
@@ -689,7 +803,7 @@
       for (var k = 0; k < cols[c].length; k++) {
         var card = cols[c][k];
         var el = cardEl(card, card.up);
-        if (k) y += cols[c][k - 1].up ? off.up : off.down;
+        if (k) y += cols[c][k - 1].up ? gap.up : gap.down;
         el.style.top = y + "px";
         el.dataset.col = c;
         el.dataset.idx = k;
@@ -715,12 +829,13 @@
     if (!canDrop(card, toCol)) return false;
     snapshot();
     startTimer();
+    var move = captureMotion();
     var run = cols[fromCol].splice(fromIdx);
     cols[toCol] = cols[toCol].concat(run);
     var src = cols[fromCol];
     if (src.length && !src[src.length - 1].up) src[src.length - 1].up = true;
     sel = null;
-    afterMove();
+    afterMove(move);
     return true;
   }
 
@@ -734,13 +849,14 @@
     }
     snapshot();
     startTimer();
+    var move = captureMotion();
     for (var i = 0; i < COLS && stock.length; i++) {
       var card = stock.pop();
       card.up = true;
       cols[i].push(card);
     }
     sel = null;
-    afterMove();
+    afterMove(move);
   }
 
   stockEl.addEventListener("click", dealRow);
@@ -788,21 +904,22 @@
       if (dist < 5) return;
       drag.moved = true;
       preview(drag);
-      var off = offsets();
+      drag.els = [].slice.call(rowEl.children[drag.col].querySelectorAll(":scope > .spi-card")).slice(drag.idx);
+      var first = drag.els[0].getBoundingClientRect();
       ghost = document.createElement("div");
-      ghost.className = "spi-drag";
-      ghost.style.width = drag.w + "px";
-      ghost.style.setProperty("--cw", drag.w + "px");
-      ghost.style.setProperty("--ch", off.height + "px");
-      var run = cols[drag.col].slice(drag.idx);
-      var y = 0;
-      for (var i = 0; i < run.length; i++) {
-        var el = cardEl(run[i], true);
-        el.style.top = y + "px";
+      ghost.className = "spi-drag" + (rich ? " card-rich" : "");
+      ghost.style.width = first.width + "px";
+      ghost.style.setProperty("--cw", first.width + "px");
+      ghost.style.setProperty("--ch", first.height + "px");
+      drag.els.forEach(function (card) {
+        var el = card.cloneNode(true);
+        el.classList.remove("sel", "kbd-target");
+        el.removeAttribute("tabindex");
+        el.style.top = card.offsetTop - drag.els[0].offsetTop + "px";
         ghost.appendChild(el);
-        y += off.up;
-      }
-      ghost.style.height = (y - off.up + off.height) + "px";
+        card.classList.add("lifted");
+      });
+      ghost.style.height = drag.els.at(-1).offsetTop - drag.els[0].offsetTop + first.height + "px";
       document.body.appendChild(ghost);
     }
     if (ghost) {
@@ -819,30 +936,32 @@
 
   window.addEventListener("pointercancel", function () {
     if (!drag) return;
+    if (drag.els) drag.els.forEach(function (el) { el.classList.remove("lifted"); });
     drag = null;
     if (ghost) { ghost.remove(); ghost = null; }
     clearHover();
-    preview(sel);
+    applySel();
   });
   window.addEventListener("pointerup", function (e) {
     if (!drag) return;
     var d = drag; drag = null;
-    preview(sel);
-    if (ghost) { ghost.remove(); ghost = null; }
     clearHover();
     if (!d.moved) return;               // treated as a click by the handler below
+    dropped = {};
+    [].forEach.call(ghost.children, function (el) { if (el.dataset.n) dropped[el.dataset.n] = el.getBoundingClientRect(); });
+    ghost.remove(); ghost = null;
     justDragged = true;
     setTimeout(function () { justDragged = false; }, 0);
-    var pile = pileUnder(e.clientX, e.clientY);
-    if (pile) {
-      var dest = +pile.dataset.col;
-      // Dropped onto a pile that refused the run; releasing over empty space is
-      // a cancelled drag and stays silent.
-      if (!tryMove(d.col, d.idx, dest) && dest !== d.col && window.SnackPackAudio) {
-        window.SnackPackAudio.play("invalid");
-      }
+    var pile = pileUnder(e.clientX, e.clientY), dest = pile ? +pile.dataset.col : d.col;
+    // Dropped onto a pile that refused the run; releasing over empty space is
+    // a cancelled drag and stays silent. Either way the run glides home.
+    if (!tryMove(d.col, d.idx, dest)) {
+      if (dest !== d.col && window.SnackPackAudio) window.SnackPackAudio.play("invalid");
+      var back = dropped;
+      render();
+      motion.glide(rowEl, "n", back);
     }
-    else render();
+    dropped = null;
   });
 
   rowEl.addEventListener("click", function (e) {
@@ -859,7 +978,7 @@
       // rejected move, so only a different column buzzes.
       if (col !== sel.col && window.SnackPackAudio) window.SnackPackAudio.play("invalid");
       sel = null;
-      render();
+      applySel();
       if (!card) return;
     }
     if (!card) return;
@@ -870,7 +989,7 @@
       return;
     }
     sel = { col: col, idx: idx };
-    render();
+    applySel();
   });
 
   undoBtn.addEventListener("click", function () {
@@ -878,6 +997,7 @@
     clearInterval(timer);
     started = false;
     if (seconds) { started = true; timer = setInterval(function () { seconds++; timeEl.textContent = fmt(seconds); }, 1000); }
+    clearLifts();
     restoreSnapshot(history.pop());
   });
 
@@ -900,7 +1020,7 @@
   deal();
   function validSpiderCard(c){return c&&Number.isInteger(c.s)&&c.s>=0&&c.s<4&&Number.isInteger(c.r)&&c.r>=1&&c.r<=13&&typeof c.up==="boolean";}
   function validSpiderSave(p){if(!p||!Array.isArray(p.cols)||p.cols.length!==10||!Array.isArray(p.stock)||!Array.isArray(p.completed))return false;var cards=p.stock.concat.apply(p.stock,p.cols);return cards.every(validSpiderCard)&&cards.length+p.completed.length*13===104&&p.completed.every(function(s){return Number.isInteger(s)&&s>=0&&s<4;})&&Number.isFinite(p.moves)&&Number.isFinite(p.seconds);}
-  if(window.SnackPackResume)resume=window.SnackPackResume.attach({game:"spider-solitaire",variant:function(){return "suits-"+suitCount;},serialize:function(){return{cols:cols,stock:stock,completed:completed,moves:moves,seconds:seconds,started:started,history:history.slice(-400)};},validate:validSpiderSave,restore:function(p){cols=p.cols;stock=p.stock;completed=p.completed;moves=p.moves;seconds=p.seconds;started=!!p.started;history=Array.isArray(p.history)?p.history:[];sel=null;solved=false;clearInterval(timer);timeEl.textContent=fmt(seconds);renderBest();render();if(started)timer=setInterval(function(){seconds++;timeEl.textContent=fmt(seconds);},1000);return true;},isActive:function(){return !solved&&(started||moves>0);}});
+  if(window.SnackPackResume)resume=window.SnackPackResume.attach({game:"spider-solitaire",variant:function(){return "suits-"+suitCount;},serialize:function(){return{cols:cols,stock:stock,completed:completed,moves:moves,seconds:seconds,started:started,history:history.slice(-400)};},validate:validSpiderSave,restore:function(p){cols=p.cols;stock=p.stock;completed=p.completed;moves=p.moves;seconds=p.seconds;started=!!p.started;history=Array.isArray(p.history)?p.history:[];sel=null;solved=false;clearInterval(timer);timeEl.textContent=fmt(seconds);renderBest();nameCards(stock.concat.apply(stock,cols));render();dealIn(true);if(started)timer=setInterval(function(){seconds++;timeEl.textContent=fmt(seconds);},1000);return true;},isActive:function(){return !solved&&(started||moves>0);}});
   new MutationObserver(function(){if(resume)resume.changed();}).observe(tableEl,{childList:true,subtree:true});
 
   // Arrow-key play across the tableau. The stock is already keyboard-operable
@@ -953,6 +1073,7 @@
       seconds = 0;
       timeEl.textContent = "0:00";
       undoBtn.click();
+      dealIn(true);
       statusEl.textContent = "Back to the start of this deal.";
     },
     details: function () { return suitCount + " suit" + (suitCount > 1 ? "s" : "") + ", " + moves + " moves, " + completed.length + " runs done, " + stock.length + " cards in stock"; },

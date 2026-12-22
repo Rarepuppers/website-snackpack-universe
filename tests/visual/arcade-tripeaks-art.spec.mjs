@@ -1,5 +1,8 @@
 import {test, expect} from "@playwright/test";
 
+// Cards are dealt and moved with short animations; measure once they land.
+const settled = page => page.waitForFunction(() => !document.getAnimations().some(a => a.effect?.target?.closest?.(".lit-card-table, .spi-lift") && a.playState !== "finished"));
+
 for (const width of [320,390,620,621,1280]) {
   test("TriPeaks ranks and stock at " + width, async ({page}) => {
     await page.setViewportSize({width, height:844});
@@ -9,6 +12,7 @@ for (const width of [320,390,620,621,1280]) {
     await expect(cards).toHaveCount(28);
     const stock = page.locator("#tp-draw");
     await expect(stock).toHaveText("23");
+    await settled(page);
     await page.locator(".tp-board").evaluate(el => el.scrollIntoView({block:"center",behavior:"instant"}));
     const clipped = await cards.evaluateAll(cards => cards.filter(card => {
       const box = card.getBoundingClientRect();
@@ -24,7 +28,7 @@ for (const width of [320,390,620,621,1280]) {
     await expect(hinted).toHaveCount(1);
     const rank = await hinted.locator(".r").textContent();
     await hinted.click();
-    await expect(page.locator("#tp-waste .r")).toHaveText(rank);
+    await expect(page.locator("#tp-waste [data-face] .r")).toHaveText(rank);
     await expect(cards).toHaveCount(27);
     await page.locator("#tp-undo").click();
     await expect(cards).toHaveCount(28);
