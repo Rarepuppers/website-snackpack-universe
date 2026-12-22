@@ -638,7 +638,9 @@
     { id: "nora", name: "Night Owl Nora", role: "the market keeper", icon: "\ud83c\udfee" },
     // Free customer on the Back Roads: his orders open on Back Roads stars, not reputation.
     { id: "crust", name: "Old Crust", role: "the miller", icon: "\ud83c\udf3e", region: 0, track: "back" },
-    { id: "brie", name: "Brie Fromage", role: "the cheesemaker", icon: "🧀", region: 1, track: "fair" }
+    { id: "brie", name: "Brie Fromage", role: "the cheesemaker", icon: "🧀", region: 1, track: "fair" },
+    // The depot manager. His order opens on Bakery Hills stars and is free. `art` names his portrait.
+    { id: "duncan", name: "Duncan Rusk", role: "the depot manager", icon: "☕", region: 0, track: "depot", art: "manager_duncan" }
   ];
   var REP_STARS = [3, 8, 13, 18, 22];      // region stars for reputation levels 1 to 5
   // Twist per order slot. `fragile` is the region's delicate cargo; `truck` the truck it suits.
@@ -700,6 +702,13 @@
       region: 1, index: 2 + n, len: 190 + n * 45, heat: 0.44, pickup: 0, grip: 1, feat: 0, seed: id + "-A1" },
       job, { load: loadFor(REGIONS[1], 1, n, job.load) }));
   });
+  // Duncan's first run, driven again: eight trays of five eggs from the depot to Mabel's Bakery (`shop`).
+  ORDERS.push({ id: "depot-order-1", order: true, slot: 0, name: "Forty Eggs", customer: 8, shop: 0, twist: "eggs", track: "depot", at: 6, light: "morning",
+    region: 0, index: 2, len: 200, heat: 0.46, load: ["eggs", "eggs", "eggs", "eggs", "eggs", "eggs", "eggs", "eggs"], eggs: 5, pickup: 0, grip: 1, truck: null, feat: 0,
+    feats: [{type: "ducks", at: 52, period: 6.5, cross: 2.6, phase: 1}], shapes: [{type: "rollers", at: 92, w: 36, n: 2, h: 1}],
+    seed: "depot-order-1-A7" });
+  // Eggs that arrived whole on an order counted in eggs.
+  function eggCount(d, kept) { return d.eggs ? kept * d.eggs : 0; }
   function findOrder(id) { return ORDERS.filter(function (o) { return o.id === id; })[0] || null; }
   function repLevel(r, stars) { var n = regionStars(r, stars); return REP_STARS.filter(function (x) { return n >= x; }).length; }
   function orderText(o) {
@@ -710,6 +719,7 @@
       truck: "Must go in the " + truckSpec(o.truck).name + ".",
       big: "The biggest load yet" + (o.pickup ? ", with a pickup on the way." : "."),
       wheels: "Keep the cheese wheels steady over the long rise.",
+      eggs: "Eight trays, forty eggs. Duncan arrived with one.",
       baguettes: "A stack of baguettes. Keep the nose down on climbs."
     })[o.twist] || "";
   }
@@ -1893,7 +1903,7 @@
     cargoSize: cargoSize, NEW_CARGO: NEW_CARGO, createGame: createGame, report: report, upgradeCost: upgradeCost, isOpen: isOpen, regionStars: regionStars,
     findDelivery: findDelivery, dailyDelivery: dailyDelivery, dailyPilot: dailyPilot, topUpRun: topUpRun, dailyRoad: dailyRoad, TEST_DRIVES: TEST_DRIVES, findTestDrive: findTestDrive, loadFor: loadFor, dailyRegion: dailyRegion, DAILY_TRUCK: DAILY_TRUCK, DAILY_POOL: DAILY_POOL, DAILY_LEVEL: DAILY_LEVEL, isFree: isFree, FREE_ROUTES: FREE_ROUTES, longHaul: longHaul, parTime: parTime, medalTimes: medalTimes,
     contractsFor: contractsFor, weeklyFor: weeklyFor, cupFor: cupFor, WEEKLY: WEEKLY, ghostPath: ghostPath, ghostGap: ghostGap, featureAt: featureAt,
-    CUSTOMERS: CUSTOMERS, ORDERS: ORDERS, REP_STARS: REP_STARS, findOrder: findOrder, repLevel: repLevel, orderText: orderText,
+    CUSTOMERS: CUSTOMERS, ORDERS: ORDERS, REP_STARS: REP_STARS, findOrder: findOrder, eggCount: eggCount, repLevel: repLevel, orderText: orderText,
     botInput: botInput, rivalFor: rivalFor, rivalUpgrades: rivalUpgrades, RIVALS: RIVALS, MEDALS: MEDALS, ROADS: ROADS, challengeFor: challengeFor, challengeText: challengeText, challengeMet: challengeMet, CHALLENGES: CHALLENGES,
     heightAt: heightAt, normalAngle: normalAngle, hash: hash, rng: rng,
     routePreview: routePreview, medalTimes: medalTimes,

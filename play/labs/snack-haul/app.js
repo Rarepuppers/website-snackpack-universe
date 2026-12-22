@@ -322,6 +322,11 @@ const DUNCAN = {
   name: "Duncan Rusk", role: "Depot manager",
   hello: "I run the depot. Bring the snacks back in one piece and I'll keep the kettle on.",
   story: "Duncan drove the first Snack Haul truck. On his first run he set off for Mabel Crumb's bakery with forty eggs and arrived with one. Mabel baked a very small cake and they shared it. After twenty-two years on the road he gave his keys to Corgi-on-the-Cob and took over the depot. The empty egg box is still on his shelf.",
+  eggs: {
+    all: "All forty? I'd better tell Mabel to find a bigger tin.",
+    most: "That's a proper cake. Mabel's already got the oven on.",
+    some: "More than I managed. Try it slower and with better Straps.",
+  },
   stages: [
     "It's a shed and a dirt yard. The kettle works, so we're open.",
     "A pump and a sign! The sign points at the duck pond, but it's a start.",
@@ -338,16 +343,16 @@ const DUNCAN = {
   },
 };
 const duncanFace = () => (artUrl("manager_duncan") ? `<img src="${artUrl("manager_duncan")}" alt="">` : "");
-const duncanSays = (line, tip = "") => `<div class="duncan">${duncanFace()}<p><b>${DUNCAN.name}</b> “${esc(line)}”${tip ? ` <span>${esc(tip)}</span>` : ""}</p></div>`;
+const duncanSays = (line, tip = "", mood = "") => `<div class="duncan"${mood ? ` data-duncan="${mood}"` : ""}>${duncanFace()}<p><b>${DUNCAN.name}</b> “${esc(line)}”${tip ? ` <span>${esc(tip)}</span>` : ""}</p></div>`;
 // One Duncan per result: `quiet` keeps only the tip when he or a new driver is already on the sheet.
 function duncanOnRun(r, loss, tip, quiet) {
   const lines = DUNCAN.says[DUNCAN.says[r.reason] ? r.reason : loss || r.status !== "done" ? "loss" : r.stars === 3 ? "perfect" : ""];
-  return lines && !quiet ? duncanSays(lines[Math.floor(Math.random() * lines.length)], tip) : tip ? `<p>${esc(tip)}</p>` : "";
+  return lines && !quiet ? duncanSays(lines[Math.floor(Math.random() * lines.length)], tip, lines === DUNCAN.says.perfect ? "delighted" : "worried") : tip ? `<p>${esc(tip)}</p>` : "";
 }
 function duncanMeeting() {
   if (save.crew.duncan) return "";
   save.crew.duncan = true;
-  return `<section class="crew-meet"${artUrl("crew_meet") ? ` style="--crew-depot:url('${artUrl("crew_meet")}')"` : ""} aria-label="Meet ${DUNCAN.name}">
+  return `<section class="crew-meet"${artUrl("crew_meet") ? ` style="--crew-depot:url('${artUrl("crew_meet")}')"` : ""} aria-label="Meet ${DUNCAN.name}" data-duncan="happy">
     ${duncanFace()}<div><h3>Meet ${DUNCAN.name}</h3><p>${esc(DUNCAN.hello)}</p>
     <div class="row"><button class="btn" data-act="crew-dismiss">Thanks, Duncan</button></div></div>
   </section>`;
@@ -1203,7 +1208,7 @@ function finishDelivery(g) {
   save.coins += r.earned; s.earned += r.earned;
   const beforeRegion = maxRegion();
   const previousStars = save.stars[d.id] || 0;
-  let streakLine = "", longBest = false, gift = "", orderPay = 0, tip = 0, cupLine = "";
+  let streakLine = "", longBest = false, gift = "", orderPay = 0, tip = 0, cupLine = "", eggs = null, eggPay = 0;
   const milestones = [];
   if (d.topup) {
     // Top-Up Run: the best score of the day in each region.
@@ -1232,6 +1237,14 @@ function finishDelivery(g) {
         save.orders[d.id] = true; save.parts += 1;
         orderPay = Math.round(30 * SH.REGIONS[d.region].pay);
         save.coins += orderPay; s.earned += orderPay;
+      }
+      if (d.eggs) {
+        // Forty Eggs pays once for beating Duncan's one egg and once for all forty.
+        eggs = SH.eggCount(d, r.kept);
+        const before = save.fortyEggs || 0, all = d.load.length * d.eggs;
+        eggPay = (before < 2 && eggs > 1 ? 20 : 0) + (before < all && eggs === all ? 60 : 0);
+        save.fortyEggs = Math.max(before, eggs);
+        save.coins += eggPay; s.earned += eggPay;
       }
       if (d.twist === "rush" && r.stars >= 2 && r.time <= r.medals.gold && !r.dockHit) {
         tip = Math.round(10 * SH.REGIONS[d.region].pay);
@@ -1365,7 +1378,7 @@ function finishDelivery(g) {
     ${why && !d.long ? `<p>${esc(why)}</p>` : ""}
     ${r.dockHit && r.status === "done" && !d.long ? "<p>You hit the depot wall, so no medal this time. Brake and stop inside the arrows.</p>" : ""}
     ${loss && !d.long ? `<p class="challenge">${esc(lossSummary(loss))}</p>` : ""}
-    ${d.long ? "" : duncanOnRun(r, loss, tipAfterLoss, !!meeting || stageUp > 0)}
+    ${d.long ? "" : duncanOnRun(r, loss, tipAfterLoss, !!meeting || stageUp > 0 || eggs != null)}
     ${r.missedPickup ? "<p>You drove past the pickup stop, so those loads were left behind.</p>" : ""}
     ${r.status === "done" && !d.long ? `<p>${r.time.toFixed(1)}s${medalName ? ", " + ico("medal_" + medalName.toLowerCase()) + " " + medalName + " medal" : ""}. Gold ${r.medals.gold}s, silver ${r.medals.silver}s, bronze ${r.medals.bronze}s</p>` : ""}
     ${list ? `<ul class="lines">${list}<li class="total"><span>Earned</span><span>${ico("coin", "🪙")} ${r.earned}</span></li></ul>` : ""}
@@ -1375,6 +1388,7 @@ function finishDelivery(g) {
     ${orderPay ? `<div class="unlocked">${SH.CUSTOMERS[d.customer].icon} ${esc(SH.CUSTOMERS[d.customer].name)} is delighted +${orderPay}, and a depot part</div>` : ""}
     ${milestones.map((x) => `<div class="unlocked">${ico("long_haul", "🛣️")} First time past ${x.m} m here +${x.pay}</div>`).join("")}
     ${cupLine ? `<div class="${/cup \+/.test(cupLine) ? "unlocked" : "challenge"}">${ico("medal_gold", "🏆")} ${esc(cupLine)}</div>` : ""}
+    ${eggs != null ? `<div class="unlocked">🥚 ${eggs} of ${d.load.length * d.eggs} eggs. Duncan managed 1.${eggPay ? " +" + eggPay : ""}</div>${duncanSays(DUNCAN.eggs[eggs === d.load.length * d.eggs ? "all" : eggs >= 30 ? "most" : "some"])}` : ""}
     ${stageUp ? `<div class="unlocked">${ico("garage", "🏗️")} Your depot grew: ${esc(DEPOT_STAGES[stageUp - 1])}</div>${duncanSays(DUNCAN.stages[stageUp - 1])}` : ""}
     ${tip ? `<div class="unlocked">${ico("clock", "⏱️")} Rush tip +${tip}</div>` : ""}
     ${d.order && r.status === "done" && r.stars < 2 && !save.orders[d.id] ? `<p class="challenge">${esc(SH.CUSTOMERS[d.customer].name)} needs at least two stars.</p>` : ""}
@@ -1413,6 +1427,9 @@ function finishDelivery(g) {
   if (r.status === "done" && !d.long) for (let i = 0; i < r.stars; i++) {
     resultSound(() => play("star_" + (i + 1), 0.52) || play("star", 0.6, 1 + i * 0.08), 500 + i * 170);
   }
+  // His greeting and comments have a voice too, unless an order's customer is already speaking.
+  const duncan = !d.order && sheet.querySelector("[data-duncan]");
+  if (duncan) resultSound(() => play("duncan_" + duncan.dataset.duncan, 0.34), 1000);
   if (d.order) {
     const voice = SH.CUSTOMERS[d.customer].id + "_" + (orderPay ? "delighted" : r.status === "done" ? "happy" : "worried");
     resultSound(() => play(voice, 0.34), 1000);
@@ -2113,6 +2130,8 @@ function nextUp() {
     const have = regionStars(0), name = { back: "the Back Roads", extra: "the Extra Mile" }[track];
     if (name && have < need) c.push({ text: `${stars(need - have)} in Bakery Hills open ${name}`, left: (need - have) / need });
   });
+  const eggs = SH.ORDERS.find((o) => o.track === "depot"), eggsLeft = eggs.at - regionStars(eggs.region);
+  if (eggsLeft > 0) c.push({ text: `${stars(eggsLeft)} in ${SH.REGIONS[eggs.region].name} for ${DUNCAN.name}'s order`, left: eggsLeft / eggs.at });
   const t = drivingTruck(), lvl = masteryLevel(t), km = (save.mastery[t] || 0) / 1000;
   if (lvl < MASTERY_KM.length) { const to = MASTERY_KM[lvl], from = MASTERY_KM[lvl - 1] || 0; c.push({ text: `${(to - km).toFixed(1)} km in the ${SH.truckSpec(t).name} to mastery ${lvl + 1}`, left: (to - km) / Math.max(0.1, to - from) }); }
   const stage = depotStage();
@@ -2158,11 +2177,12 @@ function homeScreen() {
 
 // ════ Customers and Special Orders ════════════════════════════════
 function orderOpen(o) {
+  if (o.track === "depot") return regionStars(o.region) >= o.at;
   if (o.track) return !routePaid(o) && SH.sideStars(o.track, save.stars) >= o.at;
   return regionFull(o.region) && SH.repLevel(o.region, save.stars) > o.slot;
 }
 function customerFace(customer) {
-  const portrait = artUrl("customer_" + customer.id);
+  const portrait = artUrl(customer.art || "customer_" + customer.id);
   return portrait
     ? `<span class="face" aria-hidden="true"><img src="${portrait}" alt="" data-portrait-fallback="${esc(customer.icon)}"></span>`
     : `<span class="face" aria-hidden="true">${customer.icon}</span>`;
@@ -2174,6 +2194,7 @@ ui.addEventListener("error", (ev) => {
 function ordersReady() { return SH.ORDERS.some((o) => orderOpen(o) && !save.orders[o.id]); }
 function ordersScreen() {
   const cards = SH.CUSTOMERS.map((c, r) => {
+    if (c.track === "depot") return depotCustomer(c, r);
     if (c.track) return sideCustomer(c, r);
     const region = SH.REGIONS[r];
     if (r > 0 && paywalled()) return `<button class="customer locked" data-unlock="orders"><b>${ico("lock", "🔒")} ${esc(region.name)}</b><small>Unlock the full game to meet ${esc(c.name)} and their 5 Special Orders.</small></button>`;
@@ -2187,9 +2208,23 @@ function ordersScreen() {
     return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}, ${esc(region.name)}</small></div>
       <div class="rep" aria-label="Reputation ${lvl} of 5">${"★".repeat(lvl)}${"☆".repeat(5 - lvl)}<small>${next ? next - stars + " more stars here for the next order" : "Top reputation"}</small></div></div>
       <div class="orders">${list}</div></div>`;
-  }).join("");
+  });
+  // Duncan runs the depot, so his card leads the list.
+  const lead = SH.CUSTOMERS.findIndex((c) => c.track === "depot");
+  cards.unshift(...cards.splice(lead, 1));
   ui.innerHTML = `<section class="panel">${panelHead("Special Orders")}
-    <p class="sub">Stars in a region raise your reputation with its customer. Each level opens a Special Order. Orders pay well and give depot parts. ${save.parts} part${save.parts === 1 ? "" : "s"} so far.</p>${cards}</section>`;
+    <p class="sub">Stars in a region raise your reputation with its customer. Each level opens a Special Order. Orders pay well and give depot parts. ${save.parts} part${save.parts === 1 ? "" : "s"} so far.</p>${cards.join("")}</section>`;
+}
+
+// Duncan Rusk: free, and his order opens on Bakery Hills stars.
+function depotCustomer(c, r) {
+  const list = SH.ORDERS.filter((o) => o.customer === r).map((o) => {
+    const open = orderOpen(o), best = save.fortyEggs;
+    const why = !open ? `${o.at} ${SH.REGIONS[o.region].name} stars` : best ? `Best ${best} of ${o.load.length * o.eggs} eggs` : SH.orderText(o);
+    return `<button class="order${save.orders[o.id] ? " done" : ""}" data-order="${o.id}"${open ? "" : " disabled"}><b>${esc(o.name)}</b><small>${esc(why)}</small></button>`;
+  }).join("");
+  return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}</small></div></div>
+    <div class="orders">${list}</div></div>`;
 }
 
 // Old Crust: a free customer whose orders open on Back Roads stars.

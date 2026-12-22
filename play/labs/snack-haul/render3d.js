@@ -1867,7 +1867,7 @@ export class World3D {
       }
       for (let i=-6;i<=6;i++) depot.add(new THREE.ConeGeometry(.32,.63,4),i%2 ? "#e54c34" : "#ffce58",m(t.zoneStart+i*.55,zy+4.35+.014*i*i,-3.8,0,0,Math.PI));
     }
-    const customer = game.delivery.order ? SH.CUSTOMERS[game.delivery.customer] : null;
+    const customer = game.delivery.order ? SH.CUSTOMERS[game.delivery.shop ?? game.delivery.customer] : null;
     const shop = customer && authoredModel("road/shop_" + customer.id);
     const doorway = shop && shop.getObjectByName("doorway");
     if (doorway) {
@@ -1951,7 +1951,8 @@ export class World3D {
     for (let i = 0; i < count; i++) {
       const guide = i === 0;
       const ordinal = (customer ? game.delivery.customer : game.regionIndex) + i;
-      let figure = model("props/crowd_" + "abcdef"[ordinal % 6]);
+      // Duncan Rusk meets the truck at his own depots. Customers' shops keep their usual crowd.
+      let figure = (guide && !customer && model("props/crowd_duncan")) || model("props/crowd_" + "abcdef"[ordinal % 6]);
       if (!figure) {
         const shade = ["#dc9660", "#779f72", "#9b8fb9"][i];
         figure = kitMesh(new Kit().add(blob(0.23, 1), shade, m(0, 0.47, 0, 0, 0, 0, 1, 1.3, 0.83))

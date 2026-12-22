@@ -396,7 +396,8 @@ if (!WINTER && !CREW) {
   ]) f2Model("road", name, budget, { nodes });
   f2Model("toppers", "topper_moonpie", 300, { maxKB: 40, check: grounded });
   const plinth = (m, bad) => { if (!near(m.min[1], -1, 0.12)) bad("expected a one-metre ground plinth"); };
-  for (const customer of SH.CUSTOMERS) {
+  // Duncan has no shop: his order ends at Mabel's Bakery.
+  for (const customer of SH.CUSTOMERS.filter((c) => c.track !== "depot")) {
     const file = path.join(A, "models/road", "shop_" + customer.id + ".glb");
     f2Model("road", "shop_" + customer.id, 4000, { nodes: ["doorway", "sign"], scaledNodes: ["doorway"], check: plinth });
     if (!fs.existsSync(file)) continue;
@@ -415,6 +416,7 @@ if (!WINTER && !CREW) {
   for (const name of ["butterfly", "kite", "boat_small", "balloon_hot_air"]) f2Model("props", name, 650);
   f2Model("props", "firefly", 40, { materials: ["glow"] });
   for (const variant of "abcdef") f2Model("props", "crowd_" + variant, 650, { nodes: ["arm_l", "arm_r"] });
+  f2Model("props", "crowd_duncan", 1200, { nodes: ["arm_r"], check: grounded });
   for (const type of ["ramp", "bridge", "ford", "slick", "wind", "bump", "pickup", "ducks", "hay",
     "seesaw", "sails", "rollers", "drop", "hill"]) icon("feature_" + type);
   for (const id of ["mabel", "dot", "comb", "yolanda", "pepper", "nora", "crust", "corgi"]) art("customer_" + id, 512, 512, 60);
