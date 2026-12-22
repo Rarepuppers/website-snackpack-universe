@@ -222,6 +222,7 @@ output("characters/index.html", page("Meet the Characters", `<section class="cas
 
 
 const snackverse = JSON.parse(read(local("data/snackverse.json")));
+assert(!snackverse.unannounced && !snackverse.planned, "This is the private Codex. Write the public copy with canon/tools/publish.mjs");
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
 const gameRoute = id => snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
