@@ -58,9 +58,21 @@ export function storybook(pictures, saveIndex) {
         $("exportChoice").value = right ? "both" : "drawing";
         c.setAttribute("aria-label", right ? "Drawing and 3D scene" : "Colouring book picture");
         c.width = right ? 1800 : 900;
-        const ctx = c.getContext("2d"), side = right && Math.min(right.width,right.height);
+        const ctx = c.getContext("2d");
         ctx.drawImage(left,0,0,900,900);
-        if (right) ctx.drawImage(right,(right.width-side)/2,(right.height-side)/2,side,side,900,0,900,900);
+        if (right) {
+          // Keep the entire original, including tall ears and mid-jump poses.
+          // Echo the scene colours into the margins of the square book page.
+          const wash = document.createElement("canvas");
+          wash.width = wash.height = 8;
+          wash.getContext("2d").drawImage(right,0,0,8,8);
+          ctx.drawImage(wash,900,0,900,900);
+          ctx.fillStyle = "rgba(255,248,225,.45)";
+          ctx.fillRect(900,0,900,900);
+          const scale = 900 / Math.max(right.width,right.height);
+          const w = right.width * scale, h = right.height * scale;
+          ctx.drawImage(right,900+(900-w)/2,(900-h)/2,w,h);
+        }
         const paper = c.parentElement;
         paper.classList.remove("leafing");
         void paper.offsetWidth;
