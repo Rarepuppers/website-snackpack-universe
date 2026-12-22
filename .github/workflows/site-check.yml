@@ -115,7 +115,7 @@ jobs:
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
           fi
-          if grep -Eq '^(play/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$)' <<< "$files"; then
+          if grep -Eq '^(play/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files"; then
             lb=true
           fi
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
@@ -384,11 +384,27 @@ jobs:
   last-bastion-browser:
     needs: changes
     if: needs.changes.outputs.last_bastion == 'true'
+    # The journeys share one file. Split independent contexts across runners,
+    # keeping a single software renderer active per runner.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            play/last-bastion
+            play/shared-assets
+            play/profile
+            play/2048
+            play/water-sort
+            play/flappy-snacky
+            tests/visual
+            scripts
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -399,13 +415,17 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Exercise Last Bastion browser journeys
-        run: npx playwright test --config playwright.last-bastion.config.mjs
+        run: >-
+          npx playwright test --config playwright.last-bastion.config.mjs
+          --fully-parallel --workers=1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --reporter=line,github
       - name: Verify Last Bastion dense layouts and colour palettes
+        if: ${{ !cancelled() && matrix.shard == 1 }}
         env:
           POLISH_REVIEW_OUTPUT: polish-review
         run: npm run review:last-bastion -- --output=test-results/polish
       - name: Upload review screenshots
-        if: always()
+        if: ${{ always() && matrix.shard == 1 }}
         uses: actions/upload-artifact@v4
         with:
           name: last-bastion-polish
@@ -415,5 +435,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: last-bastion-browser-failures
+          name: last-bastion-browser-failures-${{ matrix.shard }}
           path: test-results/
