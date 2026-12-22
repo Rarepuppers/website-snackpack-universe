@@ -75,7 +75,18 @@ async function test(browser, key, width, root) {
       assert.equal(await p.locator('.tile.hint').count(), expected.length)
       for (const i of expected) assert.ok(await cell(i).locator('.tile.hint').isVisible())
     }
-    const first = key === 'peg-solitaire' || key === 'pearl-pairs' ? 2 : 1
+    if (!root && key === 'pipe-garden') {
+      for (const [i, mask] of pack[0].board.entries()) {
+        assert.equal(await cell(i).locator('.pipe').count(), mask.toString(2).split('1').length-1)
+      }
+    }
+    if (!root && key === 'gem-shift') assert.equal(await p.locator('.row-marker img').count(), pack[0].n-1)
+    if (key === 'capture-chess') {
+      await cell(seq[0]).tap()
+      await cell(seq[0]).tap()
+      await p.getByText('Choose a framed piece.', { exact: true }).waitFor()
+    }
+    const first = key === 'peg-solitaire' || key === 'pearl-pairs' || key === 'capture-chess' ? 2 : 1
     for (const i of seq.slice(0, first)) await cell(i).tap()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
     if (key === 'disc-sweep') assert.equal(await p.getByLabel(/will flip/).count(), 0)

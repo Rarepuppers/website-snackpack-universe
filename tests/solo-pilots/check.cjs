@@ -293,3 +293,63 @@ for (const key of ['disc-sweep','dice-tens','kings-escape']) {
   assert.ok(wins)
   console.log(key,wins,'alternate wins and',undo,'undo suggestions')
 }
+
+// Independently replay shifts, pipe connections and mixed-piece captures.
+for (const { n, board, moves } of boards['gem-shift']) {
+  const state = board.slice()
+  for (const i of moves) {
+    assert.ok(i > 0 && (i < n || i % n === 0))
+    const stride = i < n ? n : 1
+    const last = state[i + (n-1)*stride]
+    for (let j = n-1; j > 1; j--) state[i+j*stride] = state[i+(j-1)*stride]
+    state[i+stride] = last
+  }
+  state.forEach((v,i) => assert.equal(v, i % n ? Math.floor(i/n) : 0))
+}
+for (const p of boards['pipe-garden']) {
+  const {n,board,moves} = p
+  const pipes = board.slice()
+  for (const i of moves) pipes[i] = (pipes[i]*2)%16 + Math.floor(pipes[i]/8)
+  let ends = 0
+  const wet = new Set([0])
+  for (const i of wet) {
+    for (const [bit, delta, opposite] of [[1,-n,4],[2,1,8],[4,n,1],[8,-1,2]]) {
+      if (!(pipes[i]&bit)) continue
+      const j = i+delta
+      assert.ok(Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1)
+      assert.ok(pipes[j]&opposite)
+      wet.add(j)
+      ends++
+    }
+  }
+  assert.equal(wet.size,n*n)
+  assert.equal(ends,2*(n*n-1))
+  // Hints also recover from a rotation outside the original solution order.
+  let path = [board.findIndex((mask,i) => mask !== 15 && i !== moves[0])]
+  for (;;) {
+    const s = Solo.position('pipe-garden',p,path)
+    if (s.done) break
+    assert.ok(s.targets.includes(s.hint) && path.length <= moves.length+4)
+    path = s.tap(s.hint)
+  }
+}
+for (const p of boards['capture-chess']) {
+  const { n, moves } = p
+  const state = p.board.slice()
+  for (let j=0; j<moves.length; j+=2) {
+    const from=moves[j], to=moves[j+1], piece=state[from]
+    assert.ok(piece && state[to] && from !== to)
+    const x=to%n-from%n, y=Math.floor(to/n)-Math.floor(from/n)
+    const straight = !x || !y, diagonal = Math.abs(x)===Math.abs(y)
+    assert.ok([false,straight,x*x+y*y===5,Math.max(Math.abs(x),Math.abs(y))===1,diagonal,straight||diagonal][piece])
+    if (piece!==2) {
+      const stride=Math.sign(y)*n+Math.sign(x)
+      for(let i=from+stride;i!==to;i+=stride) assert.equal(state[i],0)
+    }
+    state[to]=piece
+    state[from]=0
+    assert.deepEqual(Solo.position('capture-chess',p,moves.slice(0,j+2)).board,state)
+  }
+  assert.equal(state.filter(Boolean).length,1)
+}
+console.log('Verified gem shifts, pipe connectivity, alternate rotations and capture geometry')

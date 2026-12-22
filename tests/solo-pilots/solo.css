@@ -288,3 +288,15 @@ nav + nav {
 [data-game='pearl-pairs'] #board .cleared-tray img { width: 56px; height: 56px; margin: 0 3px; }
 [data-game='pearl-pairs'] .tile { border-radius: 25%; }
 [data-game='knight-watch'] .tile img { width: 86%; height: 86%; }
+
+[data-game='gem-shift'] .tile { font-size: clamp(19px, 5.8vw, 32px); font-weight: 900; }
+[data-game='gem-shift'] .tile img { width: 85%; height: 85%; }
+[data-game='capture-chess'] #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='pipe-garden'] .tile img { width: 74%; height: 74%; }
+[data-game='gem-shift'] .row-marker { display: flex; align-items: center; justify-content: center; font-size: clamp(14px, 4vw, 24px); }
+[data-game='gem-shift'] .row-marker img { position: static; width: 46%; height: 46%; }
+.pipe { position: absolute; top: 40%; left: 40%; background: var(--line); border-radius: 2px; }
+.arm-1, .arm-3 { width: 60%; height: 20%; }
+.arm-0, .arm-2 { width: 20%; height: 60%; }
+.arm-0 { top: 0; }
+.arm-3 { left: 0; }

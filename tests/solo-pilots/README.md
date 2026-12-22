@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has five private solo routes in development or when exported locally with
+Each volume has six private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/gem-shift | 24 reversible row and column scrambles |
+| 2 | /game/pipe-garden | 24 rotating pipe networks |
+| 3 | /game/capture-chess | 24 mixed-piece capture puzzles |
 | 1 | /game/disc-sweep | 24 Reversi puzzles with minimum placement budgets |
 | 2 | /game/dice-tens | 24 trays of adjacent dice that sum to ten per chain |
 | 3 | /game/kings-escape | 24 king routes past knights and walls |

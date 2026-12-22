@@ -95,7 +95,24 @@ function render() {
       (s.highlights.includes(i) ? ' hint' : '') +
       (key === 'lantern-flip' ? (v ? ' glow' : ' off') : '')
     tile.style.setProperty('--bg', a.bg)
-    if (a.piece) {
+    const pipe = s.pipe(i)
+    if (pipe) {
+      tile.style.setProperty('--line', pipe.color)
+      for (const d of pipe.arms) {
+        const segment = document.createElement('span')
+        segment.className = 'pipe arm-' + d
+        tile.append(segment)
+      }
+    }
+    if (key === 'gem-shift' && i > 0 && i % s.n === 0) {
+      const marker = document.createElement('img')
+      const index = i / s.n - 1
+      marker.src = key + (index ? '-' + index : '') + '.png'
+      marker.alt = ''
+      tile.classList.add('row-marker')
+      tile.style.color = a.ink
+      tile.append(marker, a.text)
+    } else if (a.piece) {
       const img = document.createElement('img')
       img.src = key + (a.pieceIndex ? '-' + a.pieceIndex : '') + '.png'
       img.alt = ''

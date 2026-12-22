@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "gem-shift": [
+      "felt",
+      "#12665b"
+    ],
+    "pipe-garden": [
+      "night",
+      "#15617b"
+    ],
+    "capture-chess": [
+      "wood",
+      "#704226"
+    ],
     "disc-sweep": [
       "felt",
       "#086356"
