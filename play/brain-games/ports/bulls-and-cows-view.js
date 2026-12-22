@@ -15,6 +15,8 @@ export function create({table,stats,status,play,el,button,action,finish,portrait
     el(stats,'span','',n+' different digits')
     el(stats,'span','',10-s.guesses.length+' tries left')
     const log=el(table,'div','bc-log')
+    log.setAttribute('aria-label','Guess history')
+    log.setAttribute('role','region')
     for(const guess of ['Guess',...s.guesses]){
       const row=el(log,'div','bc-row')
       const {bulls,cows}=r.score(s.secret,guess)
@@ -23,6 +25,10 @@ export function create({table,stats,status,play,el,button,action,finish,portrait
       el(row,'span','cow',guess==='Guess'?'Cows':cows)
     }
     if(!s.guesses.length)el(log,'div','bc-intro','A bull is in the right place.\nA cow belongs somewhere else.')
+    if(log.scrollHeight>log.clientHeight){
+      log.tabIndex=0
+      log.scrollTop=log.scrollHeight
+    }
     const slots=el(table,'div','bc-slots')
     const text=done?s.secret:s.input
     for(let i=0;i<n;i++)el(slots,'span',i===text.length?'next':'',text[i]||'·')

@@ -42,6 +42,10 @@ async function check(browser){
       },key)
       await p.reload()
       await p.waitForSelector('#new:enabled')
+      // Column 1 has an ace, but selecting column 2 must never play that ace.
+      await p.tap('#ft-1')
+      assert.equal(await p.getByText('To foundation',{exact:true}).count(),0)
+      await p.tap('#ft-1')
       await p.evaluate(()=>{
         for(let i=0;i<104;i++){
           if(i>=40)document.querySelector('#draw').click()
@@ -88,6 +92,15 @@ async function check(browser){
       await p.keyboard.type(guess.slice(1))
       await p.keyboard.press('Enter')
       assert.deepEqual((await saved()).state.guesses,[guess])
+      for(let i=1;i<9;i++){
+        await p.keyboard.type(guess)
+        await p.keyboard.press('Enter')
+      }
+      assert(await p.evaluate(()=>{
+        const log=document.querySelector('.bc-log')
+        return log.scrollTop>0 && log.scrollHeight-log.scrollTop<=log.clientHeight+1 &&
+          document.querySelector('#guess').getBoundingClientRect().bottom<=innerHeight
+      }))
       for(const digit of code)await p.tap('#digit-'+digit)
       await p.tap('#guess')
     }

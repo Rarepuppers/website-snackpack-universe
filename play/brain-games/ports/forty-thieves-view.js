@@ -43,7 +43,9 @@ export function create({el,button,action,card,stats,table,status,play,draw,finis
       !hint&&!p[19].length?'No useful moves left. Undo or try a new deal.':'Build down by suit. Send aces up first.'
     action('Undo',s.history.length?()=>commit(r.undo(s)):null,'')
     action('Hint',hint?()=>{source=hint[0];draw()}:null,'')
-    if(hint?.[1]>=10)action('To foundation',()=>commit(r.move(s,...hint)))
+    const from=source??hint?.[0]
+    const goal=p.findIndex((_,i)=>i>=10&&i<18&&r.valid(s,from,i))
+    if(goal!==-1)action('To foundation',()=>commit(r.move(s,from,goal)))
   }
   return {start(){source=null;return r.start()},draw:render}
 }

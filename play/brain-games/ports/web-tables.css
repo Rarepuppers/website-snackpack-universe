@@ -155,3 +155,12 @@
 
 .ur-dice .primary{border:1px solid #ffda99;background:#ffdf96;color:#54290e;font-size:clamp(13px,4cqw,16px);padding:7px 11px}
 .ur-square:has(.ur-rose) .ur-token{outline:2px solid #b93424}
+
+/* Keep controls reachable after several guesses and retain the clue labels. */
+.bc-log{max-height:clamp(136px,24svh,202px);overflow-y:auto;scrollbar-color:#bdb6de #25213f}
+.bc-log .bc-row:first-child{position:sticky;top:0;background:#252546;border-radius:8px}
+.bc-log .bc-row:last-child:not(:first-child){background:#ffffff10}
+@container (max-width:340px){
+ .sevens .shed-hand .card{width:17cqw;font-size:5cqw}
+ .sevens .shed-hand{gap:3cqw 1.6cqw}
+}
