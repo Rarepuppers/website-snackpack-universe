@@ -10,7 +10,6 @@ async function check(browser){
   const newer=await open()
   const playAce=async page=>{
     await page.locator('#fc-cascades .fc-tableau').nth(1).locator('.fc-card').last().tap()
-    await page.locator('#fc-top .fc-pile[data-type=foundation]').nth(2).tap()
     assert.equal(await page.innerText('#fc-moves'),'1')
   }
   const flush=page=>page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))

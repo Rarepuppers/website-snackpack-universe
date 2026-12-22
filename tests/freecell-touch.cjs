@@ -33,18 +33,38 @@ async function check(browser,width){
   assert.equal(await p.locator('.fc-card .r .card-suit-icon').count(),52)
   assert.ok(await p.locator('.fc-board').evaluate(b=>b.scrollWidth<=b.clientWidth+1))
   await shot(p,'freecell-'+width)
+  const raised=()=>p.locator('#fc-top .fc-pile[data-type=foundation] .fc-card').count()
+  const settled=()=>p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect.target.closest?.('.fc-table')))
+  // One tap raises the ace. The other two open aces follow by themselves, as
+  // part of the same move and the same Undo.
   await card.tap()
-  assert.equal(await foundations.nth(2).evaluate(e=>e.classList.contains('legal')),true)
-  await foundations.nth(1).tap()
-  assert.equal(await moves(),'0')
-  await card.tap()
-  await shot(p,'freecell-selected-'+width)
-  await foundations.nth(2).tap()
+  await p.waitForFunction(()=>document.querySelectorAll('.fc-foundation .fc-card').length===3)
   assert.equal(await moves(),'1')
+  await shot(p,'freecell-autoplay-'+width)
   await p.locator('#fc-undo').tap()
+  assert.equal(await raised(),0)
+  assert.equal(await moves(),'0')
+  // A covered card is refused without changing the board.
+  await p.locator('#fc-cascades .fc-tableau').first().locator('.fc-card').first().tap({position:{x:8,y:8}})
+  assert.equal(await moves(),'0')
+  assert.match(await p.locator('#fc-status').innerText(),/covered/)
+  // Keyboard: Enter picks up, arrows choose, Enter places.
+  await p.locator('#fc-cascades .fc-tableau').nth(1).focus()
+  await p.keyboard.press('Home')
+  await p.keyboard.press('ArrowRight')
+  await p.keyboard.press('Enter')
+  assert.equal(await foundations.nth(2).evaluate(e=>e.classList.contains('legal')),true)
+  await p.keyboard.press('ArrowUp')
+  await p.keyboard.press('Enter')
+  assert.equal(await moves(),'1')
+  // An ace parked in a cell is still safe to raise, so it joins the others.
+  await p.waitForFunction(()=>document.querySelectorAll('.fc-foundation .fc-card').length===3)
+  await p.locator('#fc-undo').tap()
+  await settled()
   const a=await card.boundingBox(),b=await foundations.nth(2).boundingBox()
   await card.dragTo(foundations.nth(1))
   assert.equal(await moves(),'0')
+  await settled()
   await p.mouse.move(a.x+9,a.y+10)
   await p.mouse.down()
   await p.mouse.move(b.x+8,b.y+8,{steps:6})
@@ -54,12 +74,24 @@ async function check(browser,width){
   await p.mouse.up()
   assert.equal(await moves(),'1')
   await p.locator('#fc-undo').tap()
+  await settled()
   await p.locator('#fc-hint').tap()
   assert.equal(await p.locator('.fc-pile.legal').count(),1)
   await p.locator('.fc-pile.legal').tap()
   assert.equal(await moves(),'1')
   const options=p.locator('.sp-options-toggle')
   if(await options.isVisible())await options.tap()
+  // With one-tap off, a tap selects and a second tap chooses the spot.
+  await p.locator('#fc-undo').tap()
+  await p.locator('#fc-tap').tap()
+  await settled()
+  await card.tap()
+  assert.equal(await moves(),'0')
+  await foundations.nth(1).tap()
+  assert.equal(await moves(),'0')
+  await card.tap()
+  await foundations.nth(2).tap()
+  assert.equal(await moves(),'1')
   await p.locator('#fc-aces').tap()
   await p.locator('#fc-large').tap()
   assert.ok(await p.locator('.fc-board').evaluate(b=>b.scrollWidth<=b.clientWidth+1))
@@ -71,9 +103,33 @@ async function check(browser,width){
   }
   await p.reload()
   assert.equal(await p.locator('#fc-aces').getAttribute('aria-pressed'),'false')
+  assert.equal(await p.locator('#fc-tap').getAttribute('aria-pressed'),'false')
   assert.deepEqual(errors,[])
   console.log('FreeCell web passed',width)
   await p.close()
+}
+// A saved deal with nothing left to untangle finishes itself after one move.
+async function finish(browser,reducedMotion){
+  const context=await browser.newContext({reducedMotion,serviceWorkers:'block',hasTouch:true})
+  const {page:p,errors}=await preview(context,path.resolve(__dirname,'..'),'/play/freecell/?daily=0',390)
+  await p.evaluate(()=>{
+    const card=(s,r)=>({s,r,id:s+'-'+r}),cascades=[[],[],[],[],[],[],[],[]]
+    for(let s=0;s<4;s++)for(let r=13;r;r--)cascades[s].push(card(s,r))
+    localStorage.setItem('sp_freecell_save_daily_0_cells_4',JSON.stringify({schemaVersion:1,gameVersion:1,variant:'daily-0-cells-4',updatedAt:Date.now(),
+      payload:{cascades,free:[null,null,null,null],found:[[],[],[],[]],moves:5,seconds:9,seed:1,history:[],redo:[]}}))
+  })
+  await p.reload()
+  await p.locator('[data-resume]').click()
+  await p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect.target.closest?.('.fc-table')))
+  await p.locator('#fc-cascades .fc-tableau').first().locator('.fc-card').last().tap()
+  await p.waitForFunction(()=>/You won/.test(document.getElementById('fc-status').textContent),null,{timeout:9000})
+  assert.equal(await p.locator('.fc-foundation .fc-card').count(),52)
+  assert.equal(await p.innerText('#fc-moves'),'6')
+  await p.waitForTimeout(600)
+  assert.equal(await p.evaluate(()=>window.SnackPackResume.latest('freecell')),null)
+  assert.deepEqual(errors,[])
+  console.log('FreeCell finish passed, motion',reducedMotion)
+  await context.close()
 }
 async function app(browser,root){
   const {page:p,errors}=await preview(browser,path.resolve(root),'/game/freecell',390)
@@ -112,6 +168,6 @@ module.exports={preview}
 if(require.main===module) (async()=>{
   const browser=await chromium.launch()
   try{
-    await Promise.all([320,390,1080].map(w=>check(browser,w)).concat(process.argv[2]?[app(browser,process.argv[2])]:[]))
+    await Promise.all([320,390,1080].map(w=>check(browser,w)).concat(['reduce','no-preference'].map(m=>finish(browser,m)),process.argv[2]?[app(browser,process.argv[2])]:[]))
   }finally{await browser.close()}
 })()
