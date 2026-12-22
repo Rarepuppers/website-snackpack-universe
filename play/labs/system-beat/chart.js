@@ -42,7 +42,7 @@
     else notes.push({ beat: i * 4 + n });
   }));
   return {
-    id: 'w1e1',
+    id: 'lab', // the timing fixture, not a season song
     world: 'E-Rank Awakening',
     title: 'Episode 1: Awakening Signal',
     bpm: 120,
@@ -54,5 +54,6 @@
     chordAt: bar => PROGRESSION[((bar % 4) + 4) % 4],
     sectionAt: bar => SECTIONS.find(s => bar >= s.from && bar < s.to) || SECTIONS[SECTIONS.length - 1],
     notes,
+    events: [{ beat: 64, fx: 'drop' }, { beat: 112, fx: 'drop' }, { beat: 148, fx: 'gateBreak' }],
   };
 });

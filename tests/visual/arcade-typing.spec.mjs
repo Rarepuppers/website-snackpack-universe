@@ -28,7 +28,10 @@ test("every word lesson only uses keys the child has learned", () => {
 test("story sentences are typeable and link to books that exist", () => {
   const E = pageEngine();
   for (const name of ["readers", "stories"]) {
+    const sentences = new Set();
     for (const [text, slug, title] of E.LESSONS[name].lines) {
+      expect(sentences.has(text), name + " repeats " + text).toBe(false);
+      sentences.add(text);
       expect(text, "straight ASCII only").toMatch(/^[A-Za-z ,.!?'-]+$/);
       expect(fs.existsSync(`read/${slug}/index.html`), slug).toBe(true);
       const page = fs.readFileSync(`read/${slug}/index.html`, "utf8");

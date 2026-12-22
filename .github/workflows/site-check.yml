@@ -17,6 +17,7 @@ on:
       - "read/**"
       - "scripts/**/*.py"
       - "assets/**"
+      - "apps/**"
       - "play/**"
       # The visual baselines gate this workflow, so a change to them has to be
       # able to run it. Without this a wrong or stale snapshot could be
@@ -41,6 +42,7 @@ on:
       - "read/**"
       - "scripts/**/*.py"
       - "assets/**"
+      - "apps/**"
       - "play/**"
       # The visual baselines gate this workflow, so a change to them has to be
       # able to run it. Without this a wrong or stale snapshot could be
@@ -63,6 +65,7 @@ jobs:
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
       visual: ${{ steps.filter.outputs.visual }}
       tilt: ${{ steps.filter.outputs.tilt }}
+      beat: ${{ steps.filter.outputs.beat }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -85,25 +88,24 @@ jobs:
             echo "last_bastion=true" >> "$GITHUB_OUTPUT"
             echo "visual=all" >> "$GITHUB_OUTPUT"
             echo "tilt=true" >> "$GITHUB_OUTPUT"
+            echo "beat=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s\n' "$files"
           lb=false
           visual=none
           tilt=false
+          beat=false
+          if grep -q '^play/labs/system-beat/' <<< "$files"; then
+            beat=true
+          fi
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
           fi
           if grep -Eq '^(play/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$)' <<< "$files"; then
             lb=true
           fi
-          # App games in play/labs/ have no screenshots, so they skip that lane.
-          if grep -vE '^(play/last-bastion/|play/labs/|tests/visual/last-bastion|tests/visual/(character-board|reads[^/]*|teachers-links|homepage-events|site-events)\.spec\.mjs$)' <<< "$files" |
-              grep -Eq '^(play/|assets/|tests/|[^/]+\.(css|js|mjs)$|package(-lock)?\.json$|scripts/serve-static\.mjs$)'; then
-            visual=all
-          elif grep -Eq '^(index\.html$|read/|guides/|for-teachers/|characters/|animals/|data/(character-|read-|web-books|web-originals)|tests/visual/(character-board|reads[^/]*|teachers-links|homepage-events|site-events)\.spec\.mjs$)' <<< "$files"; then
-            visual=reads
-          fi
+          visual=$(node scripts/visual-scope.mjs classify <<< "$files")
           # A merged pull request has already passed the screenshots. A direct
           # push to main still runs them.
           if [ "$EVENT" = push ] && git rev-parse -q --verify "$SHA^2" >/dev/null; then
@@ -111,6 +113,7 @@ jobs:
           fi
           echo "last_bastion=$lb visual=$visual tilt=$tilt"
           echo "tilt=$tilt" >> "$GITHUB_OUTPUT"
+          echo "beat=$beat" >> "$GITHUB_OUTPUT"
           echo "last_bastion=$lb" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
 
@@ -125,6 +128,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      - name: Verify generated app listings and campaign links
+        run: node scripts/build-app-catalog.mjs --check
+
+      - name: Check browser test selection
+        run: node scripts/visual-scope.test.mjs
 
       - name: Check Christmas web-original publication
         run: node scripts/check-christmas-publication.mjs
@@ -240,6 +249,21 @@ jobs:
       - name: Check Tilt Survivors rules
         run: node play/labs/tilt-survivors/dev/sim.js same
 
+  system-beat:
+    needs: changes
+    if: needs.changes.outputs.beat == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check System Beat rules
+        run: node --test play/labs/system-beat/dev/engine.test.cjs
+      - name: Check System Beat songs and charts
+        run: node play/labs/system-beat/dev/check-songs.mjs
+
   last-bastion:
     needs: changes
     if: needs.changes.outputs.last_bastion == 'true'
@@ -316,12 +340,8 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Compare arcade and site screenshots
-        if: needs.changes.outputs.visual == 'all'
-        run: npm run test:visual
-      - name: Check Reads and character journeys
-        if: needs.changes.outputs.visual == 'reads'
-        run: npx playwright test 'tests/visual/(reads[^/]*|character-board|teachers-links|homepage-events|site-events)\.spec\.mjs$'
+      - name: Run affected browser checks
+        run: node scripts/visual-scope.mjs "${{ needs.changes.outputs.visual }}"
       - name: Upload visual diff on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -2,7 +2,12 @@ import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 const bookCount=JSON.parse(fs.readFileSync(new URL('../../data/read-publication-evidence.json',import.meta.url))).books.length;
 const delivery=JSON.parse(fs.readFileSync(new URL('../../data/read-model-delivery.json',import.meta.url)));
-for(const theme of ['cream','dark','light'])for(const width of [320,390,768,1280])for(const zoom of [1,2]){
+// All width/zoom combinations still exercise both books at both font sizes.
+// Rotate the shared colour palettes instead of repeating each interaction three times.
+for(const [width,zoom,theme] of [
+ [320,1,'cream'],[320,2,'dark'],[390,1,'dark'],[390,2,'light'],
+ [768,1,'cream'],[768,2,'light'],[1280,1,'light'],[1280,2,'cream'],
+]){
  test(`reader controls stay reachable ${theme} ${width}px zoom ${zoom}`,async({page})=>{
   await page.setViewportSize({width,height:844});
   for(const slug of ['pip-sits','vincent-van-mouse-and-the-mural'])for(const font of [100,200]){

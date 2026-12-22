@@ -191,3 +191,69 @@ test('calibration takes the median offset and drops outliers', () => {
   assert.ok(Math.abs(r.offset - 0.05) < 1e-9);
   assert.equal(E.calibrate([0.01], clicks), null);
 });
+
+test('practice starts at a checkpoint, leaves earlier notes out and never fails', () => {
+  assert.deepEqual(E.checkpoints(CHART), [0, 32, 64, 96, 128]);
+  const run = E.createRun(CHART, { practice: true, from: 64 });
+  run.update(E.beatTime(CHART, 64) - 1);
+  assert.equal(run.state.counts.miss, 0);
+  assert.equal(run.press(E.beatTime(CHART, 64)).grade, 'perfect');
+  assert.equal(run.accuracy(), 1);
+  run.update(Infinity);
+  assert.ok(run.done() && run.state.counts.miss > 3);
+  assert.equal(run.state.failed, false);
+});
+
+test('a hold already under way at the checkpoint is left out whole', () => {
+  const run = E.createRun(mini, { practice: true, from: 5 });
+  assert.equal(run.results[2].grade, 'skip');
+  assert.equal(run.press(3.5).grade, 'perfect');
+  assert.ok(run.done());
+});
+
+test('after a pause inside a hold, letting go in the rewind is free and gripping again finishes it', () => {
+  const run = E.createRun(mini);
+  run.press(1); run.press(2);
+  run.rewind(2.5); // paused at 2.5 s, the song backs up a second
+  assert.equal(run.release(1.8).regrip, true);
+  assert.equal(run.press(2.2).ignored, true);
+  assert.equal(run.release(3).grade, 'perfect');
+  assert.equal(run.state.counts.perfect, 3, 'nothing is judged twice');
+  const lazy = E.createRun(mini);
+  lazy.press(1); lazy.press(2); lazy.rewind(2.5); lazy.release(1.8); lazy.update(3.3);
+  assert.equal(lazy.state.counts.miss, 1, 'never gripping again still misses the release');
+});
+
+test('badges need a finished run', () => {
+  const run = E.createRun(mini);
+  run.press(1); run.press(2); run.release(3);
+  assert.deepEqual(run.badges(), { fullCombo: false, allPerfect: false });
+  run.press(3.57);
+  assert.deepEqual(run.badges(), { fullCombo: true, allPerfect: false });
+});
+
+test('checkChart accepts the fixture and names what is wrong', () => {
+  assert.deepEqual(E.checkChart(CHART), []);
+  const has = (change, text) => assert.ok(E.checkChart({ ...CHART, ...change }).some(p => p.includes(text)), text);
+  has({ events: [{ beat: 140, fx: 'gateBreak' }] }, 'gateBreak must land on the last note');
+  has({ events: [{ beat: 8, fx: 'boom' }, ...CHART.events] }, 'unknown fx boom');
+  has({ sections: CHART.sections.filter(s => s.name !== 'build') }, 'does not follow');
+  has({ notes: [{ beat: 4 }, ...CHART.notes] }, 'leave 2 bars of pulse');
+  has({ bars: 30 }, 'outside 30 bars');
+  has({ notes: [{ beat: 8, len: 0 }] }, 'positive len');
+});
+
+test('the phone test tracks each route and needs Bluetooth plus one other', () => {
+  const P = require('../phone-test.js');
+  const cals = [], runs = [];
+  for (const [route, base] of [['speaker', 40], ['bluetooth', 190]]) {
+    for (const d of [-10, 0, 12]) cals.push({ route, offsetMs: base + d });
+    for (let i = 0; i < 3; i++) runs.push({ route, mode: 'story', rate: 1 });
+    runs.push({ route, mode: 'hunter', rate: 1 });
+  }
+  assert.equal(P.summary(cals, runs).done, false, 'Overdrive is still to do');
+  runs.push({ route: 'speaker', mode: 'story', rate: 1.25 }, { route: 'bluetooth', mode: 'story', rate: 1.25 });
+  assert.equal(P.summary(cals, runs).done, true);
+  cals.push({ route: 'speaker', offsetMs: 80 });
+  assert.equal(P.summary(cals, runs).routes[0].steady, false, 'the last three count');
+});

@@ -1,6 +1,12 @@
 import {test,expect} from '@playwright/test';
 
-for(const theme of ['cream','dark','light'])for(const width of [320,390,1280])for(const zoom of [1,2]){
+// Layout is shared across palettes. Cover every width at both zooms and
+// exercise each palette at both zooms without replaying all 18 combinations.
+for(const [width,zoom,theme] of [
+ [320,1,'cream'],[320,2,'dark'],
+ [390,1,'dark'],[390,2,'light'],
+ [1280,1,'light'],[1280,2,'cream'],
+]){
  test(`homepage reflows ${width}px at ${zoom*100}% in ${theme}`,async({page})=>{
   await page.setViewportSize({width,height:900});
   await page.addInitScript(theme=>localStorage.setItem('snackpack.theme.v1',theme),theme);
