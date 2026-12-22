@@ -5,6 +5,7 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 ## 2026-12-23 — Card tables
 
 - [Solitaire](../play/solitaire/) has a board that fills the screen, full card faces, and cards that fly in, turn over when drawn and glide when moved.
+- [Spider](../play/spider-solitaire/), [TriPeaks](../play/tripeaks/) and [Golf](../play/golf-solitaire/) now match it: the same large board, full faces and movement. A finished Spider run flies to its marker, and long columns close up to stay on screen.
 - When every card left can go straight home, a glowing Finish button appears in Solitaire and FreeCell. In Solitaire the cards now fly up one at a time, lowest first.
 - Seven card games share one toolbar, table settings and a single control row. FreeCell also gained one-tap moves and a fanned deal.
 - Eight new card backs replace the lattice designs in Solitaire, Spider, TriPeaks and Golf.

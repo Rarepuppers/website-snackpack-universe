@@ -180,7 +180,7 @@ test("tripeaks: a scored run survives a reload", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/play/tripeaks/");
   for (let i = 0; i < 3; i++) { await page.locator("#tp-stock").click(); await page.waitForTimeout(140); }
-  const waste = await page.locator("#tp-waste").innerHTML();
+  const waste = await page.locator("#tp-waste [data-face]").getAttribute("data-face");
   const stock = await page.locator("#tp-stock").textContent();
 
   await waitForSave(page);
@@ -188,7 +188,7 @@ test("tripeaks: a scored run survives a reload", async ({ page }) => {
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
   await prompt.locator("[data-resume]").click();
-  expect(await page.locator("#tp-waste").innerHTML(), "waste restored").toBe(waste);
+  expect(await page.locator("#tp-waste [data-face]").getAttribute("data-face"), "waste restored").toBe(waste);
   expect(await page.locator("#tp-stock").textContent(), "stock count restored").toBe(stock);
   await page.locator("#tp-stock").click();
   await page.waitForTimeout(150);
@@ -200,14 +200,14 @@ test("golf-solitaire: a run survives a reload", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/play/golf-solitaire/");
   for (let i = 0; i < 3; i++) { await page.locator("#gs-stock").click(); await page.waitForTimeout(140); }
-  const waste = await page.locator("#gs-waste").innerHTML();
+  const waste = await page.locator("#gs-waste [data-face]").getAttribute("data-face");
 
   await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
   await prompt.locator("[data-resume]").click();
-  expect(await page.locator("#gs-waste").innerHTML(), "waste restored").toBe(waste);
+  expect(await page.locator("#gs-waste [data-face]").getAttribute("data-face"), "waste restored").toBe(waste);
   await page.locator("#gs-stock").click();
   await page.waitForTimeout(150);
   expect(errors).toEqual([]);

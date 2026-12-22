@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
 <link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
 <script src="../table-bar.js" data-table="walnut"></script>
 <script type="application/ld+json">
 {
@@ -75,7 +76,7 @@
      card. Pull the board out over it and trim its own padding -- the peaks are
      the one element here that genuinely needs the width. */
   @media (max-width: 620px) {
-    .tp-board { --tp-step: 0.82; padding: 12px 8px; margin-inline: -14px; }
+    .tp-board { --tp-step: 0.82; padding: 12px 6px; border-radius: 12px; }
   }
   @media (max-width: 400px) { .tp-board { --tp-step: 0.72; } }
   /* Everything about the peaks is a PERCENTAGE of their own box, never a
@@ -103,13 +104,13 @@
     position: absolute; inset: 30% 0 0;
     display: grid; place-items: center; font-size: 55cqw;
   }
-  .tp-card .card-suit-icon { width: 55cqw; }
-  .tp-card .card-suit-icon::before { line-height: 1; }
+  .tp-card .big .card-suit-icon { width: 55cqw; }
+  .tp-card .big .card-suit-icon::before { line-height: 1; }
   /* Neighbours cover the right edge on phones. Keep the whole suit
      inside the visible strip, including when the next card is playable. */
   @media (max-width: 620px) {
     .tp-peaks .big { right: calc((1 - var(--tp-step)) * 100%); font-size: 48cqw; }
-    .tp-peaks .card-suit-icon { width: 48cqw; }
+    .tp-peaks .big .card-suit-icon { width: 48cqw; }
   }
   .tp-card.red { color: #c0392b; } .tp-card.black { color: #201713; }
   .tp-slot.tp-stock {
@@ -122,10 +123,10 @@
   }
   .tp-card.covered { background: #e3e6e3; }
   .tp-card.covered .big { inset: 5% 6% auto auto; height: 26%; font-size: 30cqw; }
-  .tp-card.covered .card-suit-icon { width: 30cqw; filter: none; }
+  .tp-card.covered .big .card-suit-icon { width: 30cqw; filter: none; }
   @media (max-width: 620px) {
     .tp-card.covered .big { right: calc((1 - var(--tp-step)) * 100% + 1%); font-size: 22cqw; }
-    .tp-card.covered .card-suit-icon { width: 22cqw; }
+    .tp-card.covered .big .card-suit-icon { width: 22cqw; }
     .tp-card.covered .r { left: 6%; font-size: 32cqw; }
   }
   .tp-card.playable:focus-visible, .tp-stock:focus-visible {
@@ -137,7 +138,7 @@
   .tp-card.hinted { animation: tp-pulse .9s ease-in-out 2; background: #ffdd84; }
   @keyframes tp-pulse { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
   .tp-piles { display: flex; gap: clamp(10px,3vw,26px); justify-content: center; align-items: flex-start; margin-top: clamp(10px,2.4vw,22px); }
-  .tp-pile .tp-card { width: 100%; height: 100%; }
+  .tp-pile .tp-card { inset: 0; width: 100%; height: 100%; }
   .tp-pile { width: var(--cw); height: var(--ch); position: relative; }
   .tp-slot {
     width: var(--cw); height: var(--ch); border-radius: 11% / 8%;
@@ -267,7 +268,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:740px;" data-no-keyboard-reason="Cards in TriPeaks are real buttons and the covered ones are disabled, so Tab already steps through exactly the cards that are currently playable; a keyboard-grid.js cursor would instead walk all 28, most of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space turns the next card, which is the only move when nothing is playable. Every other control is reachable by Tab.">
+      <div class="game-stage" data-no-keyboard-reason="Cards in TriPeaks are real buttons and the covered ones are disabled, so Tab already steps through exactly the cards that are currently playable; a keyboard-grid.js cursor would instead walk all 28, most of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space turns the next card, which is the only move when nothing is playable. Every other control is reachable by Tab.">
         <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="tp-score">0</b></span>
@@ -290,7 +291,7 @@
         </div>
         <p class="game-status" id="tp-status" aria-live="polite">Dealing&hellip;</p>
 
-        <div class="tp-board lit-card-table lit-card-table--tableau">
+        <div class="big-table tp-board lit-card-table lit-card-table--tableau">
           <div class="tp-peaks" id="tp-peaks"></div>
           <div class="tp-piles">
             <div>
@@ -419,6 +420,7 @@
 <script src="../daily-state.js"></script>
 <script src="../audio.js"></script><script src="../share-result.js"></script>
 <script src="../funnel.js"></script>
+<script src="../card-motion.js"></script><script src="../card-faces.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script>
 (function () {
@@ -565,6 +567,9 @@
     hintIdx = null;
     dailyBtn.setAttribute("aria-pressed", String(DAILY != null));
     render();
+    dealIn(dealt);
+    if (dealt && window.SnackPackAudio) window.SnackPackAudio.play("whoosh");
+    dealt = true;
   }
 
   // ════ UI ════════════════════════════════════════════════════════════════
@@ -575,8 +580,10 @@
   var statusEl = document.getElementById("tp-status");
   var dailyBtn = document.getElementById("tp-daily");
 
+  var rich = false; // full faces, once the cards are wide enough
   function cardInner(c) {
     var icon = '<span class="card-suit-icon card-suit-icon--' + SUIT_NAME[c.s] + '" aria-hidden="true"></span>';
+    if (rich) return window.SnackPackFaces.html(c.r, SUIT_NAME[c.s]);
     return '<span class="r">' + RANK[c.r] + "</span>" +
       '<span class="big">' + icon + "</span>";
   }
@@ -592,12 +599,14 @@
   function geometry() {
     var step = parseFloat(getComputedStyle(boardEl).getPropertyValue("--tp-step")) || 1.06;
     var widthUnits = 9 * step + 1;
+    // A screen with room gets a table to match: cards follow its height.
+    var largest = innerWidth > 760 ? Math.max(62, Math.min(104, innerHeight * .108)) : 74;
     return {
       step: step,
       cardPct: 100 / widthUnits,
       stepPct: (100 / widthUnits) * step,
       aspect: widthUnits / HEIGHT_UNITS,
-      maxWidth: 74 * widthUnits            // 74px is the largest a card should get
+      maxWidth: largest * widthUnits
     };
   }
 
@@ -606,6 +615,10 @@
     var g = geometry();
     peaksEl.style.aspectRatio = g.aspect.toFixed(4) + " / 1";
     peaksEl.style.maxWidth = Math.round(g.maxWidth) + "px";
+    var wide = innerWidth > 760, cw = peaksEl.clientWidth * g.cardPct / 100;
+    if (wide) boardEl.style.setProperty("--cw", cw + "px"); else boardEl.style.removeProperty("--cw");
+    rich = wide && cw >= window.SnackPackFaces.minWidth;
+    boardEl.classList.toggle("card-rich", rich);
     peaksEl.innerHTML = "";
 
     for (var i = 0; i < 28; i++) {
@@ -620,8 +633,8 @@
       btn.style.width = g.cardPct.toFixed(4) + "%";
       btn.style.left = (LEFT[i] * g.stepPct).toFixed(4) + "%";
       btn.style.top = (rowOf(i) * ROW_TOP_PCT).toFixed(3) + "%";
-      btn.style.zIndex = String(rowOf(i) + 1);
-      btn.dataset.idx = String(i);
+      btn.dataset.idx = String(i);   // later rows come later, so they paint on top
+      btn.dataset.face = c.s + "-" + c.r;
       btn.disabled = !canGo;
       btn.setAttribute("aria-label", RANK[c.r] + " of " + SUIT_NAME[c.s] + "s" + (canGo ? ", playable" : open ? ", uncovered" : ", covered"));
       btn.innerHTML = cardInner(c);
@@ -632,13 +645,11 @@
       ? '<div class="tp-slot tp-stock" id="tp-draw" role="button" tabindex="0" aria-label="Draw a card from the stock"><span>' + state.stock.length + "</span></div>"
       : '<div class="tp-slot" aria-label="Stock empty">&mdash;</div>';
 
-    var top = state.waste[state.waste.length - 1];
-    if (top) {
-      wasteEl.innerHTML = '<div class="tp-card ' + (isRed(top) ? "red" : "black") +
-        '" style="position:relative;left:0;top:0;">' + cardInner(top) + "</div>";
-    } else {
-      wasteEl.innerHTML = '<div class="tp-slot">&mdash;</div>';
-    }
+    // The card beneath stays in view while the next one lands on it.
+    wasteEl.innerHTML = state.waste.slice(-2).map(function (c, k, shown) {
+      return '<div class="tp-card ' + (isRed(c) ? "red" : "black") + '" ' +
+        (k < shown.length - 1 ? 'aria-hidden="true"' : 'data-face="' + c.s + "-" + c.r + '"') + ">" + cardInner(c) + "</div>";
+    }).join("") || '<div class="tp-slot">&mdash;</div>';
 
     document.getElementById("tp-score").textContent = state.score;
     document.getElementById("tp-streak").textContent = state.streak;
@@ -657,6 +668,19 @@
     } else {
       statusEl.textContent = state.stock.length ? "Nothing playable — draw from the stock." : "No moves left.";
     }
+  }
+
+  // ── Movement ─────────────────────────────────────
+  var motion = window.SnackPackCards, dealt = false;
+  function dealIn(quick) {
+    var from = stockEl.getBoundingClientRect();
+    motion.deal([].slice.call(peaksEl.children).concat(wasteEl.lastElementChild),
+      { x: from.left + from.width / 2, y: from.top + from.height / 2 }, quick);
+  }
+  function backCover() {
+    var el = document.createElement("div");
+    el.className = "tp-slot tp-stock";
+    return el;
   }
 
   function snapshot() {
@@ -701,6 +725,7 @@
     if (!available(state, i) || !top || !canPlay(state.tableau[i].r, top.r, wrap)) return;
     snapshot();
     hintIdx = null;
+    var seen = motion.spots(boardEl, "face");
     state.gone[i] = true;
     state.waste.push(state.tableau[i]);
     state.streak++;
@@ -723,6 +748,7 @@
     if (isWon(state)) { state.score += 30; state.phase = "won"; }
     else if (isStuck(state)) state.phase = "lost";
     render();
+    motion.glide(boardEl, "face", seen);
     finish();
   }
 
@@ -730,6 +756,7 @@
     if (state.phase !== "playing" || !state.stock.length) return;
     snapshot();
     hintIdx = null;
+    var from = stockEl.getBoundingClientRect();
     // Front of the stock first: the order every deal in VERIFIED was solved in.
     state.waste.push(state.stock.shift());
     state.streak = 0;                  // the whole cost of drawing
@@ -738,6 +765,7 @@
     if (window.SnackPackAudio) window.SnackPackAudio.play("pickup");
     if (isStuck(state)) state.phase = "lost";
     render();
+    motion.flip(wasteEl.lastElementChild, from, backCover());
   }
 
   peaksEl.addEventListener("click", function (e) {
@@ -749,15 +777,18 @@
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("#tp-draw")) { e.preventDefault(); draw(); }
   });
 
-  document.getElementById("tp-undo").addEventListener("click", function () {
+  function undo() {
     if (!history.length) return;
+    var seen = motion.spots(boardEl, "face");
     var s = JSON.parse(history.pop());
     state.gone = s.g; state.waste = s.w; state.stock = s.s;
     state.score = s.sc; state.streak = s.st; state.moves = s.m; state.peaksPaid = s.pp;
     state.phase = "playing";
     hintIdx = null;
     render();
-  });
+    motion.glide(boardEl, "face", seen);
+  }
+  document.getElementById("tp-undo").addEventListener("click", undo);
 
   document.getElementById("tp-hint").addEventListener("click", function () {
     var p = playableIdx(state);
@@ -838,6 +869,7 @@
         hintIdx = null;
         dailyBtn.setAttribute("aria-pressed", String(DAILY != null));
         render();
+        dealIn(true);
         return true;
       },
       isActive: function () { return !!state && state.phase === "playing" && state.moves > 0; }
@@ -862,7 +894,8 @@
       if (window.SnackPackShare) window.SnackPackShare.hide();
       // The oldest undo step is always the deal itself.
       history.length = 1;
-      document.getElementById("tp-undo").click();
+      undo();
+      dealIn(true);
     },
     shareUrl: function () { return location.origin + "/play/tripeaks/" + (DAILY != null ? "?daily=" + DAILY : ""); },
     details: function () { return "Deal: " + state.seed + (DAILY != null ? " (daily " + DAILY + ")" : "") + ", " + state.moves + " moves, round the corner " + (wrap ? "on" : "off"); }
