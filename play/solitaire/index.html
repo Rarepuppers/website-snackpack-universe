@@ -119,7 +119,6 @@
 .sol-pile.legal > :last-child::after { content: "↓"; position: absolute; right: 0; top: 0; padding: 0 3px; border-radius: 5px; font: bold 14px/18px system-ui; background: #074532; color: white; }
 .sol-pile.legal .sol-slot { position: relative; }
 #sol-table .sol-card.sel { outline-color: #ffbb32; outline-offset: -3px; }
-#sol-finish[hidden] { display: none; }
 #sol-status { margin: 5px 0; min-height: 1.4em; }
 .sol-meta { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: .86rem; margin: 12px auto; }
 .sol-meta b { font-variant-numeric: tabular-nums; }
@@ -284,6 +283,7 @@
             <span class="readout-chip"><span>Moves</span><b id="sol-moves">0</b></span>
           </div>
           <button class="tb-mode" type="button">Draw 1</button>
+          <button type="button" id="sol-finish" class="btn-game tb-finish" hidden>Finish<span> deal</span></button>
           <div class="game-controls">
             <button class="btn-game" id="sol-undo" type="button">Undo</button>
             <button class="btn-game" id="sol-hint" type="button">Hint</button>
@@ -331,7 +331,6 @@
         </div>
         <p class="game-status" id="sol-status" aria-live="polite"></p>
         <div class="sol-meta">
-          <button type="button" id="sol-finish" class="btn-game btn-game--primary" hidden>Finish deal</button>
           <span>Deal <b id="sol-deal">1</b></span><span>Best <b id="sol-best">–</b></span>
           <span id="sol-mode"></span>
         </div>
@@ -615,6 +614,7 @@
   // synchronous — no "Shuffling…" placeholder needed any more.
   var dealtOnce = false;
   function deal(seed) {
+    cancelFinish();
     if (solved) window.SnackPack?.countCardResult?.("replay-start");
     endPanel.hidden = true;
     if (window.SnackPackShare) window.SnackPackShare.hide();
@@ -747,6 +747,11 @@
         fe.innerHTML = '<span aria-hidden="true">' + "♠♥♦♣"[pi] + '</span>';
         pileEl.appendChild(fe);
       } else {
+        if (f.length > 1) {
+          var beneath = cardEl(f[f.length - 2], true);
+          beneath.removeAttribute("data-face"); beneath.setAttribute("aria-hidden", "true");
+          pileEl.appendChild(beneath);
+        }
         var fc = cardEl(f[f.length - 1], true);
         fc.dataset.cardPile = "foundation"; fc.dataset.pi = pi; fc.classList.add("kbd-target");
         pileEl.appendChild(fc);
@@ -789,7 +794,7 @@
 
     movesEl.textContent = moves;
     undoBtn.disabled = !history.length;
-    finishBtn.hidden = !sweep();
+    finishBtn.hidden = !!finishTimer || solved || !sweep();
     hintBtn.disabled = foundations.every(f => f.length === 13);
     applySel();
   }
@@ -814,17 +819,59 @@
     }
     return count && homes.every(p => p.length === 13) ? {piles, homes, count} : null;
   }
+  // ── Finish ───────────────────────────────────────
+  // Cards go home one at a time, lowest first, so the suits climb together.
+  // Every step is a complete, saveable position. Touching the table skips
+  // to the end, and one Undo takes the whole finish back.
+  var finishTimer = null, finishGap = 90;
+  function nextHome() {
+    var best = -1;
+    tableau.forEach(function (p, col) {
+      var c = p.at(-1);
+      if (c && canToFoundation(c, c.s) && (best < 0 || c.r < tableau[best].at(-1).r)) best = col;
+    });
+    return best;
+  }
+  function sendHome(col) {
+    var card = tableau[col].pop();
+    foundations[card.s].push(card);
+    movesEl.textContent = ++moves;
+    return card;
+  }
+  function finishStep() {
+    var col = nextHome();
+    if (col < 0) { finishTimer = setTimeout(endFinish, 340); return; }
+    // Move the card itself instead of redrawing, so earlier ones fly on.
+    var el = tableauRow.children[col].lastElementChild, before = new Map([[el, el.getBoundingClientRect()]]);
+    var card = sendHome(col);
+    el.style.top = "0px";
+    tableEl.querySelector('.sol-pile[data-pile="foundation"][data-pi="' + card.s + '"]').appendChild(el);
+    motion.fly([el], before);
+    if (window.SnackPackAudio) window.SnackPackAudio.play("place");
+    finishTimer = setTimeout(finishStep, finishGap);
+  }
+  function endFinish() {
+    clearTimeout(finishTimer); finishTimer = null;
+    for (var col; (col = nextHome()) >= 0;) sendHome(col);
+    render(); checkWin();
+  }
+  function cancelFinish() { clearTimeout(finishTimer); finishTimer = null; }
   finishBtn.onclick = function () {
     var result = sweep();
-    if (!result || solved) return;
+    if (!result || solved || finishTimer) return;
+    window.SnackPack?.countCardAction?.("placement");
     pushHistory();
-    var move = captureMotion();
-    tableau = result.piles; foundations = result.homes; moves += result.count;
-    afterMove(move);
+    sel = null; startTimer(); clearInterval(timer);
+    if (!motion.enabled()) { endFinish(); return; }
+    applySel();
+    finishGap = Math.max(65, Math.min(120, 3600 / result.count));
+    finishBtn.hidden = hintBtn.disabled = true; undoBtn.disabled = false;
+    statusEl.textContent = "Every card can go home. Finishing the deal.";
+    finishStep();
   };
 
   hintBtn.onclick = function () {
-    if (solved) return;
+    if (solved || finishTimer) return;
     var sources = waste.length ? [{pile:"waste"}] : [];
     tableau.forEach((col, pi) => col.forEach((card, ci) => {
       if (card.up) sources.push({pile:"tableau", pi, ci});
@@ -856,7 +903,7 @@
         if (+e.dataset.ci >= sel.ci) e.classList.add("sel");
       });
     } else if (sel.pile === "foundation") {
-      var fEl = document.querySelector('.sol-pile[data-pile="foundation"][data-pi="' + sel.pi + '"] .sol-card');
+      var fEl = document.querySelector('.sol-pile[data-pile="foundation"][data-pi="' + sel.pi + '"] [data-card-pile]');
       if (fEl) fEl.classList.add("sel");
     }
   }
@@ -1066,6 +1113,7 @@
 
   function describePosition() {
     if (solved) return;
+    if (!finishBtn.hidden) { statusEl.textContent = "Every card can go home. Tap Finish."; return; }
     statusEl.textContent = hasAnyMove() ? (started ? "" : smart ? "Tap a card to move it, or drag it yourself." : "Select a card, then choose its destination.") : "No playable cards left, even after recycling the stock. Try Undo or Restart deal.";
   }
 
@@ -1104,6 +1152,7 @@
 
   // ── Input ────────────────────────────────────────
   tableEl.addEventListener("click", function (e) {
+    if (finishTimer) { endFinish(); return; }
     if (justDragged && e.detail) { justDragged = false; return; } // a drag already handled this
     if (solved) return;
     var card = e.target.closest(".sol-card");
@@ -1194,7 +1243,7 @@
   }
   function movingCardEls(src) {
     if (src.pile === "waste") { var w = wasteEl.querySelector("[data-ci]"); return w ? [w] : []; }
-    if (src.pile === "foundation") { var f = document.querySelector('.sol-pile[data-pile="foundation"][data-pi="' + src.pi + '"] .sol-card'); return f ? [f] : []; }
+    if (src.pile === "foundation") { var f = document.querySelector('.sol-pile[data-pile="foundation"][data-pi="' + src.pi + '"] [data-card-pile]'); return f ? [f] : []; }
     if (src.pile === "tableau") {
       return [].slice.call(tableauRow.querySelectorAll('[data-pi="' + src.pi + '"][data-ci]'))
         .filter(function (el) { return +el.dataset.ci >= src.ci; });
@@ -1237,7 +1286,7 @@
 
   tableEl.addEventListener("pointerdown", function (e) {
     justDragged = false;
-    if (solved || (e.button !== undefined && e.button !== 0)) return;
+    if (solved || finishTimer || (e.button !== undefined && e.button !== 0)) return;
     var cardEl = e.target.closest(".sol-card"); if (!cardEl) return;
     var src = sourceFromCard(cardEl); if (!src) return;
     dragInfo = { src: src, startX: e.clientX, startY: e.clientY, dragging: false, cardEls: movingCardEls(src) || [] };
@@ -1337,7 +1386,8 @@
     stock = s.stock; waste = s.waste; foundations = s.foundations; tableau = s.tableau; moves = s.moves;
     endPanel.hidden = true;
     if (window.SnackPackShare) window.SnackPackShare.hide();
-    if (solved) { started = false; startTimer(); }
+    if (solved || finishTimer) { started = false; startTimer(); }
+    cancelFinish();
     sel = null; solved = false; statusEl.className = "game-status";
     render(); glide(seen);
     if (stock.length > stocked && wasTop) motion.flip(stockEl.firstChild, from, wasTop);
@@ -1417,7 +1467,7 @@
     game: "solitaire", variant: function () { return "draw-" + drawN + (dailyDate ? "-daily-" + dailyDate : ""); },
     serialize: function () { return { stock: stock, waste: waste, foundations: foundations, tableau: tableau, moves: moves, seconds: seconds, started: started, seed: currentDealSeed, history: history.slice(-200) }; },
     validate: validSave,
-    restore: function (p) { stock=p.stock; waste=p.waste; foundations=p.foundations; tableau=p.tableau; moves=p.moves; seconds=p.seconds; started=!!p.started; currentDealSeed=p.seed; history=Array.isArray(p.history)?p.history:[]; solved=false; sel=null; clearInterval(timer); renderTime(); document.getElementById("sol-deal").textContent=String(currentDealSeed); renderBest(); render(); dealIn(true); if(started)timer=setInterval(function(){seconds++;renderTime();},1000); return true; },
+    restore: function (p) { cancelFinish(); stock=p.stock; waste=p.waste; foundations=p.foundations; tableau=p.tableau; moves=p.moves; seconds=p.seconds; started=!!p.started; currentDealSeed=p.seed; history=Array.isArray(p.history)?p.history:[]; solved=false; sel=null; clearInterval(timer); renderTime(); document.getElementById("sol-deal").textContent=String(currentDealSeed); renderBest(); render(); dealIn(true); if(started)timer=setInterval(function(){seconds++;renderTime();},1000); return true; },
     onRestore: describePosition,
     isActive: function () { return !solved && (started || moves > 0); }
   });
@@ -1494,7 +1544,7 @@
     onOpen: function () { clearInterval(timer); },
     onClose: function () {
       clearInterval(timer);
-      if (started && !solved) timer = setInterval(function () { seconds++; renderTime(); }, 1000);
+      if (started && !solved && !finishTimer) timer = setInterval(function () { seconds++; renderTime(); }, 1000);
     }
   });
 })();
