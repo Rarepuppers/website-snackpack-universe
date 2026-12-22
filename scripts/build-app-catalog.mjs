@@ -109,10 +109,10 @@ save('apps/index.html',insert(read('apps/index.html'),'directory',directory.repl
 let home = insert(read('index.html'),'promise',promise);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on the App Store)/, apps.filter(a=>a.apple).length);
-for (const [tag,store,slugs] of [['ios','apple',['little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
+for (const [tag,store,slugs] of [['ios','apple',['tiny-tracks','lilyhook-bay','little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
   home = insert(home,'latest-'+tag,slugs.map(slug=>{
     const a=bySlug(slug);
-    const icon=['whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
+    const icon=['tiny-tracks','lilyhook-bay','whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
     return `<li class="home-ios-card">
   <img class="home-ios-icon" src="/apps/${slug}/${icon}" alt="" width="72" height="72" loading="lazy">
   <h3><a class="home-ios-link" href="/apps/${slug}/">${esc(a.name)}</a></h3>
