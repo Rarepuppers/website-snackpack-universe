@@ -2,11 +2,11 @@
 import { deal, canStackTableau, canMoveToFoundation } from './classic.js';
 import { key } from './scene.js';
 import { card } from './deck.js';
-export function start() {
+export function start(mode = 'cpu') {
     const { tableau, stock, foundations } = deal();
     for (let i = 1; i < 7; i++)
         tableau[i].push(...stock.splice(0, 4).map(c => ({ ...c, faceUp: true })));
-    return { columns: tableau, homes: foundations, source: -1, index: -1, history: [], moves: 0 };
+    return { mode, columns: tableau, homes: foundations, source: -1, index: -1, history: [], moves: 0 };
 }
 export function move(s, dest, home = false) {
     const { source, index } = s;
@@ -16,8 +16,12 @@ export function move(s, dest, home = false) {
     const pile = (home ? s.homes : s.columns)[dest];
     if (!pile)
         return s;
+    const top = pile.at(-1);
+    const canBuild = s.mode === 'advanced' && top
+        ? cards[0].suit === top.suit && cards[0].rank === top.rank - 1
+        : canStackTableau(cards[0], top);
     if (home ? cards.length !== 1 || 'CDSH'[dest] !== cards[0].suit || !canMoveToFoundation(cards[0], pile) :
-        dest === source || !canStackTableau(cards[0], pile.at(-1)))
+        dest === source || !canBuild)
         return s;
     const columns = s.columns.slice(), homes = s.homes.slice();
     const from = columns[source] = columns[source].slice(0, index);
@@ -28,7 +32,7 @@ export function move(s, dest, home = false) {
     else
         columns[dest] = pile.concat(cards);
     const history = s.history.slice(-49).concat({ columns: s.columns, homes: s.homes });
-    return { columns, homes, history, moves: s.moves + 1, source: -1, index: -1 };
+    return { mode: s.mode, columns, homes, history, moves: s.moves + 1, source: -1, index: -1 };
 }
 export function view(s, set) {
     const count = s.homes.flat().length;

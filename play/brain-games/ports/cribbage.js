@@ -43,9 +43,9 @@ export function pegScore(stack) {
         }
     return score;
 }
-export function start(_mode = 'cpu', dealer = 1, scores = [0, 0]) {
+export function start(mode = 'cpu', dealer = 1, scores = [0, 0]) {
     const cards = deck();
-    return { dealer, scores, hands: [cards.slice(0, 6), cards.slice(6, 12)], cut: cards[12], crib: [],
+    return { mode, dealer, scores, hands: [cards.slice(0, 6), cards.slice(6, 12)], cut: cards[12], crib: [],
         remaining: [], stack: [], selected: [], phase: 'discard', turn: 1 - dealer,
         passed: -1, last: -1, count: 0, note: '' };
 }
@@ -55,7 +55,16 @@ function discard(s) {
     const choices = subsets(other).filter(g => g.length === 4);
     const strength = (g) => sum(subsets(g).map(a => Number(sum(a.map(pip)) === 15) +
         Number(a.length === 2 && a[0].rank === a[1].rank) + Number(a.length >= 3 && run(a))));
-    const keep = choices.sort((a, b) => strength(b) - strength(a))[0];
+    // Evaluate all unseen starters, without inspecting the actual cut or opposing hand.
+    const unseen = s.mode === 'advanced' ? deck().filter(c => !other.some(o => o.id === c.id)) : [];
+    const evaluate = (g) => {
+        if (!unseen.length)
+            return strength(g);
+        const [a, b] = other.filter(c => !g.includes(c));
+        const cribBonus = Number(a.rank === b.rank || pip(a) + pip(b) === 15) * 2 + Number(a.rank === 5 || b.rank === 5);
+        return sum(unseen.map(c => handScore(g, c))) / unseen.length + (s.dealer ? 1 : -1) * cribBonus;
+    };
+    const keep = choices.map(g => ({ g, value: evaluate(g) })).sort((a, b) => b.value - a.value)[0].g;
     const hands = [mine.filter((_, i) => !s.selected.includes(i)), keep];
     const crib = s.selected.map(i => mine[i]).concat(other.filter(c => !keep.includes(c)));
     const scores = s.scores.slice();
@@ -119,7 +128,7 @@ export function view(s, set) {
         scene.actions.push(key('Count ' + value, () => {
             const scores = score.slice();
             scores[who] += value;
-            set(s.count === 2 && scores[who] < 121 ? start('cpu', 1 - s.dealer, scores) : { ...s, scores, count: s.count + 1 }, false);
+            set(s.count === 2 && scores[who] < 121 ? start(s.mode, 1 - s.dealer, scores) : { ...s, scores, count: s.count + 1 }, false);
         }));
         return scene;
     }

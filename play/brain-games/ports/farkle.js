@@ -28,13 +28,14 @@ export function start(mode = 'cpu') {
     return { mode, turn: 0, scores: [0, 0], held: 0, dice: [], selected: [],
         final: false, end: '', note: '', pass: false };
 }
+const target = (s) => s.mode === 'advanced' ? 5000 : 10000;
 export function finishTurn(s, bank) {
     const scores = s.scores.slice();
     scores[s.turn] += bank;
     const name = s.mode === 'local' ? 'Player ' + (s.turn + 1) : s.turn ? 'Rival' : 'You';
     const done = s.final && scores[0] !== scores[1];
     return { ...start(s.mode), scores, turn: 1 - s.turn, pass: s.mode === 'local' && !done,
-        final: !s.final && scores[s.turn] >= 10000,
+        final: !s.final && scores[s.turn] >= target(s),
         note: bank ? name + ' banked ' + bank : 'Farkle! ' + name + ' lost the turn.',
         end: done ? (s.mode === 'local' ? 'Player ' + (scores[0] > scores[1] ? 1 : 2) + ' wins!' : scores[0] > scores[1] ? 'You win!' : 'Rival wins') : '' };
 }
@@ -52,7 +53,7 @@ export function view(s, set) {
     const lose = () => set(finishTurn(s, 0), false);
     const scene = { stats: who.map((n, i) => n + ' · ' + s.scores[i]), seat: s.turn, actions: [],
         message: (s.note ? s.note + ' ' : '') + (s.final ? 'Last chance · ' : '') + who[s.turn] + ' · Turn ' + total,
-        rows: [[key(bust ? 'Farkle!' : score ? 'Keep ' + score : 'Goal · 10,000', undefined, 'banner')]], end: s.end };
+        rows: [[key(bust ? 'Farkle!' : score ? 'Keep ' + score : s.mode === 'advanced' ? 'Goal · 5,000' : 'Goal · 10,000', undefined, 'banner')]], end: s.end };
     if (s.end)
         return scene;
     if (s.pass) {
@@ -64,7 +65,7 @@ export function view(s, set) {
         scene.rows.push(tiles.slice(0, 3), tiles.slice(3));
     }
     if (bot) {
-        const enough = s.final ? s.scores[1] + total > s.scores[0] : s.scores[1] + total >= 10000 || total >= 500 && remaining < 5;
+        const enough = s.final ? s.scores[1] + total > s.scores[0] : s.scores[1] + total >= target(s) || total >= 500 && remaining < 5;
         scene.cpu = bust ? lose : score && enough ? bank : next;
     }
     else if (bust)

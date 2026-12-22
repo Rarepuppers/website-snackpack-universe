@@ -31,13 +31,27 @@ function choice(s) {
         block[j] = 3 - s.turn;
         const win = result(next.boards.map(result)) === s.turn;
         const score = (win ? 100 : 0) + (own ? 12 : 0) + (result(block) === 3 - s.turn ? 7 : 0) + (j === 4 ? 2 : 0) - (next.forced === -1 ? 4 : 0);
-        return { id, score };
+        // Look ahead to the strongest possible reply on the board we send them to.
+        let risk = 0;
+        if (s.mode === 'advanced' && !win) {
+            for (const reply of legal(next)) {
+                const board = Math.floor(reply / 9);
+                const cells = next.boards[board].slice();
+                cells[reply % 9] = next.turn;
+                if (result(cells) !== next.turn)
+                    continue;
+                const macro = next.boards.map(result);
+                macro[board] = next.turn;
+                risk = Math.max(risk, result(macro) === next.turn ? 90 : 14);
+            }
+        }
+        return { id, score: score - risk };
     });
     return ranked.sort((a, b) => b.score - a.score)[0].id;
 }
 export function view(s, set) {
     const won = s.boards.map(result), winner = result(won), valid = legal(s);
-    const cpu = s.mode === 'cpu' && s.turn === 2, mark = s.turn === 1 ? 'X' : 'O';
+    const cpu = s.mode !== 'local' && s.turn === 2, mark = s.turn === 1 ? 'X' : 'O';
     const scene = { layout: 'ultimate', seat: s.turn - 1, stats: ['X · ' + won.filter(n => n === 1).length, 'O · ' + won.filter(n => n === 2).length],
         message: mark + ' · ' + (s.forced < 0 ? 'Any open board' : 'Play in board ' + (s.forced + 1)), rows: [], actions: [],
         end: winner === -1 ? 'Draw' : winner ? (winner === 1 ? 'X' : 'O') + ' wins!' : '' };

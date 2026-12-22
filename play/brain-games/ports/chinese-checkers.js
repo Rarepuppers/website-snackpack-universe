@@ -53,14 +53,25 @@ export function choose(s) {
             return;
         for (const to of targets(s.board, from).keys()) {
             const score = cost(from) - cost(to) + (goal(to, s.turn) ? 35 : 0) - (goal(from, s.turn) ? 35 : 0);
-            moves.push({ from, to, score: score + Math.random() * .3 });
+            // Avoid opening long jump chains for the opponent.
+            let reply = 0;
+            if (s.mode === 'advanced') {
+                const next = move(s, from, to);
+                next.board.forEach((rival, i) => {
+                    if (rival !== next.turn)
+                        return;
+                    for (const j of targets(next.board, i).keys())
+                        reply = Math.max(reply, dir * (holes[i].y - holes[j].y));
+                });
+            }
+            moves.push({ from, to, score: score - reply * 3 + Math.random() * .3 });
         }
     });
     return moves.sort((a, b) => b.score - a.score)[0];
 }
 export function view(s, set) {
     const home = [1, 2].map(n => s.board.filter((v, i) => v === n && goal(i, n)).length);
-    const bot = s.turn === 2 && s.mode === 'cpu', who = s.turn === 1 ? 'Blue' : 'Coral';
+    const bot = s.turn === 2 && s.mode !== 'local', who = s.turn === 1 ? 'Blue' : 'Coral';
     const options = targets(s.board, s.selected);
     const end = home.includes(10) ? (home[0] === 10 ? 'Blue' : 'Coral') + ' wins!' : '';
     const scene = { layout: 'star', stats: ['Blue · ' + home[0] + '/10', 'Coral · ' + home[1] + '/10'], end, seat: s.turn - 1, actions: [],
