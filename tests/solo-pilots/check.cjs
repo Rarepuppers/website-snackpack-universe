@@ -627,3 +627,51 @@ for (const p of boards['pawn-rescue']) {
   assert.ok(!b.includes(2))
 }
 console.log('Verified coin uniqueness, full sliding paths and pawn selection, captures and undo')
+
+for (const key of ['magic-square','domino-hunt','lily-leap']) {
+  for (const p of boards[key]) {
+    const b = p.board.slice(), n = p.n, pairs = new Set()
+    for (let k=0;k<p.moves.length;k+=2) {
+      const [i,j] = p.moves.slice(k,k+2), before = p.moves.slice(0,k)
+      const state = Solo.position(key,p,before.concat(i))
+      assert.deepEqual(state.tap(i),before)
+      assert.deepEqual(Solo.position(key,p,state.tap(j)).undo,before)
+      const dx = j%n-i%n, dy = Math.floor(j/n)-Math.floor(i/n)
+      if (key==='magic-square') {
+        assert.ok(b[i]<20 && b[j]<20)
+        ;[b[i],b[j]]=[b[j],b[i]]
+      } else if (key==='domino-hunt') {
+        assert.equal(Math.abs(dx)+Math.abs(dy),1)
+        assert.ok(b[i] && b[j])
+        const pair = [b[i],b[j]].sort().join()
+        assert.ok(!pairs.has(pair))
+        pairs.add(pair)
+        b[i]=b[j]=0
+      } else {
+        assert.ok(b[i]===1 || b[i]===2)
+        assert.equal(b[j],0)
+        assert.equal(Math.sign(dy),b[i]===1?-1:1)
+        assert.ok(!dx || Math.abs(dx)===Math.abs(dy))
+        if (Math.abs(dy)===2) assert.ok([1,2].includes(b[(i+j)/2]))
+        else assert.equal(Math.abs(dy),1)
+        b[j]=b[i]
+        b[i]=0
+      }
+    }
+    if (key==='magic-square') {
+      const sum = line => line.reduce((a,i)=>a+b[i]%20,0)
+      const span = Array.from({length:n},(_,i)=>i)
+      const goal = n===3?15:34
+      for (const i of span) {
+        assert.equal(sum(span.map(j=>i*n+j)),goal)
+        assert.equal(sum(span.map(j=>j*n+i)),goal)
+      }
+      assert.equal(sum(span.map(i=>i*n+i)),goal)
+      assert.equal(sum(span.map(i=>i*n+n-1-i)),goal)
+    } else if (key==='domino-hunt') {
+      assert.ok(!b.some(Boolean))
+      assert.equal(pairs.size,n*(n-1)/2)
+    } else assert.ok(b.every((v,i)=>v===1?i<n:v!==2||i>=n*(n-1)))
+  }
+}
+console.log('Verified magic totals, complete domino sets and directional pond jumps')

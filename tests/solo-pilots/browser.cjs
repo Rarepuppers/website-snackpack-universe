@@ -61,7 +61,9 @@ async function test(browser, key, width, root) {
         .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
     const before = await hintY()
     await tap('Hint')
-    const hintText = key === 'coin-lines' ? /^Place coin at row/ : key === 'paint-trail' ? /^Slide to row/
+    const hintText = key === 'magic-square' ? /^Select number/ : key === 'domino-hunt' ? /^Choose die at/
+      : key === 'lily-leap' ? /^Choose pawn at/
+      : key === 'coin-lines' ? /^Place coin at row/ : key === 'paint-trail' ? /^Slide to row/
       : key === 'pawn-rescue' ? /^Select pawn at row/
       : key === 'gem-turn' ? /^Rotate from row/ : key === 'seven-drop' ? /^Pair [1-6] .+ in row/
       : key === 'crown-relay' ? /^Capture the pawn at row/
@@ -101,12 +103,13 @@ async function test(browser, key, width, root) {
       }
     }
     if (!root && key === 'gem-shift') assert.equal(await p.locator('.row-marker img').count(), pack[0].n-1)
-    if (key === 'capture-chess' || key === 'pawn-rescue') {
+    const paired = ['capture-chess','pawn-rescue','magic-square','domino-hunt','lily-leap'].includes(key)
+    if (paired) {
       await cell(seq[0]).tap()
       await cell(seq[0]).tap()
-      await p.getByText(key === 'pawn-rescue' ? 'Select a white pawn.' : 'Choose a framed piece.', { exact: true }).waitFor()
+      await p.getByText(Solo.position(key, pack[0], []).status, { exact: true }).waitFor()
     }
-    const first = key === 'peg-solitaire' || key === 'pearl-pairs' || key === 'capture-chess' || key === 'pawn-rescue' ? 2 : 1
+    const first = paired || key === 'peg-solitaire' || key === 'pearl-pairs' ? 2 : 1
     for (const i of seq.slice(0, first)) await cell(i).tap()
     await p.getByText('Moves · 1', { exact: true }).waitFor()
     if (key === 'disc-sweep') assert.equal(await p.getByLabel(/will flip/).count(), 0)

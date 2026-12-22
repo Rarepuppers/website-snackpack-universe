@@ -311,3 +311,5 @@ nav + nav {
 :is([data-game='skyline'], [data-game='sum-trail'], [data-game='rook-posts']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
 :is([data-game='gem-turn'], [data-game='seven-drop'], [data-game='crown-relay']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
 :is([data-game='coin-lines'], [data-game='paint-trail'], [data-game='pawn-rescue']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+:is([data-game='magic-square'], [data-game='domino-hunt'], [data-game='lily-leap']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='magic-square'] .tile { font-size: clamp(22px, 6vw, 34px); font-weight: 900; }

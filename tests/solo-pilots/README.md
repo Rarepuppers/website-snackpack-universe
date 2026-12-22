@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has eleven private solo routes in development or when exported locally with
+Each volume has twelve private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/magic-square | 24 magic squares |
+| 2 | /game/domino-hunt | 24 domino tilings |
+| 3 | /game/lily-leap | 24 pond crossings |
 | 1 | /game/coin-lines | 24 unique coin layouts |
 | 2 | /game/paint-trail | 24 sliding paint paths |
 | 3 | /game/pawn-rescue | 24 pawn captures |

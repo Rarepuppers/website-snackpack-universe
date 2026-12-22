@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "magic-square": [
+      "felt",
+      "#5d4589"
+    ],
+    "domino-hunt": [
+      "night",
+      "#155d60"
+    ],
+    "lily-leap": [
+      "wood",
+      "#13645f"
+    ],
     "coin-lines": [
       "felt",
       "#83502c"
