@@ -1,5 +1,5 @@
 {
- "version": "4aef75a704",
+ "version": "cc89843835",
  "files": [
   "art/advent_bg.webp",
   "art/crew_barkbq.webp",
@@ -129,6 +129,9 @@
   "audio/sfx/box_slide.ogg",
   "audio/sfx/brake_skid.ogg",
   "audio/sfx/bridge_creak.ogg",
+  "audio/sfx/brie_delighted.ogg",
+  "audio/sfx/brie_happy.ogg",
+  "audio/sfx/brie_worried.ogg",
   "audio/sfx/button.ogg",
   "audio/sfx/buy.ogg",
   "audio/sfx/cake_squash.ogg",
@@ -369,6 +372,7 @@
   "models/road/ramp.glb",
   "models/road/seesaw_base.glb",
   "models/road/seesaw_plank.glb",
+  "models/road/shop_brie.glb",
   "models/road/shop_comb.glb",
   "models/road/shop_crust.glb",
   "models/road/shop_dot.glb",
