@@ -13,6 +13,7 @@ const excludedDirectories = [
   "play/last-bastion/playtest-evidence",
   "play/labs/oven-to-order",
   "play/labs/lilyhook-bay/dev",
+  "play/labs/system-beat/dev",
   "scripts",
   "tests",
   "tools",

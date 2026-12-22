@@ -39,7 +39,7 @@
     <h1 id="ep-title">Episode 1: Awakening Signal</h1>
     <p>Tap on the beat to turn. Hold through the violet aura, let go on the next beat.</p>
   </div>
-  <select id="songs" aria-label="Song" hidden></select>
+  <nav class="songs" id="songs" aria-label="Songs" hidden></nav>
   <div class="options">
     <div class="seg" role="group" aria-label="Mode">
       <button data-mode="story" class="on">Story <small>3 HP</small></button>
@@ -55,11 +55,20 @@
   <button class="cta" id="start" disabled>Loading track…</button>
   <div class="row">
     <button class="ghost" id="calib-open">Calibrate timing</button>
+    <button class="ghost" id="settings-open">Settings</button>
     <button class="ghost" id="phone-open">Phone test</button>
     <span class="calib-readout" id="calib-readout"></span>
   </div>
   <p class="best" id="best"></p>
   <p class="foot">Prototype · placeholder music · use headphones you normally play with</p>
+</section>
+
+<!-- Settings -->
+<section class="sys" id="settings" hidden>
+  <header>[ SYSTEM ] Settings</header>
+  <label class="check"><input type="checkbox" id="set-reduced"> Reduced effects <small>No flashes or camera shake. Timing cues stay.</small></label>
+  <label class="check"><input type="checkbox" id="set-haptics"> Vibrate on Perfect</label>
+  <div class="row"><button class="cta" id="settings-done">Done</button></div>
 </section>
 
 <!-- Phone test -->
@@ -91,7 +100,7 @@
     <input type="range" id="calib-range" min="-150" max="300" step="5" value="0">
   </label>
   <p class="small" id="latency"></p>
-  <div class="row"><button class="ghost" id="calib-done">Done</button></div>
+  <div class="row"><button class="ghost" id="calib-done">Done</button><button class="ghost" id="calib-reset">Reset to 0</button></div>
 </section>
 
 <!-- Pause -->
@@ -123,6 +132,7 @@
   <div class="rank-row"><div class="rank" id="rank">S</div>
     <div><b id="acc">100%</b><small>accuracy</small><b id="res-score">0</b><small>score · max combo <span id="res-combo">0</span></small></div></div>
   <p class="badge" id="badge"></p>
+  <p class="badge" id="reward"></p>
   <ul class="counts" id="counts"></ul>
   <p class="timing" id="timing"></p>
   <div class="row"><button class="ghost" id="apply-offset" hidden></button></div>
@@ -138,6 +148,7 @@
 <script src="engine.js"></script>
 <script src="chart.js"></script>
 <script src="phone-test.js"></script>
+<script src="progress.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

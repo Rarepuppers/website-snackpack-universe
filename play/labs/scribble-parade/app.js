@@ -19,9 +19,12 @@ const PALETTES = [
   ["#1c7ed6", "#4ad2e8", "#ffcf4a", "#ff7043", "#0b4f8a", "#8ce0c3", "#ff9aa2", "#c98b4e", "#eefaff", "#22344f"],   // Honey Harbour
   ["#ff3b3b", "#ff9500", "#ffe600", "#28d45a", "#00c8ff", "#3f5bff", "#a63bff", "#ff4fd0", "#ffffff", "#2b2b3a"],   // Rainbow Sparkle
 ];
-let page, world, list, index, tool = "crayon", palette = 0, colour = 0, sticker = 0, busy = true, saving = null, lastTouch = performance.now();
+// Read aloud by screen readers.
+const NAMES = ["orange yellow red pink green blue purple brown cream black", "raspberry rose violet indigo navy peach blush turquoise white plum", "forest lime gold rust slate coral mint chestnut ivory pine", "ocean aqua honey sunset deep-blue seafoam salmon caramel foam midnight", "red orange yellow green sky-blue blue purple pink white charcoal"].map(n => n.split(" ").map(c => c.replace("-", " ")));
+let page, world, list, index, tool = "crayon", palette = 0, colour = 0, brush = "crayon", sticker = 0, busy = true, saving = null, lastTouch = performance.now();
 const guests = new Map();                          // picture id -> { kit, art }
 const current = () => index.pics.find(p => p.id === index.current);
+const known = p => list.pals.some(q => q.id === p.pal);
 const can = item => item.free || host.owned();
 
 // ---------- colours, tools and stickers
@@ -32,16 +35,16 @@ function showChoices() {
   $("colours").replaceChildren(...items.map((c, i) => {
     const b = document.createElement("button");
     if (stick) { const im = new Image(); im.src = c.src; im.alt = ""; b.append(im); b.setAttribute("aria-label", c.id + " sticker"); }
-    else { b.style.setProperty("--c", c); b.setAttribute("aria-label", "Colour " + (i + 1)); }
+    else { b.style.setProperty("--c", c); b.setAttribute("aria-label", NAMES[palette][i]); }
     b.setAttribute("aria-pressed", i === picked);
-    b.onclick = () => { if (stick) sticker = i; else colour = i; showChoices(); sfx.colour(i); host.buzz("tick"); };
+    b.onclick = () => { if (stick) sticker = i; else { colour = i; if (tool === "rubber") setTool(brush); } showChoices(); sfx.colour(i); host.buzz("tick"); };
     return b;
   }));
   document.documentElement.style.setProperty("--tint", PALETTES[palette][colour]);
   const next = PALETTES[(palette + 1) % PALETTES.length];
   $("palette").hidden = stick; $("palette").querySelectorAll("i").forEach((e, i) => (e.style.background = next[i]));
 }
-function setTool(t) { tool = t; document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t)); showChoices(); }
+function setTool(t) { if (t !== "rubber" && t !== "sticker") brush = t; tool = t; document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t)); showChoices(); }
 
 function changed() {
   $("undo").disabled = !page.history.length; $("play").classList.toggle("ready", page.touched.size > 3);
@@ -51,6 +54,10 @@ function changed() {
 
 // ---------- saving
 const thumb = () => { const c = document.createElement("canvas"); c.width = c.height = 300; page.frame(0, performance.now()); c.getContext("2d").drawImage($("page"), 0, 0, 300, 300); return store.blob(c, "image/jpeg"); };
+// Small album pictures, read once and kept.
+const thumbs = new Map();
+async function small(id) { if (!thumbs.has(id)) { const t = await store.get("thumb-" + id); if (!t) return ""; if (!thumbs.has(id)) thumbs.set(id, URL.createObjectURL(t.image)); } return thumbs.get(id); }
+const forget = id => { URL.revokeObjectURL(thumbs.get(id)); thumbs.delete(id); };
 const saveIndex = () => store.put("index", index);
 let writing = Promise.resolve();
 const save = () => (writing = writing.then(saveNow, saveNow));
@@ -58,19 +65,20 @@ async function saveNow() {
   clearTimeout(saving); saving = null; page.finishFills();
   const me = current(), points = page.points.slice(), touched = [...page.touched];
   me.used = touched.length > 0; if (me.used) me.at = Date.now();
-  const [paint, glitter, decal, small] = await Promise.all([...page.layers.map(c => store.blob(c)), thumb()]);
-  const ok = await store.put("pic-" + me.id, { paint, glitter, decal, points, touched }) && await store.put("thumb-" + me.id, { image: small }) && await saveIndex();
-  if (!ok) host.send("unsaved"); return ok;
+  const [paint, glitter, decal, mini] = await Promise.all([...page.layers.map(c => store.blob(c)), thumb()]);
+  const ok = await store.put("pic-" + me.id, { paint, glitter, decal, points, touched, pal: me.pal, at: me.at }) && await store.put("thumb-" + me.id, { image: mini }) && await saveIndex();
+  forget(me.id); thumbs.set(me.id, URL.createObjectURL(mini)); if (!ok) host.send("unsaved"); return ok;
 }
 const settle = () => (saving ? save() : writing);
-const newPicture = pal => { const p = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), pal, at: Date.now(), used: false, out: true }; index.pics.push(p); index.current = p.id; return p; };
+const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+const newPicture = pal => { const p = { id: newId(), pal, at: Date.now(), used: false, out: true }; index.pics.push(p); index.current = p.id; return p; };
 async function readPicture(id) {
   const s = await store.get("pic-" + id); if (!s) return null;
   const [paint, glitter, decal] = await Promise.all([s.paint, s.glitter, s.decal].map(store.picture)); return { paint, glitter, decal, points: s.points, touched: s.touched };
 }
 
 // ---------- who comes to the picnic: up to four other pictures, chosen in the album
-const invited = () => index.pics.filter(p => p.used && p.out && p.id !== index.current).sort((a, b) => b.at - a.at).slice(0, GUESTS);
+const invited = () => index.pics.filter(p => p.used && p.out && known(p) && p.id !== index.current).sort((a, b) => b.at - a.at).slice(0, GUESTS);
 async function gather() {
   const want = invited(); for (const id of [...guests.keys()]) if (!want.some(p => p.id === id)) guests.delete(id);
   for (const p of want) if (!guests.has(p.id)) try { const k = await kit(p.pal), s = await readPicture(p.id); if (s) guests.set(p.id, { kit: k, art: wearable(s, k, 512) }); } catch (e) { console.warn("A pal could not come", e); }
@@ -113,7 +121,10 @@ function nudge(now) {
 
 // ---------- the desk, the picnic and the shelf
 async function play() {
-  if (busy) return; busy = true; sound.wake(); sfx.tap(); page.finishFills(); page.dirty = [0, 0, N, N]; page.frame(0, performance.now()); save();
+  if (busy) return; busy = true;
+  try { await popUp(); } catch (e) { console.warn("Could not start the picnic", e); const p = $("paper"); p.style.transition = "none"; p.style.transform = ""; body.classList.remove("out"); $("desk").hidden = false; $("desk").classList.remove("clear"); $("outside").hidden = true; world.live = visible = busy = false; tell(); }
+}
+async function popUp() { sound.wake(); sfx.tap(); page.finishFills(); page.dirty = [0, 0, N, N]; page.frame(0, performance.now()); save();
   const mine = dress(page.kit.toy, page.art(), world.uTime), friends = await gather();
   world.live = false; if (world.night) setNight(false); world.setPals([mine, ...friends.map(f => dress(f.kit.lite, f.art, world.uTime))]); world.pals.forEach(p => (p.group.visible = false));
   const old = $("paper").getBoundingClientRect(), to = world.paperRect(), paper = $("paper"); body.classList.add("out"); $("desk").classList.add("clear"); visible = true;
@@ -122,6 +133,19 @@ async function play() {
   world.pals.forEach((p, i) => { if (i) setTimeout(() => { p.group.visible = true; p.bump(-3); p.do("hop"); sfx.pop(); }, 700 + i * 160); });
   await wait(900); world.live = true; $("parade").hidden = world.pals.length < 2; $("outside").hidden = false; busy = false; tell();
 }
+// The camera keeps a photo of the picnic in the album. It never leaves the device.
+async function snap() {
+  if (busy || !world.live) return; busy = true; sfx.camera(); host.buzz("reward");
+  try {
+    const night = body.classList.contains("night"), c = world.photo(night ? ["#141c4a", "#34407f", "#6a5b98"] : skies), side = Math.min(c.width, c.height), t = Object.assign(document.createElement("canvas"), { width: 300, height: 300 }); t.getContext("2d").drawImage(c, (c.width - side) / 2, (c.height - side) / 2, side, side, 0, 0, 300, 300);
+    const p = { id: newId(), at: Date.now() }, [image, mini] = await Promise.all([store.blob(c, "image/jpeg"), store.blob(t, "image/jpeg")]), shown = $("flash"); thumbs.set(p.id, URL.createObjectURL(mini)); shown.querySelector("img").src = thumbs.get(p.id); shown.classList.remove("go"); void shown.offsetWidth; shown.classList.add("go");
+    index.photos.push(p); const ok = await store.put("photo-" + p.id, { image, at: p.at }) && await store.put("thumb-" + p.id, { image: mini }) && await saveIndex(); if (!ok) { index.photos = index.photos.filter(q => q !== p); host.send("unsaved"); }
+  } finally { busy = false; }
+}
+let open = null;
+async function view(p) { if (busy) return; busy = true; try { const s = await store.get("photo-" + p.id); if (!s) throw new Error("missing"); open = { id: p.id, src: URL.createObjectURL(s.image) }; $("photo").src = open.src; sfx.pop(); $("viewer").hidden = false; } catch (e) { console.warn("Photo not opened", e); sfx.knock(); } finally { busy = false; } }
+function unview() { if (!open) return; URL.revokeObjectURL(open.src); open = null; $("photo").removeAttribute("src"); $("viewer").hidden = true; }
+async function binPhoto() { const id = open.id; sfx.tear(); unview(); index.photos = index.photos.filter(q => q.id !== id); await saveIndex(); await store.drop("photo-" + id); await store.drop("thumb-" + id); forget(id); await drawShelf(); }
 async function back() {
   if (busy) return; busy = true; sfx.tap(); if (world.marching) toggleParade(); if (world.night) setNight(false);
   world.live = false; $("outside").hidden = true; $("desk").hidden = false; $("desk").classList.remove("clear"); lastTouch = performance.now();
@@ -135,7 +159,7 @@ async function startPage(pal) {
   page.use(k); $("hand").classList.remove("gone"); await save();
 }
 async function openPicture(id) {
-  await settle(); const p = index.pics.find(q => q.id === id), [k, s] = await Promise.all([kit(p.pal), readPicture(id)]); if (!s) return false;
+  await settle(); const p = index.pics.find(q => q.id === id), [k, s] = await Promise.all([kit(p.pal), readPicture(id).catch(e => console.warn("Picture not opened", e))]); if (!s) { sfx.knock(); return false; }
   const old = current(); if (!old.used && old.id !== id) { index.pics = index.pics.filter(q => q !== old); store.drop("pic-" + old.id); store.drop("thumb-" + old.id); }
   index.current = id; guests.delete(id); page.use(k); page.load(s); page.history = []; changed(); await saveIndex(); return true;
 }
@@ -154,7 +178,7 @@ function holdable(b, ms, run) {
 async function openShelf() {
   if (busy) return; busy = true; sfx.tap(); await settle(); picked = null; await drawShelf(); $("shelf").hidden = false; busy = false; tell();
 }
-function closeShelf() { $("shelf").hidden = true; $("album").replaceChildren(); lastTouch = performance.now(); tell(); }
+function closeShelf() { unview(); $("shelf").hidden = true; $("album").replaceChildren(); lastTouch = performance.now(); tell(); }
 async function drawShelf() {
   const pages = await Promise.all(list.pals.map(async p => {
     const b = document.createElement("button"), im = new Image(), open = can(p); im.alt = ""; im.src = await url("pals/" + p.id, "ink.png"); b.className = "sheet"; b.append(im);
@@ -168,9 +192,9 @@ async function drawShelf() {
     if (!open) { b.classList.add("locked"); const tag = document.createElement("span"); tag.className = "tag"; tag.append($("i-lock").content.cloneNode(true)); b.append(tag); }
     b.onclick = async () => { if (busy) return; if (!can(p)) { sfx.knock(); host.send("unlock", p.id); return; } busy = true; sfx.pop(); try { await setPlace(p.id); await saveIndex(); await drawShelf(); } finally { busy = false; } }; return b;
   })));
-  const mine = index.pics.filter(p => p.used).sort((a, b) => b.at - a.at), going = new Set([...(current().used ? [index.current] : []), ...invited().map(p => p.id)]);
+  const mine = index.pics.filter(p => p.used && known(p)).sort((a, b) => b.at - a.at), going = new Set([...(current().used ? [index.current] : []), ...invited().map(p => p.id)]);
   $("album").replaceChildren(...await Promise.all(mine.map(async p => {
-    const d = document.createElement("div"), b = document.createElement("button"), im = new Image(); d.className = "pic"; d.dataset.id = p.id; im.alt = ""; const t = await store.get("thumb-" + p.id); if (t) { im.src = URL.createObjectURL(t.image); im.onload = () => URL.revokeObjectURL(im.src); }
+    const d = document.createElement("div"), b = document.createElement("button"), im = new Image(); d.className = "pic"; d.dataset.id = p.id; im.alt = ""; small(p.id).then(u => { if (u) im.src = u; }).catch(() => {});
     b.className = "sheet"; b.append(im); b.setAttribute("aria-label", "Your picture of " + (list.pals.find(q => q.id === p.pal)?.name || "a pal")); b.onclick = () => { picked = picked === p.id ? null : p.id; sfx.tap(); drawShelf(); }; d.append(b);
     if (going.has(p.id)) { const f = document.createElement("span"); f.className = "tag"; f.append($("i-flag").content.cloneNode(true)); b.append(f); }
     if (picked === p.id) {
@@ -181,23 +205,25 @@ async function drawShelf() {
     }
     return d;
   })));
+  $("photos").replaceChildren(...[...index.photos].reverse().map(p => { const b = document.createElement("button"), im = new Image(); b.className = "sheet place"; im.alt = ""; small(p.id).then(u => { if (u) im.src = u; }).catch(() => {}); b.append(im); b.setAttribute("aria-label", "Photo of the picnic"); b.onclick = () => view(p); return b; }));
 }
 async function invite(p, yes) { if (yes) { const full = invited(); if (full.length >= GUESTS) full.at(-1).out = false; for (const q of index.pics) if (q.used && q.out && q.id !== index.current && !full.includes(q)) q.out = false; } p.out = yes; sfx[yes ? "yip" : "undo"](); await saveIndex(); await drawShelf(); }
 async function remove(id) {
   sfx.tear(); picked = null; index.pics = index.pics.filter(p => p.id !== id); guests.delete(id);
   if (index.current === id) { clearTimeout(saving); saving = null; const pal = page.kit.id; newPicture(pal); page.use(page.kit); await save(); } else await saveIndex();
-  await store.drop("pic-" + id); await store.drop("thumb-" + id); await drawShelf();
+  await store.drop("pic-" + id); await store.drop("thumb-" + id); forget(id); await drawShelf();
 }
 
+let skies;
 async function setPlace(id) {
-  const folder = "places/" + id, [m, data] = await Promise.all([model(folder, "place.glb"), json(folder, "place.json")]); world.setPlace(m, data); index.place = id;
+  const folder = "places/" + id, [m, data] = await Promise.all([model(folder, "place.glb"), json(folder, "place.json")]); world.setPlace(m, data); index.place = id; skies = data.sky;
   data.sky.forEach((c, i) => document.documentElement.style.setProperty("--sky" + i, c));
 }
 
 // ---------- the phone app
 const screen = () => (!$("shelf").hidden ? "shelf" : $("desk").hidden ? "picnic" : "desk");
 const tell = () => host.send("screen", screen());
-host.on("back", () => { if (busy) return; if (screen() === "shelf") closeShelf(); else if (screen() === "picnic") back(); });
+host.on("back", () => { if (busy) return; if (open) unview(); else if (screen() === "shelf") closeShelf(); else if (screen() === "picnic") back(); });
 host.on("access", yes => { host.owned() !== yes && (globalThis.ScribbleHost.fullGame = yes); if (list && screen() === "shelf") drawShelf(); });
 let away = false;
 function pause(on) { if (away === on) return; away = on; sound.scribble(0); sound.rest(on); if (on && saving) save(); if (!on) { then = performance.now(); lastTouch = then; requestAnimationFrame(loop); } }
@@ -209,16 +235,27 @@ function loop(now) {
   if (!$("shelf").hidden) return; if (!$("desk").hidden) { page.frame(dt, now); nudge(now); } if (visible) world.update(dt);
 }
 
+// The album list can be lost or damaged while the pictures are fine, so it is rebuilt from them.
+async function readIndex() {
+  try { const i = await store.get("index"); if (Array.isArray(i?.pics)) return i; } catch (e) { console.warn("Album list not read", e); }
+  try {
+    const keys = (await store.keys()).map(String), of = kind => keys.filter(k => k.startsWith(kind)), when = id => parseInt(id.slice(0, 8), 36) || 0, pics = [];
+    for (const k of of("pic-")) { const id = k.slice(4); let s = null; try { s = await store.get(k); } catch {} pics.push({ id, pal: s?.pal || list.pals[0].id, at: s?.at || when(id), used: !s || s.touched?.length > 0, out: true }); }
+    const photos = of("photo-").map(k => ({ id: k.slice(6), at: when(k.slice(6)) })).sort((a, b) => a.at - b.at); if (!pics.length && !photos.length) return null;
+    pics.sort((a, b) => a.at - b.at); return { pics, photos, place: list.places[0].id, current: pics.at(-1)?.id };
+  } catch (e) { console.warn("Playing without saving", e); store.stopSaving(); return null; }
+}
 async function start() {
-  [list, index] = await Promise.all([json(".", "catalogue.json"), store.get("index")]);
+  list = await json(".", "catalogue.json"); index = await readIndex();
   if (!host.isApp) for (const k of ["pals", "places"]) list[k] = list[k].filter(p => p.free);      // the web demo shows free ones only
-  if (index) { index.pics = index.pics.filter(p => list.pals.some(q => q.id === p.pal)); if (!current()) newPicture(list.pals[0].id); } else { index = { pics: [], place: list.places[0].id }; newPicture(list.pals[0].id); }
+  if (index) { index.photos ||= []; if (!list.pals.some(q => q.id === current()?.pal)) newPicture(list.pals[0].id); } else { index = { pics: [], photos: [], place: list.places[0].id }; newPicture(list.pals[0].id); }
   if (!list.places.some(p => p.id === index.place && can(p))) index.place = list.places[0].id;
-  world = new World($("world")); page = new Page($("page"), $("twinkle"));
+  world = new World($("world")); world.lost = async () => { await settle(); location.reload(); }; page = new Page($("page"), $("twinkle"));
   const [k] = await Promise.all([kit(current().pal), setPlace(index.place)]); page.use(k);
-  if (current().used) { const s = await readPicture(index.current); if (s) page.load(s); else current().used = false; }
+  if (current().used) { const s = await readPicture(index.current).catch(() => null); if (s) page.load(s); else newPicture(current().pal); }
   page.listeners.push(changed); setTool("crayon"); changed(); clearTimeout(saving); saving = null; painting();
   document.querySelectorAll(".tool").forEach(b => (b.onclick = () => { sound.wake(); setTool(b.dataset.tool); sfx.tap(); }));
+  $("snap").onclick = snap; $("shut").onclick = () => { sfx.tap(); unview(); }; holdable($("bin"), 1300, binPhoto);
   $("undo").onclick = () => { if (page.undo()) sfx.undo(); };
   $("palette").onclick = () => { palette = (palette + 1) % PALETTES.length; showChoices(); [0, 1, 2].forEach(i => setTimeout(() => sfx.colour(i * 2), i * 60)); };
   holdable($("clear"), 1300, () => { page.clear(); sfx.tear(); });
@@ -229,6 +266,6 @@ async function start() {
   addEventListener("pointerdown", () => (lastTouch = performance.now()), true);
   addEventListener("contextmenu", e => e.preventDefault()); document.addEventListener("visibilitychange", () => pause(document.hidden));
   world.renderer.compile(world.scene, world.camera); requestAnimationFrame(loop); await wait(150); body.classList.remove("loading"); busy = false; host.send("ready"); tell();
-  if (new URLSearchParams(location.search).has("dev")) window.game = { page, world, index: () => index, list, play, back, openShelf, drawShelf, settle, setPlace, THREE, palettes: PALETTES, idle: () => (lastTouch = performance.now() - IDLE - 1) };
+  if (new URLSearchParams(location.search).has("dev")) window.game = { page, world, index: () => index, list, play, back, openShelf, drawShelf, snap, settle, setPlace, THREE, palettes: PALETTES, idle: () => (lastTouch = performance.now() - IDLE - 1) };
 }
 start().catch(e => { console.error(e); host.send("fatal"); $("loader").innerHTML = '<button id="again" aria-label="Try again" style="font-size:40px">↻</button>'; $("again").onclick = () => location.reload(); });

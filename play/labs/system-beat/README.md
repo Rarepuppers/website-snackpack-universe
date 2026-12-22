@@ -19,6 +19,8 @@ The questions: after calibration, do misses feel like your fault? Do you want on
 
 - `engine.js`: chart events, path, judging, practice, chart checks, calibration (pure, tested by `dev/engine.test.cjs`)
 - `phone-test.js`: what the phone test still needs, per audio route (pure, same tests)
+- `progress.js`: one versioned save for grades, story clears, Hunter Rank, Mana Stones and titles (pure, tested by `dev/progress.test.cjs`)
+- `dev/chart-editor.html`: chart songs by hand; needs a local server
 - `chart.js`: the `lab` timing fixture, 120 BPM, 38 bars. `music.js` is its placeholder synth; `dev/render-song.mjs` renders it to `assets/w1e1.m4a`
 - `songs/index.json`: the song list. `songs/<id>.json` and `songs/<id>.m4a` are each song's chart and audio
 - `app.js`: Web Audio clock, input, Three.js scene, screens
@@ -39,9 +41,16 @@ Chart (bars and beats count from 0; this is an excerpt):
   "events": [{ "beat": 56, "fx": "drop" }, { "beat": 156, "fx": "gateBreak" }] }
 ```
 
-Effects are `drop`, `accent` and one `gateBreak` on the last note. `sections` must cover every bar; `energy` (0 to 1) sets how hard the world pulses. Then run both checks. The second one tests spacing, structure, a perfect and a 40 ms-out player at 100% and 125%, every single-note omission, the audio hash, size and length.
+Effects are `drop`, `accent`, the two world rules below, and one `gateBreak` on the last note.
+
+- `shift` (World 3): a tap that throws the Core 2 m straight on to the next lane. Goes on a plain tap.
+- `rewind` (World 4): the path runs backwards for 4 beats, 0.6 m up, then snaps back to where it began. Needs a plain tap at its start and 4 beats later, then a full beat of rest.
+
+Neither changes when a tap is due. `?song=rules&drafts` plays both on the lab track. `sections` must cover every bar; `energy` (0 to 1) sets how hard the world pulses. Then run both checks. The second one tests spacing, structure, a perfect and a 40 ms-out player at 100% and 125%, every single-note omission, the audio hash, size and length.
 
 ```sh
-node --test play/labs/system-beat/dev/engine.test.cjs
+node --test play/labs/system-beat/dev/*.test.cjs
 node play/labs/system-beat/dev/check-songs.mjs
 ```
+
+To use the editor, serve the website folder and open `/play/labs/system-beat/dev/chart-editor.html`. **Open files** loads a chart and its audio from disk. It shows the same rule check while you work. Nothing saves by itself: **Download JSON**, then add `audioSha256` before running the checks.
