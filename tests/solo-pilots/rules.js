@@ -2,7 +2,7 @@
 globalThis.Solo=(()=>{const exports={};
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.games = void 0;
+exports.crateArt = exports.games = void 0;
 exports.blank = blank;
 exports.group = group;
 exports.sweep = sweep;
@@ -44,17 +44,17 @@ exports.view = view;
 exports.games = {
     'treasure-map': {
         name: 'Treasure Map',
-        rule: 'Tap sand to add or remove a flag. Each number counts flags in all eight neighbouring squares. Use exactly the flags shown and satisfy every clue.',
+        rule: 'Tap sand to place a flag or tap a flag to remove it. Clues count nearby flags, including diagonals. Use all flags and turn every clue green.',
         accent: '#805223', base: '#583e28', mark: '#ffca54',
     },
     'river-run': {
         name: 'River Run',
-        rule: 'Visit every stone once. Jump to any ring in the same row or column. After each jump switch direction between horizontal and vertical.',
+        rule: 'Jump to a mint-framed stone in your row or column. Alternate horizontal and vertical jumps. Visit every stone once.',
         accent: '#11665d', base: '#123b52', mark: '#ffca54',
     },
     'knight-swap': {
         name: 'Knight Swap',
-        rule: 'Jump a mint-framed knight into the open square. Put white knights on ivory, black knights on brown and leave gold empty. Gold frames mark settled pieces.',
+        rule: 'Tap a mint-framed knight to jump into the ring. Match white to ivory and black to brown. Leave the gold square empty.',
         accent: '#644687', base: '#30283f', mark: '#ffca54',
     },
     'crossout': {
@@ -1367,6 +1367,13 @@ const latinTurn = (p, board) => {
         },
     };
 };
+// Centre the painted bounds of each padded 256px sprite at 128% scale.
+exports.crateArt = [
+    { left: '-14%', top: '-20%' },
+    { left: '6%', top: '-22%' },
+    { left: '8%', top: '1%' },
+    { left: '-32%', top: '1%' },
+];
 // Walls, crates, targets and parked crates use 1,2,3,4. Corners are tilt controls.
 function tiltKeys(n) {
     return [0, n - 1, n * n - 1, n * n - n];
@@ -1409,7 +1416,7 @@ const tiltTurn = (p, board) => {
         total,
         targets,
         metric: progress + ' / ' + total + ' parked',
-        status: 'Tilt both crates onto their targets.',
+        status: 'Tap a mint arrow to slide the crates.',
         cell(i) {
             const value = board[i], k = keys.indexOf(i);
             if (k >= 0)
@@ -1552,7 +1559,7 @@ const riverTurn = (p, board) => {
             ? 'Jump across this row.'
             : axis === 4
                 ? 'Jump up or down this column.'
-                : 'Choose a ring for the first jump.',
+                : 'Choose a stone outlined in mint.',
         cell(i) {
             const value = board[i], ready = targets.includes(i), active = value >= 2;
             return {
@@ -1878,11 +1885,21 @@ function view(key, pack, save, showHint) {
         : key === 'color-flood' ? s.targets.filter(i => s.board[i] === s.board[hint]) : [hint];
     const captures = key === 'crossout' && hint != null ? crossGroup(s.board, p.n, hint) : key === 'disc-sweep' && hint != null ? discFlips(s.board, p.n, hint) : [];
     const shifting = key === 'gem-shift' && hint != null ? gemLine(p.n, hint) : [];
+    const tilted = key === 'crate-tilt' && hint != null ? tilt(s.board, p.n, hint) : null;
     function describeHint(i) {
         const row = Math.floor(i / p.n), col = i % p.n;
         if (key === 'gem-shift')
             return row ? 'Shift gem row ' + row + ' right.' : 'Shift gem column ' + col + ' down.';
         const place = 'row ' + (row + 1) + ', column ' + (col + 1);
+        if (key === 'treasure-map')
+            return (s.board[i] ? 'Remove flag at ' : 'Flag ') + place + '.';
+        if (key === 'river-run') {
+            const from = s.board.findIndex(v => v >= 2);
+            const direction = from % p.n === col ? (i < from ? 'up' : 'down') : (i < from ? 'left' : 'right');
+            return 'Jump ' + direction + ' to ' + place + '.';
+        }
+        if (key === 'knight-swap')
+            return 'Jump the ' + (s.board[i] % 10 === 1 ? 'white' : 'black') + ' knight at ' + place + '.';
         if (key === 'crossout')
             return 'Try ' + place + ' · Clear ' + captures.length + '.';
         if (key === 'dice-latin')
@@ -1922,6 +1939,10 @@ function view(key, pack, save, showHint) {
         pipe: 'pipe' in s ? s.pipe : () => null,
         cell(i) {
             const cell = s.cell(i);
+            if (tilted && (tilted[i] === 2 || tilted[i] === 4) && s.board[i] !== tilted[i])
+                return { ...cell, bg: '#86efd2', ring: !cell.piece, label: cell.label + ', crate destination' };
+            if (key === 'knight-swap' && hint != null && cell.ring)
+                return { ...cell, bg: '#86efd2', label: cell.label + ', landing square' };
             if (shifting.includes(i))
                 return { ...cell, bg: '#ffdc82', label: cell.label + ', will shift' };
             return captures.includes(i)

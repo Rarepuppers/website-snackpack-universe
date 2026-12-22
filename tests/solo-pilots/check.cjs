@@ -72,6 +72,23 @@ for (const [key, pack] of Object.entries(boards)) {
       assert.ok(state.targets.includes(i))
       const next = state.change(state.tap(i))
       const after = Solo.view(key, pack, next, false)
+      if (key === 'crate-tilt' || key === 'knight-swap') {
+        const plain = Solo.view(key, pack, save, false)
+        state.board.forEach((v, j) => {
+          const landing = key === 'knight-swap'
+            ? v > 0 && v % 10 === 0
+            : v !== after.board[j] && [2, 4].includes(after.board[j])
+          assert.equal(state.cell(j).bg !== plain.cell(j).bg, landing)
+          if (landing) assert.match(state.cell(j).label, /landing square|crate destination/)
+        })
+      }
+      if (key === 'treasure-map' && m === 0) {
+        const wrong = state.targets.find(j => !p.moves.includes(j))
+        const recovery = Solo.view(key, pack, state.change(state.tap(wrong)), true)
+        assert.equal(recovery.hint, wrong)
+        assert.match(recovery.status, /^Remove flag at row/)
+        assert.deepEqual(recovery.change(recovery.tap(wrong)).cleared, save.cleared)
+      }
       if (key === 'disc-sweep') {
         // A hint should mark precisely the white discs changed by the move.
         const off = Solo.view(key, pack, save, false)

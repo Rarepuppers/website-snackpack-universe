@@ -114,6 +114,7 @@ function render() {
       tile.append(marker, a.text)
     } else if (a.piece) {
       const img = document.createElement('img')
+      if (key === 'crate-tilt') Object.assign(img.style, Solo.crateArt[a.pieceIndex])
       img.src = key + (a.pieceIndex ? '-' + a.pieceIndex : '') + '.png'
       img.alt = ''
       img.draggable = false

@@ -64,10 +64,13 @@ async function test(browser, key, width, root) {
     const hintText = key === 'dice-latin' ? /^Set row/ : key === 'crate-tilt' ? /^Tilt (up|down|left|right)\.$/
       : key === 'gem-shift' ? /^Shift gem (row|column)/
       : key === 'pipe-garden' ? /^Tap row .* (once|twice|three times)\.$/
+      : key === 'treasure-map' ? /^Flag row/
+      : key === 'river-run' ? /^Jump (up|down|left|right) to row/
+      : key === 'knight-swap' ? /^Jump the (white|black) knight at row/
       : key === 'capture-chess' ? /^Select the .* at row/ : /^Try row/
     await p.getByText(hintText).waitFor()
     if (key === 'gem-shift') assert.equal(await p.getByLabel(/will shift/).count(), pack[0].n - 1)
-    if (['gem-shift','pipe-garden','capture-chess'].includes(key)) await shot('-hint')
+    if (['gem-shift','pipe-garden','capture-chess','crate-tilt','treasure-map','river-run','knight-swap'].includes(key)) await shot('-hint')
     assert.ok(Math.abs(before - (await hintY())) < 2, 'Hint must not move the controls')
     const seq = pack[0].moves
     if (key === 'crossout') assert.equal(await p.getByLabel(/will clear/).count(), Solo.crossGroup(pack[0].board, pack[0].n, seq[0]).length)

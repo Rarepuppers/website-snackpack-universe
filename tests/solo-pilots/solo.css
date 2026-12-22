@@ -302,6 +302,7 @@ nav + nav {
 .arm-3 { left: 0; }
 
 :is([data-game='crossout'],[data-game='dice-latin'],[data-game='crate-tilt']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='crate-tilt'] .tile img { width: 128%; height: 128%; }
 [data-game='crate-tilt'] .tile { font-size: clamp(20px,5.5vw,32px); font-weight: 900; }
 [data-game='crossout'] .tile { border-radius: 26%; }
 [data-game='dice-latin'] .tile { font-weight: 800; font-size: 22px; }
