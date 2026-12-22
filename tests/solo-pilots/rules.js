@@ -935,8 +935,11 @@ function tactics(key, p, steps) {
     };
 }
 // Top and left edges hold the controls. A negative turn builds a scramble.
+function gemLine(n, control) {
+    return Array.from({ length: n - 1 }, (_, i) => control < n ? control + n * (i + 1) : control + i + 1);
+}
 function shiftGems(board, n, control, turn = 1) {
-    const line = Array.from({ length: n - 1 }, (_, i) => control < n ? control + n * (i + 1) : control + i + 1);
+    const line = gemLine(n, control);
     const gems = line.map((i) => board[i]);
     line.forEach((i, j) => (board[i] = gems[(j + line.length - turn) % line.length]));
 }
@@ -1002,6 +1005,13 @@ function captureRoute(board, n, selected = -1, failed = new Set()) {
     }
     failed.add(code);
 }
+function pipeGoal(p) {
+    const solution = p.board.slice();
+    for (const i of p.moves)
+        solution[i] = rotatePipe(solution[i]);
+    return solution;
+}
+const chessNames = ['empty', 'rook', 'knight', 'king', 'bishop', 'queen'];
 function workshop(key, p, steps) {
     const gems = key === 'gem-shift', pipes = key === 'pipe-garden';
     const { n } = p, board = p.board.slice(), ids = board.map((_, i) => i);
@@ -1093,7 +1103,7 @@ function workshop(key, p, steps) {
             piece = !!value;
             pieceIndex = value - 1;
             desc =
-                ['empty', 'rook', 'knight', 'king', 'bishop', 'queen'][value] +
+                chessNames[value] +
                     (active ? ', selected' : ready ? ', available' : '');
         }
         return {
@@ -1130,9 +1140,7 @@ function workshop(key, p, steps) {
             if (chess)
                 return captureRoute(board, n, selected)?.[selected < 0 ? 0 : 1];
             if (pipes) {
-                const solution = p.board.slice();
-                for (const i of p.moves)
-                    solution[i] = rotatePipe(solution[i]);
+                const solution = pipeGoal(p);
                 return ids.find((i) => board[i] !== solution[i]);
             }
             const state = p.board.slice();
@@ -1143,7 +1151,16 @@ function workshop(key, p, steps) {
             }
             return undefined;
         },
-        tap: (i) => selected >= 0 && selected === i ? steps.slice(0, -1) : targets.includes(i) ? steps.concat(i) : steps,
+        tap(i) {
+            if (selected >= 0 && i === selected)
+                return steps.slice(0, -1);
+            if (!targets.includes(i))
+                return steps;
+            // Keep historical saves replayable but ignore new shifts that move identical gems.
+            if (gems && new Set(gemLine(n, i).map(j => board[j])).size === 1)
+                return steps;
+            return steps.concat(i);
+        },
     };
 }
 function position(key, p, steps) {
@@ -1376,6 +1393,27 @@ function view(key, pack, save, showHint) {
     const highlights = hint == null ? [] : key === 'marble-sweep' ? group(s.board, p.n, hint)
         : key === 'color-flood' ? s.targets.filter(i => s.board[i] === s.board[hint]) : [hint];
     const captures = key === 'disc-sweep' && hint != null ? discFlips(s.board, p.n, hint) : [];
+    const shifting = key === 'gem-shift' && hint != null ? gemLine(p.n, hint) : [];
+    function describeHint(i) {
+        const row = Math.floor(i / p.n), col = i % p.n;
+        if (key === 'gem-shift')
+            return row ? 'Shift gem row ' + row + ' right.' : 'Shift gem column ' + col + ' down.';
+        const place = 'row ' + (row + 1) + ', column ' + (col + 1);
+        if (key === 'pipe-garden') {
+            const target = pipeGoal(p)[i];
+            let turns = 1, mask = rotatePipe(s.board[i]);
+            while (turns < 3 && mask !== target) {
+                mask = rotatePipe(mask);
+                turns++;
+            }
+            return 'Tap ' + place + (turns === 1 ? ' once.' : turns === 2 ? ' twice.' : ' three times.');
+        }
+        if (key === 'capture-chess') {
+            return (steps.length % 2 ? 'Take the ' : 'Select the ') + chessNames[s.board[i]] + ' at ' + place + '.';
+        }
+        return 'Try ' + place +
+            (captures.length ? ' · Flip ' + captures.length + (captures.length === 1 ? ' disc.' : ' discs.') : '.');
+    }
     const status = s.done
         ? cleared.length === pack.length
             ? 'All boards complete!'
@@ -1387,14 +1425,15 @@ function view(key, pack, save, showHint) {
                     : key === 'disc-sweep' || key === 'rook-sweep' || key === 'dice-jump' || key === 'ice-glide' || key === 'knight-watch'
                         ? 'No winning route. Undo a move.'
                         : 'Undo to return to the suggested path.'
-                : 'Try row ' + (Math.floor(hint / p.n) + 1) + ', column ' + ((hint % p.n) + 1) +
-                    (captures.length ? ' · Flip ' + captures.length + (captures.length === 1 ? ' disc.' : ' discs.') : '.')
+                : describeHint(hint)
             : s.status;
     return {
         ...s,
         pipe: 'pipe' in s ? s.pipe : () => null,
         cell(i) {
             const cell = s.cell(i);
+            if (shifting.includes(i))
+                return { ...cell, bg: '#ffdc82', label: cell.label + ', will shift' };
             return captures.includes(i)
                 ? { ...cell, bg: '#ffca54', label: cell.label + ', will flip' }
                 : cell;

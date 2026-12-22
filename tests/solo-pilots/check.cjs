@@ -353,3 +353,29 @@ for (const p of boards['capture-chess']) {
   assert.equal(state.filter(Boolean).length,1)
 }
 console.log('Verified gem shifts, pipe connectivity, alternate rotations and capture geometry')
+
+// Same-colour lines must not consume moves, even after a partially solved board is restored.
+const uniform = { n: 4, board: [0,0,0,0, 0,1,1,1, 0,3,2,2, 0,2,3,3], moves: [] }
+assert.deepEqual(Solo.position('gem-shift',uniform,[]).tap(4),[])
+assert.deepEqual(Solo.position('gem-shift',uniform,[]).tap(8),[8])
+for (const key of ['gem-shift', 'pipe-garden', 'capture-chess']) {
+  for (const p of boards[key]) {
+    const save = Solo.blank()
+    for (const [turn, i] of p.moves.entries()) {
+      save.plays[0] = p.moves.slice(0,turn)
+      const shown = Solo.view(key, [p], save, true)
+      assert.equal(shown.hint, i)
+      if (key === 'gem-shift') {
+        const shifted = shown.board.flatMap((_,j) => shown.cell(j).label.includes('will shift') ? [j] : [])
+        assert.equal(shifted.length,p.n-1)
+        for (const j of shifted) assert.equal(i < p.n ? j % p.n : j - j % p.n, i)
+      } else if (key === 'pipe-garden') {
+        const turns = p.moves.slice(turn).filter(j => j === i).length
+        assert.ok(shown.status.endsWith(['','once.','twice.','three times.'][turns]))
+      } else {
+        assert.ok(shown.status.startsWith(turn % 2 ? 'Take the ' : 'Select the '))
+      }
+    }
+  }
+}
+console.log('Verified shift previews, rotation counts and capture instructions')
