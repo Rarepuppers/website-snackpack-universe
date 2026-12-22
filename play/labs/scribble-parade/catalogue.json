@@ -1,0 +1,8 @@
+{
+  "pals": [
+    { "id": "corgi", "name": "Corgi-on-the-Cob", "free": true }
+  ],
+  "places": [
+    { "id": "picnic", "name": "Snack Village picnic", "free": true }
+  ]
+}

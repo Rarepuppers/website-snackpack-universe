@@ -1,0 +1,12 @@
+{
+  "sky": ["#8fd3ff", "#d9f3ff", "#fff3d6"],
+  "fog": "#d4f0ff",
+  "rug": true,
+  "snacks": { "cookie": [-1.0, 1.85], "strawberry": [0, 1.95], "corn": [1.0, 1.85] },
+  "props": [
+    { "id": "tree", "do": "fall", "hit": [[-3.3, 2.9, -1.9, 1.35], [-3.3, 1.1, -1.9, 0.5]], "sway": "leaves", "items": ["apple0", "apple1", "apple2", "apple3"], "sound": "leaves" },
+    { "id": "toadstool", "do": "bounce", "hit": [[-2.75, 0.6, 1.05, 0.62]], "parts": ["cap", "spots"], "sound": "boing" },
+    { "id": "basket", "do": "lift", "hit": [[2.3, 0.5, 1.2, 0.72]], "parts": ["cloth"], "sound": "pop", "pop": [8, 2.3, 0.8, 1.2, 2.8] },
+    { "id": "door", "do": "open", "hit": [[2.75, 0.9, -1.65, 0.62]], "hinge": "door", "ride": ["knob"], "lid": "roof", "sound": "knock", "pop": [18, 2.75, 3.4, -2.75, 4.2] }
+  ]
+}
