@@ -30,7 +30,12 @@ test("2048: a run survives a reload", async ({ page }) => {
   }
   const score = await page.locator("#g-score").textContent();
   expect(Number(score), "scored something to save").toBeGreaterThan(0);
-  const tiles = await page.locator("#g-tiles").innerHTML();
+  // The 160ms merge animation is transient. Check the actual board, including
+  // both the displayed labels and the values used for tile colours.
+  const board = () => page.locator("#g-tiles .g2048-tile").evaluateAll(tiles =>
+    tiles.map(t => [t.style.left, t.style.top, t.dataset.v, t.textContent]));
+  const tiles = await board();
+  expect(tiles.length).toBeGreaterThan(0);
 
   // Give the 400ms debounce time to flush.
   await page.waitForTimeout(700);
@@ -40,7 +45,7 @@ test("2048: a run survives a reload", async ({ page }) => {
   await expect(prompt, "resume offer shown").toBeVisible();
   await prompt.locator("[data-resume]").click();
   await expect(page.locator("#g-score"), "score restored").toHaveText(score);
-  expect(await page.locator("#g-tiles").innerHTML(), "board restored").toBe(tiles);
+  expect(await board(), "board restored").toEqual(tiles);
   expect(errors).toEqual([]);
 });
 
