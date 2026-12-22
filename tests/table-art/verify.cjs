@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url')
 const {chromium}=require('playwright')
 const output=process.argv[2]
 const entries={
+  'crossout':'solo-pilots#crossout','dice-latin':'solo-pilots#dice-latin','crate-tilt':'solo-pilots#crate-tilt',
   'gem-shift':'solo-pilots#gem-shift','pipe-garden':'solo-pilots#pipe-garden','capture-chess':'solo-pilots#capture-chess',
   'disc-sweep':'solo-pilots#disc-sweep','dice-tens':'solo-pilots#dice-tens','kings-escape':'solo-pilots#kings-escape',
   'ice-glide':'solo-pilots#ice-glide','pearl-pairs':'solo-pilots#pearl-pairs','knight-watch':'solo-pilots#knight-watch',
@@ -32,7 +33,7 @@ async function check(browser,game){
   const [dir,hash]=entries[game].split('#')
   await page.goto(pathToFileURL(path.resolve(__dirname,'..',dir,'index.html')).href+(hash?'#'+hash:''))
   assert.equal(await page.getAttribute('body','data-game'),game)
-  assert.equal(await page.evaluate(()=>Object.keys(tableCatalog.games).length),31)
+  assert.equal(await page.evaluate(()=>Object.keys(tableCatalog.games).length),34)
   if(dir==='solo-pilots'){
     assert.equal(await page.locator('nav [aria-current]').count(),1)
     await page.getByText('Hint',{exact:true}).tap()

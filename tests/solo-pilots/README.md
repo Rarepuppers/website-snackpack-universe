@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has six private solo routes in development or when exported locally with
+Each volume has seven private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/crossout | 24 sightline matching puzzles |
+| 2 | /game/dice-latin | 24 unique Latin squares |
+| 3 | /game/crate-tilt | 24 tilt puzzles with shortest routes |
 | 1 | /game/gem-shift | 24 reversible row and column scrambles |
 | 2 | /game/pipe-garden | 24 rotating pipe networks |
 | 3 | /game/capture-chess | 24 mixed-piece capture puzzles |

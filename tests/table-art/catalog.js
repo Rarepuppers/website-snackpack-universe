@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "crossout": [
+      "felt",
+      "#105e60"
+    ],
+    "dice-latin": [
+      "night",
+      "#474384"
+    ],
+    "crate-tilt": [
+      "wood",
+      "#774227"
+    ],
     "gem-shift": [
       "felt",
       "#12665b"

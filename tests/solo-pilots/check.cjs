@@ -379,3 +379,62 @@ for (const key of ['gem-shift', 'pipe-garden', 'capture-chess']) {
   }
 }
 console.log('Verified shift previews, rotation counts and capture instructions')
+
+for (const {n,board,moves} of boards.crossout) {
+  const state=board.slice()
+  for(const i of moves) {
+    assert.equal(state[i],0)
+    const visible=[]
+    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+      let x=i%n+dx, y=Math.floor(i/n)+dy
+      while(x>=0 && y>=0 && x<n && y<n) {
+        if (state[y*n+x]) { visible.push(y*n+x); break }
+        x+=dx; y+=dy
+      }
+    }
+    const group=visible.filter(a=>visible.some(b=>a!==b && state[b]===state[a]))
+    assert.ok(group.length>=2)
+    assert.deepEqual(new Set(group),new Set(Solo.crossGroup(state,n,i)))
+    group.forEach(j=>state[j]=0)
+  }
+  assert.ok(!state.some(Boolean))
+}
+for (const p of boards['dice-latin']) {
+  const {n,board,moves}=p
+  const solved=Solo.position('dice-latin',p,moves).board
+  const values=Array.from({length:n},(_,i)=>i+1)
+  for(let i=0;i<n;i++){
+    assert.deepEqual(solved.slice(i*n,i*n+n).sort(),values)
+    assert.deepEqual(solved.filter((_,j)=>j%n===i).sort(),values)
+  }
+  // Forbid each answer in turn and look for a second completion.
+  for(const [i,v] of board.entries()){
+    if(v) { assert.equal(solved[i],v);continue }
+    for(const d of values){
+      if(d===solved[i] || board.some((a,j)=>a===d&&(i%n===j%n||Math.floor(i/n)===Math.floor(j/n))))continue
+      const other=board.slice()
+      other[i]=d
+      assert.equal(Solo.latinSolutions(other,n,1).length,0)
+    }
+  }
+}
+for (const {n,board,moves} of boards['crate-tilt']) {
+  const crates=new Set(board.flatMap((v,i)=>v===2?[i]:[]))
+  assert.equal(crates.size,2)
+  for (const control of moves) {
+    const d=[-n,1,n,-1][[0,n-1,n*n-1,n*n-n].indexOf(control)]
+    assert.ok(d)
+    // Advance a square at a time until both crates stop.
+    let changed
+    do {
+      changed=false
+      for(const i of [...crates]){
+        if(board[i+d]==null || board[i+d]===1 || crates.has(i+d)) continue
+        if(Math.abs(d)===1 && Math.floor(i/n)!==Math.floor((i+d)/n)) continue
+        crates.delete(i);crates.add(i+d);changed=true
+      }
+    } while(changed)
+  }
+  for(const i of crates)assert.equal(board[i],3)
+}
+console.log('Verified gem sightlines, unique dice solutions and crate stops')
