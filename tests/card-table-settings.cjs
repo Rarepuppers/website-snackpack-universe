@@ -27,6 +27,11 @@ const GAMES = {
   'spades': { table: 'navy', board: '#sp-round', async move(page) { await page.locator('#sp-actions button:not([disabled])').nth(3).click({ timeout: 15000 }); } }
 };
 
+const LATE = {
+  'solitaire': ['10:23', '123'], 'spider-solitaire': ['28:45', '312', '7/8', '14:20'], 'tripeaks': ['186', '14', '27/28', '23', '304'],
+  'golf-solitaire': ['34/35', '16', '51', '48'], 'hearts': ['12', '104', '12–25'], 'spades': ['−120', '486', '12', '12–25']
+};
+
 async function check(browser, base, slug, width) {
   const game = GAMES[slug], context = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, hasTouch: width < 500 });
   const page = await context.newPage(), errors = [];
@@ -45,6 +50,35 @@ async function check(browser, base, slug, width) {
   assert.equal(await page.locator('[data-sp-audio-toggle]').count(), 0, 'sound lives in settings only');
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
   await shot('table');
+
+  // The mode button names the current choice, and one tap there changes it.
+  assert.equal(await page.locator('.sp-options-toggle').count(), 0);
+  // Leave room for the values a long game reaches.
+  const values = page.locator('.tb-row .readout-chip b'), fresh = await values.allInnerTexts();
+  await values.evaluateAll((list, late) => list.forEach((b, i) => { b.textContent = late[i]; }), LATE[slug]);
+  const row = await page.locator('.tb-row').boundingBox();
+  const oneRow = width > 500 || slug === 'solitaire';
+  assert(row.height <= (oneRow ? 52 : 104), 'controls take ' + row.height + 'px');
+  const stage = await page.locator('.game-stage').boundingBox();
+  for (const b of await page.locator('.tb-row button').all()) {
+    const box = await b.boundingBox();
+    assert(box.height >= 44 && box.width >= 44, 'comfortable tap target');
+    assert(box.x + box.width <= stage.x + stage.width - 3 && await b.evaluate((e) => e.scrollWidth <= e.clientWidth), 'button fits');
+  }
+  await values.evaluateAll((list, old) => list.forEach((b, i) => { b.textContent = old[i]; }), fresh);
+  const mode = page.locator('.tb-mode'), first = page.locator('.tb-game .seg').first();
+  await mode.click();
+  await shot('options');
+  if (await first.count()) {
+    const pick = first.locator('button[aria-pressed=false]').first(), name = await pick.innerText();
+    await pick.click();
+    assert((await mode.innerText()).includes(name), 'mode button follows the choice');
+    if (await page.locator('.tb-game .seg').count() === 1) assert(!await page.locator('#tb-options').isVisible(), 'one choice closes the panel');
+  } else {
+    await page.locator('.tb-pick').first().click();
+    assert.equal(await page.locator('.tb-pick').first().getAttribute('aria-pressed'), 'true');
+  }
+  await page.keyboard.press('Escape');
 
   await open('How to play');
   assert(await page.locator('#tb-help li').count() >= 4);
@@ -87,6 +121,10 @@ async function check(browser, base, slug, width) {
     assert.notEqual(await item.getAttribute('aria-checked'), was, id);
     await item.click();
   }
+  if (await page.locator('.tb-backs').count()) {
+    await page.locator('.tb-backs input[value=snackpack-gold]').check();
+    assert.match(await page.locator('.game-stage').evaluate((e) => e.style.getPropertyValue('--sp-card-back')), /snackpack-gold/);
+  } else assert(/hearts|spades/.test(slug), 'card backs offered');
   const sound = page.locator('#tb-sound'), heard = await sound.getAttribute('aria-checked');
   await sound.click();
   assert.notEqual(await sound.getAttribute('aria-checked'), heard, 'sound switch');

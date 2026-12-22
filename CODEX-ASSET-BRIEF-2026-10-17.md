@@ -1,6 +1,6 @@
-# Shared game art brief · 14 December 2026
+# Shared game art brief · 23 December 2026
 
-Items 1–18 shipped. See the [web art delivery record](docs/archive/ARCADE-ART-2026-11-delivery.md). Use batch 2 when a game is scheduled. Follow the [arcade plan](ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md) for measurement.
+Items 1–18 shipped. See the [web art delivery record](docs/archive/ARCADE-ART-2026-11-delivery.md). **Batch 3, the court cards, comes first.** Use batch 2 when a game is scheduled. Follow the [arcade plan](ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md) for measurement.
 
 ## Ground rules
 
@@ -26,6 +26,24 @@ Items 1–18 shipped. See the [web art delivery record](docs/archive/ARCADE-ART-
 
 ---
 
+## Batch 3 — SnackPack court cards
+
+Twelve illustrated jacks, queens and kings for every web card game, then the apps.
+Today they show a plain crown or hat panel (`richFace` in `play/solitaire/index.html`).
+
+- **Files:** `shared-assets/game-ui/card-decks/courts/` as `J-S.png`, `Q-S.png`,
+  `K-S.png`, then the same for `H`, `D` and `C`. 720×1080, opaque, square corners.
+- **Picture:** one SnackPack character per card, head to waist, facing the viewer.
+  Jack in a cap, queen in a tiara, king in a full crown. Pick twelve different
+  characters from `canon/roster.yml` and match their reviewed portraits.
+- **Leave out** letters, numbers and suit symbols. The page draws the corners.
+- **Suits:** one background colour each, so a suit reads at a glance. Spades slate
+  blue, hearts coral, diamonds warm gold, clubs leaf green.
+- **Small sizes:** the panel can be about 50 px wide. Use a large head, a thick
+  outline and few details. Keep the face in the middle 80% of the width.
+- **Order:** send the three spades first. Mark approves the style before the other nine.
+- Original designs only. Do not copy My Game Closet's or any printed deck's courts.
+
 ## Batch 2 — shared masters the apps are missing (do when those games are scheduled)
 
 Carried from the September plan; **none of it has landed**. Generate into
@@ -39,7 +57,7 @@ lighting and outline weight.
 | G1b | **Text-free redraws** (keep the old files; add these beside them): `grid-logic-markers/png/island-blank.png`, `cage-corner-blank.png`, `clue-badge-blank.png`; every `word-game-tiles/png/` tile without its letter or number: `tile-correct-blank`, `tile-present-blank`, `tile-absent-blank`, `tile-empty-blank`, `keyboard-key-blank`, `keyboard-correct-blank`, `keyboard-present-blank`, `keyboard-absent-blank`, `clue-number-blank`, `trail-start-blank`, `trail-end-blank` (+ the same in `pro-hand-painted/`) | match pack, transparent | **Highest priority in batch 2.** The current island has a "3" painted in, the cage corner "8+", the clue badge "12", and every word tile an "A"/"Z"/"7", which breaks the no-rendered-text rule and makes them unusable under real clues and letters. This is why Vol 3's Hashi, KenKen, Killer Sudoku and Word Guess still have no art (found 2026-10-17 while wiring Vol 3). |
 | G2 | new pack `board-grounds/png/`: `chess-classic.png`, `chess-walnut.png`, `chess-marble.png`, `go-grid-wood.png`, `go-grid-paper.png`, `backgammon-felt.png` | 2048×2048, opaque | chess/draughts/gomoku/backgammon have no board surface art |
 | G3 | `mahjong-tiles/png/`: bam/crak/dot 7, 8, 9 (9 files) + `dragon-red.png`, `dragon-green.png`, `dragon-white.png` | match pack | completes the set. **Use the hardened Mahjong generator only.** |
-| G4 | `card-decks/backs/`: 3 more **free-tier** backs | match pack | free tier has 3 backs against Pro's 5 |
+| G4 | `card-decks/backs/`: 3 more **free-tier** backs | match pack | free tier has 3 backs against Pro's 5. The website now draws its own eight with `scripts/build-card-backs.mjs`; the apps still use the old lattice |
 | G6 | `strategy-tokens/png/`: a second colourway for reversi, gomoku, morris, connect (2 each) | match pack | lets Vol 1 offer a piece choice |
 | G7 | `sokoban/png/`: second crate/wall/floor/goal/player/crate-goal theme | match pack | single theme today |
 | G8 | `battleships/png/`: `sunk.png` + 3 distinct hull silhouettes | match pack | no sunk state |

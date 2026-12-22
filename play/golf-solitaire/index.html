@@ -105,7 +105,7 @@
   }
   .gs-stock {
     cursor: pointer; border: 2px solid #fff8e9;
-    background: #0b6461 var(--sp-card-back, url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.webp")) center / cover no-repeat;
+    background: #0b6461 var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")) center / cover no-repeat;
     box-shadow: 0 2px 0 #c7c4af, 0 4px 0 #fff8e9;
   }
   .gs-stock span { background: #102f29; color: white; border: 1px solid #fff8e9; padding: .16em .34em; border-radius: .45em; }
@@ -225,18 +225,24 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Cards in Golf Solitaire are real buttons and the unplayable ones are disabled, so Tab already steps through exactly the cards you can play right now; a keyboard-grid.js cursor would instead walk all 35, nearly all of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space deals from it, which is the only move when nothing is playable. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage" style="max-width:740px;" data-no-keyboard-reason="Cards in Golf Solitaire are real buttons and the unplayable ones are disabled, so Tab already steps through exactly the cards you can play right now; a keyboard-grid.js cursor would instead walk all 35, nearly all of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space deals from it, which is the only move when nothing is playable. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Cleared</span><b id="gs-cleared">0/35</b></span>
             <span class="readout-chip"><span>Stock</span><b id="gs-stock-count">16</b></span>
             <span class="readout-chip"><span>Moves</span><b id="gs-moves">0</b></span>
             <span class="readout-chip"><span>Best</span><b id="gs-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <button class="btn-game" id="gs-wrap" type="button" aria-pressed="false" title="King and Ace count as neighbours">Round the corner</button>
+            <button class="btn-game" id="gs-undo" type="button">Undo</button>
+            <button class="btn-game" id="gs-hint" type="button">Hint</button>
             <button class="btn-game btn-game--primary" id="gs-new" type="button">New deal</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <button class="tb-pick" id="gs-wrap" type="button" aria-pressed="false"><span>Round the corner<small>King and ace count as neighbours.</small></span></button>
         </div>
         <p class="game-hint" id="gs-kind"></p>
         <p class="game-status" id="gs-status" aria-live="polite">Play a column card one rank above or below the waste card.</p>
@@ -255,10 +261,6 @@
           </div>
         </div>
 
-        <div class="th-actions" style="margin-top:16px;">
-          <button class="btn-game" id="gs-undo" type="button">Undo</button>
-            <button class="btn-game" id="gs-hint" type="button">Hint</button>
-        </div>
       </div>
     </div>
   </section>
@@ -602,7 +604,7 @@
 
   function showBest() {
     var b = localStorage.getItem(BEST_KEY);
-    document.getElementById("gs-best").textContent = b ? b + " moves" : "—";
+    document.getElementById("gs-best").textContent = b || "—";
   }
 
   function playCol(i) {

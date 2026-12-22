@@ -68,7 +68,7 @@
     if (!match) return;
     var slug = match[1].replace(/[^a-z0-9]+/g, "_");
     var attributes = ["mode", "level", "diff", "difficulty", "size", "layout", "cells", "suits", "draw", "players", "theme"];
-    document.querySelectorAll(".game-controls [role=group], .game-controls .seg, .fc-actions [role=group], .fc-actions .fc-seg").forEach(function (group) {
+    document.querySelectorAll(".game-controls [role=group], .game-controls .seg, .tb-game .seg").forEach(function (group) {
       if (group.hasAttribute("data-game-options-managed")) return;
       var attr = attributes.find(function (name) { return group.querySelector("[data-" + name + "]"); });
       if (!attr) return;
@@ -277,6 +277,8 @@
     var controls = document.querySelector(".game-controls");
     var stage = document.querySelector(".game-stage");
     if (!controls || !stage) return;
+    var tables = document.querySelector("#tb-settings .tb-tables");
+    if (tables) { pickFromPictures(tables, stage); return; }
     var label = document.createElement("label");
     label.className = "sp-deck-picker";
     label.innerHTML = '<span class="sr-only">Card back</span><select aria-label="Card back"></select>';
@@ -300,6 +302,35 @@
     apply();
   }());
 
+  // Games with table settings choose a card back by its picture.
+  function pickFromPictures(tables, stage) {
+    var current = null;
+    try { current = localStorage.getItem("sp_cards_back"); } catch (error) {}
+    if (!cardBacks.some(function (back) { return back.key === current; })) current = "emerald-arcade";
+    var group = document.createElement("fieldset");
+    group.className = "tb-tables tb-backs";
+    group.innerHTML = "<legend>Card back</legend>";
+    // The current back leads, so it is in view when the row opens.
+    var strip = group.appendChild(document.createElement("div"));
+    cardBacks.slice().sort(function (a, b) { return (b.key === current) - (a.key === current); }).forEach(function (back) {
+      var label = document.createElement("label");
+      label.innerHTML = '<input type="radio" name="sp-card-back"><img alt="" loading="lazy" width="128" height="179">';
+      var input = label.firstChild;
+      var art = new URL("table-art/backs/" + back.key + ".webp", scriptUrl).href;
+      input.value = back.key;
+      input.checked = back.key === current;
+      input.addEventListener("change", function () {
+        stage.style.setProperty("--sp-card-back", 'url("' + art + '")');
+        try { localStorage.setItem("sp_cards_back", back.key); } catch (error) {}
+      });
+      label.lastChild.src = art;
+      label.appendChild(document.createTextNode(back.name));
+      strip.appendChild(label);
+      if (input.checked) stage.style.setProperty("--sp-card-back", 'url("' + art + '")');
+    });
+    tables.after(group);
+  }
+
   // Phones: fold the options row behind one button so the board is on the
   // first screen. play.css does the hiding (≤760 px) and keeps New game, Undo,
   // Hint and Pause out; this adds the button and names the current choices on
@@ -307,6 +338,8 @@
   (function addOptionsDisclosure() {
     // Pinball docks its own HUD under the header and is another session's.
     if (/^\/play\/pinball\/?$/.test(location.pathname)) return;
+    // Card games open their choices from the mode button instead.
+    if (document.querySelector(".tb-mode")) return;
     var stage = document.querySelector(".game-stage");
     var controls = stage && stage.querySelector(".game-controls, .fc-actions");
     if (!controls || controls.querySelector(".sp-options-toggle")) return;

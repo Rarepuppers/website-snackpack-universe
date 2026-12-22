@@ -88,12 +88,12 @@
 .spi-card.red { color: #c0392b; }
 .spi-card.black { color: #201713; }
 .spi-card.down {
-  background: #0b6461 var(--sp-card-back, url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png")) center / cover no-repeat;
+  background: #0b6461 var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")) center / cover no-repeat;
   border-color: #2ec9b5;
 }
 /* WebP card back where the browser can choose; the url() above stays the fallback. */
 @supports (background-image: image-set(url("a.webp") type("image/webp"))) {
-  .spi-card.down { background-image: var(--sp-card-back, image-set(url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.webp") type("image/webp"), url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png") type("image/png"))); }
+  .spi-card.down { background-image: var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")); }
 }
 .spi-card.kbd-cursor { position: absolute; }
 .spi-card.sel { outline: 2px solid #ffbd3f; outline-offset: -1px; background: #fff2bf; }
@@ -260,22 +260,24 @@
   <section>
     <div class="shell">
       <div class="game-stage" style="max-width:880px;">
-        <div class="game-toolbar">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="spi-time">0:00</b></span>
             <span class="readout-chip"><span>Moves</span><b id="spi-moves">0</b></span>
             <span class="readout-chip"><span>Runs</span><b id="spi-runs">0/8</b></span>
             <span class="readout-chip"><span>Best</span><b id="spi-best">–</b></span>
           </div>
+          <button class="tb-mode" type="button">1 suit</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-suits="1" aria-pressed="true">1 suit</button>
-              <button type="button" data-suits="2" aria-pressed="false">2 suits</button>
-              <button type="button" data-suits="4" aria-pressed="false">4 suits</button>
-            </div>
             <button class="btn-game" id="spi-undo" type="button">Undo</button>
             <button class="btn-game btn-game--primary" id="spi-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Difficulty</h3>
+          <div class="seg" role="group" aria-label="Difficulty"><button type="button" data-suits="1" aria-pressed="true">1 suit</button><button type="button" data-suits="2" aria-pressed="false">2 suits</button><button type="button" data-suits="4" aria-pressed="false">4 suits</button></div>
+          <p>Each level keeps its own saved game and best time.</p>
         </div>
         <p class="game-status" id="spi-status" aria-live="polite">Build columns downward. Same-suit runs move together.</p>
         <div class="game-board-wrap spi-board-wrap lit-card-table lit-card-table--tableau">
@@ -457,7 +459,8 @@
   function fmt(s) { return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
   function renderBest() {
     var b = loadBest();
-    bestEl.textContent = b ? fmt(b.seconds) + " / " + b.moves + "mv" : "–";
+    bestEl.textContent = b ? fmt(b.seconds) : "–";
+    bestEl.title = b ? b.moves + " moves" : "";
   }
   function maybeSaveBest() {
     var b = loadBest();

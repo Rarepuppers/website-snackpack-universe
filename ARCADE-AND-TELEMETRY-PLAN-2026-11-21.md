@@ -1,4 +1,4 @@
-# Arcade and classroom plan · 22 December 2026
+# Arcade and classroom plan · 23 December 2026
 
 [Play](https://www.snackpackuniverse.com/play/) · [Daily](https://www.snackpackuniverse.com/play/daily/) · [December baseline](docs/archive/ARCADE-2026-12-14.md) · [November decisions](docs/archive/ARCADE-2026-11-delivery.md) · [Release notes](docs/RELEASE-NOTES.md)
 
@@ -21,6 +21,38 @@ Review 23 December–5 January after the last day closes. Compare visibility, op
 | Same January review | Are the 16 December additions worth expanding? | Use 17–30 December for a full post-release window. Compare Klondike first moves, daily completions and onward clicks. Compare weekly and classic keeper starts, retries and finishes separately. Extend sparse samples. |
 
 Run `node scripts/read-site-events.mjs --from 2026-12-14 --to 2026-12-27` for each date range, then repeat with `--stores`. Use Search Console for queries and Cloudflare for delivery. Report the source time zone. Aggregate events cannot establish next-day retention. A keeper attempt starts on the first in-time dive. Retries are additional attempts in the same mode during that page visit. Weekly and classic rounds have different lengths.
+
+## One look for every game
+
+Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/) with ours. Match how good it feels, never its code, art or names. [Solitaire](play/solitaire/index.html) is the reference.
+
+**The standard.** Slim title bar with Share, How to play, Table settings and Restart. One control row: plain scores, one button naming the current mode, then Undo, Hint and New game. A board that fills the screen height. Pieces that glide, never blocking input and off for reduced motion. The shared parts are `play/table-bar.js`, `play/table-bar.css` and `play/card-motion.js`.
+
+| Step | Games | Work | Status |
+| --- | --- | --- | --- |
+| 1 | FreeCell, Solitaire | Everything in the standard | Done |
+| 2 | Spider, TriPeaks, Golf | Have the bar, row and card backs. Add the larger board, full faces and movement | Next |
+| 3 | Hearts, Spades | Have the bar and row. Add dealing, trick movement and larger hands | After 2 |
+| 4 | Pyramid, Thirteen, Big Two, Rummy 500 | Full standard. Test Thirteen online rooms separately | After 3 |
+| 5 | Board and dice, then puzzle and word games on the main layout | Bar and one control row. Table choices only where there is a table | After 4 |
+| 6 | Brain Games pages | Add the same bar to their shared shells once, then rebuild. Agree timing with Codex, who is adding games there | After 5 |
+| 7 | Action and soccer games | Title bar only. Keep their pause, full-screen and touch controls | Last |
+
+45 main-layout pages still have the old header. Ship one step at a time with the scoped checks. Hold a step if first moves or finishes fall for the games already changed, and avoid changing 2048 or Klondike's opening again before the 27 December review.
+
+**Worth adopting from the review**
+
+| Idea | Decision |
+| --- | --- |
+| One settings panel that follows the player | Yes, with step 4. Sound, faster animations, four-colour suits and large numbers join the table and card back choices. |
+| Illustrated court cards | Yes. Codex batch 3 in the [art brief](CODEX-ASSET-BRIEF-2026-10-17.md). |
+| Help me pick, and player counts on game tiles | Yes, small hub change after step 4. |
+| Friends online in most games | Choose one at a time. Hearts or Spades first, only if Thirteen rooms are used at the January read. |
+| Take-turns-anytime games, badges, more languages | Not now. Large builds without evidence of demand here. |
+| A start screen before each game | No. Our games open ready to play. |
+| Matching their 237 games | No. Quality and daily challenges come first. |
+
+Keep what they do not show: daily challenges, a proven winnable Solitaire deal in Draw 1 and Draw 3, and hints.
 
 ## Priorities after measurement
 

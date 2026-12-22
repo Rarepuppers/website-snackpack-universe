@@ -32,15 +32,13 @@ for (const width of [320,390,620,621,1280]) {
     expect(target.width).toBeGreaterThanOrEqual(44);
     const back = await stock.evaluate(el => getComputedStyle(el).backgroundImage);
     expect(back).toContain("emerald-arcade");
-    const select = page.locator('select[aria-label="Card back"]');
-    const choices = await select.evaluate(el => {
+    const choices = await page.locator("[name=sp-card-back]").evaluateAll(backs => {
       const images = new Set();
-      for (const option of el.options) {
-        el.value = option.value;
-        el.dispatchEvent(new Event("change", {bubbles:true}));
+      for (const back of backs) {
+        back.click();
         images.add(getComputedStyle(document.querySelector("#tp-draw")).backgroundImage);
       }
-      return {options: el.options.length, images: images.size};
+      return {options: backs.length, images: images.size};
     });
     expect(choices.options).toBeGreaterThan(1);
     expect(choices.images).toBe(choices.options);

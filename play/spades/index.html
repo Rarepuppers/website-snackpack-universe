@@ -171,26 +171,26 @@
   <section>
     <div class="shell">
       <div class="game-stage" data-no-keyboard-reason="Spades is played by choosing a bid, then cards from your hand, and each bid and card is its own button — cards you may not play are disabled — so keyboard-grid.js roving focus does not apply. Tab moves between them and Enter or Space chooses one. Every other control is reachable by Tab." style="max-width:600px;">
-        <div class="game-toolbar">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Us</span><b id="sp-us">0</b></span>
             <span class="readout-chip"><span>Them</span><b id="sp-them">0</b></span>
             <span class="readout-chip"><span>Round</span><b id="sp-round">1</b></span>
             <span class="readout-chip" title="Games won and lost against this difficulty on this device"><span>Record</span><b id="sp-record">0–0</b></span>
           </div>
+          <button class="tb-mode" type="button">Standard · Full (500)</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-level="casual" aria-pressed="false">Casual</button>
-              <button type="button" data-level="standard" aria-pressed="true">Standard</button>
-              <button type="button" data-level="sharp" aria-pressed="false">Sharp</button>
-            </div>
-            <div class="seg" role="group" aria-label="Game length">
-              <button type="button" data-target="250" aria-pressed="false">Quick (250)</button>
-              <button type="button" data-target="500" aria-pressed="true">Full (500)</button>
-            </div>
-            <button class="btn-game" id="sp-daily" type="button">Daily</button>
             <button class="btn-game btn-game--primary" id="sp-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Difficulty</h3>
+          <div class="seg" role="group" aria-label="Difficulty"><button type="button" data-level="casual" aria-pressed="false">Casual</button><button type="button" data-level="standard" aria-pressed="true">Standard</button><button type="button" data-level="sharp" aria-pressed="false">Sharp</button></div>
+          <h3>Game length</h3>
+          <div class="seg" role="group" aria-label="Game length"><button type="button" data-target="250" aria-pressed="false">Quick (250)</button><button type="button" data-target="500" aria-pressed="true">Full (500)</button></div>
+          <p>Changing either one starts a new game.</p>
+          <button class="tb-link" id="sp-daily" type="button">Play the daily game</button>
         </div>
         <div id="sp-contracts" style="display:flex;justify-content:space-evenly;gap:6px;font-size:.8rem;text-align:center;flex-wrap:wrap;font-weight:700"></div>
         <p class="game-status" id="sp-status" aria-live="polite">Your bid: how many tricks will you take?</p>
