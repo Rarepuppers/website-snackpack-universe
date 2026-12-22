@@ -50,6 +50,82 @@
     return problems;
   }
 
+  // Fills in what a song's JSON leaves to defaults, so the page can treat every chart alike.
+  function prepareChart(json) {
+    const c = { beatsPerBar: 4, speed: 3, offsetMs: 0, events: [], ...json };
+    c.sectionAt = bar => c.sections.find(s => bar >= s.from && bar < s.to) || c.sections[c.sections.length - 1];
+    return c;
+  }
+
+  // Practice checkpoints: every 8 bars that still have something to play, as beats.
+  function checkpoints(chart, every = 8) {
+    const ev = buildEvents(chart), out = [];
+    for (let b = 0; b < ev[ev.length - 1].beat; b += every * chart.beatsPerBar) out.push(b);
+    return out;
+  }
+
+  const FX = ['drop', 'accent', 'gateBreak'];
+  const MIN_LEAD_IN = 2; // bars of audible pulse before the first input
+
+  // The full contract for a shipped song: everything validateChart covers, plus structure and play-throughs.
+  function checkChart(chart) {
+    const problems = [];
+    const beats = chart.notes || [];
+    if (!beats.length) return ['no notes'];
+    if (!(chart.bpm >= 60 && chart.bpm <= 200)) problems.push(`bpm ${chart.bpm} is outside 60-200`);
+    if (!Number.isFinite(chart.offsetMs)) problems.push('offsetMs is missing');
+    if (chart.beatsPerBar !== 4) problems.push('launch charts are 4/4 only');
+    for (const n of beats) {
+      if (!Number.isFinite(n.beat)) problems.push('a note has no beat');
+      if ('len' in n && !(n.len > 0)) problems.push(`hold at beat ${n.beat} needs a positive len`);
+    }
+    if (problems.length) return problems;
+    problems.push(...validateChart(chart));
+    const ev = buildEvents(chart), last = ev[ev.length - 1].beat;
+    if (ev[0].beat < MIN_LEAD_IN * chart.beatsPerBar) problems.push(`first note at beat ${ev[0].beat}: leave ${MIN_LEAD_IN} bars of pulse`);
+    if (!(last < chart.bars * chart.beatsPerBar)) problems.push(`last note at beat ${last} is outside ${chart.bars} bars`);
+    const sections = chart.sections || [];
+    if (!sections.length || sections[0].from !== 0) problems.push('sections must start at bar 0');
+    sections.forEach((s, i) => {
+      if (!(s.to > s.from)) problems.push(`section ${s.name} is empty`);
+      if (i && s.from !== sections[i - 1].to) problems.push(`section ${s.name} does not follow ${sections[i - 1].name}`);
+      if (!(s.energy >= 0 && s.energy <= 1)) problems.push(`section ${s.name} needs energy 0-1`);
+    });
+    if (sections.length && sections[sections.length - 1].to < chart.bars) problems.push('sections stop before the last bar');
+    const fx = chart.events || [];
+    fx.forEach((e, i) => {
+      if (!FX.includes(e.fx)) problems.push(`unknown fx ${e.fx} at beat ${e.beat}`);
+      if (i && e.beat < fx[i - 1].beat) problems.push(`fx at beat ${e.beat} is out of order`);
+    });
+    const gates = fx.filter(e => e.fx === 'gateBreak');
+    if (gates.length !== 1 || gates[0].beat !== last) problems.push(`one gateBreak must land on the last note, beat ${last}`);
+    if (problems.length) return problems;
+    // A perfect player, then one who is 40 ms out either way in real time, at both speeds.
+    for (const rate of [1, 1.25]) for (const err of [0, 0.04]) {
+      const run = createRun(chart);
+      run.events.forEach((e, i) => run[e.kind](e.time + (i % 2 ? err : -err) * rate));
+      if (!run.done() || run.state.counts.miss) problems.push(`${err * 1000} ms player misses at ${rate * 100}%`);
+    }
+    // Leaving out any one note must cost that note only.
+    for (const skip of beats.keys()) {
+      const run = createRun(chart);
+      for (const e of run.events) if (e.note !== skip) run[e.kind](e.time);
+      run.update(Infinity);
+      const c = run.state.counts, lost = beats[skip].len ? 2 : 1;
+      if (c.miss !== 1 || c.perfect !== run.events.length - lost) problems.push(`skipping the note at beat ${beats[skip].beat} spoils others`);
+    }
+    return problems;
+  }
+
+  // Numbers a charter compares between songs.
+  function chartStats(chart) {
+    const ev = buildEvents(chart), secs = beatTime(chart, ev[ev.length - 1].beat);
+    let peak = 0;
+    for (const a of ev) peak = Math.max(peak, ev.filter(b => b.beat >= a.beat && b.beat < a.beat + chart.beatsPerBar).length);
+    return { inputs: ev.length, holds: chart.notes.filter(n => n.len).length, perSecond: +(ev.length / secs).toFixed(2), peakPerBar: peak,
+      halfBeatGaps: ev.filter((e, i) => i && e.beat - ev[i - 1].beat < 1).length };
+  }
+
   function buildPath(events, speed, tail = 8) {
     const segs = [];
     let x = 0, z = 0, d = 0, b = 0, hold = false;
@@ -103,15 +179,20 @@
     const res = new Array(events.length).fill(null);
     const feed = [];
     const s = { hp: win.hp, maxHp: win.hp, combo: 0, maxCombo: 0, score: 0, offsets: [],
-      counts: { perfect: 0, great: 0, early: 0, late: 0, miss: 0 }, failed: false };
-    let cursor = 0, holding = null;
+      counts: { perfect: 0, great: 0, early: 0, late: 0, miss: 0 }, skips: 0, failed: false };
+    let cursor = 0, holding = null, rewoundFrom = -Infinity;
+    // Practice can start at a checkpoint: earlier notes, and holds already under way, are left out.
+    if (opts.from) {
+      for (const e of events) if (chart.notes[e.note].beat < opts.from) res[e.i] = { grade: 'skip', dt: null, silent: true };
+      while (cursor < events.length && res[cursor]) cursor++;
+    }
 
     const partner = e => { for (let j = e.i + 1; j < events.length; j++) if (events[j].note === e.note) return events[j]; return null; };
     function apply(e, g, dt, silent) {
       res[e.i] = { grade: g, dt, silent: !!silent };
       if (!silent) {
         s.counts[g]++;
-        if (g === 'miss') { s.combo = 0; s.hp = Math.max(0, s.hp - 1); if (s.hp === 0) s.failed = true; }
+        if (g === 'miss') { s.combo = 0; if (!opts.practice) { s.hp = Math.max(0, s.hp - 1); if (s.hp === 0) s.failed = true; } }
         else {
           s.combo++; s.maxCombo = Math.max(s.maxCombo, s.combo);
           s.score += SCORE[g] * (s.combo >= 30 ? 2 : s.combo >= 10 ? 1.5 : 1);
@@ -151,7 +232,7 @@
       const e = nearestPress(t);
       if (!e) return { stray: true, dt: t - events[cursor].time }; // far too early: ignored, never punished
       // Notes the player skipped are missed first, and those misses can end the run.
-      while (events[cursor] !== e) { miss(events[cursor]); if (s.failed) return null; }
+      while (events[cursor] !== e) { s.skips++; miss(events[cursor]); if (s.failed) return null; }
       const dt = t - e.time;
       const g = grade(dt, win);
       if (e.hold) holding = partner(e);
@@ -161,6 +242,7 @@
     function release(t) {
       update(t);
       if (s.failed || !holding) return null;
+      if (t < rewoundFrom) return { regrip: true }; // replaying music already judged: letting go costs nothing
       const r = holding; holding = null;
       const dt = t - r.time;
       if (dt < -win.release) { apply(r, 'miss', dt); return { e: r, grade: 'miss', dt, broke: true }; }
@@ -178,6 +260,10 @@
       drain: () => feed.splice(0),
       done: () => cursor >= events.length,
       holding: () => !!holding,
+      // After a pause the song backs up; t is the judged time it had reached.
+      rewind: t => { rewoundFrom = t; },
+      badges: () => ({ fullCombo: cursor >= events.length && !s.failed && s.counts.miss === 0,
+        allPerfect: cursor >= events.length && !s.failed && s.counts.perfect > 0 && ['great', 'early', 'late', 'miss'].every(g => !s.counts[g]) }),
       accuracy,
       rank: () => rankFor(accuracy(), s.failed),
     };
@@ -213,5 +299,5 @@
     return { offset: st.median, sd: st.sd, n: st.n };
   }
 
-  return { STORY, HUNTER, DIRS, beatTime, buildEvents, validateChart, buildPath, posAt, buildTiles, createRun, rankFor, stats, calibrate };
+  return { STORY, HUNTER, DIRS, beatTime, buildEvents, prepareChart, checkpoints, validateChart, checkChart, chartStats, buildPath, posAt, buildTiles, createRun, rankFor, stats, calibrate };
 });

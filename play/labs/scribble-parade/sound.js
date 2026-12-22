@@ -1,7 +1,8 @@
 // Small synthesised sounds, so the prototype ships without audio files.
-let ac, out, hiss, scratch, on = localStorage.getItem("scribble-parade-sound") !== "0";
+let ac, out, hiss, scratch, on = true;
+try { on = localStorage.getItem("scribble-parade-sound") !== "0"; } catch {}
 export const enabled = () => on;
-export function toggle() { on = !on; localStorage.setItem("scribble-parade-sound", on ? "1" : "0"); if (out) out.gain.value = on ? .55 : 0; return on; }
+export function toggle() { on = !on; try { localStorage.setItem("scribble-parade-sound", on ? "1" : "0"); } catch {} if (out) out.gain.value = on ? .55 : 0; return on; }
 export function wake() {
   if (!ac) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); out = ac.createGain(); out.gain.value = on ? .55 : 0; const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination);
@@ -33,6 +34,9 @@ export const sfx = {
   giggle: () => [0, .11, .22, .32].forEach((t, i) => tone(760 - i * 40, 1010 - i * 50, .09, { type: "triangle", vol: .22, at: t })),
   munch: () => [0, .17, .34, .51].forEach(t => { puff(.07, 1300, { vol: .4, at: t, q: 2 }); tone(210, 130, .06, { vol: .2, at: t }); }),
   leaves: () => { puff(.4, 3800, { vol: .2, q: .5 }); }, knock: () => { tone(230, 150, .07, { vol: .4 }); tone(230, 150, .07, { vol: .4, at: .13 }); },
+  stick: () => { puff(.05, 1500, { vol: .2 }); tone(420, 640, .09, { vol: .22 }); },
+  snore: () => { puff(.55, 420, { vol: .16, q: 3 }); tone(150, 110, .5, { vol: .1 }); },
+  lullaby: i => { const m = [659, 523, 587, 392, 440, 523, 392, 330][i % 8] / 2; tone(m * 2, m * 2, 1.3, { vol: .09 }); tone(m, m, 1.5, { type: "triangle", vol: .06 }); },
   tada: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .34, { type: "triangle", vol: .22, at: i * .085 })),
   beat: i => { tone(i % 4 ? 160 : 110, 55, .13, { vol: i % 4 ? .28 : .5 }); if (i % 2) puff(.06, 5200, { vol: .13 }); const m = [0, 2, 4, 2, 5, 4, 2, 1][i % 8]; tone(PENTA[m], PENTA[m], .17, { type: "triangle", vol: .13 }); },
 };
@@ -40,3 +44,5 @@ export function scribble(speed) {                 // continuous crayon rub; 0 st
   if (!ac) return; if (!scratch) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hiss; s.loop = true; f.type = "bandpass"; f.frequency.value = 2100; f.Q.value = .9; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); scratch = { f, g }; }
   scratch.g.gain.setTargetAtTime(Math.min(.2, speed * .13), ac.currentTime, .03); scratch.f.frequency.setTargetAtTime(1500 + Math.min(1, speed) * 1300, ac.currentTime, .05);
 }
+
+export const rest = away => { if (ac) (away ? ac.suspend() : ac.resume()).catch(() => {}); };

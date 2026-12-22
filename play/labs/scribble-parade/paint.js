@@ -5,19 +5,19 @@ const canvas = (w = N, h = w) => Object.assign(document.createElement("canvas"),
 const TAU = Math.PI * 2;
 
 export class Page {
-  constructor(view, twinkle, art, ink, meta) {
-    this.view = view.getContext("2d"); this.stars = twinkle.getContext("2d");
-    this.ink = ink; this.meta = meta; this.listeners = [];
-    const c = canvas(), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(art, 0, 0);
-    const px = g.getImageData(0, 0, N, N).data; this.ids = new Uint8Array(N * N);
-    for (let i = 0; i < this.ids.length; i++) this.ids[i] = Math.round(px[i * 4] / 8);
+  constructor(view, twinkle) {
+    this.view = view.getContext("2d"); this.stars = twinkle.getContext("2d"); this.listeners = [];
     this.paint = canvas(); this.p = this.paint.getContext("2d");
     this.glitter = canvas(); this.g = this.glitter.getContext("2d");
+    this.decal = canvas(); this.d = this.decal.getContext("2d");       // stickers, on top of the lines
     this.temp = canvas(); this.t = this.temp.getContext("2d");
-    this.before = [canvas(), canvas()]; this.b = this.before.map(c => c.getContext("2d"));
-    this.masks = {}; this.history = []; this.fills = []; this.points = []; this.touched = new Set();
-    this.grain = this.makeGrain(); this.dirty = [0, 0, N, N]; this.stroke = null;
+    this.layers = [this.paint, this.glitter, this.decal]; this.pens = [this.p, this.g, this.d];
+    this.before = this.layers.map(() => canvas()); this.b = this.before.map(c => c.getContext("2d"));
+    this.history = []; this.fills = []; this.points = []; this.touched = new Set();
+    this.grain = this.makeGrain(); this.dirty = null; this.stroke = null; this.ghost = null;
   }
+  // Start a blank page for a pal.
+  use(kit) { this.kit = kit; this.ink = kit.ink; this.meta = kit.meta; this.ids = kit.ids; this.masks = kit.masks; this.clear(); }
   makeGrain() {                                   // waxy paper tooth, tiled
     const s = 256, c = canvas(s), g = c.getContext("2d"), im = g.createImageData(s, s), v = new Float32Array(s * s);
     let seed = 9; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -56,20 +56,30 @@ export class Page {
   }
   remember() {
     this.finishFills(); this.oldPoints = this.points.slice(); this.oldTouched = new Set(this.touched);
-    [this.paint, this.glitter].forEach((c, i) => { this.b[i].clearRect(0, 0, N, N); this.b[i].drawImage(c, 0, 0); });
+    this.layers.forEach((c, i) => { this.b[i].clearRect(0, 0, N, N); this.b[i].drawImage(c, 0, 0); });
   }
-  commit(r) {
-    const { x, y, w, h } = this.mask(r), crop = this.before.map(b => { const c = canvas(w, h); c.getContext("2d").drawImage(b, x, y, w, h, 0, 0, w, h); return c; });
-    this.history.push({ x, y, w, h, crop, points: this.oldPoints, touched: this.oldTouched }); if (this.history.length > 30) this.history.shift();
+  // Undo keeps only the area and layers that changed, up to 30 steps or about 100 MB.
+  commit(r, { x, y, w, h } = this.mask(r), which = [0, 1]) {
+    const crop = which.map(i => { const c = canvas(w, h); c.getContext("2d").drawImage(this.before[i], x, y, w, h, 0, 0, w, h); return c; });
+    this.history.push({ x, y, w, h, which, crop, points: this.oldPoints, touched: this.oldTouched });
+    let area = this.history.reduce((a, s) => a + s.w * s.h * s.which.length, 0);
+    while (this.history.length > 1 && (this.history.length > 30 || area > 25e6)) { const s = this.history.shift(); area -= s.w * s.h * s.which.length; }
     if (r) this.touched.add(r); this.changed();
   }
   undo() {
     this.finishFills(); if (this.stroke) this.end(); const s = this.history.pop(); if (!s) return false;
-    [this.p, this.g].forEach((g, i) => { g.clearRect(s.x, s.y, s.w, s.h); g.drawImage(s.crop[i], s.x, s.y); });
+    s.which.forEach((k, i) => { const g = this.pens[k]; g.clearRect(s.x, s.y, s.w, s.h); g.drawImage(s.crop[i], s.x, s.y); });
     this.points = s.points; this.touched = s.touched; this.touch(s.x, s.y, s.w, s.h); this.changed(); return true;
   }
+  // Stickers follow the finger and stick when it lifts.
+  hover(art, x, y, size = 150) { const h = size * .56 + 4; if (this.ghost) this.touch(this.ghost.x - h, this.ghost.y - h, h * 2, h * 2); this.ghost = art ? { art, x, y, size } : null; if (art) this.touch(x - h, y - h, h * 2, h * 2); }
+  stick() {
+    const s = this.ghost; if (!s) return; this.hover(null); this.remember(); this.d.drawImage(s.art, s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+    const x = Math.max(0, Math.floor(s.x - s.size / 2)), y = Math.max(0, Math.floor(s.y - s.size / 2)), X = Math.min(N, Math.ceil(s.x + s.size / 2)), Y = Math.min(N, Math.ceil(s.y + s.size / 2));
+    this.commit(this.region(s.x, s.y), { x, y, w: X - x, h: Y - y }, [2]);
+  }
   clear() {
-    this.fills = []; this.stroke = null; this.p.clearRect(0, 0, N, N); this.g.clearRect(0, 0, N, N);
+    this.fills = []; this.stroke = null; this.ghost = null; this.pens.forEach(g => g.clearRect(0, 0, N, N));
     this.history = []; this.points = []; this.touched = new Set(); this.touch(0, 0, N, N); this.changed();
   }
   fill(x, y, colour) {
@@ -86,10 +96,10 @@ export class Page {
   finishFills() { for (const f of this.fills) this.stepFill(f, 9); this.fills = []; }
   begin(x, y, tool, colour) { this.remember(); this.stroke = { r: this.region(x, y), x, y, tool, colour, run: 0 }; this.move(x + .1, y); return this.stroke.r; }
   move(x, y) {
-    const s = this.stroke; if (!s) return; const sparkle = s.tool === "sparkle", W = sparkle ? 58 : 50, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
+    const s = this.stroke; if (!s) return; const sparkle = s.tool === "sparkle", marker = s.tool === "marker", W = sparkle ? 58 : marker ? 36 : 50, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
     const pad = W / 2 + 3, box = [Math.min(x, s.x) - pad, Math.min(y, s.y) - pad, Math.max(x, s.x) + pad, Math.max(y, s.y) + pad];
     const line = (t, w) => { t.lineCap = "round"; t.lineWidth = w; t.beginPath(); t.moveTo(s.x, s.y); t.lineTo(x, y); t.stroke(); };
-    this.lay(s.r, box, t => { t.strokeStyle = s.colour; line(t, W); }, { grain: !sparkle });
+    this.lay(s.r, box, t => { t.strokeStyle = s.colour; line(t, W); }, { grain: !sparkle && !marker });
     if (sparkle) {
       this.lay(s.r, box, t => { t.strokeStyle = "#fff"; line(t, W * .92); }, { to: this.g });
       for (let i = 0, n = 1 + len / 9; i < n; i++) {
@@ -107,22 +117,34 @@ export class Page {
     for (const f of this.fills) this.stepFill(f, dt); this.fills = this.fills.filter(f => f.t < 1);
     if (this.dirty) {
       let [x, y, X, Y] = this.dirty; x = Math.max(0, x | 0); y = Math.max(0, y | 0); const w = Math.min(N, Math.ceil(X)) - x, h = Math.min(N, Math.ceil(Y)) - y, v = this.view; this.dirty = null;
-      if (w > 0 && h > 0) { v.fillStyle = "#fffdf8"; v.fillRect(x, y, w, h); v.drawImage(this.paint, x, y, w, h, x, y, w, h); v.drawImage(this.ink, x, y, w, h, x, y, w, h); }
+      if (w > 0 && h > 0) { v.fillStyle = "#fffdf8"; v.fillRect(x, y, w, h); v.drawImage(this.paint, x, y, w, h, x, y, w, h); v.drawImage(this.ink, x, y, w, h, x, y, w, h); v.drawImage(this.decal, x, y, w, h, x, y, w, h); if (this.ghost) { const q = this.ghost, k = q.size * 1.12; v.save(); v.beginPath(); v.rect(x, y, w, h); v.clip(); v.globalAlpha = .9; v.drawImage(q.art, q.x - k / 2, q.y - k / 2, k, k); v.restore(); } }
     }
     if (now - (this.lastStar || 0) > 66) {
       this.lastStar = now; const g = this.stars; if (this.points.length || this.hadStars) g.clearRect(0, 0, 512, 512); this.hadStars = this.points.length > 0; g.fillStyle = "#fff";
       for (const p of this.points) { const a = Math.sin(now / 420 + p.k * 5) ** 9 * p.s; if (a < .8) continue; const x = p.x / 2, y = p.y / 2; g.beginPath(); g.moveTo(x, y - a); g.quadraticCurveTo(x, y, x + a, y); g.quadraticCurveTo(x, y, x, y + a); g.quadraticCurveTo(x, y, x - a, y); g.quadraticCurveTo(x, y, x, y - a); g.fill(); }
     }
   }
-  // What the 3D toy wears: the drawing on paper, the glitter, and a mean colour per shape.
-  art() {
-    this.finishFills(); const skin = canvas(), g = skin.getContext("2d"); g.fillStyle = "#fffaf0"; g.fillRect(0, 0, N, N); g.drawImage(this.paint, 0, 0);
-    const glitter = canvas(512); glitter.getContext("2d").drawImage(this.glitter, 0, 0, 512, 512); return { skin, glitter, mean: this.mean(skin) };
+  art() { this.finishFills(); return wearable(this, this.kit); }
+  load({ paint, glitter, decal, points, touched }) {
+    this.clear(); [paint, glitter, decal].forEach((c, i) => c && this.pens[i].drawImage(c, 0, 0));
+    this.points = points || []; this.touched = new Set(touched); this.touch(0, 0, N, N); this.changed();
   }
-  mean(skin) {
-    const n = 256, c = canvas(n), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(skin, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data, sum = Array.from({ length: 32 }, () => [0, 0, 0, 0]);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const s = sum[this.ids[(y * 4 + 2) * N + x * 4 + 2]], i = (y * n + x) * 4; for (let k = 0; k < 3; k++) s[k] += px[i + k] ** 2; s[3]++; }
-    return sum.map(s => s[3] ? s.slice(0, 3).map(v => Math.sqrt(v / s[3]) / 255) : [1, .98, .94]);
-  }
-  load(paint, glitter, points) { this.clear(); this.p.drawImage(paint, 0, 0); this.g.drawImage(glitter, 0, 0); this.points = points; for (const p of points) this.touched.add(p.r); this.touched.add(-1); this.touch(0, 0, N, N); this.changed(); }
+}
+
+// What a 3D toy wears: the drawing on paper, a mean colour per shape, and marks
+// (red: glitter, green: stickers, which hide the lines under them).
+export function wearable({ paint, glitter, decal }, kit, size = N) {
+  const skin = canvas(size), g = skin.getContext("2d"); g.fillStyle = "#fffaf0"; g.fillRect(0, 0, size, size); g.drawImage(paint, 0, 0, size, size); if (decal) g.drawImage(decal, 0, 0, size, size);
+  const marks = canvas(512), m = marks.getContext("2d"), one = canvas(512), o = one.getContext("2d"); m.fillStyle = "#000"; m.fillRect(0, 0, 512, 512); m.globalCompositeOperation = "lighter";
+  for (const [layer, colour] of [[glitter, "#f00"], [decal, "#0f0"]]) { if (!layer) continue; o.globalCompositeOperation = "copy"; o.drawImage(layer, 0, 0, 512, 512); o.globalCompositeOperation = "source-in"; o.fillStyle = colour; o.fillRect(0, 0, 512, 512); m.drawImage(one, 0, 0); }
+  return { skin, marks, mean: mean(skin, kit.ids) };
+}
+function mean(skin, ids) {
+  const n = 256, c = canvas(n), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(skin, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data, sum = Array.from({ length: 32 }, () => [0, 0, 0, 0]);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const s = sum[ids[(y * 4 + 2) * N + x * 4 + 2]], i = (y * n + x) * 4; for (let k = 0; k < 3; k++) s[k] += px[i + k] ** 2; s[3]++; }
+  return sum.map(s => (s[3] ? s.slice(0, 3).map(v => Math.sqrt(v / s[3]) / 255) : [1, .98, .94]));
+}
+export function readRegions(map) {
+  const c = canvas(), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(map, 0, 0); const px = g.getImageData(0, 0, N, N).data, ids = new Uint8Array(N * N);
+  for (let i = 0; i < ids.length; i++) ids[i] = Math.round(px[i * 4] / 8); return ids;
 }
