@@ -99,7 +99,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .counts .perfect b { color: var(--gold); } .counts .great b { color: var(--cyan); } .counts .miss b { color: var(--red); }
 .timing { font-size: 13px !important; opacity: .85; }
 
-#songs { width: 100%; padding: 10px; margin-bottom: 10px; font: inherit; color: inherit; background: #06122c; border: 1px solid var(--cyan-dim); border-radius: 6px; }
+.songs { display: grid; gap: 6px; margin-bottom: 12px; max-height: 26vh; overflow: auto; }
+.songs a { display: flex; justify-content: space-between; padding: 11px 12px; color: inherit; text-decoration: none; font-size: 14px; border: 1px solid var(--cyan-dim); border-radius: 6px; }
+.songs a[aria-current] { border-color: var(--cyan); background: rgba(79, 216, 255, .16); font-weight: 700; }
+.songs b { color: var(--gold); }
+.check { display: block; padding: 10px 0; font-weight: 600; } .check input { width: 20px; height: 20px; vertical-align: -4px; margin-right: 8px; accent-color: var(--cyan); }
+.check small { display: block; margin-left: 32px; font-weight: 400; opacity: .7; }
 #from-row { margin: 0 0 12px; } #from { flex: 1; }
 .badge { margin: 10px 0 0 !important; color: var(--gold); font-weight: 700; } .badge:empty { display: none; }
 #phone-status { margin-top: 12px; }

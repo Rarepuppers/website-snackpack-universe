@@ -260,7 +260,7 @@ jobs:
         with:
           node-version: "24"
       - name: Check System Beat rules
-        run: node --test play/labs/system-beat/dev/engine.test.cjs
+        run: node --test play/labs/system-beat/dev/*.test.cjs
       - name: Check System Beat songs and charts
         run: node play/labs/system-beat/dev/check-songs.mjs
 

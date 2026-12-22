@@ -257,3 +257,49 @@ test('the phone test tracks each route and needs Bluetooth plus one other', () =
   cals.push({ route: 'speaker', offsetMs: 80 });
   assert.equal(P.summary(cals, runs).routes[0].steady, false, 'the last three count');
 });
+
+// ---------- world rules ----------
+const beats = (...b) => b.map(beat => ({ beat }));
+const world = (notes, events) => E.prepareChart({ bpm: 120, bars: 8, notes,
+  sections: [{ name: 'a', from: 0, to: 8, energy: 1 }], events: [...events, { beat: 28, fx: 'gateBreak' }] });
+const pathOf = c => { const ev = E.buildEvents(c); return { ev, segs: E.buildPath(ev, c.speed, { motion: c.events }) }; };
+
+test('a shadow tile carries the Core 2 m straight on, then the path turns as usual', () => {
+  const c = world(beats(8, 10, 12, 28), [{ beat: 10, fx: 'shift' }]);
+  assert.deepEqual(E.checkChart(c), []);
+  const { ev, segs } = pathOf(c);
+  const plain = pathOf(world(beats(8, 10, 12, 28), []));
+  assert.deepEqual([ev[1].x, ev[1].z], [plain.ev[1].x, plain.ev[1].z], 'the tap itself does not move');
+  assert.deepEqual([ev[2].x - plain.ev[2].x, ev[2].z - plain.ev[2].z], [2, 0]);
+  assert.deepEqual(E.buildLandings(segs).map(l => [l.x, l.y, l.z, l.beat]), [[ev[1].x + 2, 0, ev[1].z, 10]]);
+  const a = E.posAt(segs, 3, 10), mid = E.posAt(segs, 3, 10.125);
+  assert.deepEqual([a.x, a.z], [ev[1].x, ev[1].z], 'the hop starts from the corner');
+  assert.ok(mid.y > 0.7);
+});
+
+test('a rewind runs backwards above the road for 4 beats, then snaps to where it began', () => {
+  const c = world(beats(8, 10, 12, 14, 16, 18, 28), [{ beat: 12, fx: 'rewind' }]);
+  assert.deepEqual(E.checkChart(c), []);
+  const { ev, segs } = pathOf(c);
+  assert.equal(ev[3].y, 0.6);
+  assert.ok(ev[3].x + -ev[3].z < ev[2].x + -ev[2].z, 'beat 14 is behind beat 12');
+  const [, back] = E.buildLandings(segs);
+  assert.deepEqual([back.x, back.y, back.z, back.beat], [ev[2].x, 0, ev[2].z, 16]);
+  assert.ok(ev[5].x + -ev[5].z > ev[2].x + -ev[2].z, 'and it goes on forward');
+});
+
+test('world rules never change when a tap is due', () => {
+  const notes = beats(8, 10, 12, 14, 16, 18, 28);
+  const run = E.createRun(world(notes, [{ beat: 8, fx: 'shift' }, { beat: 12, fx: 'rewind' }])), plain = E.createRun(world(notes, []));
+  assert.deepEqual(run.events.map(e => e.time), plain.events.map(e => e.time));
+});
+
+test('world rules in the wrong place are named', () => {
+  const says = (notes, events, text) => assert.ok(E.checkChart(world(notes, events)).some(p => p.includes(text)), text);
+  says(beats(8, 28), [{ beat: 10, fx: 'shift' }], 'shift at beat 10 needs a tap note');
+  says(beats(8, 10, 28), [{ beat: 10, fx: 'rewind' }], 'needs a tap at beat 14');
+  says(beats(8, 10, 12, 14, 28), [{ beat: 10, fx: 'rewind' }, { beat: 12, fx: 'shift' }], 'starts inside');
+  says([{ beat: 8, len: 2 }, { beat: 28 }], [{ beat: 8, fx: 'shift' }], 'needs a tap note');
+  says(beats(8, 10, 14, 14.5, 28), [{ beat: 10, fx: 'rewind' }], 'leave a full beat after the snap back');
+  says(beats(8, 24, 28), [{ beat: 24, fx: 'rewind' }], 'runs into the Gate');
+});
