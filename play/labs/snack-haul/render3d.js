@@ -134,6 +134,62 @@ function canvasTex(w, h, paint) {
   return t;
 }
 
+// The approach board is on the far verge, where the whole name is visible
+// before the building enters the side camera. Keep UNLOAD HERE independent.
+const DEPOT_COLOURS = {
+  bakery: "#9a3828", dunes: "#08675e", harbour: "#17476d", frost: "#275d94",
+  chilli: "#962928", market: "#562964", northpole: "#126052"
+};
+const SHOP_NAMES = {
+  mabel: "Mabel’s Bakery", dot: "Dot’s Dairy", comb: "The Harbour Office",
+  yolanda: "Frost’s Parlour", pepper: "Pete’s Popcorn Cart", nora: "Nora’s Night Market",
+  crust: "Crust’s Mill", brie: "Brie’s Creamery"
+};
+
+function destinationSign(game, theme, customer) {
+  const workshop = game.delivery.orderKind === "workshop" && game.delivery.customer;
+  const name = customer ? SHOP_NAMES[customer.id] || customer.name
+    : workshop ? workshop + "’s Workshop" : game.region.name + " Depot";
+  const badge = customer ? "art/customer_" + customer.id
+    : workshop ? "art/customer_" + workshop.toLowerCase()
+    : "ui/goal_" + (theme.id === "northpole" ? "presents" : theme.id);
+  const colour = DEPOT_COLOURS[theme.id] || DEPOT_COLOURS.bakery;
+  const icon = texture(badge + ".webp");
+  const map = canvasTex(768, 208, (c, w, h) => {
+    function panel(inset, radius, fill) {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(inset, inset, w - inset * 2, h - inset * 2, radius);
+      c.fill();
+    }
+    panel(0, 38, "#502a20");
+    panel(7, 32, "#cf8346");
+    panel(17, 24, "#ffdb91");
+    panel(23, 18, colour);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "900 72px sans-serif";
+    c.fillStyle = "#fff8dc";
+    if (theme.night) {
+      c.shadowBlur = 10;
+      c.shadowColor = "#ffb530";
+    }
+    c.fillText(name, icon ? 466 : w / 2, h / 2 + 4, icon ? 525 : w - 86);
+  });
+  if (icon) whenReady(icon, () => {
+    const c = map.image.getContext("2d");
+    c.shadowBlur = 0;
+    c.fillStyle = "#ffe5a4";
+    c.beginPath(); c.arc(110, 104, 74, 0, Math.PI * 2); c.fill();
+    c.drawImage(icon.image, 36, 30, 148, 148);
+    map.needsUpdate = true;
+  });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 1.6),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+  board.name = "Destination: " + name;
+  return board;
+}
+
 // ════ Trucks ══════════════════════════════════════════════════════
 const PAINT = { rooute: ["#1f7a4d", "#f5b82e"], sleigh: ["#d6342c", "#f2c14e"], tuktuk: ["#3fb7a6", "#fff3d6"], monster: ["#7a3fb8", "#f4c21f"], pickup: ["#d8452e", "#f2e2c4"], van: ["#f2ead8", "#e7a23c"], buggy: ["#f4c21f", "#2d2d33"], hauler: ["#2f6fb8", "#f2f2ee"] };
 
@@ -1868,6 +1924,14 @@ export class World3D {
       for (let i=-6;i<=6;i++) depot.add(new THREE.ConeGeometry(.32,.63,4),i%2 ? "#e54c34" : "#ffce58",m(t.zoneStart+i*.55,zy+4.35+.014*i*i,-3.8,0,0,Math.PI));
     }
     const customer = game.delivery.order ? SH.CUSTOMERS[game.delivery.shop ?? game.delivery.customer] : null;
+    const destination = destinationSign(game, theme, customer);
+    destination.position.set(t.total - 5.75, zy + 3.92, -2.8);
+    scene.add(destination);
+    for (const side of [-1, 1]) {
+      const postX = destination.position.x + side * 2.55;
+      depot.add(box(.18, 4.75, .18), "#76432b", m(postX, zy + 2.35, -3));
+      depot.add(box(.28, .12, .28), "#efb44e", m(postX, zy + 4.78, -3));
+    }
     const shop = customer && authoredModel("road/shop_" + customer.id);
     const doorway = shop && shop.getObjectByName("doorway");
     if (doorway) {
@@ -1877,10 +1941,11 @@ export class World3D {
       const board = shop.getObjectByName("sign");
       if (board) {
         const map = canvasTex(512, 128, (x, w, h) => {
-          x.clearRect(0, 0, w, h);
-          x.fillStyle = "#fff1d9"; x.font = "800 56px sans-serif";
+          x.fillStyle = "#ffdb91"; x.beginPath(); x.roundRect(0, 0, w, h, 18); x.fill();
+          x.fillStyle = DEPOT_COLOURS[theme.id]; x.beginPath(); x.roundRect(7, 7, w - 14, h - 14, 12); x.fill();
+          x.fillStyle = "#fff8dc"; x.font = "900 64px sans-serif";
           x.textAlign = "center"; x.textBaseline = "middle";
-          x.fillText(customer.name, w / 2, h / 2, w - 38);
+          x.fillText(customer.name, w / 2, h / 2 + 3, w - 38);
         });
         const lettering = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
         lettering.position.copy(board.getWorldPosition(new THREE.Vector3()));
