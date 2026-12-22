@@ -65,7 +65,7 @@ The iOS section sits below the homepage hero. Brain Games Vol. 1 has its officia
 
 - [209453b](https://github.com/Rarepuppers/website-snackpack-universe/commit/209453b) improved FreeCell help and shared game-status contrast.
 - [6551629](https://github.com/Rarepuppers/website-snackpack-universe/commit/6551629) fixed Thirteen, 2048 and Killer Sudoku save and input behavior and added reminder displays and first-move counts.
-- [b942795](https://github.com/Rarepuppers/website-snackpack-universe/commit/b942795) added quick rules, a worked opening trick and a guide-to-game count. See the [arcade plan](../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md#5-measurement-calendar) for the late-December review. Live browser checks verified the event requests. GoatCounter receipt was unverified.
+- [b942795](https://github.com/Rarepuppers/website-snackpack-universe/commit/b942795) added quick rules, a worked opening trick and a guide-to-game count. See the [arcade plan](../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md#decisions-still-open) for the late-December review. Live browser checks verified the event requests. GoatCounter receipt was unverified.
 
 ## 2026-11-26 - Credit footer on every printed book page
 

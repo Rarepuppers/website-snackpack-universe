@@ -10,7 +10,7 @@ The separate web editions of five existing library games live under
 `play/brain-games/ports/`. Edit the browser views there. Regenerate the rules,
 puzzle packs and fleet art with `node scripts/sync-brain-web-ports.cjs` in the
 app checkout. Use `--check` to compare outputs. Keep these editions out of
-the 52-game native Arcade list. Page metadata and instructions are in
+the 58-game native Arcade list. Page metadata and instructions are in
 `scripts/brain-ports.cjs`. Rebuild with the command above, then run
 `node scripts/build-arcade-schema.mjs` and `node scripts/build-game-counts.mjs`.
 
