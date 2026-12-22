@@ -79,7 +79,7 @@ body:not(.loading) #loader{opacity:0;pointer-events:none}
 @media (orientation:portrait){
  :root{--s:clamp(44px,min(13.4vw,7.6dvh),96px);--paper:min(calc(100vw - 2*var(--g)),calc(100dvh - 5.4*var(--s) - 11*var(--g)))}
  #desk{padding:max(calc(var(--g)*2.4),env(safe-area-inset-top)) var(--g) max(var(--g),env(safe-area-inset-bottom));grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
- .tools{flex-direction:row;--t:min(var(--s),calc((100vw - 11.5*var(--g))/7))}.tools button{width:var(--t);height:var(--t)}.tool[aria-pressed=true]{transform:scale(1.06) rotate(-3deg)}.gap{width:var(--g);height:0}
+ .tools{flex-direction:row;--t:min(var(--s),calc((100vw - 13.5*var(--g))/7))}.tools button{width:var(--t);height:var(--t)}.tool[aria-pressed=true]{transform:scale(1.06) rotate(-3deg)}.gap{width:var(--g);height:0}
  .side{flex-direction:column;gap:calc(var(--g)*1.6)}
  .colours{grid-template-columns:repeat(5,1fr);gap:calc(var(--g)*1.6)}
  .go{display:flex;gap:calc(var(--s)*.3)}
