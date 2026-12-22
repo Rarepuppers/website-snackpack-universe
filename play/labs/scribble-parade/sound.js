@@ -38,6 +38,7 @@ export const sfx = {
   snore: () => { puff(.55, 420, { vol: .16, q: 3 }); tone(150, 110, .5, { vol: .1 }); },
   lullaby: i => { const m = [659, 523, 587, 392, 440, 523, 392, 330][i % 8] / 2; tone(m * 2, m * 2, 1.3, { vol: .09 }); tone(m, m, 1.5, { type: "triangle", vol: .06 }); },
   tada: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .34, { type: "triangle", vol: .22, at: i * .085 })),
+  camera: () => { puff(.04, 3200, { vol: .35 }); puff(.06, 2100, { vol: .3, at: .09 }); tone(1175, 1568, .16, { type: "triangle", vol: .14, at: .2 }); },
   beat: i => { tone(i % 4 ? 160 : 110, 55, .13, { vol: i % 4 ? .28 : .5 }); if (i % 2) puff(.06, 5200, { vol: .13 }); const m = [0, 2, 4, 2, 5, 4, 2, 1][i % 8]; tone(PENTA[m], PENTA[m], .17, { type: "triangle", vol: .13 }); },
 };
 export function scribble(speed) {                 // continuous crayon rub; 0 stops it
