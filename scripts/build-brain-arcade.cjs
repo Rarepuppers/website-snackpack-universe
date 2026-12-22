@@ -21,6 +21,10 @@ function release(text, folder, file) {
       .replace('</main>', '  <p style="margin-top:20px"><a href="../../../privacy/arcade/">Arcade privacy</a></p>\n</main>')
       .replace('  <script defer src="library.js"></script>\n','')
       .replace(/^ *<script defer src="catalog.js"><\/script>$/m,'')
+    // Set the destination in the same parse as the link. Even an immediate
+    // tap while the external game scripts load must return to the right grid.
+    if (!home) text = text.replace('<script src="../arcade/return-link.js"></script>',
+      () => '<script>\n'+fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8')+'</script>')
     const scripts = '<script src="'+(home?'':'../arcade/')+'catalog.js"></script>\n<script src="'+(home?'':'../arcade/')+'library.js"></script>\n<script src="../../game-events.js"></script>\n'
     text = text.replace('<title>',scripts+'<title>')
     if (home) {

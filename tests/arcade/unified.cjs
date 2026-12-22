@@ -30,7 +30,11 @@ async function run(browser) {
   await p.waitForFunction(()=>SP_EVENTS_DEBUG.includes('/arcade/akari/hub-view'))
   assert(!p.url().includes('bulbs'))
   assert(!(await p.evaluate(()=>SP_EVENTS_DEBUG.some(e=>e.includes('bulbs')||e.endsWith('/start')))))
+  // A slow or missing enhancement script cannot change the return target.
+  await p.route('**/arcade/return.js',r=>r.abort(),{times:1})
   await a.click()
+  assert.equal(await p.locator('.arcade-return').getAttribute('href'),'/play/?back=1#games')
+  await p.reload()
   await p.getByText('Reveal',{exact:true}).click()
   assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG),[])
   await p.click('.arcade-return')

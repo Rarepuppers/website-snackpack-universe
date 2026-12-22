@@ -54,6 +54,21 @@ footer+p{font-size:14px;color:#695745}
 <script src="../table-art/presentation.js"></script>
 <main>
 <header><div><small><a class="arcade-return" href="../arcade/index.html">‹ All games</a></small><h1>Dominoes</h1></div><b id="goal"></b></header>
+<script>
+'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script>
 <script src="../arcade/return.js"></script>
 <details><summary>How to play</summary>
 <p>Pick a tile with a green edge. Match either open end, reading each row from left to right. A blank counts as zero. If a tile fits both ends, choose where to play it.</p>
