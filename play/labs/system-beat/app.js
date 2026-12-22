@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 
 const E = window.SBEngine;
 const P = window.SBPhoneTest;
+const G = window.SBProgress;
 const Q = new URLSearchParams(location.search);
 // Songs come from songs/index.json. Drafts show in the picker only with ?drafts or by direct link.
 const SONGS = (await (await fetch('songs/index.json', { cache: 'no-cache' })).json()).songs;
@@ -10,7 +11,6 @@ const SONG = SONGS.find(s => s.id === Q.get('song')) || SONGS.find(s => s.status
 const CHART = SONG.id === 'lab' ? window.SB_CHART : E.prepareChart(await (await fetch(SONG.chart, { cache: 'no-cache' })).json());
 const BOT = Q.has('bot');
 const SHOW_FPS = Q.has('fps');
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPB = 60 / CHART.bpm;
 const SPEED = CHART.speed;
 const $ = id => document.getElementById(id);
@@ -22,6 +22,10 @@ const store = {
 };
 // Every audio route has its own delay, so each keeps its own offset.
 let route = store.get('route', null);
+let reduced = store.get('reduced', matchMedia('(prefers-reduced-motion: reduce)').matches);
+// What the player has earned. A save from a newer version is left alone.
+const loaded = store.get('progress', null);
+let { save: progress, newer } = loaded ? G.load(loaded) : { save: G.fromLab(store.get('best', {})), newer: false };
 let calibMs = store.get('offsets', {})[route] ?? store.get('offset_ms', 0);
 function saveOffset(ms) {
   calibMs = ms; store.set('offset_ms', ms);
@@ -41,6 +45,7 @@ function ensureCtx() {
   if (!ctx) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iOS */ }
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    ctx.onstatechange = () => { if (ctx.state !== 'running' && state === 'play') pause(); }; // a phone call or Siri
     const b = ctx.createBuffer(1, 1, 22050); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start();
   }
   return ctx.state === 'running' ? Promise.resolve() : ctx.resume();
@@ -88,7 +93,7 @@ function songTimeAt(ts) {
 
 // ---------- level geometry ----------
 const events = E.buildEvents(CHART);
-const segs = E.buildPath(events, SPEED);
+const segs = E.buildPath(events, SPEED, { motion: CHART.events });
 const tiles = E.buildTiles(segs, SPEED);
 const LAST = events[events.length - 1];
 const lastBeat = LAST.beat;
@@ -141,6 +146,20 @@ const texCorner = canvasTex(128, 128, (g, w, h) => {
   g.lineWidth = 9; g.lineJoin = 'round'; g.lineCap = 'round';
   g.beginPath(); g.moveTo(44, 34); g.lineTo(78, 64); g.lineTo(44, 94); g.stroke(); // chevron to +u = the new direction
 });
+// Each kind of corner has its own mark, so none of them relies on colour.
+function texMark(frame, glow, mark) {
+  return canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#10204a'; g.fillRect(0, 0, w, h); grid(g, w, h, 0.18);
+    g.strokeStyle = frame; g.lineWidth = 7; g.shadowColor = glow; g.shadowBlur = 14; g.strokeRect(5, 5, w - 10, h - 10);
+    g.lineWidth = 9; g.lineJoin = 'round'; g.lineCap = 'round'; mark(g);
+  });
+}
+const lines = (...paths) => g => { for (const p of paths) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } };
+const texHoldStart = texMark('#e0b8ff', '#c07bff', lines([[34, 64], [96, 64]], [[34, 42], [34, 86]], [[96, 42], [96, 86]])); // a bar to hold across
+const texRelease = texMark('#e0b8ff', '#c07bff', g => { g.beginPath(); g.arc(64, 64, 26, 0, Math.PI * 2); g.stroke(); }); // open ring: let go
+const texShift = texMark('#7ff5ff', '#46f0ff', lines([[30, 34], [58, 64], [30, 94]], [[66, 34], [94, 64], [66, 94]])); // double chevron: jump lanes
+const texRewind = texMark('#ffe2a0', '#ffcf6a', lines([[28, 34], [28, 94]], [[44, 34], [68, 64], [44, 94]], [[74, 34], [98, 64], [74, 94]])); // bar and double chevron, pointing back
+const texLanding = texMark('#ffffff', '#ffffff', lines([[64, 40], [64, 88]], [[40, 64], [88, 64]])); // cross: come down here
 const texStart = canvasTex(128, 128, (g, w, h) => {
   g.fillStyle = '#10204a'; g.fillRect(0, 0, w, h); grid(g, w, h, 0.2);
   g.strokeStyle = '#a8efff'; g.lineWidth = 6; g.shadowColor = '#4fd8ff'; g.shadowBlur = 14; g.strokeRect(5, 5, w - 10, h - 10);
@@ -180,6 +199,7 @@ function resetLayer(L) {
   L.items.forEach((_, i) => { L.mesh.setMatrixAt(i, HIDDEN); L.mesh.setColorAt(i, L.base[i]); });
   L.mesh.instanceMatrix.needsUpdate = true; if (L.mesh.instanceColor) L.mesh.instanceColor.needsUpdate = true;
 }
+let rewindK = 0; // eases to 1 while the path runs backwards
 function updateLayer(L, beat, pulse, now) {
   if (!L.items.length) return;
   const lo = lowerBound(L.items, beat - 11), hi = lowerBound(L.items, beat + 7.5) - 1;
@@ -189,9 +209,10 @@ function updateLayer(L, beat, pulse, now) {
     let y = -0.175, s = 1;
     if (a > 4) { const k = Math.min(1, (7.5 - a) / 3.5); y -= (1 - easeOutBack(k)) * 6; s = 0.35 + 0.65 * k; }
     else if (a < -1.5) { const k = -1.5 - a; y -= k * k * 0.45; }
+    if (a < 0 && it.sign !== -1) y -= rewindK * 7; // clear the old road from under a rewind
     if (Math.abs(a) < 6) y += pulse * 0.14 * (1 - Math.abs(a) / 6);
-    dummy.position.set(it.x, y, it.z);
-    dummy.rotation.set(0, it.dir === 1 ? 0 : Math.PI / 2, 0);
+    dummy.position.set(it.x, y + (it.y || 0), it.z);
+    dummy.rotation.set(0, (it.dir === 1 ? 0 : Math.PI / 2) + (it.sign < 0 ? Math.PI : 0), 0);
     dummy.scale.set(it.len || 1, 1, s);
     dummy.updateMatrix();
     L.mesh.setMatrixAt(i, dummy.matrix);
@@ -213,8 +234,15 @@ function flash(L, i, color, now, keep) {
 
 const tileLayer = makeLayer(tiles.filter(t => !t.hold), texTile);
 const holdLayer = makeLayer(tiles.filter(t => t.hold), texHold);
-const cornerItems = events.map(e => ({ x: e.x, z: e.z, beat: e.beat, dir: e.dirOut, len: 1, kind: e.kind }));
-const cornerLayer = makeLayer(cornerItems, texCorner, it => it.kind === 'release' ? new THREE.Color(0.95, 0.65, 1.35) : new THREE.Color(1, 1, 1));
+const cornerKind = e => e.rule || (e.kind === 'release' ? 'release' : e.hold ? 'hold' : 'tap');
+const CORNER_TEX = { tap: texCorner, hold: texHoldStart, release: texRelease, shift: texShift, rewind: texRewind };
+const corners = Object.entries(CORNER_TEX).map(([kind, tex]) => makeLayer(
+  events.filter(e => cornerKind(e) === kind).map(e => ({ x: e.x, y: e.y, z: e.z, beat: e.beat, dir: e.dirOut, sign: e.outSign, len: 1, i: e.i })), tex));
+// A rewind lands on the corner it left, so landings sit a hair lower to avoid flicker.
+const landingLayer = makeLayer(E.buildLandings(segs).map(l => ({ ...l, y: l.y - 0.02, len: 1 })), texLanding);
+const LAYERS = [tileLayer, holdLayer, ...corners, landingLayer];
+const cornerAt = [];
+for (const L of corners) L.items.forEach((it, k) => { cornerAt[it.i] = [L, k]; });
 const startPad = new THREE.Mesh(tileGeo, [sideMat, sideMat, topMat(texStart), sideMat, sideMat, sideMat]);
 startPad.position.set(0, -0.175, 0); scene.add(startPad);
 
@@ -311,10 +339,10 @@ function spawn(x, y, z, vx, vy, vz, c, size, life, grav = 0) {
   pPos.set([x, y, z], i * 3); pVel.set([vx, vy, vz], i * 3); pRGB.set([c.r, c.g, c.b], i * 3);
   pLife[i] = life; pMax[i] = life; pBase[i] = size; pGrav[i] = grav;
 }
-function burst(x, z, c, n, speed = 4) {
+function burst(x, z, c, n, speed = 4, y = 0) {
   for (let k = 0; k < n; k++) {
     const a = rand() * Math.PI * 2, s = speed * (0.4 + rand() * 0.8);
-    spawn(x, 0.3, z, Math.cos(a) * s, 1.5 + rand() * 3, Math.sin(a) * s, c, 0.35 + rand() * 0.3, 0.45 + rand() * 0.35, -9);
+    spawn(x, 0.3 + y, z, Math.cos(a) * s, 1.5 + rand() * 3, Math.sin(a) * s, c, 0.35 + rand() * 0.3, 0.45 + rand() * 0.35, -9);
   }
 }
 function updateParticles(dt) {
@@ -339,7 +367,7 @@ const COL = {
 // ---------- camera ----------
 const FWD = new THREE.Vector3(1, 0, -1).normalize();
 const camPos = new THREE.Vector3(-9, 9, 9), camLook = new THREE.Vector3();
-let shake = 0;
+let shake = 0, viewK = 0;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -349,13 +377,13 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 // ---------- game state ----------
-let state = 'loading'; // loading | title | phone | calib | play | paused | failed | tbc | results
-let run = null, gateBroken = false, gateBeat = null, pausedAt = 0, botI = 0, fxI = 0;
+let state = 'loading'; // loading | title | phone | settings | calib | play | paused | failed | tbc | results
+let run = null, runAccess = 'owned', gateBroken = false, gateBeat = null, pausedAt = 0, botI = 0, fxI = 0;
 const inputs = new Set(); // fingers and keys that are down
 let holder = null;        // the one gripping the current hold
 const hud = $('hud');
 
-function show(id) { for (const s of ['title', 'calib', 'paused', 'failed', 'results', 'tbc', 'phone']) $(s).hidden = s !== id; }
+function show(id) { for (const s of ['title', 'calib', 'paused', 'failed', 'results', 'tbc', 'phone', 'settings']) $(s).hidden = s !== id; }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200); }
 
 function renderHp() {
@@ -363,7 +391,7 @@ function renderHp() {
   $('hp').innerHTML = mode === 'practice' ? '' : Array.from({ length: s.maxHp }, (_, i) => `<i class="${i < s.hp ? 'on' : 'lost'}"></i>`).join('');
 }
 function resetLevel() {
-  for (const L of [tileLayer, holdLayer, cornerLayer]) resetLayer(L);
+  for (const L of LAYERS) resetLayer(L);
   gate.visible = true; gate.material.opacity = 0; gateBroken = false; gateBeat = null;
   core.visible = true; coreBall.scale.setScalar(1);
   pLife.fill(0);
@@ -372,6 +400,7 @@ async function startRun() {
   await ensureCtx();
   const practice = mode === 'practice', from = practice ? fromBeat : 0;
   run = E.createRun(CHART, { hunter: mode === 'hunter', practice, from });
+  runAccess = G.access(SONG.id, progress, { full: true, ids: SONGS.map(s => s.id) }); // the lab opens every song
   botI = 0; inputs.clear(); holder = null;
   fxI = CHART.events.findIndex(e => e.beat >= from);
   resetLevel();
@@ -387,7 +416,9 @@ function pause() {
   pausedAt = clock.song; stopSong(0.05); state = 'paused'; inputs.clear(); holder = null; show('paused');
   run.rewind(pausedAt - calibS() * rate);
 }
-function resume() {
+async function resume() {
+  await ensureCtx();
+  if (state !== 'paused') return;
   show(null); state = 'play';
   startSong(Math.max(-2 * SPB, pausedAt - 2 * SPB)); // rewind two beats so the player can find the pulse
 }
@@ -396,7 +427,7 @@ function fail() {
   state = 'failed'; stopSong(0.6);
   const p = posAt(clock.song / SPB);
   burst(p.x, p.z, COL.red, 60, 6);
-  if (!REDUCED) shake = 0.5;
+  if (!reduced) shake = 0.5;
   $('fail-text').textContent = mode === 'hunter' ? 'Hunter mode: one miss ends the run.' : 'Your HP reached zero.';
   logRun(true);
   setTimeout(() => { if (state === 'failed') show('failed'); }, 700);
@@ -410,14 +441,14 @@ function breakGate() {
     const c = [COL.red, COL.violet, COL.white][k % 3];
     spawn(LAST.x + off.x, 1.7 + off.y, LAST.z + off.z, n.x * (5 + rand() * 12) + (rand() - 0.5) * 7, (rand() - 0.3) * 7, n.z * (5 + rand() * 12) + (rand() - 0.5) * 7, c, 0.4 + rand() * 0.5, 1 + rand() * 1.2, -5);
   }
-  const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; if (!REDUCED) { f.classList.add('go'); shake = 0.7; }
+  const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; if (!reduced) { f.classList.add('go'); shake = 0.7; }
 }
 // The chart's own cues. The Gate breaks on the downbeat even while its last note can still be hit.
 function playFx(beat) {
   for (; fxI >= 0 && fxI < CHART.events.length && CHART.events[fxI].beat <= beat; fxI++) {
     const { fx } = CHART.events[fxI];
     if (fx === 'gateBreak') breakGate();
-    else if (!REDUCED) shake = Math.max(shake, fx === 'drop' ? 0.45 : 0.15);
+    else if (!reduced && (fx === 'drop' || fx === 'accent')) shake = Math.max(shake, fx === 'drop' ? 0.45 : 0.15);
   }
 }
 function finish() {
@@ -436,11 +467,11 @@ function showJudge(g) {
 function processFeed(now) {
   for (const f of run.drain()) {
     const e = events[f.e.i]; // the run has its own event list; geometry lives on the shared one
-    if (f.silent) { flash(cornerLayer, e.i, COL.miss, now, 0.5); continue; }
+    if (f.silent) { flash(...cornerAt[e.i], COL.miss, now, 0.5); continue; }
     showJudge(f.grade);
-    flash(cornerLayer, e.i, COL[f.grade], now, f.grade === 'miss' ? 0.6 : 0.35);
-    if (f.grade === 'miss') { renderHp(); if (!REDUCED) shake = Math.max(shake, 0.25); }
-    else burst(e.x, e.z, f.grade === 'perfect' ? COL.perfect : e.kind === 'release' ? COL.violet : COL.great, f.grade === 'perfect' ? 16 : 9);
+    flash(...cornerAt[e.i], COL[f.grade], now, f.grade === 'miss' ? 0.6 : 0.35);
+    if (f.grade === 'miss') { renderHp(); if (!reduced) shake = Math.max(shake, 0.25); }
+    else burst(e.x, e.z, f.grade === 'perfect' ? COL.perfect : e.kind === 'release' ? COL.violet : COL.great, f.grade === 'perfect' ? 16 : 9, 4, e.y);
     if (navigator.vibrate && f.grade === 'perfect' && store.get('haptics', false)) navigator.vibrate(6);
   }
   const s = run.state;
@@ -536,12 +567,16 @@ function draw(beat, dt, now) {
   const frac = ((beat % 1) + 1) % 1;
   const pulse = beat > 0 && beat < lastBeat + 1 ? Math.exp(-frac * 5) * energy : 0;
 
-  for (const L of [tileLayer, holdLayer, cornerLayer]) updateLayer(L, beat, pulse, now);
+  // Turn the view round a beat early, so the player sees the road before it reverses.
+  const early = posAt(Math.min(beat + 1, lastBeat)).sign < 0, reversing = posAt(Math.min(beat, lastBeat)).sign < 0;
+  rewindK += ((reversing ? 1 : 0) - rewindK) * (1 - Math.exp(-dt * 7));
+  viewK += ((early ? 1 : 0) - viewK) * (1 - Math.exp(-dt * 5));
+  for (const L of LAYERS) updateLayer(L, beat, pulse, now);
   startPad.visible = beat < 9;
 
   // Core position: on the path, then launched through the Gate.
   let p = posAt(Math.min(beat, lastBeat));
-  let cx = p.x, cz = p.z, cy = 0.42;
+  let cx = p.x, cz = p.z, cy = 0.42 + p.y;
   const over = beat - lastBeat;
   if (over > 0) {
     const d = over * SPEED * (1 + over * 0.9), dir = E.DIRS[LAST.dirOut];
@@ -571,7 +606,7 @@ function draw(beat, dt, now) {
       if (a > 2.5) break;
       const ring = rings[shown++];
       ring.visible = true;
-      ring.position.set(e.x, 0.03, e.z);
+      ring.position.set(e.x, 0.03 + e.y, e.z);
       ring.scale.setScalar(0.75 + Math.max(0, a) * 1.15);
       ring.material.opacity = Math.min(1, (2.5 - a) / 1.5) * 0.95;
       ring.material.color.copy(Math.abs(a * SPB) <= 0.045 ? COL.perfect : e.kind === 'release' ? COL.violet : COL.cyan);
@@ -598,10 +633,12 @@ function draw(beat, dt, now) {
   const tz = over > 0 ? fp.z + E.DIRS[LAST.dirOut][1] * Math.min(over, 1.2) * SPEED : cz;
   const portrait = innerWidth < innerHeight;
   const back = portrait ? 11 : 10, up = portrait ? 12.5 : 8.5, ahead = portrait ? 8.5 : 4.5;
-  const want = new THREE.Vector3(tx - FWD.x * back, up, tz - FWD.z * back);
+  const lead = viewK * (portrait ? 9 : 6); // slide the view towards a reversed road
+  const vx = tx - FWD.x * lead, vz = tz - FWD.z * lead;
+  const want = new THREE.Vector3(vx - FWD.x * back, up + viewK * 2, vz - FWD.z * back);
   const k = 1 - Math.exp(-dt * (state === 'play' ? 6 : 3));
   camPos.lerp(want, k);
-  camLook.lerp(new THREE.Vector3(tx + FWD.x * ahead, 0, tz + FWD.z * ahead), k);
+  camLook.lerp(new THREE.Vector3(vx + FWD.x * ahead, 0, vz + FWD.z * ahead), k);
   camera.position.copy(camPos);
   if (shake > 0.001) { camera.position.x += (rand() - 0.5) * shake; camera.position.y += (rand() - 0.5) * shake; shake *= Math.exp(-dt * 7); }
   camera.lookAt(camLook);
@@ -609,7 +646,17 @@ function draw(beat, dt, now) {
 }
 
 // ---------- title, results, log ----------
-function bestKey() { return `${SONG.id === 'lab' ? '' : SONG.id + '_'}${mode}_${rate}`; }
+function saveProgress() { if (!newer) store.set('progress', progress); }
+function record(failed) {
+  const s = run.state, b = run.badges();
+  if (BOT) return null;
+  const r = G.record(progress, { song: SONG.id, mode, rate, failed, from: mode === 'practice' ? fromBeat : 0, rank: run.rank(), acc: run.accuracy(),
+    score: Math.round(s.score), perfects: s.counts.perfect, access: runAccess, ...b });
+  progress = r.save; saveProgress();
+  return r.out;
+}
+function bestKey() { return `${mode}_${rate}`; }
+const bestHere = () => ((progress.songs[SONG.id] || {}).best || {})[bestKey()];
 function showTitle() {
   show('title');
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
@@ -617,8 +664,21 @@ function showTitle() {
   $('calib-readout').textContent = `${route ? P.ROUTES[route] + ' · ' : ''}Offset ${calibMs > 0 ? '+' : ''}${calibMs} ms`;
   $('from-row').hidden = mode !== 'practice';
   $('from').textContent = fromBeat ? `From bar ${fromBeat / CHART.beatsPerBar + 1}` : 'From the start';
-  const best = store.get('best', {})[bestKey()];
+  const best = bestHere();
   $('best').textContent = best ? `Best here: ${best.rank} · ${(best.acc * 100).toFixed(1)}% · ${best.score.toLocaleString()}` : '';
+}
+function renderSongs() {
+  const listed = SONGS.filter(s => s.status === 'live' || Q.has('drafts') || s === SONG);
+  $('songs').hidden = listed.length < 2;
+  $('songs').replaceChildren(...listed.map(s => {
+    const a = document.createElement('a'), u = new URL(location.href), r = progress.songs[s.id] || {};
+    u.searchParams.set('song', s.id); a.href = u;
+    if (s === SONG) a.setAttribute('aria-current', 'true');
+    const name = document.createElement('span'); name.textContent = (s.title || 'Timing test') + (s.status === 'draft' ? ' (draft)' : '');
+    const best = document.createElement('b'); best.textContent = [r.allPerfect ? '★' : r.fullCombo ? '◆' : '', G.bestRank(progress, s.id) || '–'].join(' ').trim();
+    best.setAttribute('aria-label', `Best rank ${G.bestRank(progress, s.id) || 'none'}${r.allPerfect ? ', All Perfect' : r.fullCombo ? ', Full Combo' : ''}`);
+    a.append(name, best); return a;
+  }));
 }
 function timingSummary() {
   const st = E.stats(run.state.offsets.map(d => d / rate * 1000));
@@ -644,9 +704,9 @@ function showResults() {
     btn.hidden = false; btn.textContent = `Shift calibration by ${shift > 0 ? '+' : ''}${shift} ms`;
     btn.onclick = () => { calibMs = Math.max(-150, Math.min(300, calibMs + shift)); saveOffset(calibMs); btn.hidden = true; toast(`Offset now ${calibMs} ms`); };
   } else btn.hidden = true;
-  const best = store.get('best', {});
-  const prev = best[bestKey()];
-  if (!BOT && !practice && (!prev || s.score > prev.score)) { best[bestKey()] = { rank, acc, score: Math.round(s.score) }; store.set('best', best); }
+  const got = record(false);
+  $('reward').textContent = !got ? '' : [got.newBest && 'New best', got.hunterRank && `Hunter Rank ${got.hunterRank}`, ...got.titles.map(t => `Title: ${t}`)].filter(Boolean).join(' · ');
+  renderSongs();
 }
 function logRun(failed) {
   const s = run.state, st = timingSummary();
@@ -741,14 +801,16 @@ document.querySelectorAll('[data-route]').forEach(b => b.onclick = () => {
   showPhoneTest();
 });
 $('ep-world').textContent = CHART.world; $('ep-title').textContent = CHART.title;
-{
-  const listed = SONGS.filter(s => s.status === 'live' || Q.has('drafts') || s === SONG);
-  $('songs').hidden = listed.length < 2;
-  for (const s of listed) {
-    const o = new Option((s.title || 'Timing test') + (s.status === 'draft' ? ' (draft)' : ''), s.id, false, s === SONG); $('songs').add(o);
-  }
-  $('songs').onchange = e => { const u = new URL(location.href); u.searchParams.set('song', e.target.value); location.href = u; };
-}
+$('settings-open').onclick = () => { state = 'settings'; show('settings'); $('set-reduced').checked = reduced; $('set-haptics').checked = store.get('haptics', false); $('set-haptics').closest('label').hidden = !navigator.vibrate; };
+$('settings-done').onclick = () => { state = 'title'; showTitle(); };
+$('set-reduced').onchange = e => { reduced = e.target.checked; store.set('reduced', reduced); };
+$('set-haptics').onchange = e => { store.set('haptics', e.target.checked); if (e.target.checked) navigator.vibrate(20); };
+$('calib-reset').onclick = () => { saveOffset(0); openCalib(); };
+// Headphones plugged in, or a call: stop rather than let the timing slip.
+if (navigator.mediaDevices) navigator.mediaDevices.addEventListener?.('devicechange', () => {
+  if (state === 'play') pause();
+  toast('Audio device changed. Check the route in Phone test, or recalibrate.');
+});
 $('calib-open').onclick = openCalib;
 $('calib-go').onclick = calibBegin;
 $('calib-done').onclick = () => { cal.active = false; cal.timers.forEach(clearTimeout); state = 'title'; showTitle(); };
@@ -760,6 +822,7 @@ for (const id of ['quit-p', 'quit-f', 'quit-r']) $(id).onclick = quit;
 $('copy-log').onclick = copyLog;
 if (SHOW_FPS) $('fps').hidden = false;
 
+renderSongs();
 state = 'title'; showTitle();
 requestAnimationFrame(frame);
 // The track is pre-rendered from music.js by dev/render-song.mjs (rendering live took ~20 s).
