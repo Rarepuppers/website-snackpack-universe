@@ -156,3 +156,21 @@ body:not(.loading) #loader{opacity:0;pointer-events:none}
 #storybook.single .paperPair::after{display:none}
 #savedShelf.selected:has(#album:empty):has(#photos:empty)::after{content:"Colour a picture to start your album.";display:block;color:#532f20;text-align:center;padding:24px;font:bold 18px system-ui}
 @media (max-height:420px){#storybook.single .paperPair{width:38dvh}#shelf header{padding:6px 14px}#sections{padding:4px 0 9px}}
+#brushBox svg:nth-child(2),#brushBox[data-current=soft] svg:first-child{display:none}
+#brushBox[data-current=soft] svg:nth-child(2){display:block}
+#brushBox b{position:absolute;right:-3px;top:-4px;font:bold 16px/18px system-ui;border-radius:50%;background:#08766b;color:white;width:18px}
+#brushBox.paired b{font-size:0}
+#brushBox.paired b::after{content:"↔";font-size:15px}
+#brushBox[aria-pressed=true]{outline:3px solid var(--ink)}
+#brushes{margin:auto;padding:16px;background:#fff6df;color:var(--ink);border:4px solid white;border-radius:24px;box-shadow:0 7px #b87543}
+#brushes::backdrop{background:#38221899}
+#brushes div{display:flex;gap:10px}
+#brushes button{width:clamp(78px,24vw,110px);height:96px;font:700 13px system-ui;padding:7px 0}
+#brushes svg{width:54px;height:54px}
+#brushes .tint,#brushBox .tint{fill:var(--tint)}
+#brushes [aria-pressed=true]{background:#dcfff3;outline:3px solid #08766b;transform:none;box-shadow:none}
+#brushes #brushDone{margin:18px auto 0;height:44px;width:120px;border-radius:18px;background:#08766b;color:white;font-size:16px}
+.paper.mirrored::after{content:"";pointer-events:none;position:absolute;left:50%;inset-block:1%;border-left:2px dashed #08766b85;filter:drop-shadow(1px 0 white)}
+@media (orientation:portrait){.tools{gap:var(--g);--t:min(var(--s),calc((100vw - 10*var(--g))/8))}}
+@media (orientation:landscape) and (min-height:381px){.tools{gap:min(var(--g),1dvh)}.tools button{width:min(var(--s),11dvh);height:min(var(--s),11dvh)}}
+@media (orientation:landscape) and (max-height:380px){#book{grid-column:auto}}

@@ -9,8 +9,9 @@ const b=await chromium.launch();
 try {
 const p=await b.newPage();
 await p.addScriptTag({content:fs.readFileSync('colouring.js','utf8').replaceAll('export function','function')});
-const cycle=await p.evaluate(items=>Array.from({length:11},(_,i)=>daily(items,new Date(2026,11,27+i)).id),list.drawings);
-assert.equal(new Set(cycle).size,10);assert.equal(cycle[0],cycle[10]);
+const cycle=await p.evaluate(items=>Array.from({length:41},(_,i)=>daily(items,new Date(2026,11,27+i)).id),list.drawings);
+assert.equal(new Set(cycle).size,40);assert.equal(cycle[0],cycle[40]);
+assert(cycle.every(id=>list.drawings.some(item=>item.id===id && !item.free)));
 assert.equal(new Set(list.drawings.map(p=>p.id)).size,50);
 for(const [i,item] of list.drawings.entries()){
   const {data,regions,ink}=await p.evaluate(id=>{

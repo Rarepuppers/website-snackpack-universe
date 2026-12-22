@@ -94,11 +94,47 @@ export class Page {
     this.lay(f.r, f.box, t => { t.fillStyle = f.colour; if (f.t === 1) t.fillRect(...f.box.slice(0, 2), f.box[2] - f.box[0], f.box[3] - f.box[1]); else { t.beginPath(); t.arc(f.x, f.y, f.size * e, 0, TAU); t.fill(); } });
   }
   finishFills() { for (const f of this.fills) this.stepFill(f, 9); this.fills = []; }
-  begin(x, y, tool, colour) { this.remember(); this.stroke = { r: this.region(x, y), x, y, tool, colour, run: 0 }; this.move(x + .1, y); return this.stroke.r; }
+  begin(x, y, tool, colour, mirror = false) {
+    this.remember();
+    const start = x => ({ r: this.region(x, y), x, y, tool, colour, run: 0, next: 0 });
+    this.stroke = start(x);
+    if (mirror) this.stroke.twin = start(N - x);
+    this.move(x + .1, y);
+    return this.stroke.r;
+  }
   move(x, y) {
-    const s = this.stroke; if (!s) return; if (s.tool === "rubber") return this.rub(s, x, y); const sparkle = s.tool === "sparkle", marker = s.tool === "marker", W = sparkle ? 58 : marker ? 36 : 50, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
+    const s = this.stroke;
+    if (!s) return;
+    this.segment(s, x, y);
+    if (s.twin) this.segment(s.twin, N - x, y);
+  }
+  segment(s, x, y) {
+    if (s.tool === "rubber") return this.rub(s, x, y);
+    const sparkle = s.tool === "sparkle", marker = s.tool === "marker";
+    const soft = s.tool === "soft", rainbow = s.tool === "rainbow";
+    const W = soft ? 88 : sparkle ? 58 : marker ? 36 : 50, len = Math.hypot(x - s.x, y - s.y);
+    if (len < 1.5 && s.run) return;
     const pad = W / 2 + 3, box = [Math.min(x, s.x) - pad, Math.min(y, s.y) - pad, Math.max(x, s.x) + pad, Math.max(y, s.y) + pad];
     const line = (t, w) => { t.lineCap = "round"; t.lineWidth = w; t.beginPath(); t.moveTo(s.x, s.y); t.lineTo(x, y); t.stroke(); };
+    if (soft || rainbow) {
+      // Space dabs by travelled distance so touch sampling does not change the brush.
+      const dab = t => {
+        for (let d = s.next; d <= s.run + len; d += 5) {
+          const k = (d - s.run) / len, px = s.x + (x-s.x)*k, py = s.y + (y-s.y)*k;
+          if (soft) {
+            const wash = t.createRadialGradient(px,py,0,px,py,W/2);
+            wash.addColorStop(0,s.colour+"5c");
+            wash.addColorStop(1,s.colour+"00");
+            t.fillStyle = wash;
+          } else t.fillStyle = "hsl(" + (d * 1.1 % 360) + ",90%,58%)";
+          t.beginPath(); t.arc(px,py,W/2,0,TAU); t.fill();
+        }
+      };
+      this.lay(s.r, box, dab, { grain: rainbow });
+      this.lay(s.r, box, dab, { to: this.g, op: "destination-out" });
+      s.next = (Math.floor((s.run + len) / 5) + 1) * 5;
+      s.x = x; s.y = y; s.run += len; return;
+    }
     this.lay(s.r, box, t => { t.strokeStyle = s.colour; line(t, W); }, { grain: !sparkle && !marker });
     if (sparkle) {
       this.lay(s.r, box, t => { t.strokeStyle = "#fff"; line(t, W * .92); }, { to: this.g });
@@ -122,7 +158,21 @@ export class Page {
     const e = s.area ||= box.slice(); s.area = [Math.min(e[0], box[0]), Math.min(e[1], box[1]), Math.max(e[2], box[2]), Math.max(e[3], box[3])]; s.x = x; s.y = y; s.run += len;
   }
   end() {
-    const s = this.stroke; if (!s) return; this.stroke = null; if (!s.area) return this.commit(s.r);
+    const s = this.stroke; if (!s) return; this.stroke = null;
+    if (s.twin) {
+      // One undo restores both hands, even when each started in a different region.
+      if (!s.area && s.twin.r) this.touched.add(s.twin.r);
+      const bounds = q => {
+        if (q.area) return q.area;
+        const {x,y,w,h} = this.mask(q.r);
+        return [x,y,x+w,y+h];
+      };
+      const a = bounds(s), b = bounds(s.twin);
+      const x = Math.max(0,Math.floor(Math.min(a[0],b[0]))), y = Math.max(0,Math.floor(Math.min(a[1],b[1])));
+      const X = Math.min(N,Math.ceil(Math.max(a[2],b[2]))), Y = Math.min(N,Math.ceil(Math.max(a[3],b[3])));
+      return this.commit(s.area ? 0 : s.r, {x,y,w:Math.max(1,X-x),h:Math.max(1,Y-y)}, s.area ? [0,1,2] : [0,1]);
+    }
+    if (!s.area) return this.commit(s.r);
     const [x, y] = s.area.map(v => Math.max(0, Math.floor(v))), X = Math.min(N, Math.ceil(s.area[2])), Y = Math.min(N, Math.ceil(s.area[3])); this.commit(0, { x, y, w: Math.max(1, X - x), h: Math.max(1, Y - y) }, [0, 1, 2]);
   }
   cancel() { if (!this.stroke) return; this.end(); this.undo(); }
