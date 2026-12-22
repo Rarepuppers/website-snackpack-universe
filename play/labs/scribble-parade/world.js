@@ -93,7 +93,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
       fragmentShader: `uniform sampler2D t,ids;uniform float punch;varying vec2 vUv;void main(){if(punch>.5&&texture2D(ids,vUv).b>.02)discard;gl_FragColor=texture2D(t,vUv);if(!gl_FrontFacing)gl_FragColor.rgb=vec3(.93,.88,.8);
 #include <colorspace_fragment>
 }` });
-    const sheet = new THREE.Mesh(geo, mat); sheet.frustumCulled = false; this.scene.add(sheet); pal.group.visible = false; pal.flat = .015; if (!pal.home) pal.group.position.set(0, 0, 0); let at = 0, burst = false; sfx.rustle();
+    const sheet = new THREE.Mesh(geo, mat); sheet.userData.paperBurst = true; sheet.frustumCulled = false; this.scene.add(sheet); pal.group.visible = false; pal.flat = .015; if (!pal.home) pal.group.position.set(0, 0, 0); let at = 0, burst = false; sfx.rustle();
     return new Promise(done => this.fx.push(dt => {
       at += dt; u.wob.value = Math.min(1, at / .62); if (at > .62 && !burst) { burst = true; u.punch.value = 1; pal.group.visible = true; pal.do("hop", "wave"); pal.mark = 0; pal.bump(-3.4); sfx.tear(); setTimeout(sfx.tada, 160); buzz("reward"); this.shake = 1; this.pop(24, V3(0, 1.5, -.7), 4.2); this.pitchTo = .209; this.reveal = false; done(); }
       if (burst) { u.k.value = (at - .62) * 1.05; const s = Math.min(1, (at - .62) / .75); pal.flat = s >= 1 ? 1 : .015 + .985 * (1 + 2 ** (-9 * s) * Math.sin((s * 9 - .75) * 2.1) * (s > 0 ? 1 : 0)); pal.flat = Math.max(.015, pal.flat); }
@@ -159,6 +159,15 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
   tail(p) { return p.anchors.tail.clone().multiplyScalar(p.group.scale.x).applyAxisAngle(V3(0, 1, 0), p.group.rotation.y).add(p.group.position); }
   mouth(p) { return p.anchors.mouth.clone().multiplyScalar(p.group.scale.x).applyAxisAngle(V3(0, 1, 0), p.group.rotation.y).add(p.group.position); }
   // A picture of the picnic with its sky. Drawn straight after a render, while the frame is still there.
+  portrait(sky) {
+    // The reveal is still running. Keep the paper scraps and popcorn out of the book.
+    const hidden = [this.corn, this.bunting.group, ...this.magic,
+      ...this.scene.children.filter(o => o.userData.paperBurst),
+      ...this.pals.slice(1).map(p => p.group)].filter(o => o.visible);
+    hidden.forEach(o => { o.visible = false; });
+    try { return this.photo(sky); }
+    finally { hidden.forEach(o => { o.visible = true; }); }
+  }
   photo(sky, longest = 1280) {
     this.renderer.render(this.scene, this.camera); const s = this.renderer.domElement, k = Math.min(1, longest / Math.max(s.width, s.height)), c = Object.assign(document.createElement("canvas"), { width: Math.round(s.width * k), height: Math.round(s.height * k) }), g = c.getContext("2d");
     const fade = g.createLinearGradient(0, 0, 0, c.height); sky.forEach((q, i) => fade.addColorStop([0, .52, 1][i], q)); g.fillStyle = fade; g.fillRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0, c.width, c.height); return c;

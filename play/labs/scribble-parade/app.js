@@ -8,6 +8,7 @@ import { json, url } from "./assets.js";
 import { STICKERS, loadStickers } from "./stickers.js";
 import { Gift, giftArt, giftKit } from "./gifts.js";
 import { MOST_FLAGS } from "./bunting.js";
+import { storybook } from "./storybook.js";
 import * as store from "./store.js";
 import * as sound from "./sound.js";
 import * as host from "./host.js";
@@ -69,12 +70,15 @@ const thumbs = new Map();
 async function small(id) { if (!thumbs.has(id)) { const t = await store.get("thumb-" + id); if (!t) return ""; if (!thumbs.has(id)) thumbs.set(id, URL.createObjectURL(t.image)); } return thumbs.get(id); }
 const forget = id => { URL.revokeObjectURL(thumbs.get(id)); thumbs.delete(id); };
 const saveIndex = () => store.put("index", index);
+const stories = storybook(() => index.pics, saveIndex);
+$("seePair").onclick = () => stories.read(current().id);
+$("seePair").append($("book").querySelector("svg").cloneNode(true));
 let writing = Promise.resolve();
 const save = () => (writing = writing.then(saveNow, saveNow));
 async function saveNow() {
   clearTimeout(saving); saving = null; page.finishFills();
   const me = current(), points = page.points.slice(), touched = [...page.touched];
-  me.used = touched.length > 0 || !!me.played; const stuck = page.stuck.slice(); if (me.used) me.at = Date.now();
+  me.used = touched.length > 0 || !!me.played || !!me.spread; const stuck = page.stuck.slice(); if (me.used) me.at = Date.now();
   const [paint, glitter, decal, mini] = await Promise.all([...page.layers.map(c => store.blob(c)), thumb()]);
   const ok = await store.put("pic-" + me.id, { paint, glitter, decal, points, touched, stuck, edition: me.edition, pal: me.pal, gift: me.gift, for: me.for, at: me.at }) && await store.put("thumb-" + me.id, { image: mini }) && await saveIndex();
   forget(me.id); thumbs.set(me.id, URL.createObjectURL(mini)); if (!ok) host.send("unsaved"); return ok;
@@ -155,6 +159,14 @@ async function popUp() { sound.wake(); sfx.tap(); page.finishFills(); page.dirty
   const burst = gift ? world.present(gift, mine, $("page"), page.kit.toy.ids) : world.popOut(mine, $("page"), page.kit.toy.ids); $("desk").hidden = true; await burst;
   if (page.touched.size || gift) hang(me, true, fresh); if (!gift) world.pals.forEach((p, i) => { if (i) setTimeout(() => { p.group.visible = true; p.bump(-3); p.do("hop"); sfx.pop(); }, 700 + i * 160); });
   await wait(900); if (!gift) { const mineToo = await giftsFor(me.id); mineToo.forEach(g => (g.grow = 0)); if (mineToo.length) { mine.give(mineToo); sfx.pop(); } }
+  $("seePair").hidden = true;
+  if (page.touched.size || gift) {
+    try {
+      stories.add(me, $("page"), world.portrait(skies)).then(ok => {
+        if (current() === me) $("seePair").hidden = !ok;
+      });
+    } catch { host.send("unsaved"); }
+  }
   world.live = true; $("parade").hidden = palPics().length < 2; $("outside").hidden = false; busy = false; tell();
 }
 // Finished pictures hang over the picnic, the newest in the middle.
@@ -203,7 +215,7 @@ async function back() {
 // Finished pictures always stay in the album. A blank page is reused.
 async function startPage(pal) {
   await settle(); const k = await kit(pal), me = current();
-  if (page.touched.size || me.played) newPicture(pal); else { me.edition = 2; me.pal = pal; delete me.gift; delete me.for; }
+  if (page.touched.size || me.played || me.spread) newPicture(pal); else { me.edition = 2; me.pal = pal; delete me.gift; delete me.for; }
   page.use(k); $("hand").classList.remove("gone"); await save(); await tidy();
 }
 // A gift is for the pal at the picnic.
@@ -213,10 +225,10 @@ async function startGift(id) {
   page.use(k); $("hand").classList.remove("gone"); await save(); await tidy();
 }
 // Blank pages nobody needs.
-async function tidy() { const keep = [index.current, star()?.id], old = index.pics.filter(p => !p.used && !keep.includes(p.id)); if (!old.length) return; index.pics = index.pics.filter(p => !old.includes(p)); await saveIndex(); for (const p of old) { await store.drop("pic-" + p.id); await store.drop("thumb-" + p.id); } }
+async function tidy() { const keep = [index.current, star()?.id], old = index.pics.filter(p => !p.used && !keep.includes(p.id)); if (!old.length) return; index.pics = index.pics.filter(p => !old.includes(p)); await saveIndex(); for (const p of old) { await stories.drop(p.id); store.drop("pic-" + p.id); await store.drop("thumb-" + p.id); } }
 async function openPicture(id) {
   await settle(); const p = index.pics.find(q => q.id === id), [k, s] = await Promise.all([loadKit(p), readPicture(id).catch(e => console.warn("Picture not opened", e))]); if (!s) { sfx.knock(); return false; }
-  const old = current(); if (!old.used && old.id !== id && old.id !== p.for) { index.pics = index.pics.filter(q => q !== old); store.drop("pic-" + old.id); store.drop("thumb-" + old.id); }
+  const old = current(); if (!old.used && old.id !== id && old.id !== p.for) { index.pics = index.pics.filter(q => q !== old); stories.drop(old.id); store.drop("pic-" + old.id); store.drop("thumb-" + old.id); }
   index.current = id; guests.delete(id); page.use(k); page.load(s); page.history = []; changed(); await saveIndex(); return true;
 }
 async function fresh() { if (busy) return; await back(); return openShelf(); }
@@ -253,6 +265,7 @@ async function openShelf() {
 }
 function closeShelf() { unview(); $("shelf").hidden = true; $("album").replaceChildren(); lastTouch = performance.now(); tell(); }
 async function drawShelf() {
+  stories.refresh();
   const pages = await Promise.all(list.pals.map(async p => {
     const b = document.createElement("button"), im = new Image(), open = can(p); im.alt = ""; im.src = await url("pals/" + p.id, "ink.png"); b.className = "sheet"; b.append(im);
     const tag = document.createElement("span"); tag.className = "tag"; tag.append($(open ? "i-new" : "i-lock").content.cloneNode(true)); b.append(tag); b.classList.toggle("locked", !open); b.setAttribute("aria-label", open ? "New page: " + p.name : p.name + ", locked");
@@ -289,7 +302,7 @@ async function invite(p, yes) { if (yes) { const full = invited(); if (full.leng
 async function remove(id) {
   sfx.tear(); picked = null; index.pics = index.pics.filter(p => p.id !== id); guests.delete(id); strung.delete(id);
   if (index.current === id) { clearTimeout(saving); saving = null; const pal = page.kit.gift ? list.pals[0].id : page.kit.id, k = await kit(pal); newPicture(pal); page.use(k); await save(); } else await saveIndex();
-  await store.drop("pic-" + id); await store.drop("thumb-" + id); forget(id); await drawShelf();
+  await stories.drop(id); await store.drop("pic-" + id); await store.drop("thumb-" + id); forget(id); await drawShelf();
 }
 
 let skies;
@@ -301,7 +314,7 @@ async function setPlace(id) {
 // ---------- the phone app
 const screen = () => (!$("shelf").hidden ? "shelf" : $("desk").hidden ? "picnic" : "desk");
 const tell = () => host.send("screen", screen());
-host.on("back", () => { if (busy) return; if (open) unview(); else if (screen() === "shelf") closeShelf(); else if (screen() === "picnic") back(); });
+host.on("back", () => { if (busy) return; if (stories.active()) stories.close(); else if (open) unview(); else if (screen() === "shelf") closeShelf(); else if (screen() === "picnic") back(); });
 host.on("access", yes => { host.owned() !== yes && (globalThis.ScribbleHost.fullGame = yes); if (list && screen() === "shelf") drawShelf(); });
 let away = false;
 function pause(on) { if (away === on) return; away = on; sound.scribble(0); sound.rest(on); if (on && saving) save(); if (!on) { then = performance.now(); lastTouch = then; requestAnimationFrame(loop); } }
@@ -320,6 +333,7 @@ async function readIndex() {
     const keys = (await store.keys()).map(String), of = kind => keys.filter(k => k.startsWith(kind)), when = id => parseInt(id.slice(0, 8), 36) || 0, pics = [];
     for (const k of of("pic-")) { const id = k.slice(4); let s = null; try { s = await store.get(k); } catch {} pics.push({ id, edition: s?.edition, ...(s?.gift ? { gift: s.gift, for: s.for } : { pal: s?.pal || list.pals[0].id }), at: s?.at || when(id), used: !s || s.touched?.length > 0, out: true }); }
     const photos = of("photo-").map(k => ({ id: k.slice(6), at: when(k.slice(6)) })).sort((a, b) => a.at - b.at); if (!pics.length && !photos.length) return null;
+    for (const p of pics) if (keys.includes("book-" + p.id)) p.spread = p.at;
     pics.sort((a, b) => a.at - b.at); return { pics, photos, place: list.places[0].id, current: pics.at(-1)?.id };
   } catch (e) { console.warn("Playing without saving", e); store.stopSaving(); return null; }
 }

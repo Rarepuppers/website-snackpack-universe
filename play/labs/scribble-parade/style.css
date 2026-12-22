@@ -90,3 +90,32 @@ body:not(.loading) #loader{opacity:0;pointer-events:none}
  .go{display:flex;gap:calc(var(--s)*.3)}
 }
 @media (prefers-reduced-motion:reduce){#flash.go{animation:none}#hand,#play.ready,#loader i,#dream,#dream img{animation:none}}
+
+/* The book keeps both halves together even on the smallest screen. */
+#library,#storybook button,#storybook select,#storybook input{font:700 16px "Arial Rounded MT Bold",system-ui,sans-serif;color:#603220;min-height:44px;border:0;border-radius:18px;touch-action:manipulation}
+#library,#storybook button{width:auto;height:auto;padding:0 14px;box-shadow:0 3px #81481938}
+#library{background:#fff6cb;display:flex;gap:7px;align-items:center}
+#totalPages{background:#147769;border-radius:16px;padding:3px 8px;color:white}
+#storybook{margin:auto;width:min(96vw,116vh,1060px);max-width:none;max-height:90dvh;overflow:auto;border:4px solid #fff9dd;border-radius:26px;background:#fff1cf;color:#613122;text-align:center;box-shadow:0 8px #d89149,0 16px 52px #49231766;font:700 16px "Arial Rounded MT Bold",system-ui,sans-serif;touch-action:pan-y;padding:clamp(7px,1.8vmin,18px)}
+#storybook::backdrop{background:#281c23b5}
+#storybook *{touch-action:pan-y}
+#storybook input{user-select:text;-webkit-user-select:text;background:#fffdf8;text-align:center;min-width:0;padding:6px;box-shadow:inset 0 2px 4px #70332030}
+.storyTop,.turn,.exports,#storyGate div{display:flex;align-items:center;justify-content:center;gap:8px}
+.storyTop,.turn{justify-content:space-between}
+.storyTop strong{font-size:clamp(16px,3.2vmin,26px)}
+#pageNo{min-width:48px;font-size:14px}
+#storybook .turn button,#storybook #closeBook{font-size:26px;width:44px;flex-shrink:0;padding:0}
+#storybook button:disabled{opacity:.4}
+#storyTitle{width:min(75%,440px)}
+.paperPair{margin:14px auto 18px;position:relative;background:white;border-radius:12px;box-shadow:0 3px #eddfbf,0 6px #fff,0 9px #a34a31;overflow:hidden;width:min(100%,104dvh)}
+.paperPair:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#55352342 49.9%,#fff5 50%,transparent 54%)}
+#spread{display:block;width:100%}
+.exports{margin:16px auto 9px;flex-wrap:wrap}
+#storybook select{background:#fffdf8;padding:4px}
+#storybook #exportPage,#storybook #saveFile,#storybook #sendFile{background:#10766b;color:white;padding:0 10px}
+#storybook small{font-size:13px}
+#storyGate{padding:12px 0;background:#ffdb82;border-radius:16px;margin-top:8px}
+#storyGate label{display:block;margin:8px}#answer{width:72px}
+#storyStatus{color:#8d3124}
+#outside #seePair{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:#fff2ab}
+@media(max-height:480px){#storybook{width:min(94vw,640px);max-height:94dvh}.paperPair{width:70dvh;margin:8px auto 13px}.exports{margin:8px auto}#storybook small{display:none}}
