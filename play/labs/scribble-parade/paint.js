@@ -131,7 +131,7 @@ export class Page {
     for (const f of this.fills) this.stepFill(f, dt); this.fills = this.fills.filter(f => f.t < 1);
     if (this.dirty) {
       let [x, y, X, Y] = this.dirty; x = Math.max(0, x | 0); y = Math.max(0, y | 0); const w = Math.min(N, Math.ceil(X)) - x, h = Math.min(N, Math.ceil(Y)) - y, v = this.view; this.dirty = null;
-      if (w > 0 && h > 0) { v.fillStyle = "#fffdf8"; v.fillRect(x, y, w, h); v.drawImage(this.paint, x, y, w, h, x, y, w, h); v.drawImage(this.ink, x, y, w, h, x, y, w, h); v.drawImage(this.decal, x, y, w, h, x, y, w, h); if (this.ghost) { const q = this.ghost, k = q.size * 1.12; v.save(); v.beginPath(); v.rect(x, y, w, h); v.clip(); v.globalAlpha = .9; v.drawImage(q.art, q.x - k / 2, q.y - k / 2, k, k); v.restore(); } }
+      if (w > 0 && h > 0) { v.fillStyle = "#fffdf8"; v.fillRect(x, y, w, h); if (this.kit.accents) v.drawImage(this.kit.accents,x,y,w,h,x,y,w,h); v.drawImage(this.paint, x, y, w, h, x, y, w, h); v.drawImage(this.ink, x, y, w, h, x, y, w, h); v.drawImage(this.decal, x, y, w, h, x, y, w, h); if (this.ghost) { const q = this.ghost, k = q.size * 1.12; v.save(); v.beginPath(); v.rect(x, y, w, h); v.clip(); v.globalAlpha = .9; v.drawImage(q.art, q.x - k / 2, q.y - k / 2, k, k); v.restore(); } }
     }
     if (now - (this.lastStar || 0) > 66) {
       this.lastStar = now; const g = this.stars; if (this.points.length || this.hadStars) g.clearRect(0, 0, 512, 512); this.hadStars = this.points.length > 0; g.fillStyle = "#fff";
@@ -148,7 +148,7 @@ export class Page {
 // What a 3D toy wears: the drawing on paper, a mean colour per shape, and marks
 // (red: glitter, green: stickers, which hide the lines under them).
 export function wearable({ paint, glitter, decal }, kit, size = N) {
-  const skin = canvas(size), g = skin.getContext("2d"); g.fillStyle = "#fffaf0"; g.fillRect(0, 0, size, size); g.drawImage(paint, 0, 0, size, size); if (decal) g.drawImage(decal, 0, 0, size, size);
+  const skin = canvas(size), g = skin.getContext("2d"); g.fillStyle = "#fffaf0"; g.fillRect(0, 0, size, size); if (kit.accents) g.drawImage(kit.accents,0,0,size,size); g.drawImage(paint, 0, 0, size, size); if (decal) g.drawImage(decal, 0, 0, size, size);
   const marks = canvas(512), m = marks.getContext("2d"), one = canvas(512), o = one.getContext("2d"); m.fillStyle = "#000"; m.fillRect(0, 0, 512, 512); m.globalCompositeOperation = "lighter";
   for (const [layer, colour] of [[glitter, "#f00"], [decal, "#0f0"]]) { if (!layer) continue; o.globalCompositeOperation = "copy"; o.drawImage(layer, 0, 0, 512, 512); o.globalCompositeOperation = "source-in"; o.fillStyle = colour; o.fillRect(0, 0, 512, 512); m.drawImage(one, 0, 0); }
   return { skin, marks, mean: mean(skin, kit.ids) };

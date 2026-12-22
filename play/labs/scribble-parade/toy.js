@@ -32,7 +32,7 @@ function coat(g, names, meta) {
     const id = I.getX(i) - 1, name = names[id]; if (!fur[id]) continue; v.fromBufferAttribute(P, i); let k = 1;
     if (name === "head") { d.copy(v).sub(d.set(...F.nose)); k *= .13 + .87 * st(.14, .5, d.length()); d.normalize(); for (const s of [-1, 1]) k *= st(.085, .20, Math.hypot(v.x - s * F.eye[0], v.y - F.eye[1], v.z - F.eye[2])); if (v.y < F.nose[1] - .1) k *= 1 + .5 * st(.45, .1, v.z); }
     else if (name.startsWith("ear")) { d.set(v.x * .3, 1, -.35).normalize(); } else if (/leg|foot/.test(name)) { d.set(0, -1, .25); k *= .35 + .65 * st(.12, .4, v.y); }
-    else { d.set(v.x * .25, -1, -.1).normalize(); k *= .75 + .7 * st(.25, .5, v.z) * st(.6, 1, v.y); k *= st(.10, .2, Math.hypot(v.x, v.y - F.medal[1])) || (v.z > .2 ? .05 : 1); k *= .3 + .7 * st(.02, .25, v.y); }
+    else { d.set(v.x * .25, -1, -.1).normalize(); k *= .25 + .68 * st(.12, .3, Math.abs(v.y - .99)); k *= st(.10, .2, Math.hypot(v.x, v.y - F.medal[1])) || (v.z > .2 ? .05 : 1); k *= .3 + .7 * st(.02, .25, v.y); }
     len[i] = fur[id] * k; flow.set([d.x, d.y, d.z], i * 3);
   }
   const idx = [], q = g.index; for (let i = 0; i < q.count; i += 3) if (fur[I.getX(q.getX(i)) - 1]) idx.push(q.getX(i), q.getX(i + 1), q.getX(i + 2));
@@ -82,7 +82,7 @@ export function dress(kit, art, { uTime, uNight }) {
       s.vertexShader = "uniform float uFur; attribute float aFur,aShell; attribute vec3 aFlow; varying float vH; varying float vLen;\n" + VERT + s.vertexShader.replace("#include <begin_vertex>", `vRest=position;vRestN=normal;vInfo=aInfo;vMid=aMid;vH=aShell;vLen=aFur;
  vec3 lay=aFlow-normal*dot(aFlow,normal); vec3 transformed=position+(normal*(.55*aShell+.12*sin(aShell*1.57))+lay*.95*aShell*aShell)*aFur*uFur;`);
       s.fragmentShader = s.fragmentShader.replace("void main() {", FRAG + "varying float vH; varying float vLen;\nvoid main() {").replace("#include <color_fragment>", `if(vLen<.004) discard; float clump=n31(vRest*13.), hair=n31(vRest*vec3(88.,70.,88.))*.75+n31(vRest*vec3(150.,120.,150.))*.35;
- if(hair*(.72+.55*clump)<.20+.62*vH) discard; diffuseColor.rgb=wear()*(.62+.5*vH)*(.86+.28*h31(floor(vRest*46.)))*(.93+.14*clump);`)
+ if(hair*(.72+.55*clump)<.20+.62*vH) discard; diffuseColor.rgb=wear()*(.76+.36*vH)*(.93+.14*h31(floor(vRest*46.)))*(.93+.14*clump);`)
        .replace("#include <emissivemap_fragment>", `float fres=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.5); totalEmissiveRadiance+=diffuseColor.rgb*fres*.35*vH*(1.-uNight*.7); totalEmissiveRadiance+=diffuseColor.rgb*gSpark*uNight*.9;
  if(gSpark>.05){ vec3 cell=floor(vRest*34.); float h=h31(cell); float tw=pow(.5+.5*sin(uTime*(2.+h*4.)+h*40.),8.); totalEmissiveRadiance+=vec3(1.,.96,.85)*gSpark*step(.6,h)*tw*1.2; }`); };
     hair.customProgramCacheKey = () => "pal-hair";
