@@ -16,7 +16,7 @@ const ports=[
 }))
 function page(g,link){
   const url='https://www.snackpackuniverse.com/play/brain-games/'+g.url
-  const catalogue=g.web?'<script>window.arcadeGames='+JSON.stringify([{id:g.id,name:g.name}])+'</script>':'<script src="../arcade/catalog.js"></script>'
+  const extra=g.web?'<script>window.arcadeGames.push('+JSON.stringify({id:g.id,name:g.name})+')</script>':''
   const back=g.web?'/play/?back=1#games':'../arcade/'
   const related=g.web?'<a href="/play/">Browse all games</a>':`<a href="../arcade/?vol=${g.volume}">More Vol ${g.volume} games</a>`
   return `<!doctype html>
@@ -27,7 +27,7 @@ function page(g,link){
 <link rel="canonical" href="${url}">
 <link rel="stylesheet" href="../ports/style.css">
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'VideoGame',name:g.name,url,description:g.description,isAccessibleForFree:true,gamePlatform:'Web browser'})}</script>
-${catalogue}<script src="../arcade/library.js"></script>
+<script src="../arcade/catalog.js"></script>${extra}<script src="../arcade/library.js"></script>
 <script src="../../game-events.js"></script>
 ${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}</head><body data-game="${g.id}" style="--accent:${g.tint}">
 <main>

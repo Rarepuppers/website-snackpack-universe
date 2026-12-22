@@ -1,4 +1,4 @@
-// Each edition has its own save. Engines are generated from the Expo projects.
+// Each edition has its own save. Website-only tables and generated app ports share these controls.
 const id=document.body.dataset.game
 const $=selector=>document.querySelector(selector)
 const table=$('#table'), moves=$('#moves'), stats=$('#stats'), status=$('#status')

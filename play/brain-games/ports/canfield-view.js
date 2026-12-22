@@ -46,7 +46,8 @@ export function create({table,stats,status,play,draw,el,button,action,card,finis
       })
     }
     if(count===52)return finish('All four suits complete in '+s.moves+' moves!')
-    status.textContent=tip||(source?'Choose a glowing pile or tap again to cancel.':'Build up by suit from '+base+'. Stack down in alternating colours.')
+    const valid=table.querySelector('.target')
+    status.textContent=tip||(source?(valid?'Choose a glowing pile or tap again to cancel.':'No move for this selection. Try another card or draw.'):'Build up by suit from '+base+'. Stack down in alternating colours.')
     action('Undo',s.history.length?()=>commit({...s.history.at(-1),history:s.history.slice(0,-1)}):null,'')
     action('Hint',()=>{
       const h=rules.hint(s)
