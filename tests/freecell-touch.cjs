@@ -92,6 +92,13 @@ async function check(browser,width){
   await card.tap()
   await foundations.nth(2).tap()
   assert.equal(await moves(),'1')
+  // A parked card hides its slot's + marker; open cells keep theirs.
+  await p.locator('#fc-cascades .fc-tableau').first().locator('.fc-card').last().tap()
+  await p.locator('#fc-top .fc-pile[data-type=free]').first().tap()
+  const marks=await p.locator('#fc-top .fc-pile[data-type=free]').evaluateAll(els=>els.map(el=>getComputedStyle(el,'::after').content))
+  assert.deepEqual(marks,['none','"+"','"+"','"+"'])
+  await settled()
+  await shot(p,'freecell-parked-'+width)
   await p.locator('#fc-aces').tap()
   await p.locator('#fc-large').tap()
   assert.ok(await p.locator('.fc-board').evaluate(b=>b.scrollWidth<=b.clientWidth+1))
