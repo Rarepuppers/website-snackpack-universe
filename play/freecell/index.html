@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css"><link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js" data-table="navy"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -84,7 +86,7 @@
 .fc-actions button { min-height:42px }
 .fc-readout { font-variant-numeric:tabular-nums }
 .game-stage .fc-status { font-size:.9rem;margin:6px 0 8px;line-height:1.3 }
-#fc-verified { font-weight:700;color:#14523a }
+#fc-verified { font-weight:700;color:var(--success-text) }
 @media(max-width:760px){
  .game-stage:has(.fc-board) { padding:10px }
  .fc-toolbar,.fc-actions,.fc-readout { width:100% }
@@ -205,7 +207,7 @@ body:has(.fc-board) .page-hero h1 { margin:0;font-size:1.45rem;line-height:1.2 }
   </ul>
 </nav></div></header>
 <main><section class="page-hero"><div class="shell"><div class="page-hero-card" style="text-align:center"><span class="eyebrow">Free · No download · Checked deals</span><h1>FreeCell</h1><p class="lead" style="max-width:600px;margin:0 auto">Plan every move in a numbered deal. Four free cells, eight cascades, and a full deck that is guaranteed to be winnable.</p></div></div></section>
-<section><div class="shell"><div class="game-stage" style="max-width:900px"><div class="fc-toolbar"><div class="fc-readout"><span>Time <b id="fc-time">0:00</b></span><span>Moves <b id="fc-moves">0</b></span><span>Deal <b id="fc-deal">1</b></span><span>Best <b id="fc-best">–</b></span></div><div class="fc-actions"><div class="fc-seg" role="group" aria-label="Free cells" data-game-options-url><button type="button" data-cells="4" aria-pressed="true">4 cells</button><button type="button" data-cells="2" aria-pressed="false">2 cells</button><button type="button" data-cells="1" aria-pressed="false">1 cell</button></div><button id="fc-undo">Undo</button><button id="fc-redo">Redo</button><button id="fc-hint">Hint</button><button id="fc-auto" title="Finish the game automatically if it's fully solvable from here">Auto</button><button type="button" data-sp-audio-toggle aria-pressed="false">Sound on</button><button id="fc-tap" aria-pressed="true" title="Tap a card to send it to the best open spot. Turn off to pick each destination yourself">One-tap moves</button><button id="fc-aces" aria-pressed="true">Highlight aces</button><button id="fc-large" aria-pressed="false" title="Bigger cards for wide screens">⤢ Large cards</button><button id="fc-daily" aria-pressed="false" title="Everyone gets the same deal today — and it is solver-verified winnable">Daily</button><button class="primary" id="fc-new">New deal</button></div></div><p class="game-status fc-status" id="fc-status" aria-live="polite">Tap a card to move it, or drag it where you want.</p><div class="fc-board lit-card-table lit-card-table--tableau"><div class="fc-table" id="fc-table"><div class="fc-row fc-top" id="fc-top"></div><div class="fc-row" id="fc-cascades"></div></div></div><p class="fc-hint">Tap a card and it goes to its foundation, a matching column or a free cell. Drag it to choose the spot yourself. Cards you no longer need go up on their own after your move, and Undo takes back the whole turn. Turn off One-tap moves in the options to pick each destination.</p>
+<section><div class="shell"><div class="game-stage" style="max-width:900px"><div class="fc-toolbar"><div class="fc-readout"><span>Time <b id="fc-time">0:00</b></span><span>Moves <b id="fc-moves">0</b></span><span>Deal <b id="fc-deal">1</b></span><span>Best <b id="fc-best">–</b></span></div><div class="fc-actions"><div class="fc-seg" role="group" aria-label="Free cells" data-game-options-url><button type="button" data-cells="4" aria-pressed="true">4 cells</button><button type="button" data-cells="2" aria-pressed="false">2 cells</button><button type="button" data-cells="1" aria-pressed="false">1 cell</button></div><button id="fc-undo">Undo</button><button id="fc-redo">Redo</button><button id="fc-hint">Hint</button><button id="fc-auto" title="Finish the game automatically if it's fully solvable from here">Auto</button><button id="fc-daily" aria-pressed="false" title="Everyone gets the same deal today — and it is solver-verified winnable">Daily</button><button class="primary" id="fc-new">New deal</button></div></div><p class="game-status fc-status" id="fc-status" aria-live="polite">Tap a card to move it, or drag it where you want.</p><div class="fc-board lit-card-table lit-card-table--tableau"><div class="fc-table" id="fc-table"><div class="fc-row fc-top" id="fc-top"></div><div class="fc-row" id="fc-cascades"></div></div></div>
 <p class="fc-hint" id="fc-verified">This starting deal was solved with four free cells.</p></div>
 <p class="game-hint"><button class="btn-game" id="fc-restart" type="button">Restart deal</button></p></div></section>
 <section>
@@ -241,7 +243,7 @@ body:has(.fc-board) .page-hero h1 { margin:0;font-size:1.45rem;line-height:1.2 }
 
 <section>
   <div class="shell seo-prose">
-    <h2>How to play FreeCell</h2>
+    <h2 id="how-to-play">How to play FreeCell</h2>
     <p>FreeCell is played with a standard 52-card deck dealt into <strong>eight cascades</strong>, with <strong>four free cells</strong> and <strong>four foundations</strong> above them. The goal is the same as Klondike — build each suit up from Ace to King on the foundations — but the character of the game is completely different, because <strong>every card is dealt face up</strong>. There is nothing hidden and nothing random left to come. It is a pure planning puzzle, and almost every deal can be won if you find the right line.</p>
     <p>In the cascades you build <em>downward in alternating colours</em>: a red six goes on a black seven, a black five on a red six. Each free cell holds exactly one card, and any card can be parked there. An empty cascade will accept any card at all, which makes empty columns the most valuable resource on the board.</p>
 
@@ -314,42 +316,18 @@ var CHECKED_TWO=[2,3,11,12,13,18,19,20,21,25,26,27,28,31,32,33,35,36,37,38,39,41
 var CHECKED_ONE=[13,25,26,31,42,44,55,82,83,84,85,91,95,98,124,129,147,158,183,198,202,214,220,226,230,232,246,263,315,317,319,338,340,342,348,349,353,357,373,378,385,393,403,425,431,434,439,455,462,481,491,493,495,515,529,530,535,544,552,553,563,565,571,579,585,595,608,616,617,623,627,632,667,696,731,735,737,763,773,774,778,779,787,794,808,811,853,859,868,872,873,879,888,892,893,903,920,924,925,943,954,960,971,973,988,994,996,1006,1010,1012,1034,1065,1070,1078,1085,1090,1094,1110,1135,1162,1164,1170,1174,1201,1218,1239,1256,1268,1306,1308,1339,1346,1349,1352,1381,1402,1408,1425,1433,1459,1481,1485,1496,1516,1550,1560,1576,1578,1582,1590,1603,1605,1609,1613,1652,1658,1678,1689,1691,1726,1735,1736,1738,1762,1765,1772,1773,1785,1799,1802,1814,1852,1858,1863,1893,1904,1911,1939,1948,1961,1965,1987];
 var topEl=document.getElementById('fc-top'), casEl=document.getElementById('fc-cascades'), statusEl=document.getElementById('fc-status'), timeEl=document.getElementById('fc-time'), movesEl=document.getElementById('fc-moves'), dealEl=document.getElementById('fc-deal'), bestEl=document.getElementById('fc-best');
 var boardEl=document.querySelector('.fc-board'), fcTableEl=document.getElementById('fc-table');
-var undoBtn=document.getElementById('fc-undo'), redoBtn=document.getElementById('fc-redo'), largeBtn=document.getElementById('fc-large');
+var undoBtn=document.getElementById('fc-undo'), redoBtn=document.getElementById('fc-redo');
 
 // ── Large-card mode (desktop/landscape) — shared preference with the
 // other card games on this site, so it sticks across pages.
 var CARD_SIZE_KEY='sp-cards-large';
-function applyCardSize(){
-  var large=false;try{large=localStorage.getItem(CARD_SIZE_KEY)==='1'}catch(e){}
-  fcTableEl.style.setProperty('--cw',large?'min(88px,calc((100cqw - 7 * var(--gap))/8))':'');
-  largeBtn.setAttribute('aria-pressed',String(large));
-}
-largeBtn.addEventListener('click',function(){
-  var large=largeBtn.getAttribute('aria-pressed')==='true';
-  try{localStorage.setItem(CARD_SIZE_KEY,large?'0':'1')}catch(e){}
-  applyCardSize();
-  if(cascades.length)render();
-});
+function saved(key){try{return localStorage.getItem(key)}catch(e){return null}}
+function save(key,value){try{localStorage.setItem(key,value)}catch(e){}}
+function applyCardSize(){fcTableEl.style.setProperty('--cw',saved(CARD_SIZE_KEY)==='1'?'min(104px,calc((100cqw - 7 * var(--gap))/8))':'')}
 applyCardSize();
-var acesBtn=document.getElementById('fc-aces');
-function highlightAces(enabled){
-  fcTableEl.classList.toggle('aces',enabled);
-  acesBtn.setAttribute('aria-pressed',String(enabled));
-}
-try{highlightAces(localStorage.getItem('sp-freecell-aces')!=='off')}catch(e){highlightAces(true)}
-acesBtn.onclick=function(){
-  var enabled=!fcTableEl.classList.contains('aces');
-  highlightAces(enabled);
-  try{localStorage.setItem('sp-freecell-aces',enabled?'on':'off')}catch(e){}
-};
-var tapBtn=document.getElementById('fc-tap'),oneTap=true;
-try{oneTap=localStorage.getItem('sp-freecell-one-tap')!=='off'}catch(e){}
-tapBtn.setAttribute('aria-pressed',String(oneTap));
-tapBtn.onclick=function(){
-  oneTap=!oneTap;tapBtn.setAttribute('aria-pressed',String(oneTap));
-  try{localStorage.setItem('sp-freecell-one-tap',oneTap?'on':'off')}catch(e){}
-  selected=null;render();describePosition();
-};
+var showAces=saved('sp-freecell-aces')!=='off',oneTap=saved('sp-freecell-one-tap')!=='off';
+fcTableEl.classList.toggle('aces',showAces);
+
 var cascades=[],free=[],found=[],selected=null,history=[],redoStack=[],moves=0,seconds=0,timer=null,currentSeed,resume=null;
 
 // Daily deals are keyed by date and difficulty. Prefer the original daily
@@ -399,6 +377,7 @@ function renderBest(){var b=loadBest();bestEl.textContent=b?(Math.floor(b.second
 function maybeSaveBest(){var b=loadBest();if(!b||seconds<b.seconds||(seconds===b.seconds&&moves<b.moves)){try{localStorage.setItem(bestKey(),JSON.stringify({seconds:seconds,moves:moves}))}catch(e){}renderBest();return true}return false}
 
 function showTime(){timeEl.textContent=Math.floor(seconds/60)+':'+(seconds%60<10?'0':'')+(seconds%60)}
+function won(){return found.every(function(p){return p.length===13})}
 function stopClock(){clearInterval(timer);timer=null}
 function startClock(){stopClock();timer=setInterval(function(){seconds++;showTime()},1000)}
 
@@ -578,7 +557,7 @@ function finishMoveEffects(){
 }
 
 function autoBtnClick(){
-  if(chainTimer||found.every(function(p){return p.length===13}))return;
+  if(chainTimer||won())return;
   if(canAutoFinish()){
     history.push(copy());redoStack=[];selected=null;
     startChain();
@@ -958,6 +937,43 @@ new MutationObserver(function(){if(resume)resume.changed()}).observe(fcTableEl,{
 // wraps both the top row (free cells + foundations, 8 across) and the cascade
 // row (8 across) as one flat list in DOM order, so Up/Down crosses between the
 // two rows in a single attachGrid call rather than needing a separate one per row.
+// ── Toolbar and table settings ───────────────────
+var clockHeld=false;
+if(window.SnackPackTable)window.SnackPackTable.mount({
+  title:'FreeCell',
+  rules:'#how-to-play',
+  help:'<p>Move all 52 cards to the four foundations, each suit from ace to king.</p><ul>'
+    +'<li><strong>Columns</strong> build down in alternating colours, such as a red 6 on a black 7.</li>'
+    +'<li><strong>Free cells</strong> hold one card each. An empty column takes any card.</li>'
+    +'<li><strong>Tap a card</strong> to send it to its foundation, a matching column or a free cell. <strong>Drag it</strong> to choose the spot yourself.</li>'
+    +'<li><strong>Runs move together</strong> when you have the space. Empty cells and columns let you move more at once.</li>'
+    +'<li><strong>Safe cards go up on their own</strong> after your move. Undo takes back the whole turn.</li></ul>',
+  switches:[
+    {id:'fc-tap',label:'One-tap moves',note:'Turn off to tap a card, then its destination.',get:function(){return oneTap},set:function(on){
+      oneTap=on;save('sp-freecell-one-tap',on?'on':'off');
+      settleChain();if(!won()){selected=null;render();describePosition()}
+    }},
+    {id:'fc-aces',label:'Highlight aces',get:function(){return showAces},set:function(on){
+      showAces=on;save('sp-freecell-aces',on?'on':'off');fcTableEl.classList.toggle('aces',on);
+    }},
+    {id:'fc-large',label:'Large cards',note:'For wide screens. Used by Solitaire and Spider too.',get:function(){return saved(CARD_SIZE_KEY)==='1'},set:function(on){
+      save(CARD_SIZE_KEY,on?'1':'0');applyCardSize();render({still:true});
+    }}
+  ],
+  inPlay:function(){return moves>0&&!won()},
+  restart:function(){document.getElementById('fc-restart').click()},
+  shareUrl:function(){
+    var url=location.origin+'/play/freecell/',query=[];
+    if(dailyMode)query.push('daily='+dailyNumber());
+    if(cellCount!==4)query.push('cells='+cellCount);
+    return url+(query.length?'?'+query.join('&'):'');
+  },
+  details:function(){return'Deal: '+currentSeed+(dailyMode?' (daily)':'')+', '+cellCount+' free cells, '+moves+' moves'},
+  // Reading the rules or changing the table should not cost time.
+  onOpen:function(){clockHeld=!!timer;stopClock()},
+  onClose:function(){if(clockHeld&&!timer&&!won())startClock();clockHeld=false}
+});
+
 if (window.SnackPackKeyboard) {
   window.SnackPackKeyboard.attachGrid({
     container: fcTableEl,

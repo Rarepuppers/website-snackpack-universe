@@ -346,7 +346,8 @@
 
     function wire() {
       var controls = document.querySelector(".game-controls, .fc-actions");
-      if (controls && !controls.querySelector("[data-sp-audio-toggle]")) {
+      // Games with the shared table settings keep the sound switch there.
+      if (controls && !controls.querySelector("[data-sp-audio-toggle]") && !document.getElementById("tb-sound")) {
         var toggle = document.createElement("button");
         toggle.type = "button"; toggle.className = "btn-game";
         toggle.setAttribute("data-sp-audio-toggle", "");
