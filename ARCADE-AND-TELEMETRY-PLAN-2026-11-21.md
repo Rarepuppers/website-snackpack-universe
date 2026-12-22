@@ -26,13 +26,13 @@ Run `node scripts/read-site-events.mjs --from 2026-12-14 --to 2026-12-27` for ea
 
 Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/) with ours. Match how good it feels, never its code, art or names. [Solitaire](play/solitaire/index.html) is the reference.
 
-**The standard.** Slim title bar with Share, How to play, Table settings and Restart. One control row: plain scores, one button naming the current mode, then Undo, Hint and New game. A board that fills the screen height. Pieces that glide, never blocking input and off for reduced motion. The shared parts are `play/table-bar.js`, `play/table-bar.css` and `play/card-motion.js`.
+**The standard.** Slim title bar with Share, How to play, Table settings and Restart. One control row: plain scores, one button naming the current mode, then Undo, Hint and New game. A board that fills the screen height. Pieces that glide, never blocking input and off for reduced motion. The shared parts are `play/table-bar.js`, `play/table-bar.css`, `play/card-motion.js`, `play/card-faces.js` and `play/big-table.css`.
 
 | Step | Games | Work | Status |
 | --- | --- | --- | --- |
 | 1 | FreeCell, Solitaire | Everything in the standard | Done |
-| 2 | Spider, TriPeaks, Golf | Have the bar, row and card backs. Add the larger board, full faces and movement | Next |
-| 3 | Hearts, Spades | Have the bar and row. Add dealing, trick movement and larger hands | After 2 |
+| 2 | Spider, TriPeaks, Golf | Larger board, full faces and movement added to the bar, row and card backs | Done |
+| 3 | Hearts, Spades | Have the bar and row. Add dealing, trick movement and larger hands | Next |
 | 4 | Pyramid, Thirteen, Big Two, Rummy 500 | Full standard. Test Thirteen online rooms separately | After 3 |
 | 5 | Board and dice, then puzzle and word games on the main layout | Bar and one control row. Table choices only where there is a table | After 4 |
 | 6 | Brain Games pages | Add the same bar to their shared shells once, then rebuild. Agree timing with Codex, who is adding games there | After 5 |

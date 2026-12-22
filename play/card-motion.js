@@ -127,5 +127,20 @@
     });
   }
 
-  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, flip: flip, shake: shake };
+  // For tables that rebuild their cards on every move: note where each card is
+  // by a data attribute, redraw, then glide the new elements from those spots.
+  function spots(root, key) {
+    var seen = {};
+    if (enabled()) root.querySelectorAll("[data-" + key + "]").forEach(function (el) { seen[el.dataset[key]] = el.getBoundingClientRect(); });
+    return seen;
+  }
+  function glide(root, key, seen) {
+    var before = new Map(), els = [];
+    root.querySelectorAll("[data-" + key + "]").forEach(function (el) {
+      if (seen[el.dataset[key]]) { before.set(el, seen[el.dataset[key]]); els.push(el); }
+    });
+    fly(els, before);
+  }
+
+  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, flip: flip, shake: shake, spots: spots, glide: glide };
 }());

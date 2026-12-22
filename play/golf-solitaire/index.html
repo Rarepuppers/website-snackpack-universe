@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
 <link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
 <script src="../table-bar.js" data-table="green"></script>
 <script type="application/ld+json">
 {
@@ -62,7 +63,7 @@
     box-shadow: 0 18px 42px #20171324;
   }
   @media (max-width: 620px) {
-    .gs-board { margin-inline: -14px; padding-inline: 8px; }
+    .gs-board { padding-inline: 6px; border-radius: 12px; }
   }
   .gs-cols {
     --gap: clamp(3px, 1.2cqw, 10px);
@@ -78,23 +79,30 @@
     box-shadow: 0 2px 5px #102f2488; font: 800 calc(var(--cw)*.34)/1 var(--sans, system-ui);
     user-select: none; overflow: hidden; padding: 0; cursor: default;
   }
+  .gs-card.under { pointer-events: none; }
   .gs-card .r { position: absolute; top: 5%; left: 7%; letter-spacing: -.04em; }
   .gs-card .big { position: absolute; inset: 29% 0 0; display: grid; place-items: center; font-size: calc(var(--cw)*.56); }
-  .gs-card .card-suit-icon { width: 1em; }
+  .gs-card .big .card-suit-icon { width: 1em; }
   .gs-card.red { color: #b02929; }
   .gs-card.black { color: #201713; }
   /* Leave the rank and a single suit entirely inside each exposed strip. */
-  .gs-card:not(:last-child) { background: #e8ece9; }
-  .gs-card:not(:last-child) .big {
+  .gs-card:not(:last-child, .under) { background: #e8ece9; }
+  .gs-card:not(:last-child, .under) .big {
     inset: 5% 6% auto auto; height: calc(var(--cw)*.34); font-size: calc(var(--cw)*.3);
   }
-  .gs-card:not(:last-child) .card-suit-icon { filter: none; }
+  .gs-card:not(:last-child, .under) .card-suit-icon { filter: none; }
   .gs-card.playable { cursor: pointer; outline: 3px solid #f6b63f; outline-offset: -2px; background: #fff4cf; }
   .gs-card.hinted { animation: gs-pulse .9s ease-in-out 2; background: #ffdc80; }
   @keyframes gs-pulse { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
   .gs-piles {
     --cw: clamp(56px, 17cqw, 84px);
     display: flex; gap: clamp(18px,5cqw,32px); justify-content: center; margin-top: clamp(16px,4cqw,26px);
+  }
+  /* A screen with room gets a table to match: cards follow its height. */
+  @media (min-width: 761px) {
+    .gs-board { --big: clamp(62px, 11vh, 108px); padding: 20px; }
+    .gs-cols { --gap: clamp(8px, 1.3vw, 18px); --cw: min(var(--big), calc((100cqw - 6 * var(--gap)) / 7)); }
+    .gs-piles { --cw: var(--big); margin-top: calc(var(--cw) * .22); }
   }
   .gs-pile { width: var(--cw); height: var(--ch); position: relative; }
   .gs-slot {
@@ -225,7 +233,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:740px;" data-no-keyboard-reason="Cards in Golf Solitaire are real buttons and the unplayable ones are disabled, so Tab already steps through exactly the cards you can play right now; a keyboard-grid.js cursor would instead walk all 35, nearly all of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space deals from it, which is the only move when nothing is playable. Every other control is reachable by Tab.">
+      <div class="game-stage" data-no-keyboard-reason="Cards in Golf Solitaire are real buttons and the unplayable ones are disabled, so Tab already steps through exactly the cards you can play right now; a keyboard-grid.js cursor would instead walk all 35, nearly all of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space deals from it, which is the only move when nothing is playable. Every other control is reachable by Tab.">
         <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Cleared</span><b id="gs-cleared">0/35</b></span>
@@ -247,7 +255,7 @@
         <p class="game-hint" id="gs-kind"></p>
         <p class="game-status" id="gs-status" aria-live="polite">Play a column card one rank above or below the waste card.</p>
 
-        <div class="gs-board lit-card-table lit-card-table--tableau">
+        <div class="big-table gs-board lit-card-table lit-card-table--tableau">
           <div class="gs-cols" id="gs-cols"></div>
           <div class="gs-piles">
             <div>
@@ -358,6 +366,7 @@
      Vol 1 default in funnel.js — that offered an app without this game. -->
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/golf-solitaire/braingames2/";</script>
 <script src="../funnel.js"></script>
+<script src="../card-motion.js"></script><script src="../card-faces.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script>
 (function () {
@@ -516,6 +525,9 @@
       window.history.replaceState(null, "", location.pathname);
     }
     render();
+    dealIn(dealt);
+    if (dealt && window.SnackPackAudio) window.SnackPackAudio.play("whoosh");
+    dealt = true;
   }
 
   // ════ UI ════════════════════════════════════════════════════════════════
@@ -524,16 +536,20 @@
   var wasteEl = document.getElementById("gs-waste");
   var statusEl = document.getElementById("gs-status");
 
+  var rich = false; // full faces, once the cards are wide enough
   function cardHtml(c, extra) {
     var icon = '<span class="card-suit-icon card-suit-icon--' + SUIT_NAME[c.s] + '" aria-hidden="true"></span>';
-    return '<button class="gs-card ' + (isRed(c) ? "red" : "black") + (extra || "") +
+    return '<button data-face="' + c.s + "-" + c.r + '" class="gs-card ' + (isRed(c) ? "red" : "black") + (extra || "") +
       '" type="button" aria-label="' + RANK[c.r] + " of " + SUIT_NAME[c.s] + 's">' +
+      (rich ? window.SnackPackFaces.html(c.r, SUIT_NAME[c.s]) :
       '<span class="r">' + RANK[c.r] + "</span>" +
-      '<span class="big">' + icon + "</span></button>";
+      '<span class="big">' + icon + "</span>") + "</button>";
   }
 
   function render() {
     var play = playable(state);
+    rich = innerWidth > 760 && stockEl.getBoundingClientRect().width >= window.SnackPackFaces.minWidth;
+    colsEl.parentNode.classList.toggle("card-rich", rich);
     colsEl.innerHTML = "";
     state.tableau.forEach(function (col, i) {
       var el = document.createElement("div");
@@ -560,9 +576,14 @@
       : '<div class="gs-slot" aria-label="Stock empty">—</div>';
     if (keepStockFocus && state.stock.length) stockEl.firstElementChild.focus({preventScroll: true});
     var top = state.waste[state.waste.length - 1];
-    wasteEl.innerHTML = top ? cardHtml(top) : '<div class="gs-slot">—</div>';
-    var wt = wasteEl.querySelector(".gs-card");
-    if (wt) { wt.disabled = true; wt.style.position = "relative"; }
+    // The card beneath stays in view while the next one lands on it.
+    wasteEl.innerHTML = state.waste.slice(-2).map(function (c) { return cardHtml(c); }).join("") || '<div class="gs-slot">—</div>';
+    wasteEl.querySelectorAll(".gs-card").forEach(function (el) {
+      el.disabled = true;
+      if (el.nextElementSibling) {
+        el.classList.add("under"); el.setAttribute("aria-hidden", "true"); el.removeAttribute("data-face");
+      }
+    });
 
     document.getElementById("gs-cleared").textContent = clearedCount(state) + "/35";
     document.getElementById("gs-stock-count").textContent = state.stock.length;
@@ -574,6 +595,23 @@
     else statusEl.textContent = play.length
       ? "Play " + [...new Set(play.map(i => RANK[state.tableau[i].at(-1).r]))].join(" or ") + "."
       : (state.stock.length ? "Nothing playable — draw from the stock." : "No moves left.");
+  }
+
+  // ── Movement ─────────────────────────────────────
+  var motion = window.SnackPackCards, boardEl = colsEl.parentNode, dealt = false;
+  function dealIn(quick) {
+    var els = [], from = stockEl.getBoundingClientRect();
+    for (var row = 0; row < 5; row++) for (var col = 0; col < 7; col++) {
+      var el = colsEl.children[col].children[row];
+      if (el) els.push(el);
+    }
+    els.push(wasteEl.lastElementChild);
+    motion.deal(els, { x: from.left + from.width / 2, y: from.top + from.height / 2 }, quick);
+  }
+  function backCover() {
+    var el = document.createElement("div");
+    el.className = "gs-slot gs-stock";
+    return el;
   }
 
   function snapshot() {
@@ -618,12 +656,14 @@
     if (!col.length || !top || !canPlay(col[col.length - 1], top, wrap)) return;
     snapshot();
     hintCol = null;
+    var seen = motion.spots(boardEl, "face");
     state.waste.push(col.pop());
     state.moves++;
     if (window.SnackPackAudio) window.SnackPackAudio.play("place");
     if (cleared(state)) state.phase = "won";
     else if (stuck(state)) state.phase = "lost";
     render();
+    motion.glide(boardEl, "face", seen);
     finish();
   }
 
@@ -631,12 +671,14 @@
     if (state.phase !== "playing" || !state.stock.length) return;
     snapshot();
     hintCol = null;
+    var from = stockEl.getBoundingClientRect();
     state.waste.push(state.stock.pop());
     state.moves++;
     // Drawing from the stock is a lift, not a placement — the lighter tap.
     if (window.SnackPackAudio) window.SnackPackAudio.play("pickup");
     if (stuck(state)) state.phase = "lost";
     render();
+    motion.flip(wasteEl.lastElementChild, from, backCover());
   }
 
   colsEl.addEventListener("click", function (e) {
@@ -648,14 +690,17 @@
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("#gs-draw")) { e.preventDefault(); if (!e.repeat) draw(); }
   });
 
-  document.getElementById("gs-undo").addEventListener("click", function () {
+  function undo() {
     if (!history.length) return;
+    var seen = motion.spots(boardEl, "face");
     var s = JSON.parse(history.pop());
     state.tableau = s.t; state.waste = s.w; state.stock = s.s; state.moves = s.m;
     state.phase = "playing";
     hintCol = null;
     render();
-  });
+    motion.glide(boardEl, "face", seen);
+  }
+  document.getElementById("gs-undo").addEventListener("click", undo);
 
   document.getElementById("gs-hint").addEventListener("click", function () {
     var p = playable(state);
@@ -749,6 +794,7 @@
         history = Array.isArray(p.history) ? p.history : [];
         hintCol = null;
         render();
+        dealIn(true);
         return true;
       },
       isActive: function () { return !!state && state.phase === "playing" && state.moves > 0; }
@@ -756,6 +802,13 @@
     new MutationObserver(function () { if (resume) resume.changed(); })
       .observe(colsEl, { childList: true, subtree: true });
   }
+
+  // Full faces come and go with the size of the cards.
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 120);
+  });
 
   // ── Toolbar and table settings ───────────────────
   if (window.SnackPackTable) window.SnackPackTable.mount({
@@ -772,7 +825,8 @@
       if (window.SnackPackShare) window.SnackPackShare.hide();
       // The oldest undo step is always the deal itself.
       history.length = 1;
-      document.getElementById("gs-undo").click();
+      undo();
+      dealIn(true);
     },
     shareUrl: function () { return location.origin + "/play/golf-solitaire/" + (DAILY != null ? "?daily=" + DAILY : ""); },
     details: function () { return (DAILY != null ? "Daily " + DAILY : "Random deal") + ", " + state.moves + " moves, round the corner " + (wrap ? "on" : "off"); }

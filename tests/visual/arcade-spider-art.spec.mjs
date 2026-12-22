@@ -1,5 +1,8 @@
 import {test, expect} from "@playwright/test";
 
+// Cards are dealt and moved with short animations; measure once they land.
+const settled = page => page.waitForFunction(() => !document.getAnimations().some(a => a.effect?.target?.closest?.(".lit-card-table, .spi-lift") && a.playState !== "finished"));
+
 for (const width of [320, 390, 1280]) {
   test("Spider Solitaire long runs, destinations and drag size at " + width, async ({page}) => {
     await page.setViewportSize({width, height: 900});
@@ -25,6 +28,7 @@ for (const width of [320, 390, 1280]) {
     const queen = page.locator('.spi-pile[data-col="0"] .spi-card').first();
     const empty = page.locator('.spi-pile[data-col="1"] .spi-empty');
     await expect(empty).toBeVisible();
+    await settled(page);
     const clipped = await page.locator(".spi-pile .spi-card:not(.down)").evaluateAll(cards => cards.some(card => {
       const rect = card.getBoundingClientRect();
       const rank = card.querySelector(".r").getBoundingClientRect();
@@ -41,6 +45,7 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator('.spi-pile[data-col="1"] .spi-card')).toHaveCount(12);
     await page.locator("#spi-undo").click();
     await page.locator("#spi-table").evaluate(el=>el.scrollIntoView({behavior:"instant",block:"center"}));
+    await settled(page);
     const start = await queen.boundingBox();
     const end = await page.locator('.spi-pile[data-col="2"] .spi-card').boundingBox();
     await page.mouse.move(start.x+8,start.y+8);
