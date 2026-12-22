@@ -6,6 +6,9 @@ const modal=$('dialog'), mode=$('#mode'), key='sp.port.'+id+'.v1'
 const expansion=window.arcadeGames.find(g=>g.id===id)?.expansion
 const versus={cpu:'Play computer',local:'Two on one device'}
 const variants={
+  sevens:{cpu:'Four players · three rivals'},
+  durak:{cpu:'Two players · Panda'},
+  'royal-game-of-ur':versus,
   'forty-thieves':{classic:'Classic · single pass'},
   scopa:{quick:'One deal',match:'First to 11'},
   'bulls-and-cows':{classic:'Four digits',short:'Three digits'},
@@ -120,9 +123,10 @@ function card(row,rank,suit,act,extra=''){
 }
 const ui={table,stats,moves,status,play,later,finish,draw,pause,el,button,action,card,portrait,save}
 async function init(){
-  const [rules,view]=await Promise.all([import('./'+id+'.js'),import(expansion?'./expansion-view.js':'./'+id+'-view.js')])
+  const layout=expansion?'expansion':['sevens','durak'].includes(id)?'shedding':id
+  const [rules,view]=await Promise.all([import('./'+id+'.js'),import('./'+layout+'-view.js')])
   game=view.create(ui,rules)
-  if(['forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
+  if(['sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
     const faces=button($('details'),'Card faces · '+(characters?'SnackPack':'Classic'),()=>{
       characters=!characters
       try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}

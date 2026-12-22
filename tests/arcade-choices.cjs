@@ -9,7 +9,7 @@ async function run(browser){
   assert.equal(await p.isVisible('#hub-options'),false)
   await p.click('.hub-filter-toggle')
   await p.click('[data-seats=local]')
-  assert.equal((await games()).length,16)
+  assert.equal((await games()).length,17)
   await p.fill('.arcade-search input','connect four')
   assert.deepEqual(await games(),['connect-4'])
   await p.click('.arcade-clear')

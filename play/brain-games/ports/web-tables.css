@@ -103,3 +103,55 @@
 .bc-pad{display:grid;grid-template-columns:repeat(5,1fr);gap:2.6cqw 1.8cqw;margin-bottom:1cqw}
 .bc-pad button{padding:5px;font-size:1.36rem;color:#242953;background:linear-gradient(#fff,#e2e1ff);box-shadow:0 3px #9f9ed0}
 .bc-pad button:disabled{opacity:.48}
+
+/* Sevens and Durak share the same card rack and player strip. */
+#table.sevens{background:linear-gradient(#003b32ae,#043b34db),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+#table.durak{background:linear-gradient(#232044be,#141837df),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-arcade-night.webp) center/cover}
+.sv-seat,.ur-score{display:inline-flex;align-items:center;gap:4px;font-size:clamp(11px,3vw,15px)}
+.sv-seat .avatar,.ur-score .avatar{width:clamp(22px,7vw,34px);height:clamp(22px,7vw,34px)}
+.thinking .avatar{outline:2px solid var(--accent)}
+.sv-lane{display:grid;grid-template-columns:repeat(14,1fr);gap:.64cqw;align-items:center;margin:1.6cqw 0}
+.sv-suit{font-size:6cqw}
+.sv-suit.warm{color:#ffaa96}
+.sv-rank{font-size:3.85cqw;line-height:10cqw;letter-spacing:-.05em;font-weight:700;border-radius:1cqw;background:#031b2070;color:#d4e3db}
+.sv-rank.pivot{outline:1px solid #ffc45b;color:#ffd975}
+.sv-rank.laid{background:linear-gradient(#fff,#ffeacc);color:#122f38;box-shadow:0 2px 1px #0c2329}
+.warm~.laid{color:#b12231}
+.sv-rank.latest{background:#ffcd5b}
+.shed .sc-log{margin:3cqw 0 4cqw}
+.shed-hand{display:flex;flex-wrap:wrap;justify-content:center;gap:3.2cqw 2cqw}
+.shed-hand .card,.du-pairs .card{border:0;width:15cqw;min-height:44px;font-size:5.2cqw;padding:1.2cqw 0}
+.sevens .shed-hand .card{width:12.5cqw;font-size:4.8cqw}
+.shed-hand .card:not(.playable){background:#e2e4e1}
+.shed-hand .card.playable{box-shadow:0 0 10px #61ffcb8a,0 4px 4px #101a2666;translate:0 -2px}
+.shed-hand .trump:after{content:'★';position:absolute;right:0;bottom:0;color:#784312;background:#ffe293;border-radius:50%;font-size:3.6cqw;width:5cqw;line-height:5cqw}
+.du-info,.du-pairs{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+.du-info{font-weight:700;font-size:min(4.2cqw,18px);color:#ffedb2}
+.du-pairs{min-height:34cqw;flex-wrap:wrap;justify-content:center;gap:2cqw 4cqw;margin-top:3cqw}
+.du-pair{width:22cqw;min-height:32cqw;position:relative}
+.du-pair .card+.card{position:absolute;left:6cqw;top:9cqw;rotate:8deg}
+.du-pair:last-child .card:only-child{outline:3px solid #f4c65c}
+#table.ur{background:linear-gradient(#46210f65,#341e15b0),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-walnut.webp) center/cover}
+.ur-area,.ur-board{display:grid;gap:1cqw}
+.ur-area{grid-template-columns:1fr 48% 1fr;align-items:center;max-width:380px;margin:auto}
+.ur-side{display:grid;justify-items:center;gap:8px;color:#ffedc7;font-size:clamp(12px,4.2cqw,17px)}
+.ur-board{grid-template-columns:repeat(3,1fr);gap:3px}
+.ur-square{position:relative;padding:0;aspect-ratio:1;min-height:0;border-radius:12%;border:2px solid #f3cf8d;box-shadow:inset 0 0 0 2px #aa784990,0 2px 2px #301810;background:linear-gradient(135deg,#fff1d0,#e7b773);display:grid;place-items:center}
+.ur-square:disabled{opacity:1}
+#table .ur-square.target{background:#b3ffdd;outline-color:#54ffc3;z-index:1}
+.ur-gap{align-self:center;font-weight:750;font-size:clamp(11px,3.4cqw,14px);color:#ffe79f}
+.ur-number{position:absolute;font-size:clamp(10px,3cqw,13px);color:#522f17;left:7%;top:2%}
+.ur-rose{font-size:clamp(22px,8cqw,38px);color:#ae3325;line-height:1}
+.ur-token{display:block;border-radius:50%;background:radial-gradient(circle at 33% 22%,#fff7ae,#e89710 57%,#a4420d);box-shadow:inset 0 0 0 2px #fff8,0 2px 3px #261300aa;width:26px;aspect-ratio:1}
+.ur-token.p1{background:radial-gradient(circle at 33% 22%,#76e8ff,#1569c4 57%,#092968)}
+.ur-score i{width:16px}
+.ur-square i{position:absolute;width:64%;right:8%;bottom:8%}
+.ur-dice{display:flex;flex-wrap:wrap;gap:5px;min-height:44px;justify-content:center;align-items:center;margin:14px auto 8px}
+.ur-die{background:#fff4de;color:#3a2219;border-radius:8px;font-size:min(6cqw,22px);width:min(9.6cqw,32px);line-height:32px;box-shadow:0 3px #c29064}
+.ur-log{color:#fff1c9;font-weight:650;font-size:.9rem}
+@media(prefers-reduced-motion:no-preference){
+ .ur-die,.sv-rank.latest,.du-pair:last-child .card:last-child{animation:place-piece .18s ease-out}
+}
+
+.ur-dice .primary{border:1px solid #ffda99;background:#ffdf96;color:#54290e;font-size:clamp(13px,4cqw,16px);padding:7px 11px}
+.ur-square:has(.ur-rose) .ur-token{outline:2px solid #b93424}
