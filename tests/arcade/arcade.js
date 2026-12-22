@@ -12,7 +12,8 @@ function matches(text, query) {
 const params = new URLSearchParams(location.search)
 let mode = modes.find(m=>m===params.get('show')) || 'All'
 let type = types.find(t=>t===params.get('type')) || ''
-search.value = params.get('q') || ''
+// Keep free-text searches out of URLs, referrers and analytics.
+try { if(params.has('back')) search.value = sessionStorage.getItem('brain.arcade.query') || '' } catch {}
 volume.value = ['1','2','3'].includes(params.get('vol')) ? params.get('vol') : ''
 function unavailable() { byId('warning').textContent = 'Storage unavailable. Stars and recent games may not persist.' }
 function read(key) {
@@ -35,11 +36,14 @@ function gameCard(g) {
   art.alt=''
   art.style.backgroundColor=g.tint
   const target=new URL('../'+g.url,location.href)
-  const filters=new URLSearchParams({q:search.value,vol:volume.value,show:mode==='All'?'':mode,type})
-  for (const key of ['q','vol','show','type']) if(!filters.get(key)) filters.delete(key)
-  if (filters.size) target.searchParams.set('browse',filters.toString())
+  const filters=new URLSearchParams({vol:volume.value,show:mode==='All'?'':mode,type})
+  for (const key of ['vol','show','type']) if(!filters.get(key)) filters.delete(key)
+  filters.set('back','1')
+  target.searchParams.set('browse',filters.toString())
   link.href=target.href
   link.onclick=()=>{
+    window.brainEvent?.(g.id,'discover')
+    try { sessionStorage.setItem('brain.arcade.query',search.value) } catch {}
     recent=[g.id,...recent.filter(id=>id!==g.id)]
     save('recent',recent)
   }
@@ -81,7 +85,9 @@ function render() {
     mode==='Recent'&&!recent.length?'Games opened from this arcade will appear here.':'No matches. Try a different name or reset filters.'
   const next=new URL(location.href)
   next.search=''
-  for(const [k,v] of Object.entries({q:search.value,vol:volume.value,show:mode==='All'?'':mode,type})) if(v) next.searchParams.set(k,v)
+  if(search.value) next.searchParams.set('back','1')
+  try { sessionStorage.setItem('brain.arcade.query',search.value) } catch {}
+  for(const [k,v] of Object.entries({vol:volume.value,show:mode==='All'?'':mode,type})) if(v) next.searchParams.set(k,v)
   try { history.replaceState(null,'',next) } catch {}
 }
 for(const label of [...modes,...types]) {

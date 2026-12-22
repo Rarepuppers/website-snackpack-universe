@@ -59,6 +59,26 @@
     }
   }
 
+  // The collection serves several games on each page. Never use a URL fragment
+  // or search string as an event name, and never count a restored final screen.
+  if (location.pathname.startsWith("/play/brain-games/")) {
+    var collection = new Set((window.arcadeGames || []).map(function (g) { return g.id; }));
+    window.brainEvent = function (id, action) {
+      if (!collection.has(id) || (action !== "discover" && action !== "complete")) return;
+      try {
+        if (localStorage.getItem("sp.analytics.off") === "1") return;
+      } catch (_) {}
+      send(id + "/" + action, id + " " + action, true);
+      if (action !== "complete") return;
+      try {
+        var key = "sp.brain.completed." + id;
+        if (localStorage.getItem(key) === "1") send(id + "/repeat", id + " repeat", true);
+        else localStorage.setItem(key, "1");
+      } catch (_) {}
+    };
+    return;
+  }
+
   if (location.pathname === "/guides/thirteen-tien-len-rules/") {
     var guidePlaySent = false;
     function countGuidePlay(event) {

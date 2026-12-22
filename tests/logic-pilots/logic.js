@@ -70,10 +70,12 @@ function load(){
 }
 function change(next,focus=null){
   historyStack=[...historyStack.slice(-79),{board,selected}]
+  const wasSolved=solved
   const previous=board
   board=next
   selected=focus
   draw()
+  if(!wasSolved && solved) window.brainEvent?.(slug,'complete')
   for(const i of new Set([...Object.keys(previous),...Object.keys(board)])){
     if(previous[i]!==board[i])TableArt.pop(field.querySelector('[data-cell="'+i+'"]'))
   }

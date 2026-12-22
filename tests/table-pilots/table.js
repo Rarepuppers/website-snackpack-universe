@@ -70,7 +70,7 @@ function openGame(){
   try{
     const raw=localStorage.getItem(key())
     const s=kind==='boxes'?Boxes.restore(raw):JSON.parse(raw)
-    if(s&&(kind==='boxes'||validSave(s)))return commit(s)
+    if(s&&(kind==='boxes'||validSave(s)))return commit(s,true)
   }catch{}
   start()
 }
@@ -81,7 +81,9 @@ function settings(){
 }
 $('new').onclick=()=>{settings();clearTimeout(timer);dialog.returnValue='';dialog.showModal()}
 dialog.onclose=()=>dialog.returnValue==='start'?start():render()
-function commit(next){
+function commit(next,restoring=false){
+  if(!restoring && (next.phase==='gameover' || next.finished))
+    window.brainEvent?.({gin:'gin-rummy',mancala:'mancala',boxes:'dots-and-boxes'}[kind],'complete')
   pending=null
   const old=game
   game=next

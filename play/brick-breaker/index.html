@@ -358,6 +358,20 @@ const MODE_CONFIG = {
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
 }
+// Ten variations each of diamonds, gates, steps, chevrons, windows and waves.
+function layoutCell(layout, row, col, rows) {
+    const variant = Math.floor(layout / 6);
+    const x = (col + variant) % COLS;
+    const y = (row + Math.floor(variant / 4)) % rows;
+    switch (layout % 6) {
+        case 0: return Math.abs(x - 3.5) + Math.abs(y - 3) <= 4;
+        case 1: return y === 0 || (x !== 3 && x !== 4);
+        case 2: return (x + y) % 4 !== 0 && !(y === 0 && x < 3);
+        case 3: return Math.abs(x - 3.5) !== y + 0.5;
+        case 4: return y % 3 === 0 || x % 3 === 0 || x === 7;
+        default: return y !== [1, 2, 3, 2, 1, 1, 0, 1][x];
+    }
+}
 /** Build the brick grid for a given mode + level (Endless ramps difficulty). */
 function buildBricks(mode, level) {
     const cfg = MODE_CONFIG[mode];
@@ -366,6 +380,8 @@ function buildBricks(mode, level) {
     const bricks = [];
     for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < COLS; c += 1) {
+            if (cfg.endless && !layoutCell((level - 1) % 60, r, c, rows))
+                continue;
             const hp = r < toughRows ? 2 : 1;
             bricks.push({
                 x: BRICK_GAP + c * (BRICK_W + BRICK_GAP),
@@ -495,7 +511,8 @@ function tick(state) {
         ballX >= paddleLeft - BALL_R &&
         ballX <= paddleRight + BALL_R) {
         const hitPos = clamp((ballX - state.paddleX) / (PADDLE_W / 2), -1, 1);
-        const angle = hitPos * (Math.PI / 3); // up to 60deg off vertical
+        const offset = Math.abs(hitPos) < 0.09 ? (ballVX < 0 ? -0.09 : 0.09) : hitPos;
+        const angle = offset * (Math.PI / 3); // up to 60deg off vertical
         ballVX = state.speed * Math.sin(angle);
         ballVY = -state.speed * Math.cos(angle);
         ballY = PADDLE_Y - BALL_R - 1;

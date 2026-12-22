@@ -1,8 +1,14 @@
-# Arcade and classroom plan · 16 December 2026
+# Arcade and classroom plan · 22 December 2026
 
 [Play](https://www.snackpackuniverse.com/play/) · [Daily](https://www.snackpackuniverse.com/play/daily/) · [December baseline](docs/archive/ARCADE-2026-12-14.md) · [November decisions](docs/archive/ARCADE-2026-11-delivery.md) · [Release notes](docs/RELEASE-NOTES.md)
 
-The arcade has 54 games and 30 daily challenges. Keep free play, visible replay controls and optional app suggestions. The December art and gameplay audit is complete. The companion SnackPack repository keeps the 54 decisions in `reports/website-play-review.md`.
+The December baseline covered 54 games and 30 daily challenges. Keep free play, visible replay controls and optional app suggestions. The December art and gameplay audit is complete. The companion SnackPack repository keeps the 54 decisions in `reports/website-play-review.md`.
+
+## 22 December integration
+
+The [Arcade](play/index.html) links to the [52-game catalogue](play/brain-games/arcade/index.html) alongside the 2048 and Thirteen app links. The catalogue overlaps the original Arcade. Count its entries separately. Search text stays in the tab and the return link carries only filters and a return flag.
+
+Keep the [release checks](tests/arcade/RELEASE.md) with the generated games. The combined checks covered all 52 routes, completion and repeat counts, opt-out, search, return navigation, FreeCell saves, card controls and Quick 64. The [Arcade privacy page](privacy/arcade/index.html) covers both the catalogue counts and optional feedback. Compare feedback and round counts from the deployment date onward.
 
 ## Decisions still open
 

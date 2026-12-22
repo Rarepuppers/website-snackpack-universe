@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="Play 52 free card, board and logic games. Search by name or category and save favourites in this browser.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="catalog.js"></script>
+<script src="../../game-events.js"></script>
+<title>Brain Games Arcade | SnackPack</title>
+  <link rel="stylesheet" href="arcade.css">
+
+  <script defer src="arcade.js"></script>
+<!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Brain Games Arcade",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/arcade/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head>
+<body>
+<main>
+  <a href="../../" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700">‹ All online games</a>
+  <header>
+    <div><small>SNACKPACK &nbsp; / &nbsp; BRAIN GAMES</small>
+      <h1>Brain Games Arcade</h1>
+      <p id="summary"></p>
+    </div>
+    <img src="../table-art/panda-cake-panda.png" alt="">
+  </header>
+  <section aria-label="Browse games">
+    <div class="tools">
+      <input id="search" type="search" aria-label="Search games" placeholder="Search by name or how to play">
+      <select id="volume" aria-label="Brain Games volume">
+        <option value="">All volumes</option>
+        <option value="1">Vol 1</option><option value="2">Vol 2</option><option value="3">Vol 3</option>
+      </select>
+    </div>
+    <div id="modes" role="group" aria-label="Collection"></div>
+    <div id="types" role="group" aria-label="Category"></div>
+    <div class="row"><strong id="count" role="status"></strong><button id="clear">Reset filters</button></div>
+    <p id="warning" role="alert"></p>
+    <ul id="list"></ul>
+    <p id="empty"></p>
+  </section>
+  <p style="margin-top:20px"><a href="../../../privacy/arcade/">Arcade privacy</a></p>
+</main>
+</body></html>

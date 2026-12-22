@@ -12,6 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SnackPack Studios">
 <meta property="og:image" content="https://www.snackpackuniverse.com/apps/snack-stacker/assets/feature-graphic-1024x500.webp">
+<meta property="og:image:alt" content="Snack Stacker with crackers, a cookie, a pink doughnut and pizza in a wooden crate.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
@@ -95,6 +96,11 @@
     .stacker-how-to { grid-template-columns: minmax(0, 1fr); }
   }
 
+  .stacker-gallery {display:grid; grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 16px;margin-top:24px}
+  .stacker-gallery figure {margin:0}
+  .stacker-gallery img {width:100%;height:auto;display:block;border-radius:14px}
+  .stacker-gallery figcaption {margin-top:8px;font-weight:700}
+  @media(max-width:800px){.stacker-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}}
 </style>
 <script type="application/ld+json">
 {
@@ -239,6 +245,47 @@
         <figure class="stacker-gameplay">
           <img src="/apps/snack-stacker/assets/gameplay.webp" width="600" height="1252" alt="Snack Stacker gameplay with a falling cracker above the snack pile." loading="lazy" decoding="async">
         </figure>
+      </article>
+    </div>
+  </section>
+  <section aria-labelledby="stacker-shots">
+    <div class="shell">
+      <article class="content-card">
+        <h2 class="section-title" id="stacker-shots">Inside Snack Stacker on Android</h2>
+        <div class="stacker-gallery">
+          <figure>
+            <a href="./assets/chain-01.webp"><img src="./assets/chain-01.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Aim above matching snacks"></a>
+            <figcaption>Aim above matching snacks</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/chain-02.webp"><img src="./assets/chain-02.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Trigger a six-merge chain"></a>
+            <figcaption>Trigger a six-merge chain</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/chain-03.webp"><img src="./assets/chain-03.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Load the Midnight Express in Orders"></a>
+            <figcaption>Load the Midnight Express in Orders</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/chain-04.webp"><img src="./assets/chain-04.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Play Classic in the Toy Box"></a>
+            <figcaption>Play Classic in the Toy Box</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/chain-05.webp"><img src="./assets/chain-05.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Take on Daily Drop"></a>
+            <figcaption>Take on Daily Drop</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/chain-06.webp"><img src="./assets/chain-06.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Ice Cooler · Full Game"></a>
+            <figcaption>Ice Cooler · Full Game</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/chain-07.webp"><img src="./assets/chain-07.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Market Crate · Full Game"></a>
+            <figcaption>Market Crate · Full Game</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/chain-08.webp"><img src="./assets/chain-08.webp" width="1080" height="1920" loading="lazy" decoding="async" alt="Vending Hopper · Full Game"></a>
+            <figcaption>Vending Hopper · Full Game</figcaption>
+          </figure>
+        </div>
       </article>
     </div>
   </section>

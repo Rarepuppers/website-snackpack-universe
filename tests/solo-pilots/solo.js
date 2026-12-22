@@ -85,7 +85,10 @@ function render() {
     button.disabled = s.done || confirming || v < 0
     button.onclick = () => {
       const next = s.tap(i)
-      if (next !== s.steps) apply(s.change(next))
+      if (next !== s.steps) {
+        apply(s.change(next))
+        if (Solo.position(key,pack[save.level],next).done) window.brainEvent?.(key,'complete')
+      }
     }
     tile.className =
       'tile' +

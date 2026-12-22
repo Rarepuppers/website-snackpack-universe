@@ -32,6 +32,7 @@ function apply(a){
 function takeTurn(action){
   apply(action)
   if(action.remove!=null)apply({to:action.remove})
+  if(game.phase==='gameover') window.brainEvent?.('morris','complete')
   selected=null
   render()
   TableArt.pop(field.querySelector('[data-point="'+action.to+'"]'))

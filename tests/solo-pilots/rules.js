@@ -161,7 +161,7 @@ exports.games = {
     },
     'crossout': {
         name: 'Crossout',
-        rule: 'Tap a ring. Look up, down, left and right from it. Matching colours among the first gems in those directions disappear. Clear the tray.',
+        rule: 'Tap a ring. Look up, down, left and right from it. Matching colors among the first gems in those directions disappear. Clear the tray.',
         accent: '#105e60', base: '#0e313e', mark: '#ffca54',
     },
     'dice-latin': {

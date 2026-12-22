@@ -55,7 +55,7 @@ function restore(raw){
   return s
 }
 function key(){return 'snackpack.private.v1.'+game}
-function commit(next,keep=null,explanation=''){
+function commit(next,keep=null,explanation='',restoring=false){
   const prior=state
   state=next
   selected=keep
@@ -63,6 +63,17 @@ function commit(next,keep=null,explanation=''){
   try{localStorage.setItem(key(),JSON.stringify(state))}
   catch{$('#save').textContent='Local save unavailable. Keep this page open.'}
   render()
+  if(!restoring){
+    if(game==='eights' && next.outcome!=='playing') window.brainEvent?.('crazy-eights','complete')
+    if(game==='five' && next.moves.length>prior.moves.length){
+      const last=position(next.moves)
+      if(Five.statusAfter(last.board,last.last)!=='playing') window.brainEvent?.('gomoku','complete')
+    }
+    if(game==='bridges' && next.history.length>prior.history.length){
+      const puzzle=Islands[next.index]
+      if(Bridges.isWin(puzzle,Bridges.candidateEdges(puzzle),next.counts)) window.brainEvent?.('hashi','complete')
+    }
+  }
   if(game==='five'&&next.moves.length>0&&next.moves.length>prior?.moves?.length)TableArt.pop(board.querySelector('.last'))
   if(game==='eights'&&next.pile.length!==prior?.pile?.length)TableArt.pop(board.querySelector('.pile:not(.stock)'))
   if(game==='bridges'&&next.index===prior?.index){
@@ -89,7 +100,7 @@ function loadGame(){
   $('#new').textContent=game==='bridges'?'Choose puzzle':'New game'
   let saved
   try{saved=restore(localStorage.getItem(key()))}catch{}
-  commit(saved||fresh())
+  commit(saved||fresh(),null,'',true)
 }
 $('#new').onclick=()=>{
   clearTimeout(timer)
