@@ -61,7 +61,9 @@ async function test(browser, key, width, root) {
         .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
     const before = await hintY()
     await tap('Hint')
-    const hintText = key === 'rook-posts' ? /^Place rook at row/ : key === 'sum-trail' ? /^Move (down|right) to add/
+    const hintText = key === 'gem-turn' ? /^Rotate from row/ : key === 'seven-drop' ? /^Pair [1-6] .+ in row/
+      : key === 'crown-relay' ? /^Capture the pawn at row/
+      : key === 'rook-posts' ? /^Place rook at row/ : key === 'sum-trail' ? /^Move (down|right) to add/
       : key === 'skyline' || key === 'dice-latin' ? /^Set row/ : key === 'crate-tilt' ? /^Tilt (up|down|left|right)\.$/
       : key === 'gem-shift' ? /^Shift gem (row|column)/
       : key === 'pipe-garden' ? /^Tap row .* (once|twice|three times)\.$/
@@ -70,6 +72,8 @@ async function test(browser, key, width, root) {
       : key === 'knight-swap' ? /^Jump the (white|black) knight at row/
       : key === 'capture-chess' ? /^Select the .* at row/ : /^Try row/
     await p.getByText(hintText).waitFor()
+    if (key === 'gem-turn') assert.equal(await p.getByLabel(/will rotate/).count(),4)
+    if (key === 'seven-drop') assert.equal(await p.getByLabel(/will drop/).count(),2)
     if (key === 'gem-shift') assert.equal(await p.getByLabel(/will shift/).count(), pack[0].n - 1)
     if (['gem-shift','pipe-garden','capture-chess','crate-tilt','treasure-map','river-run','knight-swap'].includes(key)) await shot('-hint')
     assert.ok(Math.abs(before - (await hintY())) < 2, 'Hint must not move the controls')

@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "gem-turn": [
+      "felt",
+      "#785036"
+    ],
+    "seven-drop": [
+      "night",
+      "#235692"
+    ],
+    "crown-relay": [
+      "wood",
+      "#6c4186"
+    ],
     "skyline": [
       "felt",
       "#575092"

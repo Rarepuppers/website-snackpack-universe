@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has nine private solo routes in development or when exported locally with
+Each volume has ten private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/gem-turn | 24 gem rotations |
+| 2 | /game/seven-drop | 24 gravity puzzles |
+| 3 | /game/crown-relay | 24 chess relays |
 | 1 | /game/skyline | 24 unique skyline puzzles |
 | 2 | /game/sum-trail | 24 unique dice paths |
 | 3 | /game/rook-posts | 24 rook coverage puzzles |

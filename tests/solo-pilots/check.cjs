@@ -536,3 +536,37 @@ for (const { n, board, moves } of boards['rook-posts']) {
   assert.equal(covered.size,board.filter(v=>!v).length)
 }
 console.log('Verified skyline uniqueness, unique path totals and rook sightlines')
+
+for (const key of ['gem-turn','seven-drop','crown-relay']) {
+  for (const p of boards[key]) {
+    const n = p.n, expected = p.board.slice(), steps = []
+    for (const i of p.moves) {
+      if (key === 'gem-turn') {
+        assert.ok(i%n<n-1 && i<n*(n-1))
+        const [a,b,c,d] = [i,i+1,i+n,i+n+1].map(j=>expected[j])
+        expected.splice(i,2,c,a)
+        expected.splice(i+n,2,d,b)
+      } else if (key === 'seven-drop') {
+        assert.ok(i%n<n-1)
+        assert.equal(expected[i]+expected[i+1],7)
+        for (let j=i;j>=0;j-=n) expected.splice(j,2,...(j<n?[0,0]:expected.slice(j-n,j-n+2)))
+      } else {
+        const from = expected.findIndex(v=>v===1 || v===4)
+        const dx = i%n - from%n, dy = Math.floor(i/n)-Math.floor(from/n)
+        assert.equal(expected[i],steps.length===p.moves.length-1?3:2)
+        if (expected[from]===1) assert.ok((dx===0)!==(dy===0))
+        else assert.equal(Math.abs(dx),Math.abs(dy))
+        const delta = Math.sign(dx)+n*Math.sign(dy)
+        for (let j=from+delta;j!==i;j+=delta) assert.equal(expected[j],0)
+        expected[i]=5-expected[from]
+        expected[from]=0
+      }
+      steps.push(i)
+      assert.deepEqual(Solo.position(key,p,steps).board,expected)
+    }
+    if (key==='gem-turn') assert.ok(expected.every((v,i)=>v===1+i%n))
+    if (key==='seven-drop') assert.ok(expected.every(v=>!v))
+    if (key==='crown-relay') assert.equal(expected.filter(Boolean).length,1)
+  }
+}
+console.log('Verified clockwise gem turns, falling dice and unobstructed relay captures')
