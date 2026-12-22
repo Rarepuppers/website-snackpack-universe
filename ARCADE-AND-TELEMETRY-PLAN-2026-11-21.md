@@ -4,9 +4,16 @@
 
 The December baseline covered 54 games and 30 daily challenges. Keep free play, visible replay controls and optional app suggestions. The December art and gameplay audit is complete. The companion SnackPack repository keeps the 54 decisions in `reports/website-play-review.md`.
 
-## 22 December integration
+## Approved discovery and game rollout
 
-The [Arcade](play/index.html) links to the [52-game catalogue](play/brain-games/arcade/index.html) alongside the 2048 and Thirteen app links. The catalogue overlaps the original Arcade. Count its entries separately. Search text stays in the tab and the return link carries only filters and a return flag.
+The [main grid](play/index.html) contains 54 tiles. The separate [Brain Games collection](play/brain-games/arcade/index.html) lists 52 games, including Dominoes and Mancala. The 52 label describes that collection alone. [Previous plan](docs/archive/ARCADE-before-unification-2026-12-22.md).
+
+1. **Unify discovery first.** Reconcile the 106 listings by stable IDs, aliases, rules and playable URLs before advertising a total. Search both collections, retain category filters and add player-count and strategy filters. Keep Thirteen and 2048 prominent. Preserve landing pages, favorites, recent play, saved games and return context. Keep raw search text in the tab. Show optional app links only for the right volume and available platform.
+2. **Port existing games.** Start with Ludo and Speed from Vol 2, then Euchre from Vol 1, then Battleships and Bubble Pop (`bubble-shooter`) from Vol 3. Keep Koi-Koi private pending its Android checks. Do not count the hidden playtest.
+3. **Build six games with shared rules and assets.** Start with Shut the Box, Farkle and Yukon Solitaire. Follow with Cribbage, Ultimate Tic-Tac-Toe and Chinese Checkers. Target 117 listings or 118 with Koi-Koi, subject to reconciliation. These are projections.
+4. **Review before adding more.** After two full weeks per release, compare visibility, opens, first moves, completions, repeat starts and app clicks by traffic source and device. Extend sparse samples. Hold Canfield, Forty Thieves, Sevens, Mexican Train Dominoes, Durak, Scopa, Hex, Bulls and Cows and Royal Game of Ur for that review.
+
+Extend the weekly dashboard with separate collection and combined results. Preserve historical start definitions, exclude duplicate events, and test opt-out. Check category and search results, favorites, Continue, Back and replay from both entry points. Verify direct links and count each playable game once.
 
 Keep the [release checks](tests/arcade/RELEASE.md) with the generated games. The combined checks covered all 52 routes, completion and repeat counts, opt-out, search, return navigation, FreeCell saves, card controls and Quick 64. The [Arcade privacy page](privacy/arcade/index.html) covers both the catalogue counts and optional feedback. Compare feedback and round counts from the deployment date onward.
 
@@ -25,7 +32,7 @@ Run `node scripts/read-site-events.mjs --from 2026-12-14 --to 2026-12-27` for ea
 1. **Protect first moves.** If starts grow and first moves lag, reproduce the opening on a 320 px phone and check controls and resume prompts. If finishes grow and replay lags, check the result screen before investing in new art.
 2. **Polish only where evidence points.** Test a personal move target in Klondike, an optional unscored missed-word practice round in SnackWords or a recovery hint in Water Sort. Pick one at a time. Preserve daily credit and existing saves. Keep English classroom games stable while measuring repeat use.
 3. **Keep suggestions optional.** Analyse 2048 and Thirteen separately from Connect 4 and Table Tennis. Count eligible offers, visible offers, dismissals, hides, replay and taps separately from permanent badges. Extend below 100 visible offers per version. Stop any suggestion that interferes with class or gameplay. Preserve exclusions, opt-outs, cooldowns and footer support. Leave the follow-up support experiment off. Verify installs, unlocks and donations independently.
-4. **Choose one expansion.** Compare independent name searches and board or card replay before listing Dominoes. The Vol. 1 pilot is offline. Prefer Mancala if short two-player demand is stronger. Check existing solitaire indexing before adding variants. Complete the [scorecard](play/NEW-GAME-SCORECARD.md), then compare a launch with a similarly placed title for two full weeks.
+4. **Measure each addition.** Complete the [scorecard](play/NEW-GAME-SCORECARD.md), check existing search visibility and compare each new game against a similarly placed title. Prioritize broken starts, lost saves and replay issues over further expansion.
 
 ## Release checks
 
