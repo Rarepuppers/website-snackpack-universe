@@ -9,3 +9,23 @@ export function subsets(items) {
 }
 export const toggle = (a, n) => a.includes(n) ? a.filter(v => v !== n) : a.concat(n);
 export const die = (n) => '⚀⚁⚂⚃⚄⚅'[n - 1];
+// A save cut short or missing parts would fail later, in the middle of a turn.
+// Compare it with a new game. JSON drops undefined values, so skip those.
+export function sound(engine, save) {
+    try {
+        if (typeof save.mode !== 'string')
+            return false;
+        const state = save.state;
+        for (const [k, v] of Object.entries(engine.start(save.mode))) {
+            if (v === undefined)
+                continue;
+            if (typeof state[k] !== typeof v || Array.isArray(state[k]) !== Array.isArray(v))
+                return false;
+        }
+        engine.view(state, () => { });
+        return true;
+    }
+    catch {
+        return false;
+    }
+}

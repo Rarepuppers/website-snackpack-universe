@@ -36,6 +36,13 @@ export function targets(board, from) {
     return result;
 }
 function goal(i, player) { return (player === 1 ? -1 : 1) * holes[i].y > 4; }
+// Marbles that never leave home cannot block a win. The goal counts once every
+// hole is full and most of the marbles in it are the player's own. Needing only
+// one would end the game while the other side has barely moved out.
+export function won(board, player) {
+    const inside = board.filter((_, i) => goal(i, player));
+    return inside.every(Boolean) && inside.filter(v => v === player).length > 5;
+}
 export function move(s, from, to) {
     if (s.board[from] !== s.turn || !targets(s.board, from).has(to))
         return s;
@@ -73,7 +80,9 @@ export function view(s, set) {
     const home = [1, 2].map(n => s.board.filter((v, i) => v === n && goal(i, n)).length);
     const bot = s.turn === 2 && s.mode !== 'local', who = s.turn === 1 ? 'Blue' : 'Coral';
     const options = targets(s.board, s.selected);
-    const end = home.includes(10) ? (home[0] === 10 ? 'Blue' : 'Coral') + ' wins!' : '';
+    // The player who just moved takes a win that completes both goals.
+    const winner = [3 - s.turn, s.turn].find(n => won(s.board, n));
+    const end = winner ? (winner === 1 ? 'Blue' : 'Coral') + ' wins!' : '';
     const scene = { layout: 'star', stats: ['Blue · ' + home[0] + '/10', 'Coral · ' + home[1] + '/10'], end, seat: s.turn - 1, actions: [],
         message: who + (bot ? ' is moving…' : s.selected < 0 ? ' · Pick a marble' : options.size ? ' · Choose a lit landing' : ' · Pick another marble'),
         rows: Array.from({ length: 17 }, () => []) };
