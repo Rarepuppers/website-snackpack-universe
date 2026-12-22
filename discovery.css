@@ -118,7 +118,7 @@
 }
 .hub-filter-toggle {display:none}
 @media(max-width:720px) {
- .play-discovery .page-hero .hub-actions {display:grid;grid-template-columns:1fr 1fr}
+ .play-discovery .page-hero .hub-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(45%,8rem,100%),1fr))}
  .play-discovery .page-hero .hub-actions .btn {font-size:.86rem; line-height:1.2; padding:9px 6px; text-align:center}
  .hub-actions #browse-all {grid-column:1/-1}
  .hub-apps {column-gap:10px; font-size:.8rem; row-gap:0}
