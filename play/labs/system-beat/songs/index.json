@@ -1,5 +1,6 @@
 {
   "songs": [
-    { "id": "lab", "status": "live", "audio": "assets/w1e1.m4a" }
+    { "id": "lab", "status": "live", "audio": "assets/w1e1.m4a" },
+    { "id": "rules", "title": "Shadow and rewind tiles", "status": "draft", "chart": "songs/rules.json", "audio": "assets/w1e1.m4a" }
   ]
 }

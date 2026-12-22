@@ -64,7 +64,7 @@
     return out;
   }
 
-  const FX = ['drop', 'accent', 'gateBreak'];
+  const FX = ['drop', 'accent', 'shift', 'rewind', 'gateBreak'];
   const MIN_LEAD_IN = 2; // bars of audible pulse before the first input
 
   // The full contract for a shipped song: everything validateChart covers, plus structure and play-throughs.
@@ -99,6 +99,7 @@
     });
     const gates = fx.filter(e => e.fx === 'gateBreak');
     if (gates.length !== 1 || gates[0].beat !== last) problems.push(`one gateBreak must land on the last note, beat ${last}`);
+    problems.push(...checkMotion(chart, ev));
     if (problems.length) return problems;
     // A perfect player, then one who is 40 ms out either way in real time, at both speeds.
     for (const rate of [1, 1.25]) for (const err of [0, 0.04]) {
@@ -117,6 +118,32 @@
     return problems;
   }
 
+  // Shadow and rewind tiles: each starts and lands on a plain tap, and the new road never covers a corner.
+  function checkMotion(chart, ev) {
+    const problems = [], last = ev[ev.length - 1].beat;
+    const tap = beat => ev.some(e => e.beat === beat && e.kind === 'press' && !e.hold);
+    const inHold = beat => ev.some((e, i) => e.kind === 'press' && e.hold && e.beat <= beat && beat <= ev[i + 1].beat);
+    let busy = -Infinity;
+    for (const m of (chart.events || []).filter(e => e.fx === 'shift' || e.fx === 'rewind')) {
+      const end = m.fx === 'rewind' ? m.beat + REWIND : m.beat;
+      if (!tap(m.beat)) problems.push(`${m.fx} at beat ${m.beat} needs a tap note`);
+      if (m.fx === 'rewind' && !tap(end)) problems.push(`rewind from beat ${m.beat} needs a tap at beat ${end} to snap back`);
+      if (m.beat <= busy) problems.push(`${m.fx} at beat ${m.beat} starts inside the last one`);
+      if (inHold(m.beat) || inHold(end)) problems.push(`${m.fx} at beat ${m.beat} touches a hold`);
+      if (m.fx === 'rewind' && ev.some(e => e.beat > end && e.beat < end + 1)) problems.push(`leave a full beat after the snap back at beat ${end}`);
+      if (end >= last) problems.push(`${m.fx} at beat ${m.beat} runs into the Gate`);
+      busy = end;
+    }
+    if (problems.length) return problems;
+    const segs = buildPath(ev, chart.speed, { motion: chart.events });
+    const pads = [...ev, ...buildLandings(segs)];
+    for (let i = 0; i < pads.length; i++) for (let j = i + 1; j < pads.length; j++) {
+      const a = pads[i], b = pads[j], dx = Math.abs(a.x - b.x), dz = Math.abs(a.z - b.z);
+      if (dx + dz > 1e-6 && dx < CORNER - 1e-6 && dz < CORNER - 1e-6 && Math.abs(a.y - b.y) < 0.35) problems.push(`corners at beats ${a.beat} and ${b.beat} overlap`);
+    }
+    return problems;
+  }
+
   // Numbers a charter compares between songs.
   function chartStats(chart) {
     const ev = buildEvents(chart), secs = beatTime(chart, ev[ev.length - 1].beat);
@@ -126,19 +153,37 @@
       halfBeatGaps: ev.filter((e, i) => i && e.beat - ev[i - 1].beat < 1).length };
   }
 
-  function buildPath(events, speed, tail = 8) {
+  // World rules change where the path goes, never when a tap is due.
+  const SHIFT = 2;   // units a shadow tile throws the Core across to the next lane
+  const LIFT = 0.6;  // height of the rewind path over the road it retraces
+  const REWIND = 4;  // beats
+  const HOP = 0.25;  // beats the Core spends in the air between lanes
+
+  function buildPath(events, speed, { tail = 8, motion = [] } = {}) {
     const segs = [];
-    let x = 0, z = 0, d = 0, b = 0, hold = false;
+    let x = 0, y = 0, z = 0, d = 0, b = 0, sign = 1, hold = false, jump = null, home = null;
     for (const e of events) {
       const len = (e.beat - b) * speed;
-      segs.push({ b0: b, b1: e.beat, x0: x, z0: z, dir: d, len, hold });
-      x += DIRS[d][0] * len; z += DIRS[d][1] * len;
-      e.x = x; e.z = z; e.dirIn = d; e.dirOut = d ^ 1;
-      b = e.beat; d ^= 1;
+      segs.push({ b0: b, b1: e.beat, x0: x, y0: y, z0: z, dir: d, sign, len, hold, jump });
+      x += DIRS[d][0] * len * sign; z += DIRS[d][1] * len * sign;
+      e.x = x; e.y = y; e.z = z; e.dirIn = d; e.dirOut = d ^ 1; e.sign = sign;
+      b = e.beat; jump = null;
       if (e.kind === 'press' && e.hold) hold = true;
       if (e.kind === 'release') hold = false;
+      const here = { x, y, z }, rule = motion.find(m => m.beat === e.beat && (m.fx === 'shift' || m.fx === 'rewind'));
+      if (home && e.beat >= home.until - 1e-9) {
+        jump = here; ({ x, y, z } = home); sign = 1; home = null; // snap back to where the rewind began
+      } else if (rule && rule.fx === 'shift') {
+        jump = here; x += DIRS[d][0] * SHIFT * sign; z += DIRS[d][1] * SHIFT * sign;
+        e.rule = 'shift';
+      } else if (rule) {
+        jump = here; home = { x, y, z, until: e.beat + REWIND }; y += LIFT; sign = -1;
+        e.rule = 'rewind';
+      }
+      e.outSign = sign;
+      d ^= 1;
     }
-    segs.push({ b0: b, b1: b + tail, x0: x, z0: z, dir: d, len: tail * speed, hold: false, tail: true });
+    segs.push({ b0: b, b1: b + tail, x0: x, y0: y, z0: z, dir: d, sign, len: tail * speed, hold: false, tail: true, jump });
     return segs;
   }
 
@@ -146,8 +191,14 @@
     let lo = 0, hi = segs.length - 1;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].b0 <= beat) lo = m; else hi = m - 1; }
     const s = segs[lo];
-    const t = (beat - s.b0) * speed;
-    return { x: s.x0 + DIRS[s.dir][0] * t, z: s.z0 + DIRS[s.dir][1] * t, dir: s.dir, seg: lo, hold: s.hold, tail: !!s.tail };
+    const t = (beat - s.b0) * speed * s.sign;
+    const p = { x: s.x0 + DIRS[s.dir][0] * t, y: s.y0, z: s.z0 + DIRS[s.dir][1] * t, dir: s.dir, sign: s.sign, seg: lo, hold: s.hold, tail: !!s.tail };
+    const k = (beat - s.b0) / HOP;
+    if (s.jump && k < 1) {
+      for (const a of ['x', 'y', 'z']) p[a] = s.jump[a] + (p[a] - s.jump[a]) * k;
+      p.y += Math.sin(Math.PI * k) * 0.8;
+    }
+    return p;
   }
 
   // Straight tiles between corners. Corners (and the start pad) cover 0.5 either side of their point.
@@ -159,11 +210,16 @@
       if (R <= 1e-6) continue;
       const n = Math.ceil(R - 1e-6), step = R / n;
       for (let k = 0; k < n; k++) {
-        const dist = 0.5 + (k + 0.5) * step;
-        tiles.push({ x: s.x0 + DIRS[s.dir][0] * dist, z: s.z0 + DIRS[s.dir][1] * dist, dir: s.dir, len: step, beat: s.b0 + dist / speed, hold: s.hold });
+        const dist = 0.5 + (k + 0.5) * step, t = dist * s.sign;
+        tiles.push({ x: s.x0 + DIRS[s.dir][0] * t, y: s.y0, z: s.z0 + DIRS[s.dir][1] * t, dir: s.dir, sign: s.sign, len: step, beat: s.b0 + dist / speed, hold: s.hold });
       }
     }
     return tiles;
+  }
+
+  // Where the Core comes down after a jump.
+  function buildLandings(segs) {
+    return segs.filter(s => s.jump).map(s => ({ x: s.x0, y: s.y0, z: s.z0, dir: s.dir, sign: s.sign, beat: s.b0 }));
   }
 
   function grade(dt, w) {
@@ -299,5 +355,5 @@
     return { offset: st.median, sd: st.sd, n: st.n };
   }
 
-  return { STORY, HUNTER, DIRS, beatTime, buildEvents, prepareChart, checkpoints, validateChart, checkChart, chartStats, buildPath, posAt, buildTiles, createRun, rankFor, stats, calibrate };
+  return { STORY, HUNTER, DIRS, beatTime, buildEvents, prepareChart, checkpoints, validateChart, checkChart, chartStats, buildPath, posAt, buildTiles, buildLandings, createRun, rankFor, stats, calibrate };
 });

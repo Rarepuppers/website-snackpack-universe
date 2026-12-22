@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>System Beat chart editor</title>
+<style>
+body { margin: 0; padding: 14px; font: 14px/1.4 system-ui, sans-serif; background: #0b1020; color: #e4ecff; }
+h1 { font-size: 17px; margin: 0 0 10px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+button, select, input { font: inherit; color: inherit; background: #18223f; border: 1px solid #3b4d80; border-radius: 6px; padding: 7px 10px; }
+button.on { background: #2a62c8; } button:disabled { opacity: .4; }
+#wrap { overflow-x: auto; border: 1px solid #3b4d80; border-radius: 6px; }
+canvas { display: block; } #lane { cursor: crosshair; touch-action: pan-x; }
+#out { display: grid; grid-template-columns: 1fr 320px; gap: 12px; margin-top: 10px; align-items: start; }
+#problems { margin: 0; padding: 10px 10px 10px 26px; background: #131b33; border-radius: 6px; min-height: 40px; } #problems.ok { color: #8ff0c0; }
+#map { width: 100%; background: #131b33; border-radius: 6px; } small { opacity: .75; }
+</style>
+</head>
+<body>
+<h1>Chart editor <small id="name"></small></h1>
+<div class="bar">
+  <select id="song" aria-label="Song"></select>
+  <label>Open files <input type="file" id="files" accept=".json,.m4a,.wav,audio/*,application/json" multiple></label>
+  <button id="play">Play</button><button id="loop" aria-pressed="false">Loop section</button>
+  <select id="section" aria-label="Section"></select>
+  <button id="rec" aria-pressed="false">Record taps</button>
+  <button id="undo" disabled>Undo</button><button id="save">Download JSON</button>
+</div>
+<div class="bar">
+  <span>Snap</span><select id="snap" aria-label="Snap"><option value="1">1 beat</option><option value="0.5" selected>1/2 beat</option></select>
+  <span>Tool</span>
+  <span id="tools"></span>
+  <small>Click adds or removes. Drag right from a beat makes a hold. Space plays. While recording, tap F or J; keep it down for a hold.</small>
+</div>
+<div id="wrap"><canvas id="lane"></canvas></div>
+<div id="out"><ul id="problems"></ul><div><canvas id="map" width="320" height="320"></canvas><small id="stats"></small></div></div>
+<script src="../engine.js"></script>
+<script src="../chart.js"></script>
+<script>
+// Hand charting for songs/<id>.json. Nothing is uploaded: work stays in this page until you download it.
+const E = SBEngine, $ = id => document.getElementById(id);
+const PX = 26, H = 190, WAVE = 90, NOTE_Y = 110, FX_Y = 160;
+const TOOLS = ['note', 'drop', 'accent', 'shift', 'rewind', 'gateBreak'];
+let chart = null, buf = null, ctx = null, src = null, t0 = 0, from = 0, playing = false, peaks = null, tool = 'note', undo = [], drag = null, recDown = null;
+const spb = () => 60 / chart.bpm, sec = beat => E.beatTime(chart, beat), beatOf = s => (s - chart.offsetMs / 1000) / spb();
+const beats = () => chart.bars * chart.beatsPerBar, snap = b => { const q = Number($('snap').value); return Math.max(0, Math.round(b / q) * q); };
+const now = () => (playing ? from + ctx.currentTime - t0 - (ctx.outputLatency || 0) : from);
+
+for (const t of TOOLS) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { tool = t; syncTools(); }; $('tools').append(b, ' '); }
+function syncTools() { [...$('tools').children].forEach(b => { b.classList.toggle('on', b.textContent === tool); b.setAttribute('aria-pressed', b.textContent === tool); }); }
+syncTools();
+
+function setChart(json) {
+  chart = E.prepareChart(structuredClone({ ...json, sectionAt: undefined, chordAt: undefined }));
+  undo = []; from = 0;
+  $('section').replaceChildren(...chart.sections.map((s, i) => new Option(`${s.name} (bars ${s.from + 1}-${s.to})`, i)));
+  $('name').textContent = `${chart.id} · ${chart.title} · ${chart.bpm} BPM`;
+  changed(false);
+}
+async function setAudio(bytes) {
+  stop();
+  buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes);
+  const d = buf.getChannelData(0), n = Math.ceil(buf.duration * 200), step = Math.floor(d.length / n);
+  peaks = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let m = 0; for (let k = i * step; k < (i + 1) * step; k += 4) m = Math.max(m, Math.abs(d[k])); peaks[i] = m; }
+  draw();
+}
+const plain = o => JSON.parse(JSON.stringify(o)); // the fixture carries functions
+async function openSong(s) {
+  setChart(plain(s.id === 'lab' ? SB_CHART : await (await fetch('../' + s.chart)).json()));
+  await setAudio(await (await fetch('../' + s.audio)).arrayBuffer());
+}
+fetch('../songs/index.json').then(r => r.json()).then(({ songs }) => {
+  $('song').replaceChildren(...songs.map((s, i) => new Option(s.title || 'Timing test', i)));
+  $('song').onchange = () => openSong(songs[$('song').value]);
+  openSong(songs[0]);
+});
+$('files').onchange = async e => {
+  for (const f of e.target.files) {
+    try { if (f.name.endsWith('.json')) setChart(JSON.parse(await f.text())); else await setAudio(await f.arrayBuffer()); }
+    catch (err) { alert(`Could not open ${f.name}: ${err.message}`); }
+  }
+};
+
+function edit(fn) { undo.push(plain({ notes: chart.notes, events: chart.events })); if (undo.length > 200) undo.shift(); fn(); changed(); }
+function changed() {
+  chart.notes.sort((a, b) => a.beat - b.beat); chart.events.sort((a, b) => a.beat - b.beat);
+  let p; try { p = E.checkChart(chart); } catch (err) { p = [err.message]; }
+  $('problems').className = p.length ? '' : 'ok';
+  $('problems').replaceChildren(...(p.length ? p : ['Chart passes every rule.']).map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $('undo').disabled = !undo.length;
+  if (chart.notes.length) { const s = E.chartStats(chart); $('stats').textContent = `${s.inputs} inputs, ${s.holds} holds, ${s.perSecond} per second, up to ${s.peakPerBar} in a bar, ${s.halfBeatGaps} half-beat gaps`; }
+  draw(); drawMap();
+}
+$('undo').onclick = () => { Object.assign(chart, undo.pop()); changed(); };
+function toggleNote(beat, len) {
+  edit(() => {
+    const i = chart.notes.findIndex(n => n.beat === beat);
+    if (i >= 0) chart.notes.splice(i, 1);
+    if (i < 0 || len) chart.notes.push(len ? { beat, len } : { beat });
+  });
+}
+function toggleFx(beat, fx) {
+  edit(() => {
+    const i = chart.events.findIndex(e => e.beat === beat && e.fx === fx);
+    if (i >= 0) { chart.events.splice(i, 1); return; }
+    if (fx === 'gateBreak') chart.events = chart.events.filter(e => e.fx !== fx);
+    chart.events.push({ beat, fx });
+  });
+}
+
+const lane = $('lane'), g = lane.getContext('2d');
+function draw() {
+  if (!chart) return;
+  const W = beats() * PX + 40, r = Math.min(devicePixelRatio || 1, 32000 / W);
+  if (lane.width !== Math.round(W * r)) { lane.width = Math.round(W * r); lane.height = H * r; lane.style.width = W + 'px'; lane.style.height = H + 'px'; }
+  g.setTransform(r, 0, 0, r, 0, 0); g.fillStyle = '#0b1020'; g.fillRect(0, 0, W, H);
+  chart.sections.forEach((s, i) => { g.fillStyle = i % 2 ? '#131b33' : '#18223f'; g.fillRect(s.from * 4 * PX, 0, (s.to - s.from) * 4 * PX, WAVE); g.fillStyle = '#9fb4e8'; g.font = '11px system-ui'; g.fillText(s.name, s.from * 4 * PX + 4, 12); });
+  if (peaks) { g.fillStyle = '#4fd8ff'; for (let x = 0; x < W; x++) { const v = peaks[Math.floor(sec(x / PX) * 200)] || 0; g.fillRect(x, WAVE / 2 + 6 - v * 36, 1, v * 72); } }
+  for (let b = 0; b <= beats(); b++) {
+    const bar = b % 4 === 0; g.fillStyle = bar ? '#6f86c8' : '#2a3660'; g.fillRect(b * PX, bar ? 0 : WAVE, 1, H);
+    if (bar) { g.fillStyle = '#9fb4e8'; g.font = '10px system-ui'; g.fillText(b / 4 + 1, b * PX + 3, H - 4); }
+  }
+  for (const n of chart.notes) {
+    const x = n.beat * PX; g.fillStyle = n.len ? '#c07bff' : '#ffd35a';
+    if (n.len) g.fillRect(x, NOTE_Y + 5, n.len * PX, 8);
+    g.beginPath(); g.arc(x, NOTE_Y + 9, 7, 0, 7); g.fill();
+  }
+  if (drag && drag.len > 0) { g.fillStyle = '#c07bff88'; g.fillRect(drag.beat * PX, NOTE_Y + 3, drag.len * PX, 12); }
+  g.font = '10px system-ui';
+  for (const e of chart.events) { g.fillStyle = '#8ff0c0'; g.fillRect(e.beat * PX - 1, FX_Y - 14, 3, 18); g.fillText(e.fx, e.beat * PX + 4, FX_Y); }
+  g.fillStyle = '#ff4d6d'; g.fillRect(beatOf(now()) * PX, 0, 2, H);
+}
+function drawMap() {
+  const c = $('map').getContext('2d'), ev = E.buildEvents(chart); c.clearRect(0, 0, 320, 320); if (!ev.length) return;
+  const segs = E.buildPath(ev, chart.speed, { motion: chart.events }).filter(s => !s.tail);
+  const end = s => [s.x0 + E.DIRS[s.dir][0] * s.len * s.sign, s.z0 + E.DIRS[s.dir][1] * s.len * s.sign];
+  const all = segs.flatMap(s => [[s.x0, s.z0], end(s)]), xs = all.map(a => a[0]), zs = all.map(a => a[1]);
+  const k = 300 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)), X = x => 10 + (x - Math.min(...xs)) * k, Z = z => 10 + (z - Math.min(...zs)) * k;
+  for (const s of segs) { c.strokeStyle = s.sign < 0 ? '#ffcf6a' : s.hold ? '#c07bff' : '#4fd8ff'; c.beginPath(); c.moveTo(X(s.x0), Z(s.z0)); c.lineTo(X(end(s)[0]), Z(end(s)[1])); c.stroke(); }
+}
+
+const at = e => (e.clientX - lane.getBoundingClientRect().left) / PX;
+lane.onpointerdown = e => {
+  if (!chart) return;
+  if (e.clientY - lane.getBoundingClientRect().top < WAVE) { const s = Math.max(0, sec(at(e))); if (playing) play(s); else { from = s; draw(); } return; }
+  drag = { beat: snap(at(e)), len: 0 }; lane.setPointerCapture(e.pointerId);
+};
+lane.onpointermove = e => { if (drag && tool === 'note') { drag.len = Math.max(0, snap(at(e)) - drag.beat); draw(); } };
+lane.onpointerup = () => { if (!drag) return; const d = drag; drag = null; if (tool === 'note') toggleNote(d.beat, d.len); else toggleFx(d.beat, tool); };
+lane.onpointercancel = () => { drag = null; draw(); };
+
+async function play(s) {
+  if (!buf) return;
+  ctx = ctx || new AudioContext(); await ctx.resume(); stop();
+  src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+  from = s; t0 = ctx.currentTime + 0.05; src.start(t0, s); playing = true; $('play').textContent = 'Stop'; tick();
+}
+function stop() { if (!playing) return; const s = now(); playing = false; from = Math.max(0, s); try { src.stop(); } catch { /* ended */ } $('play').textContent = 'Play'; draw(); }
+const section = () => chart.sections[$('section').value] || chart.sections[0];
+const looping = () => $('loop').classList.contains('on');
+function tick() {
+  if (!playing) return;
+  if (looping() && now() >= sec(Math.min(section().to, chart.bars) * 4)) { play(sec(section().from * 4)); return; }
+  if (now() > buf.duration) { stop(); return; }
+  const x = beatOf(now()) * PX, w = $('wrap'); if (x < w.scrollLeft || x > w.scrollLeft + w.clientWidth * 0.8) w.scrollLeft = x - 60;
+  draw(); requestAnimationFrame(tick);
+}
+const toggle = id => { const on = $(id).classList.toggle('on'); $(id).setAttribute('aria-pressed', on); };
+$('play').onclick = () => (playing ? stop() : play(looping() ? sec(section().from * 4) : from));
+$('loop').onclick = () => toggle('loop'); $('rec').onclick = () => toggle('rec');
+$('section').onchange = () => { from = sec(section().from * 4); if (playing) play(from); else draw(); $('wrap').scrollLeft = section().from * 4 * PX - 20; };
+addEventListener('keydown', e => {
+  if (e.repeat || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+  if (playing && $('rec').classList.contains('on') && (e.key === 'f' || e.key === 'j')) recDown = { key: e.key, beat: snap(beatOf(now())) };
+});
+addEventListener('keyup', e => {
+  if (!recDown || recDown.key !== e.key) return;
+  const { beat } = recDown, len = snap(beatOf(now()) - beat); recDown = null;
+  edit(() => { chart.notes = chart.notes.filter(n => n.beat !== beat); chart.notes.push(len >= 1 ? { beat, len } : { beat }); });
+});
+$('save').onclick = () => {
+  const { sectionAt, chordAt, ...out } = chart, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2) + '\n'], { type: 'application/json' })); a.download = `${chart.id}.json`; a.click();
+};
+</script>
+</body>
+</html>
