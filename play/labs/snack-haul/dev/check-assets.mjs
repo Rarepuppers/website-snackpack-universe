@@ -419,7 +419,7 @@ if (!WINTER && !CREW) {
   f2Model("props", "crowd_duncan", 1200, { nodes: ["arm_r"], check: grounded });
   for (const type of ["ramp", "bridge", "ford", "slick", "wind", "bump", "pickup", "ducks", "hay",
     "seesaw", "sails", "rollers", "drop", "hill"]) icon("feature_" + type);
-  for (const id of ["mabel", "dot", "comb", "yolanda", "pepper", "nora", "crust", "corgi"]) art("customer_" + id, 512, 512, 60);
+  for (const id of ["mabel", "dot", "comb", "yolanda", "pepper", "nora", "crust", "brie", "corgi"]) art("customer_" + id, 512, 512, 60);
   for (const id of ["bakery", "sand", "planks", "snow", "rock", "cobble"]) art("road_texture_" + id, 256, 256, 40);
   for (const id of ["dawn", "gold", "night"]) art("sky_backroads_" + id, 2048, 1024, 350);
   for (const id of ["harbour", "frost", "chilli", "market"]) art("testdrive_" + id, 1280, 720, 220);
