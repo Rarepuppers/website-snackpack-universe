@@ -1,0 +1,5 @@
+{
+  "songs": [
+    { "id": "lab", "status": "live", "audio": "assets/w1e1.m4a" }
+  ]
+}
