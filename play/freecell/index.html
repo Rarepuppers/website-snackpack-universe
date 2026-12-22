@@ -101,6 +101,8 @@
 .fc-board { overflow:visible;padding-block:clamp(8px,2vw,18px) }
 .fc-table { --cw:min(88px,max(56px,10.5vh),calc((100cqw - 7 * var(--gap))/8)) }
 .fc-top .fc-card { top:-1.5px;left:-1.5px }
+/* The + is translucent, which would paint it over a parked card. */
+.fc-pile[data-type=free]:has(.fc-card):after { content:none }
 .fc-foundation .fc-card:not(:last-child) { box-shadow:none }
 .fc-tableau { height:auto }
 .fc-tableau:has(.fc-card)>.fc-slot { visibility:hidden }
