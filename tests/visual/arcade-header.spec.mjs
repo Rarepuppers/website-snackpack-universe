@@ -11,10 +11,7 @@ import { test, expect } from "@playwright/test";
 // Scroll each toolbar up under the header and ask the browser which element is
 // on top at the point where the two overlap.
 
-import fs from "node:fs"; import path from "node:path";
-const PLAY = path.resolve("play");
-const RES = new Set(["daily","stats","profile","last-bastion","shared-assets","social","sprites","tiles","docs"]);
-const games = fs.readdirSync(PLAY,{withFileTypes:true}).filter(e=>e.isDirectory()&&!RES.has(e.name)&&fs.existsSync(path.join(PLAY,e.name,"index.html"))).map(e=>e.name);
+import { games } from "./helpers/game-pages.mjs";
 
 for (const [label, size] of [["phone", { width: 390, height: 844 }], ["desktop", { width: 1280, height: 800 }]]) {
   test(`the site header stays above every game toolbar (${label})`, async ({ page }) => {

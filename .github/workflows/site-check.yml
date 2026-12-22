@@ -51,6 +51,13 @@ on:
       - "tests/**"
       - ".github/workflows/site-check.yml"
   workflow_dispatch:
+  schedule:
+    - cron: '17 16 * * 0'
+
+# Only cancel superseded PRs. A main push may cover files absent from its successor.
+concurrency:
+  group: site-check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -71,6 +78,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/visual-scope.mjs
       - name: Classify changed files
         id: filter
         env:
@@ -81,9 +91,11 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           if [ "$EVENT" = pull_request ]; then
-            files=$(git diff --name-only "$PR_BASE...$PR_HEAD")
+            base=$(git merge-base "$PR_BASE" "$PR_HEAD")
+            head=$PR_HEAD
           elif [ "$EVENT" = push ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
-            files=$(git diff --name-only "$PUSH_BEFORE" "$SHA")
+            base=$PUSH_BEFORE
+            head=$SHA
           else
             echo "last_bastion=true" >> "$GITHUB_OUTPUT"
             echo "visual=all" >> "$GITHUB_OUTPUT"
@@ -91,6 +103,7 @@ jobs:
             echo "beat=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          files=$(git diff --no-renames --name-only "$base" "$head")
           printf '%s\n' "$files"
           lb=false
           visual=none
@@ -105,7 +118,7 @@ jobs:
           if grep -Eq '^(play/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$)' <<< "$files"; then
             lb=true
           fi
-          visual=$(node scripts/visual-scope.mjs classify <<< "$files")
+          visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
           # A merged pull request has already passed the screenshots. A direct
           # push to main still runs them.
           if [ "$EVENT" = push ] && git rev-parse -q --verify "$SHA^2" >/dev/null; then
@@ -134,6 +147,9 @@ jobs:
 
       - name: Check browser test selection
         run: node scripts/visual-scope.test.mjs
+
+      - name: Check game FAQ claims against published markup
+        run: node scripts/check-game-faq.mjs
 
       - name: Check Christmas web-original publication
         run: node scripts/check-christmas-publication.mjs
@@ -326,6 +342,10 @@ jobs:
   visual-regression:
     needs: changes
     if: needs.changes.outputs.visual != 'none'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.visual == 'all' && '[1,2]' || '[1]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -341,7 +361,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Check Brain Games release files and offline completion events
-        if: needs.changes.outputs.visual == 'all'
+        if: needs.changes.outputs.visual == 'all' && matrix.shard == 1
         run: |
           node scripts/build-brain-arcade.cjs --check
           node tests/arcade/release.cjs
@@ -349,12 +369,14 @@ jobs:
           node tests/arcade/ports.cjs
           node tests/arcade/expansion.cjs
       - name: Run affected browser checks
-        run: node scripts/visual-scope.mjs "${{ needs.changes.outputs.visual }}"
+        env:
+          SCOPE: ${{ needs.changes.outputs.visual }}
+        run: node scripts/visual-scope.mjs "$SCOPE" --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload visual diff on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: arcade-visual-diff
+          name: arcade-visual-diff-${{ matrix.shard }}
           path: |
             test-results/
             playwright-report/
@@ -378,6 +400,17 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Exercise Last Bastion browser journeys
         run: npx playwright test --config playwright.last-bastion.config.mjs
+      - name: Verify Last Bastion dense layouts and colour palettes
+        env:
+          POLISH_REVIEW_OUTPUT: polish-review
+        run: npm run review:last-bastion -- --output=test-results/polish
+      - name: Upload review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: last-bastion-polish
+          path: polish-review/
+          if-no-files-found: ignore
       - name: Upload game failures
         if: failure()
         uses: actions/upload-artifact@v4

@@ -13,10 +13,7 @@ import { test, expect } from "@playwright/test";
 // whole on a phone, so the rule is that the board is either wholly on screen
 // or starts on it with at least 200 px showing.
 
-import fs from "node:fs"; import path from "node:path";
-const PLAY = path.resolve("play");
-const RES = new Set(["daily", "stats", "profile", "last-bastion", "shared-assets", "social", "sprites", "tiles", "docs"]);
-const games = fs.readdirSync(PLAY, { withFileTypes: true }).filter(e => e.isDirectory() && !RES.has(e.name) && fs.existsSync(path.join(PLAY, e.name, "index.html"))).map(e => e.name);
+import { games } from "./helpers/game-pages.mjs";
 
 // The play surface, in priority order; the first that exists is measured.
 const BOARD = [".game-board-wrap", "canvas", "#fc-table", "#gs-cols", ".py-pyramid", ".tp-board", "#mj-board", "#t-hand",

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // Sampled review evidence, not hardware pacing or the five human campaign runs.
 const reviewDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
-const output = `play/last-bastion/playtest-evidence/${reviewDay}-polish-review`;
+const output = process.env.POLISH_REVIEW_OUTPUT || `play/last-bastion/playtest-evidence/${reviewDay}-polish-review`;
 const cases = [
   { palette: "standard", width: 1920, height: 1080, scale: 1, radar: 1 },
   { palette: "deuteranopia", width: 3840, height: 2160, scale: 1.2, radar: 1.25 },

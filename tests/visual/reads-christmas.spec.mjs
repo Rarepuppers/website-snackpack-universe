@@ -130,7 +130,7 @@ for(const [timezoneId,midnight] of [
    await expect(pick).toContainText('The Last Parcel Under the Tree');
  });
 
- test('ordinary days keep the rotation and both guide PDFs are downloadable',async({page})=>{
+ test('ordinary days keep the rotation and both guide links',async({page})=>{
    await page.clock.setFixedTime(new Date('2026-12-26T05:00:00Z'));
    await page.setViewportSize({width:320,height:700});
    await page.goto('/read/events/christmas/');
@@ -142,6 +142,8 @@ for(const [timezoneId,midnight] of [
    await expect(guide.getByRole('link',{name:'Captain Beakon and the Bell Across the Bay'})).toBeVisible();
    for(const size of ['A4','US Letter']){
      const href=await guide.getByRole('link',{name:new RegExp(size)}).getAttribute('href');
+     expect(href).toBeTruthy();
+     if(timezoneId!=='Pacific/Auckland') continue; // Same static files in both time zones.
      const response=await page.request.get(new URL(href,page.url()).href);
      expect(response.ok()).toBe(true);
      expect((await response.body()).subarray(0,5).toString()).toBe('%PDF-');

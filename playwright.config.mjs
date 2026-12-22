@@ -2,11 +2,12 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/visual",
-  // Both Last Bastion specs own their configs. The functional lane is a gate
-  // (playwright.last-bastion.config.mjs); the startup spec is a measurement that
-  // loads 30 MB and must not slow the arcade screenshot job
-  // (playwright.last-bastion-startup.config.mjs).
-  testIgnore: ["last-bastion-functional.spec.mjs", "last-bastion-startup.spec.mjs", "last-bastion-screens.spec.mjs", "last-bastion-profile.spec.mjs"],
+  // Last Bastion has separate functional, profiling and evidence configurations.
+  testIgnore: [
+    "last-bastion-functional.spec.mjs", "last-bastion-startup.spec.mjs",
+    "last-bastion-screens.spec.mjs", "last-bastion-profile.spec.mjs",
+    "last-bastion-polish-review.spec.mjs"
+  ],
   timeout: 30_000,
   expect: { toHaveScreenshot: { animations: "disabled", maxDiffPixelRatio: 0.025 } },
   snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",

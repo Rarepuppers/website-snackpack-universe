@@ -30,23 +30,6 @@ test("3x3 and 5x5 boards build, keep their own best and remember the size", asyn
   expect(keys.every((k) => k === "sp_2048_best_5" || k === "sp_2048_best_3")).toBe(true);
 });
 
-test("a 4x4 bottom-right tile lines up with the last cell", async ({ page }) => {
-  await page.goto("/play/2048/");
-  const gap = await page.evaluate(() => {
-    const cells = document.querySelectorAll("#g-grid .g2048-cell");
-    const last = cells[cells.length - 1].getBoundingClientRect();
-    const el = document.createElement("div");
-    el.className = "g2048-tile";
-    const n = 4, step = "((100% - 30px) / 4 + 10px)";
-    el.style.left = "calc(3 * " + step + ")"; el.style.top = "calc(3 * " + step + ")";
-    el.style.width = el.style.height = "calc((100% - 30px) / 4)";
-    document.getElementById("g-tiles").appendChild(el);
-    const r = el.getBoundingClientRect();
-    return Math.abs(r.right - last.right) + Math.abs(r.bottom - last.bottom);
-  });
-  expect(gap).toBeLessThan(2);
-});
-
 test("the daily gives everyone the same tiles, has no undo, and counts when the board fills", async ({ page, browser }) => {
   const today = new Date().toISOString().slice(0, 10);
   await page.goto("/play/2048/?daily=" + today);

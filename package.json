@@ -13,6 +13,7 @@
     "test:reads": "playwright test tests/visual/reads",
     "verify:last-bastion": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-last-bastion.ps1",
     "measure:last-bastion": "playwright test --config playwright.last-bastion-startup.config.mjs",
+    "review:last-bastion": "playwright test --config playwright.last-bastion-polish.config.mjs",
     "screens:last-bastion": "playwright test --config playwright.last-bastion-screens.config.mjs",
     "profile:last-bastion": "playwright test --config playwright.last-bastion-profile.config.mjs",
     "capture:last-bastion": "node scripts/capture-last-bastion.mjs",

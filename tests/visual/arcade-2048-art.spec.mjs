@@ -26,6 +26,7 @@ for (const n of [3,4,5]) {
     for (const [width,theme] of [[320,"dark"],[390,"cream"],[1280,"light"]]) {
       await page.setViewportSize({width,height:844});
       await page.evaluate(theme => document.documentElement.dataset.theme=theme,theme);
+      if (n===4) await expect(board.locator(".g2048-tile")).toHaveCount(16);
       const errors = await board.evaluate(board => {
         const cells = board.querySelectorAll(".g2048-cell");
         const bounds = board.getBoundingClientRect();
@@ -34,6 +35,9 @@ for (const n of [3,4,5]) {
         board.querySelectorAll(".g2048-tile").forEach((tile,i)=>{
           const box = tile.getBoundingClientRect(), cell = cells[i].getBoundingClientRect();
           const digits = tile.querySelector("span").getBoundingClientRect();
+          // Include the far edges of the actual bottom-right tile at each viewport.
+          if (i===15 && cells.length===16 &&
+              Math.abs(box.right-cell.right)+Math.abs(box.bottom-cell.bottom)>=2) errors.push("corner");
           if (Math.abs(box.x-cell.x)>1 || Math.abs(box.y-cell.y)>1 ||
               digits.left < box.left+1 || digits.right > box.right-1 || digits.height > box.height ||
               tile.textContent !== tile.dataset.v) errors.push(tile.dataset.v);

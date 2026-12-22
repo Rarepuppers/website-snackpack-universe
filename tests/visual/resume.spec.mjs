@@ -1,3 +1,4 @@
+import { waitForSave } from "./helpers/save.mjs";
 import { test, expect } from "@playwright/test";
 import { openOptions } from "./helpers/options.mjs";
 
@@ -6,7 +7,7 @@ async function fresh(page, path) {
 }
 
 async function expectResumeAfterReload(page) {
-  await page.waitForTimeout(750);
+  await waitForSave(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("button", { name: "Resume game" })).toBeVisible();
 }

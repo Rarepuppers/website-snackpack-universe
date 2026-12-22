@@ -1,3 +1,4 @@
+import { waitForSave } from "./helpers/save.mjs";
 import { test, expect } from "@playwright/test";
 import { openOptions } from "./helpers/options.mjs";
 
@@ -37,8 +38,7 @@ test("2048: a run survives a reload", async ({ page }) => {
   const tiles = await board();
   expect(tiles.length).toBeGreaterThan(0);
 
-  // Give the 400ms debounce time to flush.
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
 
   const prompt = page.locator(".sp-resume");
@@ -56,7 +56,7 @@ test("2048: starting fresh retires the save", async ({ page }) => {
     await page.waitForTimeout(60);
     if (await page.locator("#g-score").textContent() !== "0") break;
   }
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.locator("#g-new").click();
   await page.waitForTimeout(300);
   await page.reload();
@@ -103,7 +103,7 @@ test("mahjong: a part-cleared board survives a reload", async ({ page }) => {
     open: tile.classList.contains("is-open")
   })));
 
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
@@ -127,7 +127,7 @@ test("mahjong: each layout keeps its own save", async ({ page }) => {
   await page.locator(`#mj-board .mj-tile[data-id="${pair[0]}"]`).click();
   await page.locator(`#mj-board .mj-tile[data-id="${pair[1]}"]`).click();
   const classicLeft = await page.locator("#mj-left").textContent();
-  await page.waitForTimeout(700);
+  await waitForSave(page);
 
   await openOptions(page);
 
@@ -153,7 +153,7 @@ test("pyramid: a part-cleared deal survives a reload", async ({ page }) => {
   expect(moves, "drew cards to the waste").toBeGreaterThan(0);
   const waste = await page.locator("#py-waste").innerHTML();
 
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
@@ -168,7 +168,7 @@ test("pyramid: a part-cleared deal survives a reload", async ({ page }) => {
 test("pyramid: a new deal retires the save", async ({ page }) => {
   await page.goto("/play/pyramid/");
   for (let i = 0; i < 3; i++) { await page.locator("#py-stock").click(); await page.waitForTimeout(120); }
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.locator("#py-new").click();
   await page.waitForTimeout(300);
   await page.reload();
@@ -183,7 +183,7 @@ test("tripeaks: a scored run survives a reload", async ({ page }) => {
   const waste = await page.locator("#tp-waste").innerHTML();
   const stock = await page.locator("#tp-stock").textContent();
 
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
@@ -202,7 +202,7 @@ test("golf-solitaire: a run survives a reload", async ({ page }) => {
   for (let i = 0; i < 3; i++) { await page.locator("#gs-stock").click(); await page.waitForTimeout(140); }
   const waste = await page.locator("#gs-waste").innerHTML();
 
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
@@ -245,7 +245,7 @@ test("connect-4: a match against the CPU survives a reload", async ({ page }) =>
   const before = await discs(page);
   expect(before.replace(/0/g, "").length, "four discs on the board").toBe(4);
 
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
@@ -263,7 +263,7 @@ test("connect-4: a new match retires the save", async ({ page }) => {
   await page.goto("/play/connect-4/");
   await page.locator('.c4-col-btn[data-col="3"]').click();
   await expect(page.locator("#c-status")).toContainText("Your move", { timeout: 5000 });
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.locator("#c-new").click();
   await page.waitForTimeout(300);
   await page.reload();
@@ -275,7 +275,7 @@ test("connect-4: each difficulty keeps its own save", async ({ page }) => {
   await page.locator('.c4-col-btn[data-col="3"]').click();
   await expect(page.locator("#c-status")).toContainText("Your move", { timeout: 5000 });
   const medium = await discs(page);
-  await page.waitForTimeout(700);
+  await waitForSave(page);
 
   await openOptions(page);
   await page.locator('.seg [data-level="2"]').click();
@@ -329,7 +329,7 @@ test("checkers: a match against the CPU survives a reload", async ({ page }) => 
   await expect(page.locator("#ck-status")).toContainText("Your move", { timeout: 6000 });
   const before = await ckBoard(page);
 
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
@@ -375,7 +375,7 @@ test("reversi: a match against the CPU survives a reload", async ({ page }) => {
   await rvPlayAndWait(page);
   const before = await rvBoard(page);
 
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
@@ -411,7 +411,7 @@ test("snakes-and-ladders: a game survives a reload", async ({ page }) => {
   const before = await positions();
   expect(before.some((p) => p !== "Square 0"), "someone moved").toBe(true);
 
-  await page.waitForTimeout(700);
+  await waitForSave(page, before);
   await page.reload();
   await expect(page.locator(".sp-resume"), "resume offer shown").toBeVisible();
   await page.locator(".sp-resume [data-resume]").click();
@@ -427,7 +427,7 @@ test("snakes-and-ladders: New game retires the save", async ({ page }) => {
   const roll = page.locator("#s-roll");
   for (let i = 0; i < 2; i++) { await expect(roll).toBeEnabled({ timeout: 15_000 }); await roll.click(); }
   await expect(roll).toBeEnabled({ timeout: 15_000 });
-  await page.waitForTimeout(700);
+  await waitForSave(page);
   await page.locator("#s-new").click();
   await page.waitForTimeout(300);
   await page.reload();
