@@ -1,8 +1,14 @@
 {
   "pals": [
-    { "id": "corgi", "name": "Corgi-on-the-Cob", "free": true }
+    { "id": "corgi", "name": "Corgi-on-the-Cob", "free": true, "special": "popcorn" }
   ],
   "places": [
     { "id": "picnic", "name": "Snack Village picnic", "free": true }
+  ],
+  "gifts": [
+    { "id": "kite", "name": "Kite", "free": true },
+    { "id": "hat", "name": "Party hat", "free": true },
+    { "id": "balloon", "name": "Balloon", "free": true },
+    { "id": "flag", "name": "Draw your own flag", "free": true }
   ]
 }

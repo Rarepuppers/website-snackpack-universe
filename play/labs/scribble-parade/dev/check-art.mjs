@@ -2,13 +2,17 @@
 // Give a folder such as pals/ted-e-bear to check new art before it is in catalogue.json.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url)), bad = [], at = (...p) => path.join(root, ...p), list = JSON.parse(fs.readFileSync(at("catalogue.json")));
-const folders = process.argv[2] ? [process.argv[2].replace(/\/$/, "")] : [...list.pals.map(p => "pals/" + p.id), ...list.places.map(p => "places/" + p.id)];
+const folders = process.argv[2] ? [process.argv[2].replace(/\/$/, "")] : [...list.pals.map(p => "pals/" + p.id), ...list.places.map(p => "places/" + p.id), ...(list.gifts || []).map(p => "gifts/" + p.id)];
 function glb(file) { const b = fs.readFileSync(file); if (b.toString("ascii", 0, 4) !== "glTF") throw new Error("is not a GLB"); const j = JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); return { kb: b.length / 1024, nodes: j.nodes.filter(n => n.mesh !== undefined), images: j.images?.length || 0, tris: j.nodes.reduce((a, n) => a + (n.mesh === undefined ? 0 : j.meshes[n.mesh].primitives.reduce((s, p) => s + j.accessors[p.indices].count / 3, 0)), 0), painted: j.meshes.every(m => m.primitives.every(p => p.attributes.COLOR_0 !== undefined)), once: j.nodes.every(n => !n.scale && !n.rotation) }; }
 const size = file => { const b = fs.readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 for (const f of folders) {
   const no = (ok, what) => { if (!ok) bad.push(`${f}: ${what}`); }, need = n => { const ok = fs.existsSync(at(f, n)); no(ok, "missing " + n); return ok; };
   const model = (file, tris, kb) => { const m = glb(at(f, file)); no(m.tris <= tris, `${file} has ${m.tris} triangles, limit ${tris}`); no(m.kb <= kb, `${file} is ${m.kb | 0} KB, limit ${kb}`); no(m.painted, file + " needs vertex colours on every mesh"); no(!m.images, file + " must not contain textures"); no(m.once, file + " has unapplied scale or rotation"); console.log(`${f}/${file}: ${m.tris} triangles, ${m.kb | 0} KB`); return m.nodes.map(n => n.name); };
-  if (f.startsWith("pals/")) {
+  if (f.startsWith("gifts/")) {
+    if (!need("gift.json")) continue; const d = JSON.parse(fs.readFileSync(at(f, "gift.json"))), numbers = [...d.shapes, ...(d.lines || [])].join(" ").match(/-?[\d.]+/g).map(Number);
+    no(["fly", "float", "wave", "wear"].includes(d.use), `cannot be used to ${d.use}`); no(["card", "round"].includes(d.form), `form must be card or round, not ${d.form}`); no(d.shapes.length >= 1 && d.shapes.length <= 16, `${d.shapes.length} shapes, wanted 1 to 16`); no([...d.shapes, ...(d.lines || [])].every(s => /^M/.test(s)) && d.shapes.every(s => /Z\s*$/i.test(s)), "each shape must start with M and end with Z");
+    no(Math.min(...numbers) >= 0 && Math.max(...numbers) <= 1000, "keep every number from 0 to 1000"); no(d.grip?.length === 2, "needs a grip point"); no(d.size >= .5 && d.size <= 1.4, "size must be from 0.5 to 1.4"); console.log(`${f}: ${d.shapes.length} shapes, ${d.form}, ${d.use}`);
+  } else if (f.startsWith("pals/")) {
     if (!["toy.glb", "toy-lite.glb", "ink.png", "map.png", "meta.json"].map(need).every(Boolean)) continue; const meta = JSON.parse(fs.readFileSync(at(f, "meta.json"))), names = Object.keys(meta.parts).sort();
     for (const [file, tris, kb] of [["toy.glb", 40000, 1100], ["toy-lite.glb", 16500, 450]]) no(model(file, tris, kb).sort().join() === names.join(), file + " parts differ from meta.json");
     for (const p of ["ink.png", "map.png"]) no(size(at(f, p)).join() === "1024,1024", p + " must be 1024 x 1024");
