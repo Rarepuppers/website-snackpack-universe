@@ -6,6 +6,9 @@ const modal=$('dialog'), mode=$('#mode'), key='sp.port.'+id+'.v1'
 const expansion=window.arcadeGames.find(g=>g.id===id)?.expansion
 const versus={cpu:'Play computer',local:'Two on one device'}
 const variants={
+  canfield:{one:'Draw one',three:'Draw three'},
+  hex:{cpu:'Computer · 7 × 7',local:'Two players · 7 × 7',large:'Computer · 9 × 9'},
+  'mexican-train':{six:'Double six',nine:'Double nine'},
   'shut-the-box':{solo:'Solo'},'yukon-solitaire':{solo:'Classic deal'},
   farkle:versus,cribbage:{cpu:'Play computer'},'ultimate-tic-tac-toe':versus,'chinese-checkers':versus,
   ludo:{classic:'You vs computer','2p':'Two players · pass and play',challenge:'Sharp rival','4p':'Three computer rivals','4p-local':'Four players · pass and play',teams:'Teams'},
@@ -116,7 +119,7 @@ const ui={table,stats,moves,status,play,later,finish,draw,pause,el,button,action
 async function init(){
   const [rules,view]=await Promise.all([import('./'+id+'.js'),import(expansion?'./expansion-view.js':'./'+id+'-view.js')])
   game=view.create(ui,rules)
-  if(['speed','euchre','yukon-solitaire','cribbage'].includes(id)){
+  if(['canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
     const faces=button($('details'),'Card faces · '+(characters?'SnackPack':'Classic'),()=>{
       characters=!characters
       try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}

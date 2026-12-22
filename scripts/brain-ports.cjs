@@ -16,6 +16,9 @@ const ports=[
 }))
 function page(g,link){
   const url='https://www.snackpackuniverse.com/play/brain-games/'+g.url
+  const catalogue=g.web?'<script>window.arcadeGames='+JSON.stringify([{id:g.id,name:g.name}])+'</script>':'<script src="../arcade/catalog.js"></script>'
+  const back=g.web?'/play/?back=1#games':'../arcade/'
+  const related=g.web?'<a href="/play/">Browse all games</a>':`<a href="../arcade/?vol=${g.volume}">More Vol ${g.volume} games</a>`
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,12 +27,12 @@ function page(g,link){
 <link rel="canonical" href="${url}">
 <link rel="stylesheet" href="../ports/style.css">
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'VideoGame',name:g.name,url,description:g.description,isAccessibleForFree:true,gamePlatform:'Web browser'})}</script>
-<script src="../arcade/catalog.js"></script><script src="../arcade/library.js"></script>
+${catalogue}<script src="../arcade/library.js"></script>
 <script src="../../game-events.js"></script>
-</head><body data-game="${g.id}" style="--accent:${g.tint}">
+${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}</head><body data-game="${g.id}" style="--accent:${g.tint}">
 <main>
-<header><a class="arcade-return" href="../arcade/">‹ All games</a><span>Brain Games · Vol ${g.volume}</span></header>
-<script>${link}</script><script src="../arcade/return.js"></script>
+<header><a class="arcade-return" href="${back}">‹ All games</a><span>${g.web?'SnackPack Arcade':'Brain Games · Vol '+g.volume}</span></header>
+<script>${link}</script>${g.web?'<script>arcadeLibrary.remember(document.body.dataset.game)</script>':'<script src="../arcade/return.js"></script>'}
 <div class="heading"><img src="../${g.image}" alt="" width="48" height="48"><h1>${g.name}</h1><button id="new" disabled>New game</button></div>
 <details><summary>How to play</summary><p>${g.rules}</p></details>
 <section aria-label="${g.name} game">
@@ -37,7 +40,7 @@ function page(g,link){
 <div id="status" role="status">Loading game…</div><div id="moves"></div>
 </section>
 <dialog><form method="dialog"><h2>New ${g.name} game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
-<footer><a href="../arcade/?vol=${g.volume}">More Vol ${g.volume} games</a><a href="/privacy/arcade/">Privacy</a></footer>
+<footer>${related}<a href="/privacy/arcade/">Privacy</a></footer>
 </main><script type="module" src="../ports/game.js"></script></body></html>
 `
 }

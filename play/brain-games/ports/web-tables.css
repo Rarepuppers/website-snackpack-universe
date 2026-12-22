@@ -1,0 +1,54 @@
+#table.canfield{background:linear-gradient(#063d32a8,#07362ece),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+#table.train{background:linear-gradient(#53291065,#321913a6),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-walnut.webp) center/cover}
+#table.hex{background:linear-gradient(#192644bb,#16152fe6),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-arcade-night.webp) center/cover}
+#table .picked,#table .target{outline:3px solid #ffd76b;outline-offset:1px;box-shadow:0 0 13px #ffc13b90}
+#table :focus-visible{outline:3px solid #6ef5ff;outline-offset:0}
+.cf-top,.cf-grid{display:grid;gap:2.5cqw;justify-content:center;align-items:start}
+.cf-top{grid-template-columns:repeat(3,21%);margin:1cqw 0 3cqw}
+.cf-grid{grid-template-columns:repeat(4,21%);row-gap:4cqw}
+.canfield :is(.card,.ghost,.stock){width:100%;aspect-ratio:.74;min-height:0;display:flex;border-radius:2cqw;font-size:clamp(15px,5.5cqw,26px)}
+.canfield .card{padding:1cqw 0;border:0}
+.canfield .ghost,.stock{align-items:center;justify-content:center;border:1px dashed #fff9;color:#fff9d8;background:#08382f99;opacity:1;padding:0}
+.canfield .column .ghost{font-size:3.8cqw}
+.canfield .stock{background:repeating-linear-gradient(45deg,#fff1 0 2px,transparent 2px 6px),#145284;border:3px solid ivory;box-shadow:0 3px #c9c0a5,0 5px #fff;white-space:pre;font-size:4.4cqw;text-shadow:0 1px 3px #123}
+.canfield small{font-size:min(3.8cqw,15px)}
+.column .card:not(:last-child){margin-bottom:-20cqw}
+.column .card:not(:last-child) img{visibility:hidden}
+.column .card:focus-visible{z-index:1}
+.coral{color:#b73a32}.blue{color:#175cbc}
+.h-board{--w:calc(178cqw / (3 * var(--n) - 1));margin:5cqw 5.5% 8cqw;position:relative}
+.h-board:before{content:"";position:absolute;inset:-3cqw 12% -5.6cqw;transform:skew(30deg);border:1.4cqw solid #42baff;border-block-color:#ff7256;border-radius:2cqw;box-shadow:0 0 12px #69a4fa80}
+.h-row{display:flex;height:calc(.866 * var(--w));position:relative}
+.stone{flex:0 0 var(--w);height:calc(1.155 * var(--w));min-height:0;clip-path:polygon(50% 2%,98% 26%,98% 74%,50% 98%,2% 74%,2% 26%);padding:0;background:linear-gradient(155deg,#fff9e9,#d6c4ae);font-size:calc(.52 * var(--w));color:#fff;display:grid;place-items:center}
+.stone:disabled,.track:disabled{opacity:1}
+.stone.side1{background:radial-gradient(circle at 35% 22%,#ff9672,#de332b 62%,#782338)}
+.stone.side2{background:radial-gradient(circle at 35% 22%,#57cfff,#1363cb 62%,#103482)}
+.stone:is(:focus-visible,:enabled:hover){background:#ffcd55}
+.stone.latest{color:#ffea79;text-shadow:0 0 7px #ffe59b}
+.stone.chain{background:#ffcf54;color:#192544}
+.track{display:flex;width:100%;align-items:center;padding:1.6cqw 2cqw;gap:1.8cqw;margin:1.8cqw 0;background:#2f1918a3;border:1px solid #f5d38866;color:white;text-align:left;min-height:13cqw}
+.track .avatar{width:9cqw;height:9cqw}
+.train-label{font-size:min(4.2cqw,18px);margin-right:auto}
+.track small{display:block;font-size:min(3.6cqw,15px);color:#ffd697}
+.track.must{border-color:#ffab52}
+.end{background:#ffdf94;border-radius:50%;width:9cqw;line-height:9cqw;text-align:center;color:#502710;font-size:5cqw}
+.log{font-size:min(4cqw,16px);margin:3cqw 0 4cqw}
+.rack,.cars{display:flex;justify-content:center;align-items:center;gap:1.7cqw;flex-wrap:wrap}
+.rack{row-gap:3cqw;margin-bottom:1cqw}
+.bone{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#202431;background:linear-gradient(125deg,#fffef7,#f8e8ce);box-shadow:0 .65cqw #ae865b,0 1cqw 1.3cqw #130a0a66;border-radius:1.7cqw;padding:.7cqw;border:0;min-height:0}
+.dots{display:grid;width:11cqw;height:11cqw;padding:1.2cqw;gap:.5cqw;grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.dots+.dots{border-top:1px solid #bba88d}
+.dots i{background:currentColor;border-radius:50%}
+.v1,.v5,.v9{color:#c53336}.v2,.v6{color:#16569f}.v3,.v7{color:#087050}
+.cars .bone{flex-direction:row}.cars .dots{width:7cqw;height:7cqw;padding:.6cqw}
+.cars .dots+.dots{border:0;border-left:1px solid #bba88d}
+.playable{outline:2px solid #70ffda;outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ .stone.latest,.picked{animation:place-piece .2s ease-out}
+ @keyframes place-piece{from{transform:translateY(-4px) scale(.9)}}
+}
+@media(max-width:390px){#stats{font-size:.78rem;gap:4px}.heading button{padding:7px;font-size:.84rem}}
+
+.cars:empty{flex:1;height:2.4cqw;margin-inline:2cqw;border-block:1px solid #d4af778a;background:repeating-linear-gradient(90deg,#d4af7766 0 .7cqw,transparent .7cqw 2.6cqw)}
+#table .track.target{background:#185447}
+.canfield .slot:has(.target) .card{cursor:pointer}

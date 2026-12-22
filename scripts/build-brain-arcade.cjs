@@ -5,10 +5,11 @@ const root = path.join(__dirname, '..')
 const { withBreadcrumbs } = require('./lib/breadcrumbs.mjs')
 const check = process.argv.includes('--check')
 const {ports,page}=require('./brain-ports.cjs')
+const web=require('./web-tables.cjs')
 const source={}
 require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/catalog.js'),'utf8'),source)
 const expansions=source.arcadeGames.filter(g=>g.expansion)
-for(const game of [...ports,...expansions]){
+for(const game of [...ports,...expansions,...web]){
   const file=path.join(root,'play/brain-games',game.id,'index.html')
   const html=withBreadcrumbs(page(game,fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8')),
     'play/brain-games/'+game.id+'/index.html')
@@ -73,14 +74,14 @@ const scope = {}
 require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'play/brain-games/arcade/catalog.js'),'utf8'), scope)
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const base = 'https://www.snackpackuniverse.com/play/brain-games/'
-const cards = scope.arcadeGames.map(g => {
+const cards = [...scope.arcadeGames,...web].map(g => {
   const url = new URL(g.url,base)
   url.searchParams.set('browse','hub=1')
   return `        <a class="game-tile" href="${escape(url.pathname+url.search+url.hash)}" data-catalog-id="${escape(g.id)}">
           <img class="game-icon" src="${escape(new URL(g.image,base).pathname)}" width="72" height="72" alt="" loading="lazy">
           <h3>${escape(g.name)}</h3>
           <p>${escape(g.description)}</p>
-          <span class="game-play">Vol ${g.volume} · Play now →</span>
+          <span class="game-play">${g.web?'Web':'Vol '+g.volume} · Play now →</span>
         </a>`
 })
 const hub = path.join(root,'play/index.html')

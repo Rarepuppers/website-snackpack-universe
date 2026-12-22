@@ -28,14 +28,17 @@
   // Pinball's 7 in total, 6–26 Nov). Solitaire's Cloudflare views were a bot.
   var featuredFirst = ["thirteen", "2048", "connect-4", "snacky-worm", "hearts"];
   function featuredRank(record) { var i = featuredFirst.indexOf(record.slug); return i < 0 ? featuredFirst.length : i; }
-  var recentAdded = ["shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"];
+  var recentAdded = ["canfield","mexican-train","hex","shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"];
   var library = window.arcadeLibrary;
   var extras = new Map();
-  var aliases = { thirteen:"tien len tiến lên", solitaire:"klondike patience", "connect-4":"connect four four in a row", reversi:"othello", "five-dice":"yahtzee", picross:"nonograms" };
+  var aliases = { canfield:"demon patience solitaire", hex:"connection strategy board", "mexican-train":"mexican train dominoes dominos", thirteen:"tien len tiến lên", solitaire:"klondike patience", "connect-4":"connect four four in a row", reversi:"othello", "five-dice":"yahtzee", picross:"nonograms" };
   categories.brain = [];
-  categories.strategy = ["last-bastion","chess","chess-puzzles","checkers","reversi","backgammon","connect-4","thirteen","big-two","spades","hearts"];
+  categories.cards.push("canfield");
+  categories.board.push("hex","mexican-train");
+  categories.together.push("hex");
+  categories.strategy = ["hex","mexican-train","canfield","last-bastion","chess","chess-puzzles","checkers","reversi","backgammon","connect-4","thirteen","big-two","spades","hearts"];
   var localTables = ["mancala","dots-and-boxes","gomoku","morris","ludo","farkle","ultimate-tic-tac-toe","chinese-checkers"];
-  var cpuTables = localTables.concat(["crazy-eights","dominoes","gin-rummy","speed","euchre","cribbage"]);
+  var cpuTables = localTables.concat(["hex","mexican-train","crazy-eights","dominoes","gin-rummy","speed","euchre","cribbage"]);
   (window.arcadeGames || []).forEach(function (g) {
     if (extras.has(g.id)) return;
     extras.set(g.id,g);

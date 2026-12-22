@@ -19,13 +19,17 @@ The six shared additions are generated from the companion app checkout with
 `shared-game-logic/brain-table/expansion/`, then regenerate both checkouts.
 The volume browser includes 58 shared games and five additional web ports.
 
+Website-only tables live in `scripts/web-tables.cjs` and `play/brain-games/ports/`.
+They use the same web shell but stay out of the volume catalogue. Run
+`node tests/arcade/web-tables.cjs` to check the three games.
+
 ## Before merging
 
 - Run `node tests/arcade/expansion.cjs` for the six new boards. Yukon uses a
   saved endgame for the final move. The other five play through via controls.
 
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 117 links.
+  `node tests/arcade/unified.cjs` for all 120 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.

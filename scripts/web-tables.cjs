@@ -1,0 +1,9 @@
+// Website-only editions. Deliberately excluded from the volume catalogue.
+module.exports=[
+  ['canfield','Canfield Solitaire','#106048','Build four suits from a changing base rank.',
+   'Move all 52 cards to the four suit piles. Each starts at the base rank and climbs through king to ace and onward. Select a card or stack, then a glowing destination. Stack down in alternating colours, wrapping king onto ace. Empty columns refill from the reserve until it runs out. Play the top reserve or waste card, draw from the blue stock, or recycle the waste without shuffling. New game offers draw one or draw three. Random deals can get stuck. Try Undo or a new deal.'],
+  ['mexican-train','Mexican Train Dominoes','#88411b','Match dominoes and cover doubles on four trains.',
+   'Empty your hand before Panda and Beakon. Choose a glowing tile, then a train with the matching end. You may play on your own train, the shared Mexican Train or any open train. A double requires another play on that train, even from the next player if you pass. A final double wins immediately. When blocked, draw once and play the new tile if possible. Passing opens your train until you play on it. With an empty yard, three consecutive passes end the round and fewest pips wins. Choose double six or double nine under New game.'],
+  ['hex','Hex','#224f95','Connect opposite edges before your rival does.',
+   'Coral circles go first and connect the top and bottom red edges. Blue diamonds connect the left and right blue edges. Choose any empty hexagon. Pieces stay in place. Link neighbours that share a side. The first continuous path between your edges wins. New game offers a larger board or two players sharing one device. This quick version has no swap move.']
+].map(([id,name,tint,description,rules])=>({id,name,tint,description,rules,url:id+'/',image:'table-art/'+id+'.png',web:true}))
