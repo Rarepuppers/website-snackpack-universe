@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+const {chromium}=createRequire(path.resolve(process.env.PLAYWRIGHT_HOME,'x.js'))('playwright');
+const [out,site]=process.argv.slice(2);
+fs.mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({args:['--use-angle=metal','--enable-gpu']});
+try {
+  const p=await browser.newPage({hasTouch:true,viewport:{width:360,height:640},timezoneId:'Australia/Sydney'});
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e)});
+  p.setDefaultTimeout(12000);
+  if(!site) await p.route('http://localhost/**',r=>r.fulfill({path:path.resolve(new URL(r.request().url()).pathname.slice(1)||'index.html')}));
+  const click=id=>p.locator('#'+id).click();
+  const snap=async name=>{await p.waitForTimeout(400);await p.screenshot({path:path.join(out,name+'.png')})};
+  const flat=async()=>{await click('book');await p.locator('[data-section=flat]').click()};
+  const pixels=()=>p.evaluate(()=>game.page.paint.toDataURL());
+  const drag=async(x,y,X,Y)=>{
+    const r=await p.locator('#page').boundingBox();
+    await p.mouse.move(r.x+x*r.width,r.y+y*r.height);
+    await p.mouse.down();await p.mouse.move(r.x+X*r.width,r.y+Y*r.height,{steps:23});await p.mouse.up();
+  };
+  const tap=sel=>p.locator(sel).first().click();
+  const wait=()=>p.waitForSelector('#shelf',{state:'hidden'});
+  await p.goto((site||'http://localhost/')+'?dev');
+  await p.waitForFunction('window.game');
+  await click('brushBox');await tap('[data-size="1.75"]');await click('brushDone');
+  assert.equal(await p.evaluate(()=>game.page.size),1.75);
+  const old=await pixels();
+  const cdp=await p.context().newCDPSession(p);
+  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map((x,id)=>({x,y:220,id}))});
+  await touch('touchStart',[130,210]);await touch('touchMove',[75,270]);await touch('touchEnd',[]);
+  await snap('zoom');
+  assert(await p.isVisible('#fit'));await click('fit');assert(old===await pixels());
+  await drag(.35,.29,.47,.4);const mark=await pixels();assert(mark!==old);
+  await click('undo');assert(old===await pixels());await click('redo');assert(mark===await pixels());
+  await click('printsButton');await snap('patterns');assert.equal(await p.locator('#prints div button').count(),11);
+  await p.locator('#prints div button').last().click();await drag(.5,.65,.5,.65);
+  await click('brushBox');await click('printOutline');
+  await p.evaluate(()=>{window.print=()=>window.testPrint=true});
+  await p.fill('#printAnswer','0');await tap('#printForm button:last-child');assert(await p.isVisible('#printCheck'));
+  const sum=(await p.textContent('#printQuestion')).match(/\d+/g).reduce((n,x)=>n+Number(x),0);
+  await p.fill('#printAnswer',String(sum));await tap('#printForm button:last-child');await p.waitForFunction('window.testPrint');
+  await p.pdf({path:path.join(out,'outline.pdf'),format:'A4'});
+  await click('play');await p.waitForSelector('#outside',{timeout:25000});await click('spinToy');
+  await p.waitForFunction('game.world.pals[0].act==="showcase"');await snap('turn');
+  await click('fresh');await tap('#pages .heart');await tap('#palFilters button:last-child');
+  assert.equal(await p.locator('#pages .pick:visible').count(),1);
+  await tap('[data-section=flat]');await tap('#drawings .heart');await tap('#filters button:last-child');
+  assert.equal(await p.locator('#drawings .pick:visible').count(),1);
+  await tap('#filters button:first-child');await snap('shelf');
+  await tap('#papers button:nth-of-type(3)');await wait();
+  assert.equal(await p.evaluate(()=>game.page.kit.id),'paper-mint');
+  await tap('[data-tool=sticker]');
+  const names=new Set();
+  for(let i=0;i<3;i++){
+    for(const label of await p.locator('#colours button').evaluateAll(ns=>ns.map(n=>n.ariaLabel)))names.add(label);
+    for(let j=0;j<8;j++){
+      await p.locator('#colours button').nth(j).click();
+      const x=.13+.245*(j%4), y=.105+.159*(2*i+Math.floor(j/4));
+      await drag(x,y,x,y);
+    }
+    await click('palette');
+  }
+  assert.equal(names.size,24);await snap('stickers');
+  await click('book');await tap('#resume button');await wait();
+  await click('play');await p.waitForSelector('#exportPage:enabled');await click('closeBook');
+  await click('book');await tap('[data-section=mine]');await click('coverOpen');
+  await p.fill('#coverName','My Rainbow Friends');await p.selectOption('#portrait','maple-stretch');await tap('#bindings button:nth-child(2)');await snap('cover');await click('coverSave');
+  await tap('#album .sheet');await tap('[aria-label="Duplicate picture"]');await wait();
+  await p.evaluate(()=>game.settle());
+  assert.equal(await p.evaluate(()=>game.index().pics.filter(p=>p.drawing==='paper-mint').length),2);
+  await p.reload();await p.waitForFunction('window.game');
+  assert.equal(await p.evaluate(()=>game.page.stuck.length),24);
+  await click('book');await click('library');
+  assert.equal(await p.inputValue('#coverName'),'My Rainbow Friends');
+  assert.equal(await p.evaluate(()=>game.index().hearts.length),2);
+  await click('readCover');await p.waitForSelector('#exportPage:enabled');
+  assert.deepEqual(errors,[]);console.log("Studio passed");
+}finally{await browser.close()}

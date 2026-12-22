@@ -91,7 +91,7 @@ export function dress(kit, art, { uTime, uNight }) {
   return new Pal(group, mesh, hull, bones, u, kit);
 }
 
-const ease = t => t * t * (3 - 2 * t), hump = t => Math.sin(Math.PI * Math.min(1, Math.max(0, t))), DUR = { hop: .75, wave: 1.7, dance: 3.2, munch: 1.5, giggle: 1.1, spin: .95, land: .5, yawn: 2.1 };
+const ease = t => t * t * (3 - 2 * t), hump = t => Math.sin(Math.PI * Math.min(1, Math.max(0, t))), DUR = { hello:1.45, cuddle:1.1, admire:1.3, showcase:3.6, hop: .75, wave: 1.7, dance: 3.2, munch: 1.5, giggle: 1.1, spin: .95, land: .5, yawn: 2.1 };
 const ROLES = ["body", "head", "earL", "earR", "legL", "legR", "footL", "footR", "tail", "eyes", "shine", "tongue"];
 export class Pal {
   constructor(group, mesh, hull, bones, u, kit) {
@@ -114,6 +114,44 @@ export class Pal {
     let y = 0, yaw = 0;
     if (a) {
       this.t += dt; const t = this.t, k = t / DUR[a];
+      if (a === "showcase") yaw=ease(Math.min(k,1))*Math.PI*2;
+      if (a === "cuddle") {
+        const u=hump(k);this.shut(b);b.head.rotation.x-=.24*u;b.head.rotation.z+=.14*u;
+        b.earL.rotation.z+=.18*u;b.earR.rotation.z-=.18*u;
+      }
+      if (a === "admire") {
+        const u=hump(k);b.head.rotation.x+=.32*u;b.head.rotation.y-=.35*u;
+        b.legR.rotation.x-=.85*u;b.legR.rotation.z+=.42*u;
+      }
+      if (a === "hello") {
+        const u=hump(k), sway=n=>Math.sin(n*k*Math.PI)*u;
+        const paws=(l,r)=>{b.legL.rotation.z-=l;b.legR.rotation.z+=r};
+        // Each greeting settles back into the shared rest pose, including the gift anchors.
+        switch(this.character){
+          case "corgi": yaw=.28*sway(5);b.tail.rotation.z+=.48*sway(10);b.head.rotation.y-=yaw;break;
+          case "hop-tart": b.earL.rotation.z+=.55*sway(4);b.earR.rotation.z-=.42*sway(3);y=.18*Math.abs(sway(3));break;
+          case "maple-stretch": b.body.scale.y+=.065*u;b.head.position.y+=.11*u;b.head.rotation.x-=.26*u;b.head.rotation.z+=.14*sway(2);break;
+          case "octo-pop": paws(u+.65*sway(4),u-.65*sway(4));b.footL.rotation.z+=.4*sway(5);b.footR.rotation.z-=.4*sway(5);break;
+          case "foxy-lox": b.head.rotation.z+=.28*sway(2);b.earR.rotation.z-=.35*sway(6);b.tail.rotation.y+=.5*sway(3);break;
+          case "ted-e-bear": paws(1.04*u,1.04*u);b.body.rotation.z+=.14*sway(2);this.shut(b);break;
+          case "panda-cake": paws(.65*u,.65*u);b.head.rotation.x+=.33*u;this.shut(b);break;
+          case "pork-ulele": paws(.65*u,.5*u+.33*sway(8));b.head.rotation.z+=.2*sway(4);break;
+          case "eggs-benedict": b.head.rotation.x+=.3*Math.abs(sway(3));b.body.rotation.z+=.12*sway(3);break;
+          case "honey-beats": b.legL.rotation.x+=.58*sway(8);b.legR.rotation.x-=.58*sway(8);y=.08*Math.abs(sway(4));break;
+          case "belgian-waffle": b.earL.rotation.z+=.4*sway(5);b.earR.rotation.z+=.4*sway(5);yaw=.19*sway(3);break;
+          case "fe-line-mignon": b.head.rotation.z+=.24*u;paws(0,1.2*u+.3*sway(5));this.shut(b);break;
+          case "nutmeg": b.tail.rotation.y+=.5*sway(4);b.legL.rotation.x-=.62*u;b.head.rotation.y+=.3*sway(2);break;
+          case "sub-zero": paws(.65*u+.3*sway(6),.65*u+.3*sway(6));b.body.rotation.z+=.12*sway(4);break;
+          case "tick-tusk": b.earL.rotation.z+=.25*sway(4);b.earR.rotation.z-=.25*sway(4);b.head.rotation.x-=.16*u;break;
+          case "stripe-scout": b.body.rotation.z+=.18*sway(3);yaw=.35*sway(2);b.tail.rotation.z+=.6*sway(4);break;
+          case "shelly-pop": b.head.position.y-=.17*u;b.body.scale.y-=.07*u;b.head.rotation.y+=.35*sway(2);break;
+          case "french-toast": b.head.rotation.x+=.25*u;b.body.rotation.x+=.14*u;paws(.34*u,.34*u);break;
+          case "lionnaise": b.head.rotation.x-=.28*u;b.head.rotation.z+=.19*sway(5);paws(.52*u,.52*u);break;
+          case "vincent-van-mouse": paws(0,1.2*u+.55*sway(3));b.head.rotation.z+=.18*sway(3);break;
+          case "professor-hooten": b.head.rotation.y+=.5*sway(2);b.head.rotation.z+=.21*u;break;
+          case "captain-beakon": paws(1.48*u,1.48*u);y=.15*u;b.head.rotation.y+=.2*sway(2);break;
+        }
+      }
       if (a === "hop") { y = hump((k - .18) / .6) * .95; const prep = hump(k / .2) * .16 - hump((k - .76) / .24) * -.17; this.pose(b, prep, y); if (!this.mark && k > .78) { this.mark = 1; on("land", this); } }
       if (a === "giggle") { const s = Math.sin(t * 30) * .05 * (1 - k); b.body.rotation.z = s; b.head.rotation.z += -s * 1.5; b.head.rotation.x -= .16 * hump(k); this.shut(b); y = Math.abs(Math.sin(t * 15)) * .05 * (1 - k); }
       if (a === "wave") { const up = ease(Math.min(1, k * 5)) * ease(Math.min(1, (1 - k) * 5)); b.legR.rotation.set(-.55 * up, 0, (2.05 + Math.sin(t * 13) * .32) * up); b.legR.position.z += .16 * up; b.legR.position.x += .12 * up; b.body.rotation.z = .07 * up; b.head.rotation.z += -.13 * up; }

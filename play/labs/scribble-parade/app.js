@@ -1,3 +1,7 @@
+import {zoomPaper} from "./zoom.js";
+import {shelves,cover,printing,papers,blank as blankPaper} from "./studio.js";
+let grid, fit, stickerSheet=0;
+const drawing=id=>papers.has(id)?blankPaper(id):drawingKit(id);
 import {daily, drawingKit, thumbnail} from "./colouring.js";
 import {printInk,setPrintColour} from "./patterns.js";
 // Scribble Parade: colour a page, press Play, and the drawing hops out as a 3D toy.
@@ -30,9 +34,9 @@ let mirror = false;
 let page, world, list, index, tool = "crayon", palette = 0, colour = 0, brush = "crayon", sticker = 0, busy = true, saving = null, lastTouch = performance.now();
 const guests = new Map();                          // picture id -> { kit, art }
 const current = () => index.pics.find(p => p.id === index.current);
-const known = p => p.drawing ? list.drawings.some(d => d.id === p.drawing) : (p.gift ? list.gifts.some(q => q.id === p.gift) : list.pals.some(q => q.id === p.pal));
+const known = p => p.drawing ? papers.has(p.drawing) || list.drawings.some(d => d.id === p.drawing) : (p.gift ? list.gifts.some(q => q.id === p.gift) : list.pals.some(q => q.id === p.pal));
 // Saved pixel layers belong to the projection they were drawn against.
-const loadKit = p => p.drawing ? drawingKit(p.drawing) : p.gift
+const loadKit = p => p.drawing ? drawing(p.drawing) : p.gift
   ? giftKit(p.gift, p.edition === 1 && ["kite", "hat", "balloon"].includes(p.gift))
   : kit(p.pal, p.edition < 3 && list.previousPals?.includes(p.pal) ? 2 : p.edition === 1 && p.pal === "corgi");
 const newest = (a, b) => b.at - a.at, finished = () => index.pics.filter(p => p.used && known(p)).sort(newest), palPics = () => finished().filter(p => p.pal && !p.drawing);
@@ -43,7 +47,7 @@ const can = item => item.free || host.owned();
 
 // ---------- colours, tools and stickers
 function showChoices() {
-  const stick = tool === "sticker", items = stick ? STICKERS : PALETTES[palette], picked = stick ? sticker : colour;
+  const stick = tool === "sticker", items = stick ? STICKERS.slice(stickerSheet*8,stickerSheet*8+8) : PALETTES[palette], picked = stick ? sticker%8 : colour;
   $("colours").classList.toggle("stickers", stick);
   $("colours").setAttribute("aria-label", stick ? "Stickers" : "Colours");
   $("colours").replaceChildren(...items.map((c, i) => {
@@ -51,13 +55,15 @@ function showChoices() {
     if (stick) { const im = new Image(); im.src = c.src; im.alt = ""; b.append(im); b.setAttribute("aria-label", c.id + " sticker"); }
     else { b.style.setProperty("--c", c); b.setAttribute("aria-label", NAMES[palette][i]); }
     b.setAttribute("aria-pressed", i === picked);
-    b.onclick = () => { if (stick) sticker = i; else { colour = i; if (tool === "rubber") setTool(brush); } showChoices(); sfx.colour(i); host.buzz("tick"); };
+    b.onclick = () => { if (stick) sticker = stickerSheet*8+i; else { colour = i; if (tool === "rubber") setTool(brush); } showChoices(); sfx.colour(i); host.buzz("tick"); };
     return b;
   }));
   document.documentElement.style.setProperty("--tint", PALETTES[palette][colour]);
   setPrintColour(PALETTES[palette][colour],()=>setTool("bucket"));
   const next = PALETTES[(palette + 1) % PALETTES.length];
-  $("palette").hidden = stick; $("palette").querySelectorAll("circle").forEach((e, i) => e.setAttribute("fill", next[i]));
+  $("palette").classList.toggle("moreStamps",stick);
+  $("palette").dataset.set=(stickerSheet+1)+"/3";
+  $("palette").ariaLabel=stick?"Next stickers":"Next colours"; $("palette").querySelectorAll("circle").forEach((e, i) => e.setAttribute("fill", next[i]));
 }
 function setTool(t) { if (t !== "rubber" && t !== "sticker") brush = t; tool = t;
   $("brushBox").setAttribute("aria-pressed", t === "soft" || t === "rainbow");
@@ -68,6 +74,7 @@ function setTool(t) { if (t !== "rubber" && t !== "sticker") brush = t; tool = t
 function changed() {
   $("play").classList.toggle("finishPage", !!page.kit.flat);
   $("play").setAttribute("aria-label",page.kit.flat ? "Save to my book" : "Bring them to life");
+  $("redo").disabled=!page.future.length;
   $("undo").disabled = !page.history.length; $("play").classList.toggle("ready", enough(page.kit.gift ? 2 : 4));
   if (page.touched.size) $("hand").classList.add("gone");
   clearTimeout(saving); saving = setTimeout(save, 700);
@@ -130,6 +137,12 @@ async function starToy(p, skip) { const s = (p && await sketch(p, N).catch(e => 
 // ---------- drawing
 function painting() {
   const c = $("page"); let id = null, last = 0, still = null;
+  let bucketTouch=null;
+  fit=zoomPaper(c,()=>{
+    if(page.stroke)page.cancel();
+    if(page.ghost)page.hover(null);
+    id=null;bucketTouch=null;still=null;sound.scribble(0);
+  });
   const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
   const art = () => STICKERS[sticker].art;
   c.addEventListener("pointerdown", e => {
@@ -137,6 +150,7 @@ function painting() {
     // A resting palm must not block the drawing finger: a newer touch takes over from one that has not moved.
     if (id !== null) { if (!still || Math.hypot(e.clientX - still.x, e.clientY - still.y) < 60) return; if (page.ghost) page.hover(null); else page.cancel(); sound.scribble(0); }
     sound.wake(); const [x, y] = at(e), k = PALETTES[palette][colour];
+    if (tool === "bucket" && e.pointerType==="touch") {bucketTouch=e.pointerId;return}
     if (tool === "bucket") { id = null; page.fill(x, y, printInk(page.t,k)); sfx.fill(); host.buzz("tick"); return; }
     id = e.pointerId; still = { x: e.clientX, y: e.clientY }; last = e.timeStamp; try { c.setPointerCapture(id); } catch {}
     if (tool === "sticker") { page.hover(art(), x, y, STICKERS[sticker].id); sfx.tap(); return; }
@@ -150,7 +164,13 @@ function painting() {
     const v = Math.hypot(s.x - x0, s.y - y0) / Math.max(8, e.timeStamp - last); last = e.timeStamp;
     if (tool === "sparkle") { if (Math.random() < .22) sfx.sparkle(); } else sound.scribble(v / (tool === "marker" ? 2.4 : 1.4), tool === "rainbow" ? "crayon" : tool === "soft" ? "marker" : tool);
   });
-  const up = e => { if (e.pointerId !== id) return; id = null; still = null; lastTouch = performance.now(); sound.scribble(0); if (page.ghost) { if (e.type === "pointercancel") page.hover(null); else { page.stick(); sfx.stick(); host.buzz("tick"); } } else page.end(); };
+  const up = e => {
+    if(bucketTouch===e.pointerId){
+      bucketTouch=null;
+      if(e.type==="pointerup"){page.fill(...at(e),printInk(page.t,PALETTES[palette][colour]));sfx.fill();host.buzz("tick")}
+      return;
+    }
+    if (e.pointerId !== id) return; id = null; still = null; lastTouch = performance.now(); sound.scribble(0); if (page.ghost) { if (e.type === "pointercancel") page.hover(null); else { page.stick(); sfx.stick(); host.buzz("tick"); } } else page.end(); };
   c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
 }
 // Nobody has to read: if a child stops for a while, the hand points at what to do next.
@@ -163,6 +183,7 @@ function nudge(now) {
 
 // ---------- the desk, the picnic and the shelf
 async function play() {
+  fit();
   if (page.kit.flat) {
     if (busy) return;
     busy = true;
@@ -314,7 +335,7 @@ function holdable(b, ms, run) {
 async function openShelf() {
   if (busy) return; busy = true; sfx.tap(); await settle(); picked = null; section("pals"); await drawShelf(); $("shelf").hidden = false; document.querySelector("#shelf .scroll").scrollTop=0; busy = false; tell();
 }
-function closeShelf() { unview(); $("shelf").hidden = true; $("album").replaceChildren(); lastTouch = performance.now(); tell(); }
+function closeShelf() { fit(); unview(); $("shelf").hidden = true; $("album").replaceChildren(); lastTouch = performance.now(); tell(); }
 async function drawShelf() {
   stories.refresh();
   await extraShelves();
@@ -323,7 +344,7 @@ async function drawShelf() {
     const tag = document.createElement("span"); tag.className = "tag"; tag.append($(open ? "i-new" : "i-lock").content.cloneNode(true)); b.append(tag); b.classList.toggle("locked", !open); b.setAttribute("aria-label", open ? "New page: " + p.name : p.name + ", locked");
     b.onclick = async () => { if (busy) return; if (!can(p)) { sfx.knock(); host.send("unlock", p.id); return; } busy = true; sfx.pop(); try { await startPage(p.id); closeShelf(); } finally { busy = false; } }; return b;
   }));
-  $("pages").replaceChildren(...pages);
+  grid("pages",list.pals,pages);
   $("gifts").replaceChildren(...await Promise.all(list.gifts.map(async p => {
     const b = document.createElement("button"), im = new Image(), open = can(p), tag = document.createElement("span"); im.alt = ""; im.src = (await giftKit(p.id)).preview; b.className = "sheet"; tag.className = "tag"; tag.append($(open ? "i-new" : "i-lock").content.cloneNode(true)); b.append(im, tag); b.classList.toggle("locked", !open); b.setAttribute("aria-label", open ? "New page: " + p.name : p.name + ", locked");
     b.onclick = async () => { if (busy) return; if (!can(p)) { sfx.knock(); host.send("unlock", p.id); return; } busy = true; sfx.pop(); try { await startGift(p.id); closeShelf(); } finally { busy = false; } }; return b;
@@ -335,15 +356,37 @@ async function drawShelf() {
     b.onclick = async () => { if (busy) return; if (!can(p)) { sfx.knock(); host.send("unlock", p.id); return; } busy = true; sfx.pop(); try { await setPlace(p.id); await saveIndex(); await drawShelf(); } finally { busy = false; } }; return b;
   })));
   const mine = finished(), lead = star(), going = new Set([...(lead?.used ? [lead.id] : []), ...invited().map(p => p.id), ...mine.filter(p => p.gift && lead && p.for === lead.id).map(p => p.id)]);
+  $("resume").replaceChildren();
+  const last=mine.find(p=>!p.spread);
+  if(last){
+    const btn=document.createElement("button"),im=new Image();
+    im.alt="";im.src=await small(last.id);btn.append(im,"Keep drawing");
+    btn.onclick=async()=>{if(busy)return;busy=true;try{if(await openPicture(last.id))closeShelf()}finally{busy=false}};
+    $("resume").append(btn);
+  }
   $("album").replaceChildren(...await Promise.all(mine.map(async p => {
     const d = document.createElement("div"), b = document.createElement("button"), im = new Image(); d.className = "pic"; d.dataset.id = p.id; im.alt = ""; small(p.id).then(u => { if (u) im.src = u; }).catch(() => {});
-    b.className = "sheet"; b.append(im); b.setAttribute("aria-label", "Your picture of " + ((p.drawing ? list.drawings.find(q=>q.id===p.drawing) : p.gift ? list.gifts.find(q => q.id === p.gift) : list.pals.find(q => q.id === p.pal))?.name || "a pal")); b.onclick = () => { picked = picked === p.id ? null : p.id; sfx.tap(); drawShelf(); }; d.append(b);
+    b.className = "sheet"; b.append(im); b.setAttribute("aria-label", "Your picture of " + ((p.drawing ? list.drawings.find(q=>q.id===p.drawing) : p.gift ? list.gifts.find(q => q.id === p.gift) : list.pals.find(q => q.id === p.pal))?.name || "free drawing")); b.onclick = () => { picked = picked === p.id ? null : p.id; sfx.tap(); drawShelf(); }; d.append(b);
     if (going.has(p.id)) { const f = document.createElement("span"); f.className = "tag"; f.append($(p.gift ? "i-gift" : "i-flag").content.cloneNode(true)); b.append(f); }
     if (picked === p.id) {
       const acts = document.createElement("div"); acts.className = "acts";
       acts.append(icon("i-pencil", "Colour this again", async () => { if (busy) return; busy = true; sfx.pop(); try { if (await openPicture(p.id)) closeShelf(); } finally { busy = false; } }));
       if (p.drawing) { /* No toy to invite. */ } else if (p.gift) { if (lead) acts.append(icon("i-gift", going.has(p.id) ? "Take back from your pal" : "Give to your pal", async () => { p.for = going.has(p.id) ? null : lead.id; p.at = Date.now(); sfx[p.for ? "yip" : "undo"](); await saveIndex(); await drawShelf(); })); }
       else if (p.id !== lead?.id) acts.append(icon("i-flag", going.has(p.id) ? "Stay home" : "Come to the picnic", () => invite(p, !going.has(p.id))));
+      const copy=document.createElement("button");
+      copy.textContent="⧉";copy.ariaLabel="Duplicate picture";
+      copy.onclick=async()=>{
+        if(busy)return;busy=true;
+        try{
+          if(!await openPicture(p.id))return;
+          const clone={...p,id:newId(),at:Date.now(),out:false};
+          delete clone.spread;delete clone.title;delete clone.played;delete clone.duo;
+          index.pics.push(clone);index.current=clone.id;
+          if(await save()){sfx.pop();closeShelf()}
+          else{index.current=p.id;index.pics.pop()}
+        }finally{busy=false}
+      };
+      acts.append(copy);
       const bin = icon("i-bin", "Hold to throw away"); bin.classList.add("bin"); holdable(bin, 1300, () => remove(p.id)); acts.append(bin); d.append(acts);
     }
     return d;
@@ -366,7 +409,7 @@ async function setPlace(id) {
 // ---------- the phone app
 const screen = () => (!$("shelf").hidden ? "shelf" : $("desk").hidden ? "picnic" : "desk");
 const tell = () => host.send("screen", screen());
-host.on("back", () => { if ($("prints").open) { $("prints").close(); return; } if (busy) return; if (stories.active()) stories.close(); else if (open) unview(); else if (screen() === "shelf") closeShelf(); else if (screen() === "picnic") back(); });
+host.on("back", () => { for(const id of ["cover","printCheck","brushes"])if($(id).open){$(id).close();return} if ($("prints").open) { $("prints").close(); return; } if (busy) return; if (stories.active()) stories.close(); else if (open) unview(); else if (screen() === "shelf") closeShelf(); else if (screen() === "picnic") back(); });
 host.on("access", yes => { host.owned() !== yes && (globalThis.ScribbleHost.fullGame = yes); if (list && screen() === "shelf") drawShelf(); });
 let away = false;
 function pause(on) { if (away === on) return; away = on; sound.scribble(0); sound.rest(on); if (on && saving) save(); if (!on) { then = performance.now(); lastTouch = then; requestAnimationFrame(loop); } }
@@ -404,9 +447,24 @@ async function start() {
   world = new World($("world")); world.stop = stopParade; world.lost = async () => { await settle(); location.reload(); }; page = new Page($("page"), $("twinkle"));
   const [k] = await Promise.all([loadKit(current()), setPlace(index.place)]); page.use(k);
   if (current().used) { const s = await readPicture(index.current).catch(() => null); if (s) page.load(s); else { const pal = current().pal || list.pals[0].id; newPicture(pal); page.use(await kit(pal)); } }
+  grid=shelves(index,saveIndex);
+  cover(index,saveIndex,list,can,stories);
+  printing(()=>page.kit);
+  const redo=$("undo").cloneNode(true);redo.id="redo";redo.ariaLabel="Redo";
+  $("undo").after(redo);redo.onclick=()=>{if(page.redo())sfx.undo()};
+  for(const b of $("sizes").children)b.onclick=()=>{
+    page.size=Number(b.dataset.size);
+    for(const other of $("sizes").children)other.ariaPressed=String(b===other);
+    if(["bucket","sticker"].includes(tool))setTool("crayon");
+  };
+  for(const [id,bg] of papers){
+    const b=document.createElement("button");b.style.background=bg;b.ariaLabel="Draw on "+id.slice(6)+" paper";
+    b.onclick=async()=>{if(busy)return;busy=true;try{await startDrawing(id);closeShelf()}finally{busy=false}};
+    $("papers").append(b);
+  }
   page.listeners.push(changed); setTool("crayon"); changed(); clearTimeout(saving); saving = null; painting();
   document.querySelectorAll(".tool").forEach(b => (b.onclick = () => { sound.wake(); setTool(b.dataset.tool); sfx.tap(); }));
-  $("brushBox").onclick = () => $("brushes").showModal();
+  $("brushBox").onclick = () => { $("printOutline").hidden=!!page.kit.paper; $("brushes").showModal(); };
   $("mirror").onclick = () => {
     mirror = !mirror;
     $("mirror").setAttribute("aria-pressed", mirror);
@@ -416,9 +474,17 @@ async function start() {
   };
   $("brushes").querySelectorAll(".tool").forEach(b => b.addEventListener("click",()=> $("brushes").close()));
   $("brushDone").onclick = () => $("brushes").close();
+  $("spinToy").onclick=()=>{
+    const pal=world.pals[0];
+    if(pal && !world.night && !world.marching && pal.act!=="showcase"){
+      pal.do("admire","showcase","hello");sfx.twinkle();
+    }
+  };
   $("snap").onclick = snap; $("shut").onclick = () => { sfx.tap(); unview(); }; holdable($("bin"), 1300, binPhoto);
   $("undo").onclick = () => { if (page.undo()) sfx.undo(); };
-  $("palette").onclick = () => { palette = (palette + 1) % PALETTES.length; showChoices(); [0, 1, 2].forEach(i => setTimeout(() => sfx.colour(i * 2), i * 60)); };
+  $("palette").onclick = () => {
+    if(tool==="sticker"){stickerSheet=(stickerSheet+1)%3;sticker=stickerSheet*8;showChoices();sfx.tap();return}
+    palette = (palette + 1) % PALETTES.length; showChoices(); [0, 1, 2].forEach(i => setTimeout(() => sfx.colour(i * 2), i * 60)); };
   holdable($("clear"), 1300, () => { page.clear(); sfx.tear(); });
   $("play").onclick = play; $("back").onclick = back; $("fresh").onclick = fresh; $("dream").onclick = follow; $("parade").onclick = toggleParade; $("night").onclick = () => setNight(!world.night);
   $("book").onclick = openShelf; $("close").onclick = () => { sfx.tap(); closeShelf(); };
@@ -434,7 +500,7 @@ start().catch(e => { console.error(e); host.send("fatal"); $("loader").innerHTML
 // The 2D pages share the drawing tools and saved layers but never join the parade.
 async function startDrawing(id) {
   await settle();
-  const k=drawingKit(id);
+  const k=drawing(id);
   const p={id:newId(),edition:3,drawing:id,at:Date.now(),used:false};
   index.pics.push(p);index.current=p.id;
   page.use(k);$("hand").classList.remove("gone");await save();await tidy();
@@ -445,6 +511,7 @@ function section(value) {
   $("palShelf").hidden=value!=="pals";
   $("flatShelf").hidden=value!=="flat";
   $("duos").hidden=value!=="pairs";
+  $("coverOpen").hidden=value!=="mine";
   $("savedShelf").hidden=value!=="mine" && value!=="pals";
   $("savedShelf").classList.toggle("selected",value==="mine");
   document.querySelector("#shelf .scroll").scrollTop=0;
@@ -485,7 +552,7 @@ function refreshDaily(force = false) {
   button.setAttribute("aria-label","Today’s free picture: "+page.name);
   $("today").replaceWith(button);
   const rest = list.drawings.filter(p => p.id !== page.id && (p.free || host.isApp));
-  $("drawings").replaceChildren(...rest.map(p=>card(p,[thumbnail(p.id)],()=>startDrawing(p.id))));
+  grid("drawings",rest,rest.map(p=>card(p,[thumbnail(p.id)],()=>startDrawing(p.id))));
 }
 function checkDate() {
   if (list?.drawings.length && !document.hidden && !$("shelf").hidden && !$("flatShelf").hidden) refreshDaily();

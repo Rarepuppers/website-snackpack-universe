@@ -27,7 +27,7 @@ try {
   const today=()=>p.getAttribute('#today','data-id');
   const first=await today();
   assert(await p.evaluate(id=>game.list.drawings.some(d=>d.id===id&&!d.free),first));
-  assert.equal(await p.locator('#drawings button').count(),10);
+  assert.equal(await p.locator('#drawings .sheet').count(),10);
   await click('today');await p.waitForSelector('#shelf',{state:'hidden'});
   await click('brushBox');await click('mirror');await snap('picker');
   await p.locator('[data-tool=soft]').click();
@@ -46,7 +46,7 @@ try {
   assert.equal(await p.evaluate(()=>game.page.kit.id),first);
   assert(await pixels()===changed);
   await flat();await snap('daily');
-  await p.locator('#drawings button').first().click();
+  await p.locator('#drawings .sheet').first().click();
   await p.waitForSelector('#shelf',{state:'hidden'});
   await click('brushBox');await click('mirror');await p.locator('[data-tool=rainbow]').click();
   await drag(.22,.14,.31,.31);

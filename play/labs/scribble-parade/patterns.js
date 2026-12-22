@@ -1,5 +1,5 @@
 // Patterns become ordinary pixels in the page layer. No global material overrides.
-const labels = ['Solid', 'Candy stripes', 'Polka dots', 'Picnic checks', 'Harbour waves', 'Night stars'];
+const labels = ['Solid', 'Candy stripes', 'Polka dots', 'Picnic checks', 'Harbour waves', 'Night stars', 'Hearts', 'Daisies', 'Leopard', 'Zebra', 'Rainbow'];
 let selected = 0;
 const panel = document.createElement('dialog');
 panel.id = 'prints';
@@ -45,6 +45,28 @@ function tile(style, colour) {
     }
     ctx.closePath();ctx.fill();ctx.stroke();
   }
+  if(style===6) ctx.fill(new Path2D("M54 92C-28 35 29 -3 54 32C79 -3 136 35 54 92"));
+  if(style===7){
+    ctx.translate(54,54);
+    for(let i=0;i<7;i++){
+      ctx.rotate(Math.PI*2/7);ctx.beginPath();ctx.ellipse(0,26,12,21,0,0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle="#ffb323";ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();
+  }
+  if(style===8){
+    ctx.strokeStyle="#44252a";ctx.lineCap="round";ctx.lineWidth=10;
+    for(const [x,y,a] of [[27,28,.6],[80,81,-1],[82,22,1.7],[24,82,3]]){
+      ctx.beginPath();ctx.ellipse(x,y,19,13,a,0,4.7);ctx.stroke();
+      ctx.fillStyle="#d37834";ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill();
+    }
+  }
+  if(style===9){
+    ctx.fillStyle=contrast;
+    ctx.fill(new Path2D("M0 5C55 5 41 38 108 5V25C52 57 49 25 0 25ZM0 62Q34 49 81 68Q36 64 0 89ZM108 62Q76 87 37 91Q73 95 108 89Z"));
+  }
+  if(style===10) [colour,"#ff8b47","#ffe66e","#63d69b","#6db8ff","#b385ed"].forEach((c,i)=>{
+    ctx.fillStyle=c;ctx.fillRect(0,i*18,108,18);
+  });
   return c;
 }
 function update(colour){

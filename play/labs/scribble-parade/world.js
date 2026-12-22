@@ -84,6 +84,10 @@ export class World {
   paperRect() { this.dist = 0; this.yaw = this.yawTo = 0; this.pitch = this.pitchTo = 0; this.reveal = true; this.focus.y = 1.46; this.place(0); this.camera.updateMatrixWorld(); const a = V3(-1.6, 3.06, 0).project(this.camera), b = V3(1.6, -.14, 0).project(this.camera), w = innerWidth, h = innerHeight; return { x: (a.x + 1) / 2 * w, y: (1 - a.y) / 2 * h, size: (b.x - a.x) / 2 * w }; }
   // ------- the pop-out: the paper around the pal bursts, and the flat pal puffs up
   popOut(pal, page, ids) {
+    if(matchMedia("(prefers-reduced-motion:reduce)").matches){
+      pal.group.visible=true;pal.flat=1;this.pitchTo=.209;this.reveal=false;
+      sfx.tada();buzz("reward");return Promise.resolve();
+    }
     const n = 14, size = 3.2, geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(size / n, size / n)); const cell = [], rnd = []; for (let i = 0; i < n * n; i++) { cell.push(i % n, i / n | 0); rnd.push(Math.random(), Math.random(), Math.random()); }
     geo.instanceCount = n * n; geo.setAttribute("cell", new THREE.InstancedBufferAttribute(new Float32Array(cell), 2)); geo.setAttribute("rnd", new THREE.InstancedBufferAttribute(new Float32Array(rnd), 3));
     const t = new THREE.CanvasTexture(page); t.colorSpace = THREE.SRGBColorSpace; const u = { t: { value: t }, ids: { value: ids }, k: { value: 0 }, wob: { value: 0 }, punch: { value: 0 } };
@@ -95,8 +99,10 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
 }` });
     const sheet = new THREE.Mesh(geo, mat); sheet.userData.paperBurst = true; sheet.frustumCulled = false; this.scene.add(sheet); pal.group.visible = false; pal.flat = .015; if (!pal.home) pal.group.position.set(0, 0, 0); let at = 0, burst = false; sfx.rustle();
     return new Promise(done => this.fx.push(dt => {
-      at += dt; u.wob.value = Math.min(1, at / .62); if (at > .62 && !burst) { burst = true; u.punch.value = 1; pal.group.visible = true; pal.do("hop", "wave"); pal.mark = 0; pal.bump(-3.4); sfx.tear(); setTimeout(sfx.tada, 160); buzz("reward"); this.shake = 1; this.pop(24, V3(0, 1.5, -.7), 4.2); this.pitchTo = .209; this.reveal = false; done(); }
-      if (burst) { u.k.value = (at - .62) * 1.05; const s = Math.min(1, (at - .62) / .75); pal.flat = s >= 1 ? 1 : .015 + .985 * (1 + 2 ** (-9 * s) * Math.sin((s * 9 - .75) * 2.1) * (s > 0 ? 1 : 0)); pal.flat = Math.max(.015, pal.flat); }
+      at += dt; u.wob.value = Math.min(1, at / .62); if (at > .62 && !burst) { burst = true; u.punch.value = 1; pal.group.visible = true; pal.do("hop", "hello"); pal.mark = 0; pal.bump(-3.4); sfx.tear(); setTimeout(sfx.tada, 160); buzz("reward"); this.shake = .55; this.pop(16, V3(0, 1.5, -.7), 4.2); this.pitchTo = .209; this.reveal = false; done(); }
+      if (burst) { u.k.value = (at - .62) * 1.05; const s = Math.min(1, (at - .62) / .75); pal.flat = s >= 1 ? 1 : .015 + .985 * (1 + 2 ** (-9 * s) * Math.sin((s * 9 - .75) * 2.1) * (s > 0 ? 1 : 0)); pal.flat = Math.max(.015, pal.flat);
+        if(pal.character && s<1)pal.group.rotation.y=.28*Math.sin(Math.PI*s);
+       }
       if (at > 2.5) { this.scene.remove(sheet); geo.dispose(); mat.dispose(); t.dispose(); pal.flat = 1; return true; }
     }));
   }
@@ -181,7 +187,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
   }
   // Pals join in: one friend copies a tapped pal, and everybody dances.
   copy(p, a) { const rest = this.pals.filter(q => q !== p); if (a !== "dance") rest.splice(0, rest.length, ...rest.sort((q, r) => q.group.position.distanceTo(p.group.position) - r.group.position.distanceTo(p.group.position)).slice(0, 1)); rest.forEach((q, i) => setTimeout(() => { if (this.night || this.marching || q.act || !this.pals.includes(q)) return; q.do(a); q.bump(1.6); if (a !== "dance") sfx.yip(1.25); }, 420 + i * 90)); }
-  poke(p) { buzz("tick"); if (this.night) { p.bump(1.2); sfx.snore(); return; } p.gifts.forEach(g => g.do()); this.poked = (this.poked || 0) + 1; const turn = this.taps++, list = ["giggle", "wave", "dance", "spin", "hop"], a = list[turn % list.length]; if (turn % 5 === 4 && !this.marching && this.special(p)) { this.sparkUp(p); return; } p.do(a); this.sparkUp(p); p.bump(2.6); this.copy(p, a); ({ giggle: () => voice(p.character, "giggle"), wave: () => voice(p.character, "yip"), dance: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => setTimeout(() => sfx.beat(i), i * 400)), spin: sfx.boing, hop: sfx.boing })[a](); if (p.special === "popcorn") this.popcorn(p, 3); }
+  poke(p,zone) { buzz("tick"); if (this.night) { p.bump(1.2); sfx.snore(); return; } p.gifts.forEach(g => g.do()); this.poked = (this.poked || 0) + 1; const turn = this.taps++, list = ["giggle", "wave", "dance", "spin", "hop"], a = zone==="head" && turn%2===0 ? "cuddle" : zone==="body" && turn%2===0 ? "giggle" : list[turn % list.length]; if (turn % 5 === 4 && !this.marching && this.special(p)) { this.sparkUp(p); return; } p.do(a); this.sparkUp(p); p.bump(2.6); this.copy(p, a); ({ cuddle: () => {this.love(this.mouth(p).add(V3(0,.8,0)));voice(p.character,"yip")}, giggle: () => voice(p.character, "giggle"), wave: () => voice(p.character, "yip"), dance: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => setTimeout(() => sfx.beat(i), i * 400)), spin: sfx.boing, hop: sfx.boing })[a](); if (p.special === "popcorn") this.popcorn(p, 3); }
   popcorn(p, n) { for (let i = 0; i < n; i++) setTimeout(() => { this.pop(2, this.tail(p)); sfx.pop(); }, i * 110 + 60); }
   prop(q) {
     this.poked = (this.poked || 0) + 1;
@@ -212,7 +218,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
     const ray = new THREE.Raycaster(), at = e => { ray.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 }, this.camera); return ray.ray; }, ball = new THREE.Sphere(), hit = V3();
     const find = r => { let best = null, d = 1e9; const test = (x, y, z, s, what) => { ball.center.set(x, y, z); ball.radius = s; if (r.intersectSphere(ball, hit)) { const k = hit.distanceTo(r.origin); if (k < d) { d = k; best = what; } } };
       for (const s of this.snacks) if (s.userData.grow > .9) test(s.position.x, s.position.y + .22, s.position.z, .46, { snack: s });
-      for (const p of this.marching ? this.line : this.pals) { const k = p.group.scale.x, g = p.group.position, y = p.bones.root.position.y * k; test(g.x, g.y + y + 1.75 * k, g.z, .88 * k, { pal: p }); test(g.x, g.y + y + .62 * k, g.z, .72 * k, { pal: p }); }
+      for (const p of this.marching ? this.line : this.pals) { const k = p.group.scale.x, g = p.group.position, y = p.bones.root.position.y * k; test(g.x, g.y + y + 1.75 * k, g.z, .88 * k, { pal: p,zone:"head" }); test(g.x, g.y + y + .62 * k, g.z, .72 * k, { pal: p,zone:"body" }); }
       for (const q of this.props) for (const h of q.hit) test(...h, { prop: q }); return best; };
     const drag = new THREE.Plane(), to = V3(); let id = null, hold = null, x0 = 0, y0 = 0, moved = 0;
     el.addEventListener("pointerdown", e => { if (id !== null || !this.live) return; id = e.pointerId; try { el.setPointerCapture(id); } catch {} x0 = e.clientX; y0 = e.clientY; moved = 0; hold = find(at(e)); this.held = true;
@@ -220,7 +226,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
     el.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.pointerId === id) { const g = this.pals[0]; if (g) g.gaze.set(clamp(e.clientX / innerWidth * 2 - 1, -1, 1), clamp(1 - e.clientY / innerHeight * 2, -1, 1)); this.gazed = this.time; }
       if (e.pointerId !== id) return; const dx = e.clientX - x0, dy = e.clientY - y0; moved += Math.abs(dx) + Math.abs(dy); x0 = e.clientX; y0 = e.clientY;
       if (hold?.snack) { if (at(e).intersectPlane(drag, to)) { to.y = Math.max(.1, to.y - .12); this.carryTo.copy(to); } } else if (moved > 9) { this.yawTo = clamp(this.yawTo - dx / innerWidth * 3.4, -1.25, 1.25); this.pitchTo = clamp(this.pitchTo + dy / innerHeight * 1.3, .06, .62); } });
-    const up = e => { if (e.pointerId !== id) return; id = null; this.held = false; const h = hold; hold = null; if (h?.snack) { const s = this.carry; this.carry = null; if (moved < 9) this.carryTo.copy(this.mouth(this.pals[0])); this.drop(s, moved < 9); return; } if (moved < 14 && e.type === "pointerup") { if (h?.pal) this.poke(h.pal); else if (h?.prop) this.prop(h.prop); } };
+    const up = e => { if (e.pointerId !== id) return; id = null; this.held = false; const h = hold; hold = null; if (h?.snack) { const s = this.carry; this.carry = null; if (moved < 9) this.carryTo.copy(this.mouth(this.pals[0])); this.drop(s, moved < 9); return; } if (moved < 14 && e.type === "pointerup") { if (h?.pal) this.poke(h.pal,h.zone); else if (h?.prop) this.prop(h.prop); } };
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   }
   drop(s, throwIt) {

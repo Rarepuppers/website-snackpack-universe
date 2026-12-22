@@ -315,7 +315,7 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 ${worldGroups}
 <h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
 <section class="cast-section" id="scribble-guide"><h2>Scribble Parade · In development</h2>
-<p>Colour a pal and watch the drawing hop onto the picnic blanket in Snack Village. Maple Stretch joins Corgi, Ted, Foxy and Hop-Tart in the free set. Pick today’s free picture, try a patterned fill or make two gifts for a friend. The full catalogue includes 22 animated pals, 50 illustrated 2D pages, 12 gifts and a blank flag. Visit Breakfast Bistro, Honey Harbour and Great Oak Meadow as well as the picnic.</p></section>
+<p>Colour a pal and watch the drawing hop onto the picnic blanket in Snack Village. Maple Stretch joins Corgi, Ted, Foxy and Hop-Tart in the free set. Pick today’s free picture or draw on blank paper. Try ten patterns and 24 stickers, give your book a cover, or ask a grown-up to print a fresh outline. Tap the heart with arrows to see your pal turn around. The full catalogue includes 22 animated pals, 50 illustrated 2D pages, 12 gifts and a blank flag. Visit Breakfast Bistro, Honey Harbour and Great Oak Meadow as well as the picnic.</p></section>
 <section class="cast-section" id="lilyhook-guide"><h2>${escape(snackverse.games["lilyhook-bay"])}</h2>
 <p>Follow the ferry from ${link("#honey-harbour","Honey Harbour")} to ${link("#lilyhook-bay","Lilyhook Bay")}. Listen for rain at Lantern Garden and watch for lanternfish in Midnight Deep. The next update adds Reed Inlet and River Bend off Lily Pond, and Coral Atoll beyond the broken mast in Kelp Cove.</p>
 <div class="snackverse-places">${bayCrew}</div></section>

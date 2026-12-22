@@ -61,6 +61,10 @@ export function storybook(pictures, saveIndex) {
         const ctx = c.getContext("2d"), side = right && Math.min(right.width,right.height);
         ctx.drawImage(left,0,0,900,900);
         if (right) ctx.drawImage(right,(right.width-side)/2,(right.height-side)/2,side,side,900,0,900,900);
+        const paper = c.parentElement;
+        paper.classList.remove("leafing");
+        void paper.offsetWidth;
+        paper.classList.add("leafing");
         record = data; $("exportPage").disabled = false;
       } finally { left.close(); right?.close(); }
     } catch { if (ticket === version) status.textContent = "Couldn’t open this page."; }

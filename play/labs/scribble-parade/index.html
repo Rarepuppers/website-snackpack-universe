@@ -43,13 +43,19 @@
 <g fill="#fff" stroke="#643525" stroke-width="2"><ellipse cx="9" cy="36" rx="9" ry="6"/><ellipse cx="39" cy="36" rx="9" ry="6"/></g></svg>Rainbow</button>
     <button id="mirror" aria-pressed="false"><svg viewBox="0 0 48 48" class="ink"><path stroke-dasharray="3 5" d="M24 3V45"/><path style="fill:#ff9cae" d="M18 23C-3 -7 -3 28 10 27C-3 42 18 45 18 27Z"/><path style="fill:#ff9cae" d="M30 23C51 -7 51 28 38 27C51 42 30 45 30 27Z"/></svg>Mirror</button>
   </div>
-  <button id="brushDone">Done</button>
+  <section id="sizes" aria-label="Brush size">
+    <button data-size="0.45" aria-label="Small" aria-pressed="false"></button>
+    <button data-size="1" aria-label="Medium" aria-pressed="true"></button>
+    <button data-size="1.75" aria-label="Large" aria-pressed="false"></button>
+  </section>
+  <footer><button id="printOutline">Print outline</button><button id="brushDone">Done</button></footer>
 </dialog>
 
 <button id="dream" hidden><img alt=""><i></i><i></i></button>
 <nav id="outside" aria-label="Playing" hidden>
   <button id="comboNext" hidden></button>
   <button id="back" aria-label="Colour some more"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#ffc557" d="M5 24L23 7V16H40Q44 16 44 20V28Q44 32 40 32H23V41Z"/></svg></button>
+  <button id="spinToy" aria-label="Show off my colours"><svg viewBox="0 0 48 48" class="ink"><path d="M36 13C17 4 1 15 5 26C10 39 43 37 43 22"/><path style="fill:#ffbf4d" d="M26 18L39 16L34 4Z"/><path style="fill:#ff8091" d="M23 41C-1 26 19 18 23 27C32 16 46 27 23 41Z"/></svg></button>
   <button id="parade" aria-label="Start the parade" aria-pressed="false" hidden><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#fb7667" d="M7 6V42M8 8Q16 2 25 9T43 8V30Q35 37 25 30T8 29Z"/><path style="fill:#ffc557" d="M8 16Q16 10 25 17T43 16V23Q35 30 25 23T8 22Z"/></svg></button>
   <button id="night" aria-label="Bedtime" aria-pressed="false"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#ffc557" d="M28 5C1 2 0 42 24 43Q38 43 43 28C26 36 15 15 28 5Z"/><path style="fill:none" d="M36 5V19M29 12H43"/></svg></button>
   <button id="seePair" aria-label="See both pictures"></button>
@@ -66,10 +72,24 @@
     <button data-section="mine">Album</button>
   </nav>
   <div class="scroll">
-    <div id="flatShelf" hidden><button id="today"></button><div id="drawings" class="row"></div></div>
+    <div id="flatShelf" hidden><button id="today"></button>
+    <div id="papers"><strong>Draw freely</strong></div>
+    <div id="filters"></div><div id="drawings" class="row"></div></div>
     <div id="duos" class="row" hidden></div>
-    <div id="palShelf"><div id="pages" class="row"></div><div id="gifts" class="row"></div><div id="places" class="row" hidden></div></div><div id="savedShelf"><div id="album" class="row"></div><div id="photos" class="row"></div></div></div>
+    <div id="palShelf"><div id="resume"></div><div id="palFilters"></div><div id="pages" class="row"></div><div id="gifts" class="row"></div><div id="places" class="row" hidden></div></div><div id="savedShelf"><button id="coverOpen">My book cover</button><div id="album" class="row"></div><div id="photos" class="row"></div></div></div>
 </section>
+<dialog id="cover" class="studio">
+  <button id="coverCancel" aria-label="Back">←</button>
+  <div id="coverArt"><strong id="coverText"></strong><img id="coverPic" alt=""></div>
+  <input id="coverName" maxlength="32" placeholder="My colouring book" aria-label="Book name" autocomplete="off">
+  <select id="portrait" aria-label="Cover animal"></select><div id="bindings"></div>
+  <footer><button id="coverSave">Save cover</button><button id="readCover">Read book</button></footer>
+</dialog>
+<dialog id="printCheck" class="studio"><form id="printForm"><strong>Ask a grown-up</strong>
+  <label><span id="printQuestion"></span><input id="printAnswer" inputmode="numeric" autocomplete="off" maxlength="3"></label>
+  <footer><button type="button" id="printCancel">Back</button><button>Print</button></footer>
+</form></dialog>
+<img id="printSheet" alt="">
 <dialog id="storybook" aria-label="My colouring book">
   <div class="storyTop"><button id="closeBook" aria-label="Back">←</button><strong>My colouring book</strong><span id="pageNo"></span></div>
   <div class="paperPair"><canvas id="spread" width="1800" height="900" aria-label="Your drawing and its 3D scene"></canvas></div>

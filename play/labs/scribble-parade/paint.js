@@ -6,14 +6,14 @@ const TAU = Math.PI * 2;
 
 export class Page {
   constructor(view, twinkle) {
-    this.view = view.getContext("2d"); this.stars = twinkle.getContext("2d"); this.listeners = [];
+    this.size = 1; this.view = view.getContext("2d"); this.stars = twinkle.getContext("2d"); this.listeners = [];
     this.paint = canvas(); this.p = this.paint.getContext("2d");
     this.glitter = canvas(); this.g = this.glitter.getContext("2d");
     this.decal = canvas(); this.d = this.decal.getContext("2d");       // stickers, on top of the lines
     this.temp = canvas(); this.t = this.temp.getContext("2d");
     this.layers = [this.paint, this.glitter, this.decal]; this.pens = [this.p, this.g, this.d];
     this.before = this.layers.map(() => canvas()); this.b = this.before.map(c => c.getContext("2d"));
-    this.history = []; this.fills = []; this.points = []; this.stuck = []; this.touched = new Set();   // stuck: { id, x, y } per sticker
+    this.future = []; this.history = []; this.fills = []; this.points = []; this.stuck = []; this.touched = new Set();   // stuck: { id, x, y } per sticker
     this.grain = this.makeGrain(); this.dirty = null; this.stroke = null; this.ghost = null;
   }
   // Start a blank page for a pal.
@@ -61,15 +61,29 @@ export class Page {
   // Undo keeps only the area and layers that changed, up to 30 steps or about 100 MB.
   commit(r, { x, y, w, h } = this.mask(r), which = [0, 1]) {
     const crop = which.map(i => { const c = canvas(w, h); c.getContext("2d").drawImage(this.before[i], x, y, w, h, 0, 0, w, h); return c; });
-    this.history.push({ x, y, w, h, which, crop, points: this.oldPoints, stuck: this.oldStuck, touched: this.oldTouched });
+    this.future = []; this.history.push({ x, y, w, h, which, crop, points: this.oldPoints, stuck: this.oldStuck, touched: this.oldTouched });
     let area = this.history.reduce((a, s) => a + s.w * s.h * s.which.length, 0);
     while (this.history.length > 1 && (this.history.length > 30 || area > 25e6)) { const s = this.history.shift(); area -= s.w * s.h * s.which.length; }
     if (r) this.touched.add(r); this.changed();
   }
-  undo() {
-    this.finishFills(); if (this.stroke) this.end(); const s = this.history.pop(); if (!s) return false;
-    s.which.forEach((k, i) => { const g = this.pens[k]; g.clearRect(s.x, s.y, s.w, s.h); g.drawImage(s.crop[i], s.x, s.y); });
-    this.points = s.points; this.stuck = s.stuck; this.touched = s.touched; this.touch(s.x, s.y, s.w, s.h); this.changed(); return true;
+  undo() { return this.swap(this.history, this.future); }
+  redo() { return this.swap(this.future, this.history); }
+  swap(from, to) {
+    this.finishFills();
+    if (this.stroke) this.end();
+    const step = from.pop();
+    if (!step) return false;
+    const {x,y,w,h,which} = step;
+    const crop = which.map((k,i) => {
+      const g = this.pens[k], c = canvas(w,h);
+      c.getContext("2d").drawImage(g.canvas,x,y,w,h,0,0,w,h);
+      g.clearRect(x,y,w,h);
+      g.drawImage(step.crop[i],x,y);
+      return c;
+    });
+    to.push({x,y,w,h,which,crop,points:this.points,stuck:this.stuck,touched:this.touched});
+    this.points=step.points; this.stuck=step.stuck; this.touched=step.touched;
+    this.touch(x,y,w,h); this.changed(); return true;
   }
   // Stickers follow the finger and stick when it lifts.
   hover(art, x, y, id, size = 150) { const h = size * .56 + 4; if (this.ghost) this.touch(this.ghost.x - h, this.ghost.y - h, h * 2, h * 2); this.ghost = art ? { art, x, y, id, size } : null; if (art) this.touch(x - h, y - h, h * 2, h * 2); }
@@ -80,7 +94,7 @@ export class Page {
   }
   clear() {
     this.fills = []; this.stroke = null; this.ghost = null; this.pens.forEach(g => g.clearRect(0, 0, N, N));
-    this.history = []; this.points = []; this.stuck = []; this.touched = new Set(); this.touch(0, 0, N, N); this.changed();
+    this.future = []; this.history = []; this.points = []; this.stuck = []; this.touched = new Set(); this.touch(0, 0, N, N); this.changed();
   }
   fill(x, y, colour) {
     this.remember(); const r = this.region(x, y, 24), m = this.mask(r), box = [m.x, m.y, m.x + m.w, m.y + m.h];
@@ -112,14 +126,14 @@ export class Page {
     if (s.tool === "rubber") return this.rub(s, x, y);
     const sparkle = s.tool === "sparkle", marker = s.tool === "marker";
     const soft = s.tool === "soft", rainbow = s.tool === "rainbow";
-    const W = soft ? 88 : sparkle ? 58 : marker ? 36 : 50, len = Math.hypot(x - s.x, y - s.y);
+    const W = this.size * (soft ? 88 : sparkle ? 58 : marker ? 36 : 50), len = Math.hypot(x - s.x, y - s.y);
     if (len < 1.5 && s.run) return;
     const pad = W / 2 + 3, box = [Math.min(x, s.x) - pad, Math.min(y, s.y) - pad, Math.max(x, s.x) + pad, Math.max(y, s.y) + pad];
     const line = (t, w) => { t.lineCap = "round"; t.lineWidth = w; t.beginPath(); t.moveTo(s.x, s.y); t.lineTo(x, y); t.stroke(); };
     if (soft || rainbow) {
       // Space dabs by travelled distance so touch sampling does not change the brush.
       const dab = t => {
-        for (let d = s.next; d <= s.run + len; d += 5) {
+        for (let d = s.next; d <= s.run + len; d += 5*this.size) {
           const k = (d - s.run) / len, px = s.x + (x-s.x)*k, py = s.y + (y-s.y)*k;
           if (soft) {
             const wash = t.createRadialGradient(px,py,0,px,py,W/2);
@@ -132,7 +146,7 @@ export class Page {
       };
       this.lay(s.r, box, dab, { grain: rainbow });
       this.lay(s.r, box, dab, { to: this.g, op: "destination-out" });
-      s.next = (Math.floor((s.run + len) / 5) + 1) * 5;
+      s.next = (Math.floor((s.run + len) / (5*this.size)) + 1) * 5*this.size;
       s.x = x; s.y = y; s.run += len; return;
     }
     this.lay(s.r, box, t => { t.strokeStyle = s.colour; line(t, W); }, { grain: !sparkle && !marker });
@@ -148,13 +162,13 @@ export class Page {
   }
   // The rubber takes off paint and glitter inside the shape, and any sticker it crosses.
   rub(s, x, y) {
-    const W = 66, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
+    const W = this.size * 66, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
     const pad = W / 2 + 3, box = [Math.min(x, s.x) - pad, Math.min(y, s.y) - pad, Math.max(x, s.x) + pad, Math.max(y, s.y) + pad];
     const line = t => { t.strokeStyle = "#000"; t.lineCap = "round"; t.lineWidth = W; t.beginPath(); t.moveTo(s.x, s.y); t.lineTo(x, y); t.stroke(); };
     for (const to of [this.p, this.g]) this.lay(s.r, box, line, { to, op: "destination-out" });
     this.d.globalCompositeOperation = "destination-out"; line(this.d); this.d.globalCompositeOperation = "source-over"; this.touch(box[0], box[1], box[2] - box[0], box[3] - box[1]);
     const dx = x - s.x, dy = y - s.y, L = dx * dx + dy * dy || 1; this.points = this.points.filter(p => { if (p.r !== s.r) return true; const k = Math.min(1, Math.max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / L)); return Math.hypot(p.x - s.x - dx * k, p.y - s.y - dy * k) > W / 2; });
-    this.stuck = this.stuck.filter(p => { const k = Math.min(1, Math.max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / L)); return Math.hypot(p.x - s.x - dx * k, p.y - s.y - dy * k) > 50; });
+    this.stuck = this.stuck.filter(p => { const k = Math.min(1, Math.max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / L)); return Math.hypot(p.x - s.x - dx * k, p.y - s.y - dy * k) > W * .76; });
     const e = s.area ||= box.slice(); s.area = [Math.min(e[0], box[0]), Math.min(e[1], box[1]), Math.max(e[2], box[2]), Math.max(e[3], box[3])]; s.x = x; s.y = y; s.run += len;
   }
   end() {
@@ -175,13 +189,20 @@ export class Page {
     if (!s.area) return this.commit(s.r);
     const [x, y] = s.area.map(v => Math.max(0, Math.floor(v))), X = Math.min(N, Math.ceil(s.area[2])), Y = Math.min(N, Math.ceil(s.area[3])); this.commit(0, { x, y, w: Math.max(1, X - x), h: Math.max(1, Y - y) }, [0, 1, 2]);
   }
-  cancel() { if (!this.stroke) return; this.end(); this.undo(); }
+  cancel() {
+    // A second finger may turn the first dab into a pinch. Restore without changing redo.
+    if (!this.stroke) return;
+    this.stroke = null;
+    this.pens.forEach((g,i)=>{g.clearRect(0,0,N,N);g.drawImage(this.before[i],0,0)});
+    this.points=this.oldPoints;this.stuck=this.oldStuck;this.touched=this.oldTouched;
+    this.touch(0,0,N,N);this.changed();
+  }
   changed() { this.listeners.forEach(f => f()); }
   frame(dt, now) {
     for (const f of this.fills) this.stepFill(f, dt); this.fills = this.fills.filter(f => f.t < 1);
     if (this.dirty) {
       let [x, y, X, Y] = this.dirty; x = Math.max(0, x | 0); y = Math.max(0, y | 0); const w = Math.min(N, Math.ceil(X)) - x, h = Math.min(N, Math.ceil(Y)) - y, v = this.view; this.dirty = null;
-      if (w > 0 && h > 0) { v.fillStyle = "#fffdf8"; v.fillRect(x, y, w, h); if (this.kit.accents) v.drawImage(this.kit.accents,x,y,w,h,x,y,w,h); v.drawImage(this.paint, x, y, w, h, x, y, w, h); v.drawImage(this.ink, x, y, w, h, x, y, w, h); v.drawImage(this.decal, x, y, w, h, x, y, w, h); if (this.ghost) { const q = this.ghost, k = q.size * 1.12; v.save(); v.beginPath(); v.rect(x, y, w, h); v.clip(); v.globalAlpha = .9; v.drawImage(q.art, q.x - k / 2, q.y - k / 2, k, k); v.restore(); } }
+      if (w > 0 && h > 0) { v.fillStyle = this.kit.paper || "#fffdf8"; v.fillRect(x, y, w, h); if (this.kit.accents) v.drawImage(this.kit.accents,x,y,w,h,x,y,w,h); v.drawImage(this.paint, x, y, w, h, x, y, w, h); v.drawImage(this.ink, x, y, w, h, x, y, w, h); v.drawImage(this.decal, x, y, w, h, x, y, w, h); if (this.ghost) { const q = this.ghost, k = q.size * 1.12; v.save(); v.beginPath(); v.rect(x, y, w, h); v.clip(); v.globalAlpha = .9; v.drawImage(q.art, q.x - k / 2, q.y - k / 2, k, k); v.restore(); } }
     }
     if (now - (this.lastStar || 0) > 66) {
       this.lastStar = now; const g = this.stars; if (this.points.length || this.hadStars) g.clearRect(0, 0, 512, 512); this.hadStars = this.points.length > 0; g.fillStyle = "#fff";
