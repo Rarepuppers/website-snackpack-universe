@@ -103,6 +103,8 @@
 
     // After New game: on phones New game sits alone on its row, so this adds no height.
     controls.appendChild(online);
+    // Guide links open the chooser without joining or creating a room.
+    if (location.hash === "#online") online.click();
     return;
   }
 
