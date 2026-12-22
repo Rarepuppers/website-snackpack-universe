@@ -1,0 +1,34 @@
+* { box-sizing:border-box }
+body { margin:0; background:#faf6eb; color:#302844; font:16px/1.4 system-ui,sans-serif }
+main { max-width:1100px; margin:auto; padding:clamp(10px,3vw,32px) }
+header { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#fffaf3;
+  background:linear-gradient(110deg,#322550,#59417c); padding:clamp(16px,4vw,36px); border-radius:24px }
+header img { width:clamp(67px,19vw,134px); border-radius:44% }
+small { font-size:11px; font-weight:800; letter-spacing:.09em; color:#ffdf8f }
+h1 { font-size:clamp(26px,5vw,46px); line-height:1.06; letter-spacing:-.045em; margin:10px 0 }
+p { margin:0 }
+.tools, .row, #modes, #types { display:flex; gap:8px; align-items:center }
+.tools { margin:16px 0 12px }
+input,select,button { font:inherit; color:inherit; border-radius:13px; background:white; border:1px solid #dcd4c0; min-height:44px; padding:8px 12px }
+input { flex:1; min-width:0; width:100% }
+button,select { cursor:pointer; font-size:14px; font-weight:700 }
+#modes,#types { flex-wrap:wrap; margin:8px 0 }
+#types button { background:#eee8da; border:1px solid transparent }
+#modes button[aria-pressed=true], #types button[aria-pressed=true] { color:white; background:#11645b }
+.row { justify-content:space-between; margin:12px 0 }
+#clear { border:none; background:transparent; color:#12645a; text-decoration:underline }
+ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; list-style:none; padding:0; margin:0 }
+li { display:flex; align-items:center; background:white; border-radius:18px; border:1px solid #e6decd; box-shadow:0 3px 0 #5947310a }
+li:only-child { max-width:460px }
+li a { display:flex; flex:1; align-items:center; gap:12px; text-decoration:none; color:inherit; padding:14px 0 14px 12px; border-radius:16px }
+li img { width:54px; height:54px; object-fit:contain; padding:4px; border-radius:16px }
+li b,li span,li em { display:block }
+li b { font-size:18px; line-height:1.2; margin:3px 0; letter-spacing:-.025em }
+li em { font-size:12px; font-weight:800; color:#146659; font-style:normal }
+li span { font-size:14px; color:#5f556f }
+li button { border:0; min-width:46px; background:transparent; font-size:24px; padding:4px }
+li button[aria-pressed=true] { color:#9f5000 }
+li:hover { border-color:#187566 }
+:focus-visible { outline:3px solid #196aa4; outline-offset:2px }
+#empty:not(:empty),#warning:not(:empty) { background:#fff; padding:18px; border-radius:12px; margin:8px 0 }
+@media(max-width:460px){ .tools {flex-wrap:wrap} select {width:100%} #types button {padding:7px 10px} header p {font-size:14px} }

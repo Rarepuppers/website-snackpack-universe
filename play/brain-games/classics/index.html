@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<script src="../arcade/catalog.js"></script>
+<script src="../../game-events.js"></script>
+<title>SnackPack classics</title>
+<link rel="stylesheet" href="../table/table.css">
+<link rel="stylesheet" href="classic.css">
+<link rel="stylesheet" href="../table-art/presentation.css">
+<script src="../table-art/catalog.js"></script>
+<script src="../table-art/presentation.js"></script>
+<main>
+<header><a class="arcade-return" href="../arcade/index.html">‹ All games</a><span>SnackPack</span></header>
+<script src="../arcade/return.js"></script>
+<div class="row"><h1></h1><button id="new">New game</button></div>
+<dialog><form method="dialog">
+<h2>Replace this game?</h2>
+<label>Choose <select></select></label>
+<div class="row"><button value="cancel">Cancel</button><button value="start" class="primary">Start</button></div>
+</form></dialog>
+<div class="row" id="score"></div>
+<section id="board"></section>
+<p role="status" id="status"></p>
+<div id="actions"></div>
+<details><summary>How to play</summary><p></p></details>
+<small id="save"></small>
+<nav><a href="#eights">Crazy Eights</a><a href="#five">Five in a Row</a><a href="#bridges">Bridges</a></nav>
+</main>
+<script src="rules.js"></script>
+<script src="classic.js"></script>
+</html>

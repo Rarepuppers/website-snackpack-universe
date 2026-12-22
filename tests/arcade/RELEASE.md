@@ -1,0 +1,39 @@
+# Brain Games release
+
+The website serves the tracked files under `play/brain-games/`. Edit the source
+under `tests/arcade/`, `tests/table-art/` and the six game directories.
+Generate the shared catalog and game rules from the app repository first.
+Run `node scripts/build-brain-arcade.cjs` to rebuild the public copy and
+commit the source and output together.
+
+## Before merging
+
+- Run `node scripts/build-brain-arcade.cjs --check` and
+  `node tests/arcade/release.cjs` from this repository with Chromium available.
+  The latter intercepts requests locally, finishes games and checks restore behavior.
+- Run `node tests/arcade/check.cjs` with the three Expo web output folders
+  in volume order to verify discovery and return navigation.
+- Check the website pull request and ensure the matching app disclosures ship
+  before app rollout. After deploying, open the 52 Brain Games link on
+  `/play/`, verify the catalog, play a puzzle twice and check return navigation.
+  Use the analytics debug buffer for live smoke checks to keep test plays out of totals.
+- To withdraw the collection, revert the collection commit and remove its
+  generated copies together. Keep privacy disclosures for any active app builds.
+
+## Counts
+
+The normal site host, browser privacy signals, automation exclusions and
+`sp.analytics.off` setting apply. Tests collect paths in `SP_EVENTS_DEBUG`.
+GoatCounter receives only fixed event paths and labels for this collection.
+
+| Event | Meaning |
+| --- | --- |
+| `/arcade/<slug>/discover` | A player selects a title from the collection. |
+| `/arcade/<slug>/complete` | A board or match reaches its end, including a loss or draw. |
+| `/arcade/<slug>/repeat` | A completion after an earlier completion of the same title in that browser. |
+
+Direct links can complete without a discovery. Reloads and restoring a finished
+game do not count. Clearing browser storage resets the repeat flag.
+Repeats are a subset of completions. Report repeat share as repeats divided by
+completions, leaving it blank for zero completions. These events cannot identify
+unique players or measure day-to-day retention. Search text stays in the tab.

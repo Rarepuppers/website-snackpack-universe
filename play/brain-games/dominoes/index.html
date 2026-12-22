@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<script src="../arcade/catalog.js"></script>
+<script src="../../game-events.js"></script>
+<title>Dominoes · SnackPack</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:780px;padding:clamp(10px,3vw,24px);background:#fff9ed;color:#282033;font:16px/1.45 system-ui,sans-serif}
+header,.row,#ends{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+h1{font-size:clamp(28px,6vw,42px);margin:0;letter-spacing:-.05em}
+small{font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:850;color:#855034}
+button,select{min-height:44px;border:1px solid #d8c9af;background:#fffef9;border-radius:14px;padding:8px 12px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+button:hover:enabled,button[aria-pressed=true]{background:#ffe291}
+:focus-visible{outline:4px solid #c5441c;outline-offset:3px}
+details{margin:14px 0}summary{font-weight:700;cursor:pointer}label,select{font-size:14px}
+#felt{background:#07493f url("../../table-art/classic-felt-wide.webp") center/cover;color:white;padding:14px;border-radius:22px;box-shadow:inset 0 -4px #00372e}
+#score{font-size:18px;font-weight:800}#round{font-size:14px;color:#ccece4}
+#chain,#rack,#actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+#chain{min-height:106px;align-content:center;gap:6px 3px;padding:14px 0}
+#ends{font-size:14px;color:#ffdf92;font-weight:bold}
+.tile{display:inline-flex;padding:0;border:0;background:#fffcf0;color:#2a2444;box-shadow:0 3px #d6c6a4;border-radius:7px;overflow:hidden;min-height:0}
+.half{width:30px;height:30px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:4px;gap:1px}
+.half+.half{border-left:1px solid #b2a98f}
+i{border-radius:50%}i.on{background:currentColor}
+#rack .tile{flex-direction:column;border:2px solid #0a7566;box-shadow:0 3px #0a7566}
+#rack .half{width:42px;height:42px;padding:6px;gap:2px}
+#rack .half+.half{border-left:0;border-top:1px solid #b2a98f}
+#rack button:disabled{border-color:#c4bdaf;box-shadow:0 3px #c4bdaf;color:#786f67;background:#eee8dc;cursor:default}
+#rack button[aria-pressed=true]{transform:translateY(-6px)}
+#prompt{text-align:center;font-weight:750;margin:14px 0}
+#actions:not(:empty){margin:16px auto}
+#actions button,#restart{background:#302451;color:white}
+#actions button:hover,#restart:hover{background:#6038a1}
+footer{margin-top:28px;padding-top:14px;border-top:1px solid #d8c9af}
+
+#goal{background:#f4e5cf;padding:6px 12px;border-radius:18px;font-size:14px}
+#chain .tile:first-child .half:first-child,#chain .tile:last-child .half:last-child{background:#ffdf92}
+#rack .tile:enabled:hover{background:#ffefbf}
+#actions{scroll-margin:12px}
+#actions button{min-width:90px}
+footer label{display:grid;gap:4px}
+footer select{padding:6px}
+#restart{flex:1 0 100%;margin-top:8px}
+#save-note{display:block}
+footer+p{font-size:14px;color:#695745}
+@media(max-width:400px){#rack{gap:7px 4px}#rack .half{width:40px;height:40px}#felt{padding:10px}#round{font-size:13px}#chain{min-height:80px}footer{margin-top:16px}}
+@media(prefers-reduced-motion:no-preference){#chain .played{animation:drop .15s ease-out}@keyframes drop{from{transform:translateY(-7px);opacity:.65}}}
+</style>
+<link rel="stylesheet" href="../table-art/presentation.css">
+<script src="../table-art/catalog.js"></script>
+<script src="../table-art/presentation.js"></script>
+<main>
+<header><div><small><a class="arcade-return" href="../arcade/index.html">‹ All games</a></small><h1>Dominoes</h1></div><b id="goal"></b></header>
+<script src="../arcade/return.js"></script>
+<details><summary>How to play</summary>
+<p>Pick a tile with a green edge. Match either open end, reading each row from left to right. A blank counts as zero. If a tile fits both ends, choose where to play it.</p>
+<p>Empty your hand to score the other hand’s dots. In Draw, take tiles until you can play or the pile runs out. In Block, pass instead. If both players pass, fewer dots wins the other hand’s dots. A tie scores nothing. Play one hand for a quick game, or keep dealing until someone reaches 50.</p></details>
+<section id="felt" aria-label="Table">
+<div class="row"><strong id="score"></strong><span id="round"></span></div>
+<div id="chain"></div><div id="ends"></div>
+</section>
+<p role="status" id="prompt"></p>
+<div id="hand-label" style="text-align:center;margin:0 0 8px;font-size:14px"></div>
+<div id="rack" aria-label="Your tiles" role="group"></div>
+<div id="actions"></div>
+<footer class="row">
+<label>Length<select id="length"><option value="single">One hand</option><option value="race">First to 50</option></select></label>
+<label>Rules <select id="rules"><option value="draw">Draw</option><option value="block">Block</option></select></label>
+<label>CPU <select id="level"><option value="casual">Casual</option><option value="standard" selected>Standard</option><option value="sharp">Sharp</option></select></label>
+<button id="restart">New match</button>
+</footer>
+<p>Settings apply to your next match. <span id="save-note"></span></p>
+</main>
+<script src="rules.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+let game, selected, job, last;
+const saveKey="sp_dominoes_preview_v1";
+function persist(){
+  try{
+    if(game.phase==="gameover") localStorage.removeItem(saveKey);
+    else localStorage.setItem(saveKey,JSON.stringify(game));
+    el("save-note").textContent=game.phase==="gameover"?"":"This match resumes on this device.";
+  }catch{
+    el("save-note").textContent="Saving is unavailable in this browser.";
+  }
+}
+function readMatch(){
+  try{
+    const g=JSON.parse(localStorage.getItem(saveKey));
+    if(!g||g.players!==2||g.setSize!==6||g.target!==50||
+      (g.singleHand!==undefined && typeof g.singleHand!=="boolean")||
+      (g.singleHand && (g.hand!==1 || g.phase!=="playing" || g.scores.some(Boolean)))||
+      !["draw","block"].includes(g.variant)||!["casual","standard","sharp"].includes(g.difficulty)||
+      ![0,1].includes(g.leaderSeat)||![0,1].includes(g.turn)||![0,1,2].includes(g.passStreak)||
+      !Number.isSafeInteger(g.hand)||g.hand<1||!Array.isArray(g.scores)||g.scores.length!==2||
+      !g.scores.every(n=>Number.isInteger(n)&&n>=0&&n<50)||
+      !Array.isArray(g.hands)||g.hands.length!==2||!g.hands.every(Array.isArray)||
+      !Array.isArray(g.boneyard)||!Array.isArray(g.line))return null;
+    const tiles=[...g.hands.flat(),...g.boneyard,...g.line];
+    const pip=n=>Number.isInteger(n)&&n>=0&&n<=6;
+    if(tiles.length!==28||tiles.some(t=>!pip(t.a)||!pip(t.b))||
+       new Set(tiles.map(t=>[t.a,t.b].sort().join())).size!==28||
+       g.line.some((t,i)=>i>0&&g.line[i-1].b!==t.a))return null;
+    if(g.phase==="playing"&&g.hands.every(h=>h.length)&&g.passStreak<2)return g;
+    if(g.phase==="handover"&&[null,0,1].includes(g.finishedSeat)&&
+       ["blocked","domino"].includes(g.lastHandReason)&&Array.isArray(g.lastHandDelta)&&
+       g.lastHandDelta.length===2&&g.lastHandDelta.every(Number.isInteger))return g;
+  }catch{}
+  return null;
+}
+function restart(){
+  clearTimeout(job);
+  game=createGame(el("level").value,50,el("rules").value,6,2,el("length").value==="single");
+  last="";
+  render(true);
+}
+function face(n){
+  const dots=["","4","08","048","0268","02468","023568"][n];
+  return '<span class="half">'+Array.from({length:9},(_,i)=>'<i class="'+(dots.includes(i)?"on":"")+'"></i>').join("")+'</span>';
+}
+function piece(t,button){
+  const node=document.createElement(button?"button":"span");
+  node.className="tile";
+  if(!button)node.setAttribute("role","img");
+  node.setAttribute("aria-label",t.a+" and "+t.b);
+  node.innerHTML=face(t.a)+face(t.b);
+  return node;
+}
+function action(text,fn){
+  const b=document.createElement("button");
+  b.textContent=text;
+  b.onclick=fn;
+  el("actions").append(b);
+}
+function move(m){
+  last=(game.turn?"CPU played ":"You played ")+m.tile.a+"–"+m.tile.b+". ";
+  game=playTile(game,m.tile,m.end);
+  if(game.phase==="gameover") window.brainEvent?.("dominoes","complete");
+  render(true,m.end);
+}
+function take(){
+  const draw=canDraw(game);
+  last=(game.turn?"CPU":"You")+(draw?" drew. ":" passed. ");
+  game=draw?drawTile(game):passTurn(game);
+  if(game.phase==="gameover") window.brainEvent?.("dominoes","complete");
+  render(true);
+}
+function render(focus=false,end=null){
+  clearTimeout(job);
+  selected=null;
+  persist();
+  const {line,hands,turn,phase,scores,boneyard,finishedSeat}=game;
+  const over=phase!=="playing", mine=!over&&!turn;
+  const left=line[0]?.a,right=line.at(-1)?.b;
+  const seats=scores.map((score,i)=>Object.assign(document.createElement('span'),{textContent:(i?'CPU ':'You ')+score}))
+  el('score').replaceChildren(...seats)
+  TableArt.players('dominoes',seats,phase==='playing'?turn:-1)
+  el("goal").textContent=game.singleHand?"One hand":"First to 50";
+  el("round").textContent="Hand "+game.hand+" · "+game.variant+" · "+game.difficulty;
+  el("chain").replaceChildren(...line.map(t=>piece(t,false)));
+  if(end)el("chain")[end==="left"?"firstChild":"lastChild"].classList.add("played");
+  if(!line.length)el("chain").textContent="Play any tile to begin";
+  const info="CPU holds "+hands[1].length+(game.variant==="draw"?" · Pile "+boneyard.length:"");
+  el("ends").replaceChildren(...[line.length?"← "+left:"",info,line.length?right+" →":""].map(text=>Object.assign(document.createElement("span"),{textContent:text})));
+  const moves=mine?legalMoves(game,0):[];
+  el("actions").replaceChildren();
+  el("hand-label").textContent="Your hand · "+pipTotal(hands[0])+" pips";
+  el("rack").replaceChildren(...hands[0].map(tile=>{
+    const b=piece(tile,true), options=moves.filter(m=>m.tile===tile);
+    b.disabled=!options.length;
+    b.onclick=()=>{
+      if(options.length===1)return move(options[0]);
+      if(selected)selected.removeAttribute("aria-pressed");
+      selected=b;
+      b.setAttribute("aria-pressed","true");
+      el("prompt").textContent="Where should "+tile.a+"–"+tile.b+" go?";
+      el("actions").replaceChildren();
+      for(const m of options.slice().reverse())action(m.end==="left"?"Left · "+left:"Right · "+right,()=>move(m));
+      action("Cancel",()=>{render();el("rack").children[hands[0].indexOf(tile)].focus()});
+      el("actions").firstChild.focus();
+    };
+    return b;
+  }));
+  let message;
+  if(over){
+    const done=phase==="gameover";
+    message=(game.lastHandReason==="blocked"?"Blocked. ":"")+(finishedSeat===null?"Tied hand.":(finishedSeat?"CPU":"You")+" won "+game.lastHandDelta[finishedSeat]+" points.")+" Dots left "+hands.map(pipTotal).join("–")+".";
+    if(done&&!game.singleHand)message+=game.winner?" CPU wins the match.":" You win the match!";
+    action(done?"Play again":"Next hand",done?()=>{restart();el("rack").firstChild.focus()}:()=>{last="";game=nextHand(game);render(true)});
+  }else if(turn){
+    message=document.querySelector("details").open?"Close the rules to resume.":"CPU thinking…";
+    const paused=()=>document.hidden || document.querySelector("details").open;
+    if(!paused())job=setTimeout(()=>{
+      if(paused())return;
+      if(legalMoves(game,1).length)move(aiChooseMove(game));
+      else take();
+    },550);
+  }else if(!moves.length){
+    message="No match.";
+    action(canDraw(game)?"Draw a tile":"Pass",take);
+  }else message=line.length?"Match "+left+" or "+right+".":"Choose your opening tile.";
+  el("prompt").textContent=last+message;
+  if(focus&&!document.activeElement.closest("footer,details"))document.querySelector("#rack button:enabled, #actions button")?.focus();
+}
+el("restart").onclick=()=>{
+  if(game.phase!=="gameover"&&(game.line.length||game.hand>1)&&!confirm("Leave this match and start a new one?"))return;
+  restart();
+  el("rack").firstChild.focus();
+};
+function syncTurn(){
+  if(game.phase==="playing"&&game.turn)render();
+}
+document.addEventListener("visibilitychange",syncTurn);
+document.querySelector("details").addEventListener("toggle",syncTurn);
+game=readMatch();
+if(game){
+  el("length").value=game.singleHand?"single":"race";
+  el("rules").value=game.variant;
+  el("level").value=game.difficulty;
+  last="Match resumed. ";
+  render();
+}else restart();
+</script>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SnackPack · Private game table</title>
+<link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="../table-art/presentation.css">
+<script src="../table-art/catalog.js"></script>
+<script src="../table-art/presentation.js"></script>
+<main>
+<header><a class="arcade-return" href="../arcade/index.html">‹ All games</a><span>SnackPack · Private</span></header>
+<script src="../arcade/return.js"></script>
+<div class="row"><h1></h1><button id="new">New game</button></div>
+<dialog><form method="dialog">
+<h2>Start a new game</h2>
+<label id="opponent">Opponent<select id="level"><option value="casual">Casual CPU</option><option value="standard" selected>Standard CPU</option><option value="sharp">Sharp CPU</option><option value="local">Two players</option></select></label>
+<label id="length">First to<select id="target"><option>50</option><option>100</option><option>250</option></select></label>
+<label id="size">Board<select id="n"><option value="3">3 × 3</option><option value="4">4 × 4</option></select></label>
+<p>This replaces the current game.</p>
+<div class="row"><button value="cancel">Cancel</button><button value="start" class="primary">Start</button></div>
+</form></dialog>
+<div class="row" id="score"></div>
+<section id="board"></section>
+<p id="status" role="status"></p>
+<div id="actions"></div>
+<details><summary>How to play</summary><p id="help"></p></details>
+<small id="save"></small>
+<nav><a href="#gin">Gin Rummy</a><a href="#mancala">Mancala</a><a href="#boxes">Dots &amp; Boxes</a></nav>
+</main>
+<script src="rules.js"></script>
+<script src="table.js"></script>
+</html>
