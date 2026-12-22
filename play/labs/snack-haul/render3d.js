@@ -146,6 +146,68 @@ const SHOP_NAMES = {
   crust: "Crust’s Mill", brie: "Brie’s Creamery"
 };
 
+// The roadside board carries the portrait and business name. The smaller
+// storefront pairs the owner's name with the trade, even on shared routes.
+const SHOP_SIGNS = {
+  mabel:   { icon: "goal_bakery",    colour: "#a33429", width: 3.80, radius: 60 },
+  dot:     { icon: "cargo_milk",     colour: "#1b547b", width: 3.50, radius: 14, tile: true },
+  comb:    { icon: "goal_harbour",   colour: "#163a58", width: 4.00, radius: 16 },
+  yolanda: { icon: "cargo_icecream", colour: "#963c68", width: 3.95, radius: 60, trim: "#aff6dd" },
+  pepper:  { icon: "cargo_popcorn",  colour: "#98271b", width: 3.70, radius: 18, lights: true },
+  nora:    { icon: "goal_market",    colour: "#48235c", width: 4.05, radius: 38, lights: true },
+  crust:   { icon: "cargo_baguette", colour: "#674226", width: 3.45, radius: 10, tile: true },
+  brie:    { icon: "cargo_cheese",   colour: "#075e56", width: 3.75, radius: 30, trim: "#ffcb4e" }
+};
+
+function shopSign(customer) {
+  const style = SHOP_SIGNS[customer.id];
+  const art = texture("ui/" + style.icon + ".webp");
+  const trim = style.trim || "#ffda88";
+  const map = canvasTex(Math.round(style.width * 144), 184, (c, w, h) => {
+    const start = art ? 70 : 0;
+    const inset = style.lights ? 21 : 28;
+    function frame(pad, fill) {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(start + pad, inset + pad, w - start - 2 * pad, h - 2 * (inset + pad), style.radius - pad);
+      c.fill();
+    }
+    frame(0, "#512914");
+    frame(5, trim);
+    frame(10, style.colour);
+    if (style.lights) {
+      c.fillStyle = "#fff3b5";
+      c.shadowColor = "#ffb42b";
+      c.shadowBlur = 9;
+      for (let x = 186; x < w - 24; x += 32) {
+        for (const y of [39, h - 39]) {
+          c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill();
+        }
+      }
+      c.shadowBlur = 0;
+    }
+    const left = art ? 172 : 18;
+    c.font = "900 73px sans-serif";
+    c.fillStyle = "#fff8dc";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(customer.name, (left + w - 20) / 2, h / 2 + 3, w - left - 20);
+  });
+  if (art) whenReady(art, () => {
+    const c = map.image.getContext("2d");
+    for (const [pad, fill] of [[0, "#512914"], [6, trim], [12, "#fff2cc"]]) {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(pad, 9 + pad, 166 - 2 * pad, 166 - 2 * pad, style.tile ? 23 - pad : 83 - pad);
+      c.fill();
+    }
+    c.drawImage(art.image, 16, 25, 134, 134);
+    map.needsUpdate = true;
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(style.width, 184 / 144),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+}
+
 // The gable always identifies the depot. Only some regions have a second
 // trade sign hanging from the striped awning.
 const TRADE_SIGNS = {
@@ -2007,18 +2069,15 @@ export class World3D {
       shop.traverse((o) => { if (o.isMesh) o.castShadow = q.shadows; });
       scene.add(shop);
       const board = shop.getObjectByName("sign");
-      if (board) {
-        const map = canvasTex(512, 128, (x, w, h) => {
-          x.fillStyle = "#ffdb91"; x.beginPath(); x.roundRect(0, 0, w, h, 18); x.fill();
-          x.fillStyle = DEPOT_COLOURS[theme.id]; x.beginPath(); x.roundRect(7, 7, w - 14, h - 14, 12); x.fill();
-          x.fillStyle = "#fff8dc"; x.font = "900 64px sans-serif";
-          x.textAlign = "center"; x.textBaseline = "middle";
-          x.fillText(customer.name, w / 2, h / 2 + 3, w - 38);
-        });
-        const lettering = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
-        lettering.position.copy(board.getWorldPosition(new THREE.Vector3()));
-        lettering.position.z += 0.09;
-        scene.add(lettering);
+      if (board && SHOP_SIGNS[customer.id]) {
+        // Replace only the blank board on this clone. Keep its authored anchor.
+        const plaque = shopSign(customer);
+        board.visible = false;
+        plaque.position.copy(board.position);
+        plaque.position.x -= .78;
+        plaque.position.y += .16;
+        plaque.position.z += .10;
+        shop.add(plaque);
       }
     }
     const authoredDepot = doorway || place("road/depot", t.total + 4.5, zy, 0);
