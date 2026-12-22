@@ -23,7 +23,7 @@ globalThis.arcadeGames=[
     "aliases": "dice 10000 ten thousand",
     "url": "farkle/",
     "expansion": true,
-    "rules": "Race to 10,000. Select scoring dice and bank or roll the rest. Each roll scores separately. Ones score 100 and fives 50. Triples score 100 times the face, except three ones score 1,000. Four, five and six of a kind earn 1,000, 2,000 and 3,000. A straight or three pairs earns 1,500, two triples earn 2,500. Keep all six to roll six again. A roll with no score loses this turn. Your rival has one last turn to catch up. Ties start another round.",
+    "rules": "Race to 10,000. Select scoring dice and bank or roll the rest. Each roll scores separately. Ones score 100 and fives 50. Triples score 100 times the face, except three ones score 1,000. Four, five and six of a kind earn 1,000, 2,000 and 3,000, except four ones earn 1,100. A straight or three pairs earns 1,500, two triples earn 2,500. Keep all six to roll six again. A roll with no score loses this turn. Your rival has one last turn to catch up. Ties start another round.",
     "solo": false,
     "image": "table-art/farkle.png",
     "tint": "#634095"
@@ -79,7 +79,7 @@ globalThis.arcadeGames=[
     "aliases": "star halma marbles jump",
     "url": "chinese-checkers/",
     "expansion": true,
-    "rules": "Blue starts at the bottom and races to the top. Coral travels the other way. Choose a marble, then any lit landing. Take one adjacent step or hop over adjacent marbles into empty holes. Linked hops are shown as a single move. Nobody is captured. Fill the opposite triangle first.",
+    "rules": "Blue starts at the bottom and races to the top. Coral travels the other way. Choose a marble, then any lit landing. Take one adjacent step or hop over adjacent marbles into empty holes. Linked hops are shown as a single move. Nobody is captured. Fill the opposite triangle first. Once most of it is yours, rival marbles that never left home count as filled holes.",
     "solo": false,
     "image": "table-art/chinese-checkers.png",
     "tint": "#92521d"
