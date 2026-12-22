@@ -5,6 +5,10 @@ const modes = ['All','Starred','Recent']
 const types = [...new Set(games.map(g=>g.category))].sort()
 const search = byId('search'), volume = byId('volume')
 const clean = s => s.toLowerCase().replace(/[^a-z0-9]/g,'')
+function matches(text, query) {
+  const value = clean(text)
+  return value.includes(clean(query)) || query.split(/\s+/).every(word => value.includes(clean(word)))
+}
 const params = new URLSearchParams(location.search)
 let mode = modes.find(m=>m===params.get('show')) || 'All'
 let type = types.find(t=>t===params.get('type')) || ''
@@ -64,11 +68,10 @@ function gameCard(g) {
   return item
 }
 function render() {
-  const q=clean(search.value)
   const results=games.filter(g=>
     (!volume.value || String(g.volume)===volume.value) && (!type || g.category===type) &&
     (mode==='All' || (mode==='Recent'?recent:stars).includes(g.id)) &&
-    clean([g.name,g.id,g.category,g.description,g.aliases].join(' ')).includes(q))
+    matches([g.name, g.id, g.category, g.description, g.aliases].join(' '), search.value))
   if(mode==='Recent') results.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id))
   for(const b of byId('modes').children) b.setAttribute('aria-pressed',String(mode===b.textContent))
   for(const b of byId('types').children) b.setAttribute('aria-pressed',String(type===b.textContent))

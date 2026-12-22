@@ -317,4 +317,11 @@ nav + nav {
 [data-game='mirror-maze'] .tile { font-size: clamp(23px, 7vw, 34px); font-weight: 900; }
 
 /* Show only the current trio. All titles remain available in the arcade. */
-nav:not(:has(a[aria-current])) { display: none; }
+nav[hidden] { display: none; }
+@media (max-height: 740px), (max-width: 360px) {
+  main { padding-top: 4px; }
+  h1 { font-size: 22px; margin: 6px 0; }
+  #clear { font-size: 13px; }
+  #status { margin: 6px 0; }
+  #actions button { padding-inline: 10px; }
+}

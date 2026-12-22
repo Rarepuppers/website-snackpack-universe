@@ -3012,6 +3012,15 @@ function view(key, pack, save, showHint) {
         n: p.n,
         info: exports.games[key],
         label: 'Board ' + (level + 1) + ' of ' + pack.length,
+        // Keep arrows sequential. After a win, skip boards already cleared out of order.
+        nextPuzzle: () => {
+            for (let offset = 1; offset < pack.length; offset++) {
+                const candidate = (level + offset) % pack.length;
+                if (!cleared.includes(candidate))
+                    return { ...save, level: candidate };
+            }
+            return { ...save, level: (level + 1) % pack.length };
+        },
         next: (d) => ({ ...save, level: (level + pack.length + d) % pack.length }),
         change: (next) => update(save, key, pack, next),
     };

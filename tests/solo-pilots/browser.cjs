@@ -57,9 +57,11 @@ async function test(browser, key, width, root) {
     await shot('')
     const hintY = () =>
       p
-        .getByRole('button', { name: 'Hint', exact: true })
+        .getByRole('button', { name: /^(Hint|Hide hint)$/ })
         .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
     const before = await hintY()
+    await tap('Hint')
+    await tap('Hide hint')
     await tap('Hint')
     const hintText = key === 'cross-sums' ? /^Set aside die at/ : key === 'mirror-maze' ? /^Turn mirror at/
       : key === 'last-bite' ? /^Bite at/

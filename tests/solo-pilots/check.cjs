@@ -146,6 +146,10 @@ for (const [key, pack] of Object.entries(boards)) {
     if (key === 'peg-solitaire') assert.equal(state.board.filter((x) => x === 1).length, 1)
   }
   assert.equal(Solo.view(key, pack, save, false).next(1).level, 0)
+  assert.equal(Solo.view(key, pack, save, false).nextPuzzle().level, 0)
+  const skipped = Solo.view(key, pack, { ...save, cleared: [23, 0, 1] }, false)
+  assert.equal(skipped.nextPuzzle().level, 2)
+  assert.equal(skipped.next(1).level, 0)
   assert.deepEqual(Solo.restore(key, pack, '{'), Solo.blank())
   assert.deepEqual(
     Solo.restore(key, pack, JSON.stringify({ level: 0, plays: [[-1]], cleared: [-3] })).plays[0],

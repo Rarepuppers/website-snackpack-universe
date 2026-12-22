@@ -19,8 +19,8 @@ function load() {
     else a.removeAttribute('aria-current')
   }
   for (const nav of document.querySelectorAll('nav')) {
-    if (nav.querySelector('[aria-current]')) document.querySelector('header').after(nav)
-    else $('rule').after(nav)
+    nav.hidden = !nav.querySelector('[aria-current]')
+    if (!nav.hidden) $('rule').after(nav)
   }
   window.scrollTo(0, 0)
   render()
@@ -154,7 +154,7 @@ function render() {
       board.append(banner)
     }
     action('Replay', () => apply(s.change([])))
-    action('Next puzzle', () => apply(s.next(1)), false, true)
+    action('Next puzzle', () => apply(s.nextPuzzle()), false, true)
   } else {
     action('Undo', () => apply(s.change(s.undo)), !s.steps.length)
     action(
@@ -166,7 +166,7 @@ function render() {
       !s.steps.length,
     )
     action(
-      'Hint',
+      hint ? 'Hide hint' : 'Hint',
       () => {
         hint = !hint
         render()
@@ -178,9 +178,9 @@ function render() {
   if (focus != null && !s.done) board.children[Number(focus)].focus({ preventScroll: true })
   else if (inActions || focus != null) {
     const buttons = [...actions.querySelectorAll('button:enabled')]
-    ;(buttons.find((b) => b.textContent === previous && !confirming) || buttons[0])?.focus({
-      preventScroll: true,
-    })
+    const target = /^(Hint|Hide hint)$/.test(previous) ? (hint ? 'Hide hint' : 'Hint') : previous
+    const sameAction = !confirming && buttons.find((button) => button.textContent === target)
+    ;(sameAction || buttons[0])?.focus({ preventScroll: true })
   }
 }
 window.addEventListener('hashchange', load)

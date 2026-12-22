@@ -60,6 +60,9 @@ async function check(browser,dir,index){
   assert.equal(await cards.count(),games.filter(g=>g.volume===3).length)
   await tap('Reset filters')
  }
+ await search.fill(game.category+' '+game.name)
+ await card(game).waitFor()
+ assert.equal(await cards.count(),1)
  const alias=['kalah','takuzu','gomoku'][index]
  await search.fill(alias)
  await page.waitForTimeout(150)
@@ -81,7 +84,14 @@ async function check(browser,dir,index){
  await page.getByText('Board 1 of 24',{exact:true}).waitFor()
  await shot('game')
  if(app)await tap('Back')
- else await page.locator('.arcade-return').tap()
+ else {
+   const related=page.locator('nav:visible a:not([aria-current])').first()
+   assert.ok(await related.evaluate(a=>a.getBoundingClientRect().top>=document.getElementById('actions').getBoundingClientRect().bottom))
+   const target=await related.getAttribute('href')
+   await related.tap()
+   await page.waitForFunction(id=>document.body.dataset.game===id && scrollY===0,target.slice(1))
+   await page.locator('.arcade-return').tap()
+ }
  await search.waitFor()
  assert.equal(await search.inputValue(),game.name)
  await tap(app?'Reset':'Reset filters')
