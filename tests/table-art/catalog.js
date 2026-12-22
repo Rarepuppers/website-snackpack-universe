@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "cross-sums": [
+      "felt",
+      "#704091"
+    ],
+    "mirror-maze": [
+      "night",
+      "#12577a"
+    ],
+    "last-bite": [
+      "wood",
+      "#85482d"
+    ],
     "magic-square": [
       "felt",
       "#5d4589"

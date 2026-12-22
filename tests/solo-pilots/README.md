@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has twelve private solo routes in development or when exported locally with
+Each volume has thirteen private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/cross-sums | 24 unique dice selections |
+| 2 | /game/mirror-maze | 24 reflected beams |
+| 3 | /game/last-bite | 24 winning positions against the computer |
 | 1 | /game/magic-square | 24 magic squares |
 | 2 | /game/domino-hunt | 24 domino tilings |
 | 3 | /game/lily-leap | 24 pond crossings |
@@ -66,7 +69,7 @@ and the delivered marble, bulb, pawn, tree, queen and knight artwork from the th
 node ../../../scripts/sync-brain-tables.cjs --check
 node ../../../shared-game-logic/brain-table/solo/build.cjs --check
 node check.cjs
-SOLO_GAMES=ice-glide,pearl-pairs,knight-watch node browser.cjs
+SOLO_GAMES=cross-sums,mirror-maze,last-bite node browser.cjs
 node browser.cjs
 node browser.cjs /path/to/volume1-export /path/to/volume2-export /path/to/volume3-export
 node ../table-art/verify.cjs
@@ -81,3 +84,9 @@ Undo can recover a previous position when no continuation is found. Dice Latin a
 Treasure Map have unique solutions. Treasure Map hints identify misplaced flags
 before suggesting a new flag. Crate Tilt and Knight Swap search breadth first
 for a shortest route from the current position.
+
+Cross Sums counts valid selections before accepting a board. Mirror Maze
+searches the reachable mirror orientations for a shortest solution. Last Bite
+starts from a winning position. The computer plays a winning reply when
+available and otherwise takes the first safe block in reading order. The
+test suite checks these outcomes with an independent row-length model.

@@ -675,3 +675,68 @@ for (const key of ['magic-square','domino-hunt','lily-leap']) {
   }
 }
 console.log('Verified magic totals, complete domino sets and directional pond jumps')
+
+for (const {board,n,moves} of boards['cross-sums']) {
+  const active = board.map((v,i)=>moves.includes(i)?0:v)
+  for (let i=1;i<n;i++) {
+    const row = active.slice(n*i+1,n*(i+1))
+    const col = active.filter((_,j)=>j>=n && j%n===i)
+    assert.equal(row.reduce((s,v)=>s+v,0),board[n*i]-20)
+    assert.equal(col.reduce((s,v)=>s+v,0),board[i]-20)
+  }
+  assert.equal(Solo.totalSolutions(board,n),1)
+}
+for (const {board,n,moves} of boards['mirror-maze']) {
+  const b = board.slice()
+  for (const i of moves) {
+    assert.ok([1,2].includes(b[i]))
+    b[i]=3-b[i]
+  }
+  // Up, right, down, left. Test reflection independently of traceBeam.
+  let pos=b.indexOf(3), dir=1
+  const seen=new Set()
+  while (b[pos]!==4) {
+    const key=4*pos+dir
+    assert.ok(!seen.has(key))
+    seen.add(key)
+    const next=pos+[-n,1,n,-1][dir]
+    assert.ok(next>=0 && next<b.length && Math.abs(next%n-pos%n)<=1)
+    pos=next
+    if (b[pos]===1) dir=[1,0,3,2][dir]
+    else if (b[pos]===2) dir=[3,2,1,0][dir]
+  }
+}
+// Model the board as row lengths and check every winning reply without the engine's board representation.
+const outcomes = new Map()
+function safeCuts(rows) {
+  return rows.flatMap((width,y)=>Array.from({length:width},(_,x)=>({x,y})))
+    .filter(({x,y})=>x!==0 || y!==rows.length-1)
+}
+function cutRows(rows,{x,y}) {
+  return rows.map((w,j)=>j<=y?Math.min(x,w):w)
+}
+function canWin(rows) {
+  const key=rows.join(',')
+  if (!outcomes.has(key)) outcomes.set(key,safeCuts(rows).some(c=>!canWin(cutRows(rows,c))))
+  return outcomes.get(key)
+}
+for (const p of boards['last-bite']) {
+  const n=p.n,steps=[]
+  const widths=b=>Array.from({length:n},(_,i)=>b.slice(i*n,(i+1)*n).filter(Boolean).length)
+  let rows=widths(p.board)
+  for (const i of p.moves) {
+    assert.ok(canWin(rows))
+    const rival=cutRows(rows,{x:i%n,y:Math.floor(i/n)})
+    assert.equal(canWin(rival),false)
+    steps.push(i)
+    const state=Solo.position('last-bite',p,steps)
+    rows=widths(state.board)
+    if (state.done) assert.equal(safeCuts(rival).length,0)
+    else assert.ok(safeCuts(rival).some(c=>cutRows(rival,c).join()===rows.join()))
+  }
+  for (const c of safeCuts(widths(p.board))) {
+    const rival=cutRows(widths(p.board),c)
+    if (canWin(rival)) assert.equal(canWin(widths(Solo.biteReply(p.board,n,c.y*n+c.x).board)),false)
+  }
+}
+console.log('Verified dice sums, beam reflections and optimal Last Bite replies')

@@ -313,3 +313,5 @@ nav + nav {
 :is([data-game='coin-lines'], [data-game='paint-trail'], [data-game='pawn-rescue']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
 :is([data-game='magic-square'], [data-game='domino-hunt'], [data-game='lily-leap']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
 [data-game='magic-square'] .tile { font-size: clamp(22px, 6vw, 34px); font-weight: 900; }
+:is([data-game='cross-sums'], [data-game='mirror-maze'], [data-game='last-bite']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='mirror-maze'] .tile { font-size: clamp(23px, 7vw, 34px); font-weight: 900; }

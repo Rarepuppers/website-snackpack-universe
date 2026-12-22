@@ -61,7 +61,9 @@ async function test(browser, key, width, root) {
         .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
     const before = await hintY()
     await tap('Hint')
-    const hintText = key === 'magic-square' ? /^Select number/ : key === 'domino-hunt' ? /^Choose die at/
+    const hintText = key === 'cross-sums' ? /^Set aside die at/ : key === 'mirror-maze' ? /^Turn mirror at/
+      : key === 'last-bite' ? /^Bite at/
+      : key === 'magic-square' ? /^Select number/ : key === 'domino-hunt' ? /^Choose die at/
       : key === 'lily-leap' ? /^Choose pawn at/
       : key === 'coin-lines' ? /^Place coin at row/ : key === 'paint-trail' ? /^Slide to row/
       : key === 'pawn-rescue' ? /^Select pawn at row/
@@ -76,7 +78,7 @@ async function test(browser, key, width, root) {
       : key === 'knight-swap' ? /^Jump the (white|black) knight at row/
       : key === 'capture-chess' ? /^Select the .* at row/ : /^Try row/
     await p.getByText(hintText).waitFor()
-    if (key === 'skyline' || key === 'coin-lines')
+    if (key === 'skyline' || key === 'coin-lines' || key === 'cross-sums')
       assert.equal(await p.getByLabel(/clue for hint/).count(), key === 'skyline' ? 4 : 2)
     if (key === 'rook-posts') assert.ok(await p.getByLabel(/will be guarded/).count())
     if (key === 'gem-turn') assert.equal(await p.getByLabel(/will rotate/).count(),4)
