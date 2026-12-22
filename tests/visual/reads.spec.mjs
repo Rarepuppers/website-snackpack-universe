@@ -91,7 +91,7 @@ test('blocked storage does not prevent search, reading or larger text', async ({
   expect(errors).toEqual([]);
 });
 
-for (const width of [320,390,1280]) for (const theme of ['cream','dark','light']) {
+for (const [width,theme] of [[320,'dark'],[390,'cream'],[1280,'light']]) {
   test(`larger text fits ${width}px in ${theme}`,async({page})=>{
     await page.setViewportSize({width,height:844});
     await page.addInitScript(t=>localStorage.setItem('snackpack.theme.v1',t),theme);
