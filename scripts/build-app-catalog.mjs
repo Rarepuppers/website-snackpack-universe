@@ -82,7 +82,7 @@ const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.c
   <a class="shop-detail" href="/apps/${a.slug}/">
     <img src="${img(a)}" alt="" ${i<3?'':'loading="lazy" '}decoding="async">
     ${a.comingSoon?'':pickBadge(a)}<h2 id="title-${a.slug}">${esc(a.name)}</h2>
-    ${a.comingSoon?'':'<p class="shop-terms">'+esc(genres[a.slug][0])+' · '+esc(genres[a.slug][1])+'</p>'}
+    <p class="shop-terms" data-search="${esc(genres[a.slug]?.slice(0,2).join(' ') || '')}">${esc(a.caption)}</p>
     <p>${esc(a.pitch)}</p>
   </a>
   <div class="shop-terms">${a.comingSoon?'Coming soon':'Free to start · No ads'}</div>
