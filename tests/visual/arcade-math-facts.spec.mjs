@@ -83,13 +83,18 @@ test("a wrong answer shows the fact and brings it back", async ({ page }) => {
   await page.locator('[data-lesson="times"]').click();
   const q = await page.locator("#mf-question").textContent();
   const right = await answer(page);
-  const wrong = right.length === 1 ? (right === "9" ? "8" : "9") : "1" + "0".repeat(right.length - 1) === right ? "99".slice(0, right.length) : "1" + "0".repeat(right.length - 1);
+  // The keypad submits at the answer's digit count, including 100.
+  const wrong = (right[0] === "1" ? "2" : "1") + right.slice(1);
   await page.keyboard.type(wrong);
   await expect(page.locator("#mf-feedback")).toHaveText(q + " " + right);
   await expect(page.locator("#mf-card")).toHaveClass(/wrong/);
   const seen = [];
-  for (let i = 0; i < 6; i++) { seen.push(await page.locator("#mf-question").textContent()); await page.keyboard.type(await answer(page)); }
-  expect(seen.slice(1)).toContain(q);
+  for (let i = 0; i < 5; i++) {
+    const next = await answer(page); // wait until the previous feedback clears
+    seen.push(await page.locator("#mf-question").textContent());
+    await page.keyboard.type(next);
+  }
+  expect(seen).toContain(q);
 });
 
 test("the on-screen pad works", async ({ page }) => {

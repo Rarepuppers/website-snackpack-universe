@@ -30,7 +30,7 @@ test('guide links and QR codes remain on desktop without JS',async({browser})=>{
   await expect(page.locator('.guide-options img:visible')).toHaveCount(2);
   await page.goto('/guides/plan-a-terrarium-game/');
   await expect(page.locator('.guide-options')).toHaveCount(0);
-  await expect(page.getByRole('link',{name:/See the Little Jar Worlds/})).toHaveAttribute('href','/apps/little-jar-worlds/');
+  await expect(page.locator('main').getByRole('link',{name:/Little Jar Worlds/})).toHaveAttribute('href','/apps/little-jar-worlds/');
   await page.close();
 });
 
