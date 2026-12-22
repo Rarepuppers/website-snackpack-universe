@@ -147,6 +147,8 @@ try {
 
   const free = await open({ stars: { ...thirteen, "bakery-1": 3, "dunes-1": 1, "dunes-2": 1 } }, { paid: false, viewport: { width: 996, height: 448 } });
   await text(free, '[data-nav="play"]', /View Full Game.*Free Career complete.*Dairy Dunes 3/s);
+  // The web trial welcomes a returning player first.
+  await free.locator("[data-act=close]").click();
   await free.locator(".career-progress").click();
   await text(free, ".panel", /Full Game/);
   await openRoad(free, "dunes-2");
@@ -154,7 +156,7 @@ try {
   await text(free, next, /View Full Game/);
   await oneActionFits(free, next);
   await free.locator(next).click();
-  await text(free, "#sheet", /Unlock Pro/);
+  await text(free, "#sheet", /Full Game/);
   await free.context().close();
   console.log("Free Career completion and an explicit Full Game boundary passed");
 
