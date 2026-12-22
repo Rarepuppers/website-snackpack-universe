@@ -17,13 +17,16 @@
 <main id="desk">
   <div class="tools" role="toolbar" aria-label="Tools">
     <button id="book" aria-label="My pals"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#fff5d9" d="M4 10Q14 6 24 13Q34 6 44 10V39Q34 36 24 42Q14 36 4 39Z"/><path style="fill:none" d="M24 13V42M9 32L14 26L18 30M30 20H39M30 27H36"/><circle cx="13" cy="19" r="3" fill="#ffc557"/><path style="fill:#fb7667" d="M30 10V4H37V14L34 12Z"/></svg></button>
-    <span class="gap"></span>
+
     <button class="tool" data-tool="bucket" aria-label="Paint bucket" aria-pressed="false"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#46b6a8" d="M7 23L23 7L39 23H34L21 37Q18 40 15 37L7 29Z"/><path class="tint" fill="#ffa449" d="M7 23H39L21 39Z"/><path style="fill:none" d="M20 17V9Q20 2 14 5Q6 8 11 19"/><path class="tint" fill="#ffa449" d="M39 28Q29 42 39 43Q48 42 39 28Z"/></svg></button>
     <button class="tool" data-tool="crayon" aria-label="Crayon" aria-pressed="true"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path class="tint" fill="#ffa449" d="M5 43L8 30L31 6Q34 3 37 6L42 11Q45 14 42 17L18 40Z"/><path style="fill:#fff5d9" d="M15 23L25 33L36 22L26 12Z"/><path style="fill:#542e22" d="M8 30L18 40M5 43L10 42L6 38Z"/></svg></button>
     <button class="tool" data-tool="marker" aria-label="Marker" aria-pressed="false"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path class="tint" fill="#ffa449" d="M4 42L8 32L15 30L18 36Z"/><path style="fill:#fff5d9" d="M8 27L29 6Q31 3 34 6L43 15Q45 17 42 20L22 41Z"/><path class="tint" fill="#ffa449" d="M8 27L14 21L28 35L22 41ZM24 11L29 6Q31 3 34 6L43 15Q45 17 42 20L38 25Z"/></svg></button>
     <button class="tool" data-tool="sparkle" aria-label="Sparkle brush" aria-pressed="false"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path class="tint" fill="#ffa449" d="M20 5Q23 20 37 22Q23 25 20 41Q17 25 3 22Q17 19 20 5Z"/><path style="fill:none" d="M36 4V14M31 9H41M38 32V42M33 37H43"/></svg></button>
     <button class="tool" data-tool="rubber" aria-label="Rubber" aria-pressed="false"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#ff9aa1" d="M5 27L26 6Q29 3 32 6L43 17L20 40H14L5 31Z"/><path style="fill:#7ecbee" d="M5 27L14 18L28 32L20 40H14L5 31Z"/><path style="fill:none" d="M24 41H42M35 34H38"/></svg></button>
     <button class="tool" data-tool="sticker" aria-label="Stickers" aria-pressed="false"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#fff5d9" d="M8 7H40V29L28 41H8Z"/><path style="fill:#ffc557" d="M28 41V29H40Z"/><path class="tint" fill="#ffa449" d="M24 29Q7 19 16 14Q21 12 24 17Q30 9 34 17Q36 22 24 29Z"/></svg></button>
+    <button id="brushBox" aria-label="More brushes and mirror" aria-haspopup="dialog"><svg viewBox="0 0 48 48" fill="none" stroke-width="6">
+<path stroke="#ed5567" d="M3 35a21 21 0 0 1 42 0"/><path stroke="#ffc648" d="M8 35a16 16 0 0 1 32 0"/><path stroke="#43c594" d="M13 35a11 11 0 0 1 22 0"/><path stroke="#6675e8" d="M18 35a6 6 0 0 1 12 0"/>
+<g fill="#fff" stroke="#643525" stroke-width="2"><ellipse cx="9" cy="36" rx="9" ry="6"/><ellipse cx="39" cy="36" rx="9" ry="6"/></g></svg><svg viewBox="0 0 48 48" class="ink"><path style="fill:#ffbf51" d="M18 25Q40 -5 45 4Q49 9 25 31Z"/><path style="fill:#aae3ed" d="M13 24L21 17L31 27L23 35Z"/><path class="tint" d="M2 42C11 38 5 24 17 25C31 27 26 48 2 42Z"/><path stroke="#fff" d="M12 36L15 31"/></svg><b>+</b></button>
   </div>
   <div class="paper" id="paper"><canvas id="page" width="1024" height="1024" aria-label="Colouring page"></canvas><canvas id="twinkle" width="512" height="512" aria-hidden="true"></canvas><div id="hand" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="ink" d="M18 26V9a4 4 0 0 1 8 0v12l10 3c4 1 5 3 4 7l-2 10a5 5 0 0 1-5 4H22c-2 0-4-1-5-3L8 30c-2-4 3-7 6-4z" style="fill:#fff"/></svg></div></div>
   <div class="side">
@@ -32,6 +35,16 @@
     <button id="play" aria-label="Bring them to life"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path stroke="#fff" style="fill:white" d="M12 9Q12 4 17 7L41 22Q44 24 41 26L17 41Q12 44 12 39Z"/></svg></button></div>
   </div>
 </main>
+<dialog id="brushes" aria-label="More brushes and mirror">
+  <div>
+    <button class="tool" data-tool="soft"><svg viewBox="0 0 48 48" class="ink"><path style="fill:#ffbf51" d="M18 25Q40 -5 45 4Q49 9 25 31Z"/><path style="fill:#aae3ed" d="M13 24L21 17L31 27L23 35Z"/><path class="tint" d="M2 42C11 38 5 24 17 25C31 27 26 48 2 42Z"/><path stroke="#fff" d="M12 36L15 31"/></svg>Soft paint</button>
+    <button class="tool" data-tool="rainbow"><svg viewBox="0 0 48 48" fill="none" stroke-width="6">
+<path stroke="#ed5567" d="M3 35a21 21 0 0 1 42 0"/><path stroke="#ffc648" d="M8 35a16 16 0 0 1 32 0"/><path stroke="#43c594" d="M13 35a11 11 0 0 1 22 0"/><path stroke="#6675e8" d="M18 35a6 6 0 0 1 12 0"/>
+<g fill="#fff" stroke="#643525" stroke-width="2"><ellipse cx="9" cy="36" rx="9" ry="6"/><ellipse cx="39" cy="36" rx="9" ry="6"/></g></svg>Rainbow</button>
+    <button id="mirror" aria-pressed="false"><svg viewBox="0 0 48 48" class="ink"><path stroke-dasharray="3 5" d="M24 3V45"/><path style="fill:#ff9cae" d="M18 23C-3 -7 -3 28 10 27C-3 42 18 45 18 27Z"/><path style="fill:#ff9cae" d="M30 23C51 -7 51 28 38 27C51 42 30 45 30 27Z"/></svg>Mirror</button>
+  </div>
+  <button id="brushDone">Done</button>
+</dialog>
 
 <button id="dream" hidden><img alt=""><i></i><i></i></button>
 <nav id="outside" aria-label="Playing" hidden>

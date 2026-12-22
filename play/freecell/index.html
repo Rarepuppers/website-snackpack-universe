@@ -97,6 +97,26 @@
  .fc-board { margin-inline:-6px;padding-inline:6px }
  .fc-toolbar .fc-actions .sp-options-toggle { width:auto;min-width:0 }
 }
+/* Cards stay in the page and glide between piles, so nothing may clip them. */
+.fc-board { overflow:visible;padding-block:clamp(8px,2vw,18px) }
+.fc-table { --cw:min(88px,max(56px,10.5vh),calc((100cqw - 7 * var(--gap))/8)) }
+.fc-top .fc-card { top:-1.5px;left:-1.5px }
+.fc-foundation .fc-card:not(:last-child) { box-shadow:none }
+.fc-tableau { height:auto }
+.fc-tableau:has(.fc-card)>.fc-slot { visibility:hidden }
+.fc-tableau.legal:not(:has(.fc-card)) { outline:0 }
+.fc-tableau.legal:not(:has(.fc-card))>.fc-slot { outline:3px solid #68ffcc;outline-offset:-2px }
+.fc-card.lifted { opacity:0 }
+.fc-drag { left:0;top:0;opacity:1;will-change:transform }
+.fc-drag .fc-card { box-shadow:0 1px 2px #102f2452 }
+@media (hover:hover) { .fc-tableau .fc-card:hover { filter:brightness(.97) } }
+/* Give the table the screen: one slim title row and a single status line. */
+body:has(.fc-board) .page-hero { padding:8px 0 0 }
+body:has(.fc-board) .page-hero-card { padding:4px 14px;border-radius:14px }
+body:has(.fc-board) .page-hero :is(.eyebrow,.lead) { display:none }
+body:has(.fc-board) .page-hero h1 { margin:0;font-size:1.45rem;line-height:1.2 }
+.game-stage:has(.fc-board) { padding-top:10px }
+.game-stage .fc-status { margin:3px 0 5px;font-size:.85rem }
 </style>
 <script type="application/ld+json">
 {
@@ -183,7 +203,7 @@
   </ul>
 </nav></div></header>
 <main><section class="page-hero"><div class="shell"><div class="page-hero-card" style="text-align:center"><span class="eyebrow">Free · No download · Checked deals</span><h1>FreeCell</h1><p class="lead" style="max-width:600px;margin:0 auto">Plan every move in a numbered deal. Four free cells, eight cascades, and a full deck that is guaranteed to be winnable.</p></div></div></section>
-<section><div class="shell"><div class="game-stage" style="max-width:900px"><div class="fc-toolbar"><div class="fc-readout"><span>Time <b id="fc-time">0:00</b></span><span>Moves <b id="fc-moves">0</b></span><span>Deal <b id="fc-deal">1</b></span><span>Best <b id="fc-best">–</b></span></div><div class="fc-actions"><div class="fc-seg" role="group" aria-label="Free cells" data-game-options-url><button type="button" data-cells="4" aria-pressed="true">4 cells</button><button type="button" data-cells="2" aria-pressed="false">2 cells</button><button type="button" data-cells="1" aria-pressed="false">1 cell</button></div><button id="fc-undo">Undo</button><button id="fc-redo">Redo</button><button id="fc-hint">Hint</button><button id="fc-auto" title="Finish the game automatically if it's fully solvable from here">Auto</button><button type="button" data-sp-audio-toggle aria-pressed="false">Sound on</button><button id="fc-aces" aria-pressed="true">Highlight aces</button><button id="fc-large" aria-pressed="false" title="Bigger cards for wide screens">⤢ Large cards</button><button id="fc-daily" aria-pressed="false" title="Everyone gets the same deal today — and it is solver-verified winnable">Daily</button><button class="primary" id="fc-new">New deal</button></div></div><p class="game-status fc-status" id="fc-status" aria-live="polite">Select a card, then select its destination.</p><div class="fc-board lit-card-table lit-card-table--tableau"><div class="fc-table" id="fc-table"><div class="fc-row fc-top" id="fc-top"></div><div class="fc-row" id="fc-cascades"></div></div></div><p class="fc-hint">Drag a card to move it — or click a card then its destination. Double-click sends a card straight to its foundation. Auto finishes the game for you once it's fully solvable from here. Valid runs move together; empty cells and columns increase your supermove capacity.</p>
+<section><div class="shell"><div class="game-stage" style="max-width:900px"><div class="fc-toolbar"><div class="fc-readout"><span>Time <b id="fc-time">0:00</b></span><span>Moves <b id="fc-moves">0</b></span><span>Deal <b id="fc-deal">1</b></span><span>Best <b id="fc-best">–</b></span></div><div class="fc-actions"><div class="fc-seg" role="group" aria-label="Free cells" data-game-options-url><button type="button" data-cells="4" aria-pressed="true">4 cells</button><button type="button" data-cells="2" aria-pressed="false">2 cells</button><button type="button" data-cells="1" aria-pressed="false">1 cell</button></div><button id="fc-undo">Undo</button><button id="fc-redo">Redo</button><button id="fc-hint">Hint</button><button id="fc-auto" title="Finish the game automatically if it's fully solvable from here">Auto</button><button type="button" data-sp-audio-toggle aria-pressed="false">Sound on</button><button id="fc-tap" aria-pressed="true" title="Tap a card to send it to the best open spot. Turn off to pick each destination yourself">One-tap moves</button><button id="fc-aces" aria-pressed="true">Highlight aces</button><button id="fc-large" aria-pressed="false" title="Bigger cards for wide screens">⤢ Large cards</button><button id="fc-daily" aria-pressed="false" title="Everyone gets the same deal today — and it is solver-verified winnable">Daily</button><button class="primary" id="fc-new">New deal</button></div></div><p class="game-status fc-status" id="fc-status" aria-live="polite">Tap a card to move it, or drag it where you want.</p><div class="fc-board lit-card-table lit-card-table--tableau"><div class="fc-table" id="fc-table"><div class="fc-row fc-top" id="fc-top"></div><div class="fc-row" id="fc-cascades"></div></div></div><p class="fc-hint">Tap a card and it goes to its foundation, a matching column or a free cell. Drag it to choose the spot yourself. Cards you no longer need go up on their own after your move, and Undo takes back the whole turn. Turn off One-tap moves in the options to pick each destination.</p>
 <p class="fc-hint" id="fc-verified">This starting deal was solved with four free cells.</p></div>
 <p class="game-hint"><button class="btn-game" id="fc-restart" type="button">Restart deal</button></p></div></section>
 <section>
@@ -249,7 +269,7 @@
       <details class="faq-item"><summary>Is every deal winnable?</summary><p>Every new board has a solution from the starting position with the selected number of free cells. If you get stuck, use Undo or Restart deal to try a different line.</p></details>
       <details class="faq-item"><summary>Why won't it let me move a run of cards?</summary><p>You've run out of supermove capacity. The number of cards you can move at once is (free cells + 1) × 2^(empty columns). Free up a cell or a column and try again.</p></details>
       <details class="faq-item"><summary>What do the 2-cell and 1-cell modes do?</summary><p>They reduce how many cards you can park. Each mode draws from its own solver-checked set, so changing modes can switch you to a different deal.</p></details>
-      <details class="faq-item"><summary>What does the Auto button do?</summary><p>Once the board is fully solvable by simply sending cards up — no more stacking needed — Auto plays out the rest for you rather than making you click 40 more times.</p></details>
+      <details class="faq-item"><summary>What does the Auto button do?</summary><p>Safe cards go up on their own after each move, and the game finishes itself once every remaining card can go straight up. Auto does the same when you have used Undo or reopened a saved game.</p></details>
       <details class="faq-item"><summary>What's the Daily deal?</summary><p>Toggle Daily to play a solver-checked deal shared by everyone playing the same number of free cells that day.</p></details>
       <details class="faq-item"><summary>Can I play offline?</summary><p>Yes. Once your browser has saved the game for offline use, you can reopen it without a connection. Clearing site data removes the saved copy. <a class="text-link" href="/apps/snackpack-brain-games/">Snackpack Brain Games</a> also works offline on iPhone, iPad and Android.</p></details>
     </div>
@@ -278,6 +298,7 @@
 </footer>
 <script src="../funnel.js"></script>
 <script src="../keyboard-grid.js"></script>
+<script src="../card-motion.js"></script>
 <script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script><script src="../daily-state.js"></script><script src="../share-result.js"></script><script>
 (function(){'use strict';
 var SUITS=['♠','♥','♦','♣'], RED=[false,true,true,false], RANK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -319,6 +340,14 @@ acesBtn.onclick=function(){
   highlightAces(enabled);
   try{localStorage.setItem('sp-freecell-aces',enabled?'on':'off')}catch(e){}
 };
+var tapBtn=document.getElementById('fc-tap'),oneTap=true;
+try{oneTap=localStorage.getItem('sp-freecell-one-tap')!=='off'}catch(e){}
+tapBtn.setAttribute('aria-pressed',String(oneTap));
+tapBtn.onclick=function(){
+  oneTap=!oneTap;tapBtn.setAttribute('aria-pressed',String(oneTap));
+  try{localStorage.setItem('sp-freecell-one-tap',oneTap?'on':'off')}catch(e){}
+  selected=null;render();describePosition();
+};
 var cascades=[],free=[],found=[],selected=null,history=[],redoStack=[],moves=0,seconds=0,timer=null,currentSeed,resume=null;
 
 // Daily deals are keyed by date and difficulty. Prefer the original daily
@@ -355,7 +384,8 @@ function updateVerification(){
     ? 'This starting deal was solved with '+cellCount+(cellCount===1?' free cell.':' free cells.')
     : 'This saved deal predates verification for this mode. Restart deal to load a checked board.';
 }
-var dragInfo=null,dragGhost=null,justDragged=false,hoverEl=null;
+var dragInfo=null,dragGhost=null,justDragged=false,hoverEl=null,hintDest=null;
+var motion=window.SnackPackCards,cardEls={},chainTimer=null,winTimer=null,finishing=false,dealtOnce=false,lastTap={at:0,x:0,y:0};
 var DRAG_THRESHOLD=6;
 
 function rand(seed){var v=seed>>>0;return function(){v=(v+0x6d2b79f5)>>>0;var t=v;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
@@ -366,7 +396,13 @@ function loadBest(){try{return JSON.parse(localStorage.getItem(bestKey()))}catch
 function renderBest(){var b=loadBest();bestEl.textContent=b?(Math.floor(b.seconds/60)+':'+(b.seconds%60<10?'0':'')+(b.seconds%60)+' / '+b.moves+'mv'):'–'}
 function maybeSaveBest(){var b=loadBest();if(!b||seconds<b.seconds||(seconds===b.seconds&&moves<b.moves)){try{localStorage.setItem(bestKey(),JSON.stringify({seconds:seconds,moves:moves}))}catch(e){}renderBest();return true}return false}
 
+function showTime(){timeEl.textContent=Math.floor(seconds/60)+':'+(seconds%60<10?'0':'')+(seconds%60)}
+function stopClock(){clearInterval(timer);timer=null}
+function startClock(){stopClock();timer=setInterval(function(){seconds++;showTime()},1000)}
+
 function deal(seed){
+  cancelChain();
+  var quick=dealtOnce&&seed===currentSeed;
   currentSeed=seed;timeEl.textContent='0:00';
   var d=[];for(var s=0;s<4;s++)for(var r=1;r<=13;r++)d.push({s:s,r:r,id:s+'-'+r});
   var random=rand(seed);
@@ -375,16 +411,19 @@ function deal(seed){
   d.forEach(function(c,i){cascades[i%8].push(c)});
   free=[];for(var fi=0;fi<cellCount;fi++)free.push(null);
   found=[[],[],[],[]];selected=null;history=[];redoStack=[];moves=0;seconds=0;
-  clearInterval(timer);
-  timer=setInterval(function(){seconds++;timeEl.textContent=Math.floor(seconds/60)+':'+(seconds%60<10?'0':'')+(seconds%60)},1000);
+  startClock();
   dealEl.textContent=seed;
   updateVerification();
-  statusEl.textContent='Select a card, then select its destination.';
   renderBest();
-  render();
+  render({still:true});
+  describePosition();
+  var r=casEl.getBoundingClientRect();
+  motion.deal(d.map(cardFor),{x:r.left+r.width/2,y:r.top+r.height*.6},quick);
+  if(dealtOnce&&window.SnackPackAudio)window.SnackPackAudio.play('whoosh');
+  dealtOnce=true;
 }
 function copy(){return JSON.stringify({c:cascades,f:free,o:found,m:moves,sec:seconds})}
-function restoreSnapshot(x){var q=JSON.parse(x);cascades=q.c;free=q.f;found=q.o;moves=q.m;if(q.sec!==undefined)seconds=q.sec;selected=null;render();describePosition()}
+function restoreSnapshot(x){var q=JSON.parse(x);cascades=q.c;free=q.f;found=q.o;moves=q.m;selected=null;render();if(!timer)startClock();describePosition()}
 
 function cardCode(c){return c.s+'-'+c.r}
 function red(c){return RED[c.s]}
@@ -393,7 +432,8 @@ function canStack(c,t){return !t|| (c.r===t.r-1&&red(c)!==red(t))}
 function capacity(to){var cells=free.filter(function(c){return !c}).length,empty=cascades.filter(function(c,i){return !c.length&&i!==to}).length;return(cells+1)*Math.pow(2,empty)}
 function sourceCards(src){if(src.kind==='free')return free[src.i]?[free[src.i]]:[];return cascades[src.i].slice(src.at)}
 
-function move(src,dest){
+// `from` holds on-screen positions for cards dropped by a drag.
+function move(src,dest,from){
   var cards=sourceCards(src);
   if(!cards.length)return false;
   if(src.kind==='cascade'&&!validRun(cards))return false;
@@ -415,7 +455,7 @@ function move(src,dest){
   if(dest.kind==='free')free[dest.i]=cards[0];
   else if(dest.kind==='foundation')found[dest.i].push(cards[0]);
   else cascades[dest.i].push.apply(cascades[dest.i],cards);
-  moves++;selected=null;if(window.SnackPackAudio)window.SnackPackAudio.play('place');render();finishMoveEffects();
+  moves++;selected=null;if(window.SnackPackAudio)window.SnackPackAudio.play('place');render({from:from});startChain();
   return true;
 }
 
@@ -424,30 +464,60 @@ function move(src,dest){
 // least at its rank minus one. Using this (rather than just "is legal")
 // keeps the auto-mover from stranding a card another card still needs.
 function autoSafe(c){var oppMin=Math.min.apply(null,SUITS.map(function(_,s){return RED[s]===RED[c.s]?99:found[s].length}));return found[c.s].length===c.r-1&&(c.r<=2||oppMin>=c.r-1)}
-function autoFoundationStep(){for(var i=0;i<8;i++){var top=cascades[i].at(-1);if(top&&autoSafe(top)){found[top.s].push(cascades[i].pop());moves++;return true}}for(var i=0;i<4;i++){var c=free[i];if(c&&autoSafe(c)){found[c.s].push(c);free[i]=null;moves++;return true}}return false}
+function goesUp(c){return found[c.s].length===c.r-1}
+// Lowest card first, so the suits climb together.
+function nextAuto(){
+  var best=null;
+  function look(c,src){if(c&&(finishing?goesUp(c):autoSafe(c))&&(!best||c.r<best.card.r))best={card:c,src:src}}
+  cascades.forEach(function(p){look(p.at(-1),p)});
+  free.forEach(function(c){look(c,null)});
+  return best;
+}
+function sendUp(next){
+  if(next.src)next.src.pop();else free[free.indexOf(next.card)]=null;
+  found[next.card.s].push(next.card);
+}
 
-// Dry-run the exact same safe-autoplay rule against a scratch copy of the
-// board, without touching real state. Only tells you whether the game is
-// fully solvable from here this way — never partially moves anything.
+// Dry run on a scratch copy: can every remaining card go straight up?
+// Order never matters here, because sending one card up cannot block another.
 function canAutoFinish(){
-  var c=cascades.map(function(p){return p.slice()});
-  var f=free.slice();
-  var o=found.map(function(p){return p.slice()});
-  function safe(card){
-    var oppMin=Math.min.apply(null,SUITS.map(function(_,s){return RED[s]===RED[card.s]?99:o[s].length}));
-    return o[card.s].length===card.r-1&&(card.r<=2||oppMin>=card.r-1);
-  }
-  var moved=true;
+  var c=cascades.map(function(p){return p.slice()}),f=free.filter(Boolean),o=found.map(function(p){return p.length}),moved=true;
+  function up(card){if(!card||o[card.s]!==card.r-1)return false;o[card.s]++;return moved=true}
   while(moved){
     moved=false;
-    for(var i=0;i<8;i++){var top=c[i][c[i].length-1];if(top&&safe(top)){o[top.s].push(c[i].pop());moved=true}}
-    for(var i=0;i<4;i++){var card=f[i];if(card&&safe(card)){o[card.s].push(card);f[i]=null;moved=true}}
+    c.forEach(function(p){while(up(p[p.length-1]))p.pop()});
+    f=f.filter(function(card){return!up(card)});
   }
-  return o.reduce(function(a,p){return a+p.length},0)===52;
+  return o.reduce(function(a,n){return a+n},0)===52;
 }
-// Only ever called once canAutoFinish() has confirmed this exact rule
-// clears the whole board, so it's safe to run for real and know it'll win.
-function autoFinish(){var did=false;while(autoFoundationStep())did=true;if(did){selected=null;render();finishMoveEffects()}return did}
+
+// ── Auto-play ────────────────────────────────────
+// Cards go up one at a time. Each step is a complete, saveable position, and
+// the player never has to wait: touching the board settles the rest at once.
+// These cards do not count as moves or add undo steps of their own.
+function startChain(){
+  finishing=canAutoFinish();
+  if(finishing)stopClock();
+  if(!nextAuto()){finishMoveEffects();return}
+  if(!motion.enabled()){chainTimer=1;settleChain();return}
+  if(finishing)statusEl.textContent='Every card can go up. Finishing the game.';
+  chainTimer=setTimeout(stepChain,170);
+}
+function stepChain(){
+  chainTimer=null;
+  var next=nextAuto();
+  if(!next){finishMoveEffects();return}
+  sendUp(next);render();
+  if(window.SnackPackAudio)window.SnackPackAudio.play('place');
+  chainTimer=setTimeout(stepChain,finishing?75:120);
+}
+function settleChain(){
+  if(!chainTimer)return;
+  clearTimeout(chainTimer);chainTimer=null;
+  for(var next;(next=nextAuto());)sendUp(next);
+  render();finishMoveEffects();
+}
+function cancelChain(){clearTimeout(chainTimer);clearTimeout(winTimer);chainTimer=winTimer=null;finishing=false}
 
 // True once no legal action remains anywhere on the board (a genuine
 // FreeCell deadlock): no open free cell, no card can reach its
@@ -473,16 +543,18 @@ function hasAnyMove(){
 }
 
 function describePosition(){
-  statusEl.textContent=hasAnyMove()?'Select a card, then select its destination.':'No legal moves left. Try Undo or Restart deal.';
+  statusEl.textContent=hasAnyMove()?(oneTap?'Tap a card to move it, or drag it where you want.':'Select a card, then select its destination.'):'No legal moves left. Try Undo or Restart deal.';
 }
 
 function finishMoveEffects(){
   var total=found.reduce(function(a,p){return a+p.length},0);
   if(total===52){
-    clearInterval(timer);
+    stopClock();
     if(resume)resume.clear();
     var isBest=maybeSaveBest();
     statusEl.textContent='You won in '+timeEl.textContent+' and '+moves+' moves!'+(isBest?' New best! 🎉':' 🎉');
+    // Let the last card land first.
+    winTimer=setTimeout(function(){
     if(window.SnackPack)window.SnackPack.celebrate({title:'You cleared the board! 🎉',body:'Beautifully played — solved in '+timeEl.textContent+'. We build these calm, ad-free games as a tiny studio. A small tip helps, or grab the free app to play FreeCell offline with saved best times.'});
     // After celebrate, always — the share card is a nice-to-have and must not
     // be able to suppress the funnel if something here throws.
@@ -497,71 +569,171 @@ function finishMoveEffects(){
       stats:[moves+' moves'].concat(isBest?['new personal best']:[])
     });
     if(window.SnackPackAudio)window.SnackPackAudio.play('win');
+    },motion.enabled()?380:0);
     return;
   }
   describePosition();
 }
 
 function autoBtnClick(){
+  if(chainTimer||found.every(function(p){return p.length===13}))return;
   if(canAutoFinish()){
-    history.push(copy());redoStack=[];
-    autoFinish();
+    history.push(copy());redoStack=[];selected=null;
+    startChain();
   }else{
     statusEl.textContent='Auto can finish once all remaining cards can move straight to their foundations.';
   }
 }
 
-function cardEl(c,sel){var e=document.createElement('div');e.className='fc-card '+(red(c)?'red':'black')+(c.r===1?' ace':'')+(sel?' selected':'');e.setAttribute('aria-label',RANK[c.r]+' '+SUITNAME[c.s]);e.innerHTML='<span class="r">'+RANK[c.r]+suitIcon(c.s)+'</span><span class="big">'+suitIcon(c.s)+'</span>';return e}
+// One element per card for the life of the page. Moving a card moves its element.
+function cardFor(c){
+  var key=cardCode(c),e=cardEls[key];
+  if(e)return e;
+  e=cardEls[key]=document.createElement('div');
+  e.className='fc-card '+(red(c)?'red':'black')+(c.r===1?' ace':'');
+  e.setAttribute('aria-label',RANK[c.r]+' '+SUITNAME[c.s]);
+  e.innerHTML='<span class="r">'+RANK[c.r]+suitIcon(c.s)+'</span><span class="big">'+suitIcon(c.s)+'</span>';
+  return e;
+}
 
-function render(){
-  topEl.innerHTML='';
-  for(var i=0;i<cellCount;i++){
-    var e=document.createElement('div');e.className='fc-pile fc-empty';e.textContent='';e.dataset.type='free';e.dataset.i=i;
-    if(free[i]){e.className='fc-pile';var ce=cardEl(free[i],selected&&selected.kind==='free'&&selected.i===i);ce.dataset.type='free';ce.dataset.i=i;e.appendChild(ce)}
-    topEl.appendChild(e);
-  }
+function pile(type,i,cls,html){
+  var e=document.createElement('div');
+  e.className='fc-pile '+cls;e.dataset.type=type;e.dataset.i=i;e.innerHTML=html||'';
+  return e;
+}
+var topPiles=[],foundPiles=[],casPiles=[];
+function buildPiles(){
+  if(topPiles.length===cellCount)return;
+  topEl.textContent='';topPiles=[];foundPiles=[];
+  for(var i=0;i<cellCount;i++)topEl.appendChild(topPiles[i]=pile('free',i,'fc-empty'));
   // Keep the foundations right-aligned when playing with fewer than four
   // cells, so the top row still lines up with the eight cascades below.
-  for(var i=cellCount;i<4;i++){topEl.appendChild(document.createElement('div'))}
-  for(var i=0;i<4;i++){
-    var e=document.createElement('div');e.className='fc-pile fc-empty';e.innerHTML='<span aria-hidden="true">'+SUITS[i]+'</span>';e.dataset.type='foundation';e.dataset.i=i;
-    if(found[i].length){e.className='fc-pile fc-foundation';var ce=cardEl(found[i].at(-1),false);ce.dataset.type='foundation';ce.dataset.i=i;e.appendChild(ce)}
-    topEl.appendChild(e);
-  }
-  casEl.innerHTML='';
-  var peek=Math.max(18,Math.ceil(topEl.firstElementChild.getBoundingClientRect().width*.53));
-  cascades.forEach(function(p,i){
-    var col=document.createElement('div');col.className='fc-pile fc-tableau';col.dataset.type='cascade';col.dataset.i=i;
-    // Mirror the top card's data-at onto the column div itself. click() reads
-    // data-at off whatever element closest('[data-type]') resolves to, and a
-    // keyboard-driven synthetic click lands on the pile div (the roving-focus
-    // target), not the individual card — without this the pile div has no
-    // data-at at all, +undefined is NaN, and cascade selection silently no-ops.
-    if(p.length)col.dataset.at=p.length-1;
-    var y=0;
-    p.forEach(function(c,at){
-      var ce=cardEl(c,selected&&selected.kind==='cascade'&&selected.i===i&&selected.at<=at);
-      ce.style.top=y+'px';ce.dataset.type='cascade';ce.dataset.i=i;ce.dataset.at=at;
-      col.appendChild(ce);
-      y+=peek;
-    });
-    col.style.height=Math.max(70,y+Math.ceil(peek*2))+'px';
-    if(!p.length){var z=document.createElement('div');z.className='fc-slot fc-empty';col.appendChild(z)}
-    casEl.appendChild(col);
+  for(i=cellCount;i<4;i++)topEl.appendChild(document.createElement('div'));
+  for(i=0;i<4;i++)topEl.appendChild(foundPiles[i]=pile('foundation',i,'fc-empty fc-foundation','<span aria-hidden="true">'+SUITS[i]+'</span>'));
+  for(i=casPiles.length;i<8;i++)casEl.appendChild(casPiles[i]=pile('cascade',i,'fc-tableau','<div class="fc-slot fc-empty"></div>'));
+}
+
+// Overlap for each column. Long columns close up so the table still fits the
+// screen, but never so far that a covered card's rank is hidden.
+function columnPeeks(){
+  var cw=topPiles[0].getBoundingClientRect().width,ch=cw*1.4;
+  var full=Math.max(18,Math.ceil(cw*.53)),least=Math.min(full,Math.max(15,Math.ceil(cw*.42)));
+  var room=Math.max(full*6+ch,window.innerHeight-ch*1.2-60);
+  casEl.style.minHeight=Math.ceil(full*6+ch)+'px';
+  return cascades.map(function(p){
+    var peek=p.length<2?full:Math.max(least,Math.min(full,Math.floor((room-ch)/(p.length-1))));
+    return{peek:peek,height:Math.ceil(Math.max(0,p.length-1)*peek+ch)};
   });
-  if(selected){
-    fcTableEl.querySelectorAll('.fc-pile[data-type]').forEach(function(pile){
-      if(wouldAccept(selected,pile.dataset.type,+pile.dataset.i))pile.classList.add('legal');
+}
+
+// Options: still = no movement; from = Map of card element to on-screen
+// position, for cards the player just let go of.
+function render(options){
+  options=options||{};
+  hintDest=null;
+  buildPiles();
+  var peeks=columnPeeks(),spots=[];
+  function put(cards,home,type,i,peek){
+    cards.forEach(function(c,at){
+      var el=cardFor(c),top=peek?at*peek+'px':'';
+      spots.push({el:el,home:home,top:top,type:type,i:i,at:at,first:at===0,
+        moved:el.parentNode!==home||el.style.top!==top,
+        chosen:!!selected&&selected.kind===type&&selected.i===i&&(type==='free'||selected.at<=at)});
     });
   }
+  free.forEach(function(c,i){put(c?[c]:[],topPiles[i],'free',i)});
+  found.forEach(function(p,i){put(p,foundPiles[i],'foundation',i)});
+  cascades.forEach(function(p,i){put(p,casPiles[i],'cascade',i,peeks[i].peek)});
+
+  var moving=spots.filter(function(s){return s.moved||options.from&&options.from.has(s.el)}).map(function(s){return s.el});
+  var before=options.still?null:motion.measure(moving);
+  if(before&&options.from)options.from.forEach(function(rect,el){before.set(el,rect)});
+
+  var previous;
+  spots.forEach(function(s){
+    // Everything already in the pile before the cards: slot art or suit mark.
+    if(s.first){previous=s.home.firstElementChild;if(previous&&previous.classList.contains('fc-card'))previous=null}
+    if(s.el.parentNode!==s.home||s.el.previousElementSibling!==previous)s.home.insertBefore(s.el,previous?previous.nextSibling:s.home.firstChild);
+    previous=s.el;
+    s.el.style.top=s.top;
+    s.el.dataset.type=s.type;s.el.dataset.i=s.i;s.el.dataset.at=s.at;
+    s.el.classList.toggle('selected',s.chosen);
+  });
+  casPiles.forEach(function(home,i){
+    home.style.minHeight=peeks[i].height+'px';
+    // Keyboard clicks land on the pile, so it mirrors its top card's index.
+    if(cascades[i].length)home.dataset.at=cascades[i].length-1;else delete home.dataset.at;
+  });
+  topPiles.concat(foundPiles,casPiles).forEach(function(home){
+    home.classList.toggle('legal',!!selected&&wouldAccept(selected,home.dataset.type,+home.dataset.i));
+  });
+  if(before)motion.fly(moving,before);
   movesEl.textContent=moves;
   undoBtn.disabled=!history.length;redoBtn.disabled=!redoStack.length;
+}
+var resizeFrame=0;
+window.addEventListener('resize',function(){
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame=requestAnimationFrame(function(){render({still:true})});
+});
+
+// Where a tapped card should go: up, onto a matching column, then the spare
+// spots. A single card prefers a free cell, so an empty column is spent last.
+function bestDestination(src){
+  var cards=sourceCards(src),dest=null;
+  if(cards.length===1&&goesUp(cards[0]))return{kind:'foundation',i:cards[0].s};
+  function column(empty){
+    for(var i=0;i<8;i++)if(!cascades[i].length===empty&&wouldAccept(src,'cascade',i))return{kind:'cascade',i:i};
+    return null;
+  }
+  if((dest=column(false)))return dest;
+  if(src.kind==='cascade'&&cards.length===1){
+    var cell=free.indexOf(null);
+    if(cell>=0)return{kind:'free',i:cell};
+  }
+  // Moving a whole column to another empty column changes nothing.
+  return src.kind==='cascade'&&src.at===0?null:column(true);
+}
+function refuse(els,message){
+  motion.shake(els);
+  if(window.SnackPackAudio)window.SnackPackAudio.play('invalid');
+  statusEl.textContent=message;
+}
+function tapMove(el){
+  var src=sourceFromCardEl(el);
+  if(!src){
+    if(el.dataset.type==='cascade')refuse([el],'That card is covered. Move the cards on top of it first.');
+    return;
+  }
+  var dest=bestDestination(src);
+  if(dest){move(src,dest);return}
+  var cards=sourceCards(src),max=capacity(-1);
+  refuse(movingCardEls(src),cards.length>max&&cascades.some(function(p){return p.length&&canStack(cards[0],p.at(-1))})
+    ?'You can move '+max+(max===1?' card':' cards')+' at once right now. Free a cell or column first.'
+    :'No open spot for that card right now.');
 }
 
 function click(e){
   if(justDragged){justDragged=false;return}
+  settleChain();
   var el=e.target.closest('[data-type]');if(!el)return;
   var type=el.dataset.type,i=+el.dataset.i,at=type==='cascade'?+el.dataset.at:0;
+  // Keyboard clicks are synthetic. They always select, then place, because
+  // arrow keys have no drag for choosing a different spot.
+  if(oneTap&&e.isTrusted){
+    // The second half of a double-click would hit the card underneath.
+    var again=e.timeStamp-lastTap.at<300&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<12;
+    lastTap={at:e.timeStamp,x:e.clientX,y:e.clientY};
+    if(again)return;
+    if(selected){
+      var same=selected.kind===type&&selected.i===i;
+      if(same&&hintDest){move(selected,hintDest);return}
+      if(!same&&move(selected,{kind:type,i:i}))return;
+      selected=null;render();describePosition();
+    }
+    if(el.classList.contains('fc-card'))tapMove(el);
+    return;
+  }
   if(selected){
     if(move(selected,{kind:type,i:i}))return
     // The move was refused. Clicking the selected card again is a deselect, not
@@ -583,6 +755,7 @@ function click(e){
   }
 }
 function dblclick(e){
+  if(oneTap)return;
   var el=e.target.closest('[data-type]');if(!el)return;
   var type=el.dataset.type,i=+el.dataset.i;
   var src=null;
@@ -604,23 +777,41 @@ function sourceFromCardEl(cardEl){
   }
   return null;
 }
-function movingCardEls(src){
-  if(src.kind==='free'){var f=topEl.querySelector('[data-type="free"][data-i="'+src.i+'"] .fc-card');return f?[f]:[]}
-  if(src.kind==='cascade')return[].slice.call(casEl.querySelectorAll('.fc-card[data-i="'+src.i+'"][data-type="cascade"]')).filter(function(el){return+el.dataset.at>=src.at});
-  return[];
-}
-function buildGhost(cardEls){
+function movingCardEls(src){return sourceCards(src).map(cardFor)}
+function buildGhost(els){
   var g=document.createElement('div');g.className='fc-drag';
-  var r0=cardEls[0].getBoundingClientRect();
+  var r0=els[0].getBoundingClientRect();
   g.style.setProperty('--cw',r0.width+'px');
-  var step=Math.max(18,Math.ceil(r0.width*.53)),y=0;
-  cardEls.forEach(function(el){
+  els.forEach(function(el){
     var c=el.cloneNode(true);c.classList.remove('selected');
-    c.style.position='absolute';c.style.left='0';c.style.top=y+'px';c.style.width=r0.width+'px';c.style.height=r0.height+'px';
-    g.appendChild(c);y+=step;
+    c.style.top=el.getBoundingClientRect().top-r0.top+'px';c.style.left='0';c.style.zIndex='';
+    g.appendChild(c);
   });
-  g.style.width=r0.width+'px';g.style.height=(r0.height+y)+'px';
+  g.style.width=r0.width+'px';g.style.height=r0.height+'px';
   return g;
+}
+// The pile a drop means: the legal one the dragged card covers most, so a near
+// miss still lands. Falls back to whatever is under the pointer.
+function dropPile(e){
+  var card=dragGhost.firstElementChild.getBoundingClientRect(),best=null,most=card.width*card.height*.3;
+  fcTableEl.querySelectorAll('.fc-pile.legal').forEach(function(home){
+    var r=home.getBoundingClientRect();
+    var area=Math.max(0,Math.min(r.right,card.right)-Math.max(r.left,card.left))*Math.max(0,Math.min(r.bottom,card.bottom)-Math.max(r.top,card.top));
+    if(area>most){most=area;best=home}
+  });
+  if(best)return best;
+  var under=document.elementFromPoint(e.clientX,e.clientY);
+  return under&&under.closest('.fc-pile');
+}
+// Hand the cards back from the ghost, remembering where the player let go.
+function endDrag(info){
+  var from=new Map();
+  if(dragGhost){
+    info.cardEls.forEach(function(el,n){from.set(el,dragGhost.children[n].getBoundingClientRect());el.classList.remove('lifted')});
+    dragGhost.remove();dragGhost=null;
+  }
+  if(hoverEl){hoverEl.classList.remove('drop-ok');hoverEl=null}
+  return from;
 }
 function wouldAccept(src,type,i){
   var cards=sourceCards(src);if(!cards.length)return false;
@@ -632,6 +823,7 @@ function wouldAccept(src,type,i){
 
 boardEl.addEventListener('pointerdown',function(e){
   justDragged=false;
+  settleChain();
   if(e.button!==undefined&&e.button!==0)return;
   var cardEl=e.target.closest('.fc-card');if(!cardEl)return;
   var src=sourceFromCardEl(cardEl);if(!src)return;
@@ -644,54 +836,47 @@ window.addEventListener('pointermove',function(e){
     if(dx*dx+dy*dy<DRAG_THRESHOLD*DRAG_THRESHOLD)return;
     if(!dragInfo.cardEls.length){dragInfo=null;return}
     dragInfo.dragging=true;
-    // Measure the source before render replaces the cascade DOM.
     var r=dragInfo.cardEls[0].getBoundingClientRect();
     dragGhost=buildGhost(dragInfo.cardEls);
     selected=dragInfo.src;render();
+    dragInfo.cardEls.forEach(function(el){el.classList.add('lifted')});
     document.body.appendChild(dragGhost);
     dragInfo.offX=dragInfo.startX-r.left;dragInfo.offY=dragInfo.startY-r.top;
   }
   e.preventDefault();
-  dragGhost.style.left=(e.clientX-dragInfo.offX)+'px';
-  dragGhost.style.top=(e.clientY-dragInfo.offY)+'px';
-  var target=document.elementFromPoint(e.clientX,e.clientY);
-  var typeEl=target?target.closest('[data-type]'):null;
-  var pileEl=typeEl?typeEl.closest('.fc-pile'):null;
-  if(hoverEl&&hoverEl!==pileEl){hoverEl.classList.remove('drop-ok');hoverEl=null}
-  if(typeEl&&pileEl&&wouldAccept(dragInfo.src,typeEl.dataset.type,+typeEl.dataset.i)){pileEl.classList.add('drop-ok');hoverEl=pileEl}
+  dragGhost.style.transform='translate('+(e.clientX-dragInfo.offX)+'px,'+(e.clientY-dragInfo.offY)+'px)';
+  var over=dropPile(e);
+  if(over&&!over.classList.contains('legal'))over=null;
+  if(hoverEl&&hoverEl!==over)hoverEl.classList.remove('drop-ok');
+  if(over)over.classList.add('drop-ok');
+  hoverEl=over;
 },{passive:false});
 window.addEventListener('pointerup',function(e){
   if(!dragInfo)return;
   var info=dragInfo;dragInfo=null;
-  if(hoverEl){hoverEl.classList.remove('drop-ok');hoverEl=null}
-  if(dragGhost){dragGhost.remove();dragGhost=null}
   if(!info.dragging)return;
-  justDragged=true;
-  var target=document.elementFromPoint(e.clientX,e.clientY);
-  var typeEl=target?target.closest('[data-type]'):null;
-  var moved=false;
-  if(typeEl){
-    var type=typeEl.dataset.type,i=+typeEl.dataset.i;
-    selected=info.src;
-    moved=move(info.src,{kind:type,i:i});
-  }
-  // Dropped onto a pile that refused it; releasing over empty space is a
-  // cancelled drag and stays silent.
-  if(!moved&&typeEl&&window.SnackPackAudio)window.SnackPackAudio.play('invalid');
-  if(!moved){selected=null;render();describePosition()}
+  // A click follows this event only when both ends share an element.
+  justDragged=true;setTimeout(function(){justDragged=false},0);
+  var home=dropPile(e),from=endDrag(info);
+  if(home&&move(info.src,{kind:home.dataset.type,i:+home.dataset.i},from))return;
+  // Dropped onto a pile that refused it; releasing over empty space or back
+  // where it came from is a cancelled drag and stays silent.
+  if(home&&!home.contains(info.cardEls[0])&&window.SnackPackAudio)window.SnackPackAudio.play('invalid');
+  selected=null;render({from:from});describePosition();
 });
 
 window.addEventListener('pointercancel',function(){
   if(!dragInfo)return;
-  dragInfo=null;hoverEl=null;
-  if(dragGhost){dragGhost.remove();dragGhost=null;selected=null;render();describePosition()}
+  var info=dragInfo;dragInfo=null;
+  if(info.dragging){var from=endDrag(info);selected=null;render({from:from});describePosition()}
 });
 
 // ── Undo / redo ──────────────────────────────────
-function undo(){if(!history.length)return;redoStack.push(copy());restoreSnapshot(history.pop())}
-function redo(){if(!redoStack.length)return;history.push(copy());restoreSnapshot(redoStack.pop())}
+function undo(){if(!history.length)return;cancelChain();redoStack.push(copy());restoreSnapshot(history.pop())}
+function redo(){if(!redoStack.length)return;cancelChain();history.push(copy());restoreSnapshot(redoStack.pop())}
 
 function hint(){
+  settleChain();
   selected=null;
   render();
   function show(kind,i,to,j){
@@ -700,6 +885,7 @@ function hint(){
     fcTableEl.querySelectorAll('.legal').forEach(function(el){
       if(el.dataset.type!==to||+el.dataset.i!==j)el.classList.remove('legal');
     });
+    hintDest={kind:to,i:j};
   }
   for(var i=0;i<8;i++){var c=cascades[i].at(-1);if(c&&found[c.s].length===c.r-1){show('cascade',i,'foundation',c.s);statusEl.textContent='Hint: send '+RANK[c.r]+SUITS[c.s]+' to its foundation.';return}}
   for(var i=0;i<4;i++){var c=free[i];if(c&&found[c.s].length===c.r-1){show('free',i,'foundation',c.s);statusEl.textContent='Hint: send your parked '+RANK[c.r]+SUITS[c.s]+' to its foundation.';return}}
@@ -759,7 +945,7 @@ var initialPool=checkedPool();
 deal(dailyMode?dailySeed():initialPool[Math.floor(Math.random()*initialPool.length)]);
 function validFreeCard(c){return c&&Number.isInteger(c.s)&&c.s>=0&&c.s<4&&Number.isInteger(c.r)&&c.r>=1&&c.r<=13&&c.id===c.s+'-'+c.r}
 function validFreeSave(p){if(!p||!Array.isArray(p.cascades)||p.cascades.length!==8||!Array.isArray(p.free)||p.free.length!==cellCount||!Array.isArray(p.found)||p.found.length!==4)return false;var cards=p.cascades.concat(p.found).reduce(function(a,x){return a.concat(x)},[]).concat(p.free.filter(Boolean));return cards.length===52&&cards.every(validFreeCard)&&new Set(cards.map(cardCode)).size===52&&Number.isFinite(p.moves)&&Number.isFinite(p.seconds)&&Number.isFinite(p.seed)}
-if(window.SnackPackResume)resume=window.SnackPackResume.attach({game:'freecell',protectNewerSave:true,variant:function(){return(dailyMode?'daily-'+dailyNumber():'random')+'-cells-'+cellCount},serialize:function(){return{cascades:cascades,free:free,found:found,moves:moves,seconds:seconds,seed:currentSeed,history:history.slice(-300),redo:redoStack.slice(-300)}},validate:validFreeSave,restore:function(p){cascades=p.cascades;free=p.free;found=p.found;moves=p.moves;seconds=p.seconds;history=Array.isArray(p.history)?p.history:[];redoStack=Array.isArray(p.redo)?p.redo:[];selected=null;currentSeed=p.seed;dealEl.textContent=String(currentSeed);clearInterval(timer);timer=setInterval(function(){seconds++;timeEl.textContent=Math.floor(seconds/60)+':'+(seconds%60<10?'0':'')+(seconds%60)},1000);timeEl.textContent=Math.floor(seconds/60)+':'+(seconds%60<10?'0':'')+(seconds%60);updateVerification();renderBest();render();return true},onRestore:function(){if(!hasAnyMove())describePosition()},isActive:function(){return moves>0&&found.reduce(function(a,p){return a+p.length},0)<52}});
+if(window.SnackPackResume)resume=window.SnackPackResume.attach({game:'freecell',protectNewerSave:true,variant:function(){return(dailyMode?'daily-'+dailyNumber():'random')+'-cells-'+cellCount},serialize:function(){return{cascades:cascades,free:free,found:found,moves:moves,seconds:seconds,seed:currentSeed,history:history.slice(-300),redo:redoStack.slice(-300)}},validate:validFreeSave,restore:function(p){cascades=p.cascades;free=p.free;found=p.found;moves=p.moves;seconds=p.seconds;history=Array.isArray(p.history)?p.history:[];redoStack=Array.isArray(p.redo)?p.redo:[];selected=null;currentSeed=p.seed;dealEl.textContent=String(currentSeed);cancelChain();startClock();showTime();updateVerification();renderBest();render();return true},onRestore:function(){if(!hasAnyMove())describePosition()},isActive:function(){return moves>0&&found.reduce(function(a,p){return a+p.length},0)<52}});
 new MutationObserver(function(){if(resume)resume.changed()}).observe(fcTableEl,{childList:true,subtree:true});
 
 // Arrow-key play. Every free cell, foundation and cascade pile already carries

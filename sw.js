@@ -99,6 +99,7 @@ const SHELL = [
   "/play/account.js",
   "/play/thirteen/jade-table.jpg",
   "/play/keyboard-grid.js",
+  "/play/card-motion.js",
   "/play/pause.js",
   "/play/fixed-step-clock.js",
   "/play/store.js",

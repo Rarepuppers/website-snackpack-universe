@@ -67,7 +67,6 @@ test("Jump back in restores the saved Solitaire draw mode", async ({ page }) => 
 test("Jump back in opens the saved FreeCell Daily and ignores expired saves", async ({ page }) => {
   await page.goto("/play/freecell/?daily=0&cells=1");
   await page.locator('#fc-cascades [data-type="cascade"][data-i="0"] .fc-card').last().click();
-  await page.locator('#fc-top [data-type="free"][data-i="0"]').click();
   await expect(page.locator("#fc-moves")).toHaveText("1");
   await page.evaluate(() => {
     window.dispatchEvent(new Event("pagehide"));

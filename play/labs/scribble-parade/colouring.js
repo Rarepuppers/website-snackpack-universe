@@ -7,9 +7,9 @@ export function thumbnail(id) {
   return cabinet.get(id);
 }
 export function daily(pages, date = new Date()) {
-  const free = pages.filter(p=>p.free);
+  const pool = pages.filter(p=>!p.free || p.bonusPool);
   const day = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) / 86400000;
-  return free[((day % free.length)+free.length)%free.length];
+  return pool[((day % pool.length)+pool.length)%pool.length];
 }
 function illustrate(id,size) {
   const canvas = document.createElement("canvas");

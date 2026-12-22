@@ -26,7 +26,7 @@ test("Spider Solitaire offers a saved game after dealing", async ({ page }) => {
 test("FreeCell offers a saved game after a legal move", async ({ page }) => {
   await fresh(page, "/play/freecell/");
   await page.locator('#fc-cascades [data-type="cascade"][data-i="0"] .fc-card').last().click();
-  await page.locator('#fc-top [data-type="free"][data-i="0"]').click();
+  await expect(page.locator("#fc-moves")).toHaveText("1");
   await expectResumeAfterReload(page);
 });
 

@@ -26,6 +26,7 @@ const PALETTES = [
 ];
 // Read aloud by screen readers.
 const NAMES = ["orange yellow red pink green blue purple brown cream black", "raspberry rose violet indigo navy peach blush turquoise white plum", "forest lime gold rust slate coral mint chestnut ivory pine", "ocean aqua honey sunset deep-blue seafoam salmon caramel foam midnight", "red orange yellow green sky-blue blue purple pink white charcoal"].map(n => n.split(" ").map(c => c.replace("-", " ")));
+let mirror = false;
 let page, world, list, index, tool = "crayon", palette = 0, colour = 0, brush = "crayon", sticker = 0, busy = true, saving = null, lastTouch = performance.now();
 const guests = new Map();                          // picture id -> { kit, art }
 const current = () => index.pics.find(p => p.id === index.current);
@@ -58,7 +59,11 @@ function showChoices() {
   const next = PALETTES[(palette + 1) % PALETTES.length];
   $("palette").hidden = stick; $("palette").querySelectorAll("circle").forEach((e, i) => e.setAttribute("fill", next[i]));
 }
-function setTool(t) { if (t !== "rubber" && t !== "sticker") brush = t; tool = t; document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t)); showChoices(); }
+function setTool(t) { if (t !== "rubber" && t !== "sticker") brush = t; tool = t;
+  $("brushBox").setAttribute("aria-pressed", t === "soft" || t === "rainbow");
+  $("brushBox").dataset.current = t;
+  $("paper").classList.toggle("mirrored", mirror && !["bucket","sticker"].includes(t));
+  document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t)); showChoices(); }
 
 function changed() {
   $("play").classList.toggle("finishPage", !!page.kit.flat);
@@ -135,7 +140,7 @@ function painting() {
     if (tool === "bucket") { id = null; page.fill(x, y, printInk(page.t,k)); sfx.fill(); host.buzz("tick"); return; }
     id = e.pointerId; still = { x: e.clientX, y: e.clientY }; last = e.timeStamp; try { c.setPointerCapture(id); } catch {}
     if (tool === "sticker") { page.hover(art(), x, y, STICKERS[sticker].id); sfx.tap(); return; }
-    page.begin(x, y, tool, k); if (tool === "sparkle") sfx.sparkle();
+    page.begin(x, y, tool, k, mirror); if (tool === "sparkle") sfx.sparkle();
   });
   c.addEventListener("pointermove", e => {
     if (e.pointerId !== id) return; if (still && Math.hypot(e.clientX - still.x, e.clientY - still.y) > 8) still = null;
@@ -143,7 +148,7 @@ function painting() {
     const s = page.stroke; if (!s) return; const some = e.getCoalescedEvents?.() || [], x0 = s.x, y0 = s.y;
     for (const q of some.length ? some : [e]) page.move(...at(q));
     const v = Math.hypot(s.x - x0, s.y - y0) / Math.max(8, e.timeStamp - last); last = e.timeStamp;
-    if (tool === "sparkle") { if (Math.random() < .22) sfx.sparkle(); } else sound.scribble(v / (tool === "marker" ? 2.4 : 1.4), tool);
+    if (tool === "sparkle") { if (Math.random() < .22) sfx.sparkle(); } else sound.scribble(v / (tool === "marker" ? 2.4 : 1.4), tool === "rainbow" ? "crayon" : tool === "soft" ? "marker" : tool);
   });
   const up = e => { if (e.pointerId !== id) return; id = null; still = null; lastTouch = performance.now(); sound.scribble(0); if (page.ghost) { if (e.type === "pointercancel") page.hover(null); else { page.stick(); sfx.stick(); host.buzz("tick"); } } else page.end(); };
   c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
@@ -392,7 +397,7 @@ async function warm() {
 }
 async function start() {
   [list] = await Promise.all([json(".", "catalogue.json"), loadStickers()]); list.gifts ||= []; list.combos ||= []; list.drawings ||= []; index = await readIndex();
-  if (!host.isApp) for (const k of ["pals", "places", "gifts", "drawings", "combos"]) list[k] = list[k].filter(p => p.free);      // the web demo shows free ones only
+  if (!host.isApp) for (const k of ["pals", "places", "gifts", "combos"]) list[k] = list[k].filter(p => p.free);      // the web demo shows free ones only
   if (index) { index.photos ||= []; if (!current() || !known(current())) newPicture(list.pals[0].id); } else { index = { pics: [], photos: [], place: list.places[0].id }; newPicture(list.pals[0].id); }
   for (const pic of index.pics) pic.edition ??= pic.used || pic.played ? 1 : 2;
   if (!list.places.some(p => p.id === index.place && can(p))) index.place = list.places[0].id;
@@ -401,6 +406,16 @@ async function start() {
   if (current().used) { const s = await readPicture(index.current).catch(() => null); if (s) page.load(s); else { const pal = current().pal || list.pals[0].id; newPicture(pal); page.use(await kit(pal)); } }
   page.listeners.push(changed); setTool("crayon"); changed(); clearTimeout(saving); saving = null; painting();
   document.querySelectorAll(".tool").forEach(b => (b.onclick = () => { sound.wake(); setTool(b.dataset.tool); sfx.tap(); }));
+  $("brushBox").onclick = () => $("brushes").showModal();
+  $("mirror").onclick = () => {
+    mirror = !mirror;
+    $("mirror").setAttribute("aria-pressed", mirror);
+    $("brushBox").classList.toggle("paired",mirror);
+    setTool(mirror && ["bucket","sticker"].includes(tool) ? "crayon" : tool);
+    sfx.tap();
+  };
+  $("brushes").querySelectorAll(".tool").forEach(b => b.addEventListener("click",()=> $("brushes").close()));
+  $("brushDone").onclick = () => $("brushes").close();
   $("snap").onclick = snap; $("shut").onclick = () => { sfx.tap(); unview(); }; holdable($("bin"), 1300, binPhoto);
   $("undo").onclick = () => { if (page.undo()) sfx.undo(); };
   $("palette").onclick = () => { palette = (palette + 1) % PALETTES.length; showChoices(); [0, 1, 2].forEach(i => setTimeout(() => sfx.colour(i * 2), i * 60)); };
@@ -453,24 +468,34 @@ function card(item,images,action) {
     if(busy)return;
     if(!can(item)){sfx.knock();host.send("unlock",item.id);return}
     busy=true;sfx.pop();
-    try{await action();closeShelf()}finally{busy=false}
+    try{if(await action() !== false)closeShelf()}finally{busy=false}
   };
   return b;
 }
-function refreshDaily(){
-  const page=daily(list.drawings);
-  if(!page || $("today").dataset.id===page.id)return;
-  const button=card(page,[thumbnail(page.id)],()=>startDrawing(page.id));
+// Only new templates rotate. Keep the complete drawing list for old album entries.
+function refreshDaily(force = false) {
+  const page = daily(list.drawings);
+  if (!page || (!force && $("today").dataset.id === page.id)) return;
+  const button = card({...page,free:true},[thumbnail(page.id)],async () => {
+    if (daily(list.drawings).id !== page.id) { refreshDaily(); return false; }
+    await startDrawing(page.id);
+  });
   button.id="today";button.dataset.id=page.id;
   button.querySelector("strong").textContent="Today’s free picture";
   button.setAttribute("aria-label","Today’s free picture: "+page.name);
   $("today").replaceWith(button);
+  const rest = list.drawings.filter(p => p.id !== page.id && (p.free || host.isApp));
+  $("drawings").replaceChildren(...rest.map(p=>card(p,[thumbnail(p.id)],()=>startDrawing(p.id))));
 }
+function checkDate() {
+  if (list?.drawings.length && !document.hidden && !$("shelf").hidden && !$("flatShelf").hidden) refreshDaily();
+}
+document.addEventListener("visibilitychange",checkDate);
+setInterval(checkDate, 30000);
 async function extraShelves(){
   $("sections").hidden=!list.drawings.length;
   if(!list.drawings.length)return;
-  refreshDaily();
-  $("drawings").replaceChildren(...list.drawings.map(p=>card(p,[thumbnail(p.id)],()=>startDrawing(p.id))));
+  refreshDaily(true);
   $("duos").replaceChildren(...await Promise.all(list.combos.map(async pair=>{
     const images=await Promise.all(pair.gifts.map(async id=>(await giftKit(id)).preview));
     return card(pair,images,()=>startGift(pair.gifts[0],pair.id));
