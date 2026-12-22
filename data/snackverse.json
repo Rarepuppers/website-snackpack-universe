@@ -210,6 +210,18 @@
       "kind": "human"
     },
     {
+      "id": "duncan-rusk",
+      "name": "Duncan Rusk",
+      "role": "Depot manager",
+      "place": "snack-haul-depot",
+      "appearances": [
+        "snack-haul"
+      ],
+      "bio": "Duncan drove the first Snack Haul truck. On his first run he set off for Mabel Crumb’s bakery with forty eggs and arrived with one. Mabel baked a very small cake and they shared it. After twenty-two years on the road he gave his keys to Corgi-on-the-Cob and took over the depot. The empty egg box is still on his shelf. “Bring the snacks back in one piece and I’ll keep the kettle on.”",
+      "kind": "human",
+      "look": "Short grey curls, round glasses pushed up on his forehead and a pencil behind one ear. He wears an orange depot vest and dunks a rusk in his tea."
+    },
+    {
       "id": "crispin-zest",
       "name": "Crispin Zest",
       "role": "Drive-through food critic",
@@ -911,6 +923,7 @@
         "Dispatch dock"
       ],
       "appearances": [
+        "snack-haul",
         "oven-to-order",
         "good-luck-parking",
         "tiny-tracks"
@@ -1426,6 +1439,9 @@
     ],
     "night-owl-nora": [
       "Nora"
+    ],
+    "duncan-rusk": [
+      "Duncan"
     ]
   },
   "gamePaths": {

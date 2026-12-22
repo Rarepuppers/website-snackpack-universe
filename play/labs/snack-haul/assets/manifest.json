@@ -1,5 +1,5 @@
 {
- "version": "0ce6712d93",
+ "version": "0abf84ccbd",
  "files": [
   "art/advent_bg.webp",
   "art/crew_barkbq.webp",
@@ -26,6 +26,7 @@
   "art/fx/sparkle.webp",
   "art/logo.webp",
   "art/longhaul.webp",
+  "art/manager_duncan.webp",
   "art/map.webp",
   "art/portrait_buggy.webp",
   "art/portrait_hauler.webp",

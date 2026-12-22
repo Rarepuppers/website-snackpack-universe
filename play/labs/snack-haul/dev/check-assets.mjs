@@ -676,6 +676,7 @@ if (CREW) {
   });
   crewImage("portrait_rooute", 640, 360, 35, true);
   crewImage("crew_meet", 1024, 576, 60, false);
+  crewImage("manager_duncan", 512, 512, 60, true);
   crewImage("unlock_hero_crew", 1280, 720, 110, false);
   for (const id of ["hoptart", "subzero", "honeybeats", "snackspector", "rooute"]) crewHorn(id);
 }

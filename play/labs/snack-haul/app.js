@@ -317,6 +317,41 @@ function crewMeeting() {
     <button class="btn" data-act="crew-dismiss">Not now</button></div></div>
   </section>`;
 }
+// Duncan Rusk runs the depot. He greets new drivers, comments on a run and marks each depot stage.
+const DUNCAN = {
+  name: "Duncan Rusk", role: "Depot manager",
+  hello: "I run the depot. Bring the snacks back in one piece and I'll keep the kettle on.",
+  story: "Duncan drove the first Snack Haul truck. On his first run he set off for Mabel Crumb's bakery with forty eggs and arrived with one. Mabel baked a very small cake and they shared it. After twenty-two years on the road he gave his keys to Corgi-on-the-Cob and took over the depot. The empty egg box is still on his shelf.",
+  stages: [
+    "It's a shed and a dirt yard. The kettle works, so we're open.",
+    "A pump and a sign! The sign points at the duck pond, but it's a start.",
+    "A proper workshop. I've labelled every spanner. Twice.",
+    "The crane lifts whole pallets. It won't lift my tea. I've asked.",
+    "Neon lights and a café. Not bad for one shed and one egg.",
+  ],
+  says: {
+    perfect: ["Every last snack. I'll get the good biscuits out.", "Nothing broken? I'm framing this delivery note.", "That's how you do it. Mabel would be proud."],
+    flip: ["The wheels go on the bottom. I've made the same mistake.", "Good news: the roof works. Try the wheels next time."],
+    fuel: ["I've walked back from there. Bring a hat.", "The gauge isn't a decoration. I learned that in the rain."],
+    empty: ["Not one snack? I managed one egg on my first run.", "The truck's back. The snacks are having their own adventure."],
+    loss: ["We've all fed the ducks by accident.", "I started with forty eggs and finished with one. You're doing fine."],
+  },
+};
+const duncanFace = () => (artUrl("manager_duncan") ? `<img src="${artUrl("manager_duncan")}" alt="">` : "");
+const duncanSays = (line, tip = "") => `<div class="duncan">${duncanFace()}<p><b>${DUNCAN.name}</b> “${esc(line)}”${tip ? ` <span>${esc(tip)}</span>` : ""}</p></div>`;
+// One Duncan per result: `quiet` keeps only the tip when he or a new driver is already on the sheet.
+function duncanOnRun(r, loss, tip, quiet) {
+  const lines = DUNCAN.says[DUNCAN.says[r.reason] ? r.reason : loss || r.status !== "done" ? "loss" : r.stars === 3 ? "perfect" : ""];
+  return lines && !quiet ? duncanSays(lines[Math.floor(Math.random() * lines.length)], tip) : tip ? `<p>${esc(tip)}</p>` : "";
+}
+function duncanMeeting() {
+  if (save.crew.duncan) return "";
+  save.crew.duncan = true;
+  return `<section class="crew-meet"${artUrl("crew_meet") ? ` style="--crew-depot:url('${artUrl("crew_meet")}')"` : ""} aria-label="Meet ${DUNCAN.name}">
+    ${duncanFace()}<div><h3>Meet ${DUNCAN.name}</h3><p>${esc(DUNCAN.hello)}</p>
+    <div class="row"><button class="btn" data-act="crew-dismiss">Thanks, Duncan</button></div></div>
+  </section>`;
+}
 const TOPPERS = [["", "None"], ["moonpie", "Moon Pie"], ["croissant", "Croissant"], ["corn", "Corn cob"], ["chilli", "Chilli"], ["cone", "Ice-cream cone"], ["pretzel", "Pretzel"], ["donut", "Doughnut"], ["honey", "Honey pot"], ["crown", "Crown"]];
 const GARAGE_TABS = { trucks: "Trucks", style: "Style", upgrades: "Upgrades", depot: "Depot" };
 function look(truckId = drivingTruck()) {
@@ -1294,7 +1329,7 @@ function finishDelivery(g) {
   const goals = checkGoals(r);
   const newRegion = maxRegion() > beforeRegion ? SH.REGIONS[maxRegion()].name : null;
   if (newRegion && maxRegion() === 1) earnLasso("lasso-dunes", "Welcome to Dairy Dunes");
-  const meeting = r.status === "done" ? crewMeeting() : "";
+  const meeting = r.status === "done" ? duncanMeeting() || crewMeeting() : "";
   const pair = r.status === "done" ? pairedDriver(truckId) : null;
   const crewProgress = bunnyProgress();
   persist();
@@ -1330,7 +1365,7 @@ function finishDelivery(g) {
     ${why && !d.long ? `<p>${esc(why)}</p>` : ""}
     ${r.dockHit && r.status === "done" && !d.long ? "<p>You hit the depot wall, so no medal this time. Brake and stop inside the arrows.</p>" : ""}
     ${loss && !d.long ? `<p class="challenge">${esc(lossSummary(loss))}</p>` : ""}
-    ${tipAfterLoss && !d.long ? `<p>${esc(tipAfterLoss)}</p>` : ""}
+    ${d.long ? "" : duncanOnRun(r, loss, tipAfterLoss, !!meeting || stageUp > 0)}
     ${r.missedPickup ? "<p>You drove past the pickup stop, so those loads were left behind.</p>" : ""}
     ${r.status === "done" && !d.long ? `<p>${r.time.toFixed(1)}s${medalName ? ", " + ico("medal_" + medalName.toLowerCase()) + " " + medalName + " medal" : ""}. Gold ${r.medals.gold}s, silver ${r.medals.silver}s, bronze ${r.medals.bronze}s</p>` : ""}
     ${list ? `<ul class="lines">${list}<li class="total"><span>Earned</span><span>${ico("coin", "🪙")} ${r.earned}</span></li></ul>` : ""}
@@ -1340,7 +1375,7 @@ function finishDelivery(g) {
     ${orderPay ? `<div class="unlocked">${SH.CUSTOMERS[d.customer].icon} ${esc(SH.CUSTOMERS[d.customer].name)} is delighted +${orderPay}, and a depot part</div>` : ""}
     ${milestones.map((x) => `<div class="unlocked">${ico("long_haul", "🛣️")} First time past ${x.m} m here +${x.pay}</div>`).join("")}
     ${cupLine ? `<div class="${/cup \+/.test(cupLine) ? "unlocked" : "challenge"}">${ico("medal_gold", "🏆")} ${esc(cupLine)}</div>` : ""}
-    ${stageUp ? `<div class="unlocked">${ico("garage", "🏗️")} Your depot grew: ${esc(DEPOT_STAGES[stageUp - 1])}</div>` : ""}
+    ${stageUp ? `<div class="unlocked">${ico("garage", "🏗️")} Your depot grew: ${esc(DEPOT_STAGES[stageUp - 1])}</div>${duncanSays(DUNCAN.stages[stageUp - 1])}` : ""}
     ${tip ? `<div class="unlocked">${ico("clock", "⏱️")} Rush tip +${tip}</div>` : ""}
     ${d.order && r.status === "done" && r.stars < 2 && !save.orders[d.id] ? `<p class="challenge">${esc(SH.CUSTOMERS[d.customer].name)} needs at least two stars.</p>` : ""}
     ${rivalLine ? `<div class="${rivalPay ? "unlocked" : "challenge"}">${ico("ghost", "🏁")} ${esc(rivalLine)}</div>` : ""}
@@ -2444,7 +2479,7 @@ function garageScreen() {
   const style = `<div class="set crew-set"><b>${ico("driver")} Driver</b><div class="crew-drivers">${drivers}</div></div>`
     + paintRow + pickTopper(TOPPERS.concat(WINTER_TOPPERS.filter(([id]) => save.winterRewards[id])));
   const stage = depotStage(), nextParts = DEPOT_PARTS[stage];
-  const depot = `${deliveryBoard()}<h3 class="small">Depot</h3><p class="sub">Stage ${stage} of 5: ${esc(DEPOT_STAGES[stage - 1])}. ${nextParts != null ? (nextParts - save.parts) + " more depot part" + (nextParts - save.parts === 1 ? "" : "s") + " from Special Orders for the next stage." : "Fully built."}</p>
+  const depot = `${deliveryBoard()}${duncanSays(DUNCAN.stages[stage - 1])}<details class="duncan-story"><summary>Duncan's story</summary><p>${esc(DUNCAN.story)}</p></details><h3 class="small">Depot</h3><p class="sub">Stage ${stage} of 5: ${esc(DEPOT_STAGES[stage - 1])}. ${nextParts != null ? (nextParts - save.parts) + " more depot part" + (nextParts - save.parts === 1 ? "" : "s") + " from Special Orders for the next stage." : "Fully built."}</p>
     <div class="swatches extras">${EXTRAS.map(([id, name, cost]) => { const own = save.extras.includes(id); return `<button class="swatch" data-extra="${id}"${own || save.coins < cost ? " disabled" : ""} aria-pressed="${own}">${esc(name)}<small>${own ? "Built ✓" : ico("coin", "🪙") + " " + cost}</small></button>`; }).join("")}</div>`;
   const tabs = Object.entries(GARAGE_TABS).map(([id, label]) => `<button class="tab" data-garage-tab="${id}" aria-pressed="${state.garageTab === id}">${label}</button>`).join("");
   const content = {

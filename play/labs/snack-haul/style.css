@@ -209,6 +209,11 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .crew-meet img { width: clamp(54px, 13vw, 85px); }
 .crew-meet h3, .crew-meet p { margin: 0 0 6px; }
 .crew-meet button { min-height: 44px; }
+.duncan { display: flex; gap: 10px; align-items: center; margin: 8px 0; text-align: left; }
+.duncan img { width: 54px; height: 54px; flex: none; }
+.duncan p { margin: 0; }
+.duncan p b { display: block; }
+.duncan-story summary { padding: 12px 0; cursor: pointer; font-weight: 700; }
 .set.paintset { display: block; } .set.paintset .swatches { width: 100%; } .set.paintset small.sub { display: block; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 6px 0 8px; }
 .cal .day { font-style: normal; text-align: center; padding: 7px 0; border-radius: 9px; background: var(--panel-2); font-weight: 700; font-size: .78rem; color: var(--soft); }
