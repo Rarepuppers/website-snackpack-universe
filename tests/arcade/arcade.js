@@ -23,6 +23,8 @@ function gameCard(g) {
   art.src='../'+g.image
   art.alt=''
   art.style.backgroundColor=g.tint
+  // The painted area sits off-centre in some pictures (46px drawn size).
+  if(g.shift?.some(Boolean)) art.style.objectPosition=g.shift.map(v=>(v*46).toFixed(1)+'px').join(' ')
   const target=new URL((g.expansion?'/play/brain-games/':'../')+g.url,location.href)
   const filters=new URLSearchParams({vol:volume.value,show:mode==='All'?'':mode,type})
   for (const key of ['vol','show','type']) if(!filters.get(key)) filters.delete(key)
