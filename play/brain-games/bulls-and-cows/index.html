@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Bulls and Cows online for free | SnackPack Arcade</title>
+<meta name="description" content="Use number clues to crack a secret code. Play Bulls and Cows for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/bulls-and-cows/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Bulls and Cows","url":"https://www.snackpackuniverse.com/play/brain-games/bulls-and-cows/","description":"Use number clues to crack a secret code.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"bulls-and-cows","name":"Bulls and Cows"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Bulls and Cows online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/bulls-and-cows/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="bulls-and-cows" style="--accent:#49408e">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/bulls-and-cows.png" alt="" width="48" height="48"><h1>Bulls and Cows</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Guess the secret number in ten tries. Each digit appears at most once. Zero may come first. A bull means a correct digit in the correct place. A cow means a correct digit in a different place. For a secret of 4271, guessing 4327 gives one bull and two cows. Tap the keypad or type digits, use Backspace to erase and Enter to check. Choose three or four digits under New game.</p></details>
+<section aria-label="Bulls and Cows game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Bulls and Cows game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

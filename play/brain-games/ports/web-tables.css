@@ -52,3 +52,54 @@
 .cars:empty{flex:1;height:2.4cqw;margin-inline:2cqw;border-block:1px solid #d4af778a;background:repeating-linear-gradient(90deg,#d4af7766 0 .7cqw,transparent .7cqw 2.6cqw)}
 #table .track.target{background:#185447}
 .canfield .slot:has(.target) .card{cursor:pointer}
+
+/* Two decks, ten columns. Keep ranks visible above the playable card. */
+#table.thieves{padding:8px;background:linear-gradient(#053c3da8,#062c30dc),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+.ft-head,.ft-controls,.ft-homes,.ft-grid{display:grid;gap:1.2cqw}
+.ft-head{grid-template-columns:35% 1fr;border-bottom:1px solid #f1d99755;padding-bottom:3cqw}
+.ft-controls{grid-template-columns:repeat(2,1fr)}
+.ft-homes{grid-template-columns:repeat(4,1fr)}
+.ft-grid{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:3cqw;margin-top:3cqw}
+.thieves :is(.card,.ft-slot,.stock){width:100%;padding:0;min-height:0;border-radius:1.6cqw;font-size:clamp(14px,4.6cqw,22px)}
+.thieves .card{aspect-ratio:.82;padding:1cqw 0}
+.ft-slot{color:#fff6cb;background:#082e32a6;border:1px dashed #e7d49196}
+.ft-slot:disabled{opacity:1}
+.thieves .ft-homes .ft-slot{min-height:38px}
+.thieves .ft-controls{align-items:start}
+.ft-slot.built{color:#1b3045;background:#fffbe9}
+.ft-homes .built:nth-child(even),.ft-under.red{color:#b32433}
+.ft-controls .ft-slot,.ft-col .ft-slot{font-size:3.6cqw}
+.ft-col .ft-slot{height:15cqw}
+.ft-under{display:block;background:linear-gradient(#fff,#ede6d5);color:#142331;border-radius:1.6cqw 1.6cqw 0 0;box-shadow:0 -1px 2px #13273052;font-size:min(4.6cqw,20px);line-height:1.18;font-weight:750;padding-bottom:1.8cqw;margin-bottom:-1.45cqw}
+@container (min-width:490px){
+ .ft-grid{grid-template-columns:repeat(10,minmax(0,1fr))}
+ .ft-head{grid-template-columns:23% 1fr}
+ .ft-homes{grid-template-columns:repeat(8,1fr)}
+ .thieves :is(.card,.ft-slot,.ft-under,.stock){font-size:16px}
+ .thieves .ft-col .ft-slot{font-size:12px}
+ .thieves .card{aspect-ratio:.72}
+}
+#table.scopa{background:linear-gradient(#4b242184,#332019cc),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-walnut.webp) center/cover}
+.sc-info,.sc-log{font-size:min(4.1cqw,17px);font-weight:650;color:#fff3cf}
+.sc-log{padding:2cqw 0;border-block:1px solid #ffedb440}
+.sc-hand,.sc-field{display:flex;flex-wrap:wrap;gap:3cqw;justify-content:center;margin:4cqw 0;align-items:center}
+.sc-field{min-height:26cqw}
+.scopa .card{width:17cqw;font-size:min(5.7cqw,26px);border:0}
+.sc-hand .card{width:22cqw}
+.sc-value{position:absolute;right:0;bottom:0;background:#192c3e;color:white;border-radius:45%;padding:.6cqw 1cqw;font-size:3.7cqw}
+.scopa .seven{background:linear-gradient(135deg,#fff9e6,#ffcf64)}
+.sc-score,.bc-row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:5px;font-variant-numeric:tabular-nums;padding:1.5cqw;border-bottom:1px solid #ffffff33}
+.sc-score:first-child,.sc-score:last-child{font-weight:bold;color:#ffdf88}
+#table.code-board{background:linear-gradient(#232650bd,#151937ec),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-arcade-night.webp) center/cover}
+.bc-row{padding:1.2cqw;align-items:center}
+.bc-row b{letter-spacing:.22em;font-size:1.08rem}
+.bc-row:first-child b{letter-spacing:0}
+.bc-row .bull,.bc-row .cow{font-weight:bold;color:#82f6ce}
+.bc-row .cow{color:#ffd276}
+.bc-intro{padding:6cqw 0 2cqw;white-space:pre-line;font-size:.94rem}
+.bc-slots{display:flex;justify-content:center;gap:2cqw;margin:5cqw 0}
+.bc-slots span{display:grid;place-items:center;width:16cqw;aspect-ratio:.85;border:2px solid #999ec0;border-radius:3cqw;background:#11152eaa;font-size:min(9cqw,36px);font-weight:bold}
+.bc-slots .next{border-color:#ffc666;box-shadow:0 0 10px #ffbc5b66}
+.bc-pad{display:grid;grid-template-columns:repeat(5,1fr);gap:2.6cqw 1.8cqw;margin-bottom:1cqw}
+.bc-pad button{padding:5px;font-size:1.36rem;color:#242953;background:linear-gradient(#fff,#e2e1ff);box-shadow:0 3px #9f9ed0}
+.bc-pad button:disabled{opacity:.48}

@@ -21,7 +21,8 @@ The volume browser includes 58 shared games and five additional web ports.
 
 Website-only tables live in `scripts/web-tables.cjs` and `play/brain-games/ports/`.
 They use the same web shell but stay out of the volume catalogue. Run
-`node tests/arcade/web-tables.cjs` to check the three games.
+`node tests/arcade/web-tables.cjs` for Batch 1 and
+`node tests/arcade/web-tables-two.cjs` for Batch 2.
 
 ## Before merging
 
@@ -29,7 +30,7 @@ They use the same web shell but stay out of the volume catalogue. Run
   saved endgame for the final move. The other five play through via controls.
 
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 120 links.
+  `node tests/arcade/unified.cjs` for all 123 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.
