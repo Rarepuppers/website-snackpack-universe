@@ -1,5 +1,5 @@
 {
- "version": "0abf84ccbd",
+ "version": "4aef75a704",
  "files": [
   "art/advent_bg.webp",
   "art/crew_barkbq.webp",
@@ -167,6 +167,9 @@
   "audio/sfx/driver_uhoh.ogg",
   "audio/sfx/driver_whoop.ogg",
   "audio/sfx/ducks.ogg",
+  "audio/sfx/duncan_delighted.ogg",
+  "audio/sfx/duncan_happy.ogg",
+  "audio/sfx/duncan_worried.ogg",
   "audio/sfx/egg_crack.ogg",
   "audio/sfx/egg_tick.ogg",
   "audio/sfx/equip.ogg",
@@ -309,6 +312,7 @@
   "models/props/crowd_b.glb",
   "models/props/crowd_c.glb",
   "models/props/crowd_d.glb",
+  "models/props/crowd_duncan.glb",
   "models/props/crowd_e.glb",
   "models/props/crowd_f.glb",
   "models/props/fence.glb",

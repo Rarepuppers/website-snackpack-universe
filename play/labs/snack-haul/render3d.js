@@ -1959,7 +1959,9 @@ export class World3D {
           .add(blob(0.22, 1), "#e1b78b", m(0, 0.97, 0))
           .add(box(0.37, 0.14, 0.26), "#67534b", m(0, 0.09, 0)), false);
       }
-      const x = doorway.x - (guide ? 0.35 : 2.4), z = doorway.z + (guide ? 1.52 : bothSides[i - 1] * 3.4);
+      // Leave the depot guide's approach clear of the spectator nearest the camera.
+      const setback = !customer && bothSides[i - 1] === 1 ? 3.65 : 2.4;
+      const x = doorway.x - (guide ? 0.35 : setback), z = doorway.z + (guide ? 1.52 : bothSides[i - 1] * 3.4);
       const ground = SH.heightAt(game.terrain, x);
       figure.position.set(x, ground, z);
       this.scene.add(figure);
