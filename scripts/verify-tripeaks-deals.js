@@ -64,11 +64,16 @@ function checkPageMatchesSolver() {
 
   // draw() run for real, with the page's globals stubbed, so that any way of
   // taking the wrong card fails here and not only one spelling of it.
+  const draw = new Function(
+    "state", "snapshot", "isStuck", "render", "hintIdx", "window",
+    "stockEl", "wasteEl", "motion", "backCover",
+    `${pageFunction("draw")}\ndraw();`
+  );
   const drawNext = (stock) => {
     const state = { phase: "playing", stock: stock.slice(), waste: [], streak: 0, moves: 0 };
-    new Function("state", "snapshot", "isStuck", "render", "hintIdx", "window", `${pageFunction("draw")}\ndraw();`)(
-      state, () => {}, () => false, () => {}, null, {}
-    );
+    // The card flip reads the stock bounds and the newly rendered waste card.
+    draw(state, () => {}, () => false, () => {}, null, {},
+      { getBoundingClientRect: () => ({}) }, { lastElementChild: {} }, { flip() {} }, () => ({}));
     return state.waste[state.waste.length - 1];
   };
 
