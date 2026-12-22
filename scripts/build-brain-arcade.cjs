@@ -77,8 +77,11 @@ const base = 'https://www.snackpackuniverse.com/play/brain-games/'
 const cards = [...scope.arcadeGames,...web].map(g => {
   const url = new URL(g.url,base)
   url.searchParams.set('browse','hub=1')
+  // The painted area sits off-centre in some supplied pictures.
+  const style = g.shift?.some(Boolean)
+    ? ` style="object-position:${g.shift.map(v => (v*72).toFixed(1)+'px').join(' ')}"` : ''
   return `        <a class="game-tile" href="${escape(url.pathname+url.search+url.hash)}" data-catalog-id="${escape(g.id)}">
-          <img class="game-icon" src="${escape(new URL(g.image,base).pathname)}" width="72" height="72" alt="" loading="lazy">
+          <img class="game-icon" src="${escape(new URL(g.image,base).pathname)}" width="72" height="72" alt="" loading="lazy"${style}>
           <h3>${escape(g.name)}</h3>
           <p>${escape(g.description)}</p>
           <span class="game-play">${g.web?'Web':'Vol '+g.volume} · Play now →</span>

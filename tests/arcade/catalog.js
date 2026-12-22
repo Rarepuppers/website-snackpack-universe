@@ -130,7 +130,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#capture-chess",
     "solo": true,
     "image": "solo-pilots/capture-chess.png",
-    "tint": "#704226"
+    "tint": "#704226",
+    "shift": [
+      0,
+      0.012
+    ]
   },
   {
     "id": "coin-lines",
@@ -142,7 +146,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#coin-lines",
     "solo": true,
     "image": "solo-pilots/coin-lines.png",
-    "tint": "#83502c"
+    "tint": "#83502c",
+    "shift": [
+      0,
+      0.002
+    ]
   },
   {
     "id": "color-flood",
@@ -154,7 +162,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#color-flood",
     "solo": true,
     "image": "solo-pilots/color-flood.png",
-    "tint": "#096759"
+    "tint": "#096759",
+    "shift": [
+      0,
+      0.002
+    ]
   },
   {
     "id": "crate-tilt",
@@ -166,7 +178,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#crate-tilt",
     "solo": true,
     "image": "solo-pilots/crate-tilt-1.png",
-    "tint": "#774227"
+    "tint": "#774227",
+    "shift": [
+      0.154,
+      -0.061
+    ]
   },
   {
     "id": "crazy-eights",
@@ -190,7 +206,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#cross-sums",
     "solo": true,
     "image": "solo-pilots/cross-sums-5.png",
-    "tint": "#704091"
+    "tint": "#704091",
+    "shift": [
+      0.1,
+      -0.063
+    ]
   },
   {
     "id": "crossout",
@@ -202,7 +222,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#crossout",
     "solo": true,
     "image": "solo-pilots/crossout.png",
-    "tint": "#105e60"
+    "tint": "#105e60",
+    "shift": [
+      0,
+      0.002
+    ]
   },
   {
     "id": "crown-relay",
@@ -214,7 +238,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#crown-relay",
     "solo": true,
     "image": "solo-pilots/crown-relay.png",
-    "tint": "#6c4186"
+    "tint": "#6c4186",
+    "shift": [
+      0,
+      0.012
+    ]
   },
   {
     "id": "dice-jump",
@@ -226,7 +254,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#dice-jump",
     "solo": true,
     "image": "solo-pilots/dice-jump-3.png",
-    "tint": "#385389"
+    "tint": "#385389",
+    "shift": [
+      0.015,
+      -0.063
+    ]
   },
   {
     "id": "dice-latin",
@@ -238,7 +270,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#dice-latin",
     "solo": true,
     "image": "solo-pilots/dice-latin-4.png",
-    "tint": "#474384"
+    "tint": "#474384",
+    "shift": [
+      0.058,
+      -0.063
+    ]
   },
   {
     "id": "dice-tens",
@@ -250,7 +286,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#dice-tens",
     "solo": true,
     "image": "solo-pilots/dice-tens-3.png",
-    "tint": "#41488a"
+    "tint": "#41488a",
+    "shift": [
+      0.015,
+      -0.063
+    ]
   },
   {
     "id": "disc-sweep",
@@ -262,7 +302,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#disc-sweep",
     "solo": true,
     "image": "solo-pilots/disc-sweep.png",
-    "tint": "#086356"
+    "tint": "#086356",
+    "shift": [
+      0.002,
+      0
+    ]
   },
   {
     "id": "domino-hunt",
@@ -274,7 +318,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#domino-hunt",
     "solo": true,
     "image": "solo-pilots/domino-hunt-2.png",
-    "tint": "#155d60"
+    "tint": "#155d60",
+    "shift": [
+      -0.041,
+      -0.063
+    ]
   },
   {
     "id": "dominoes",
@@ -322,7 +370,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#gem-shift",
     "solo": true,
     "image": "solo-pilots/gem-shift.png",
-    "tint": "#12665b"
+    "tint": "#12665b",
+    "shift": [
+      0,
+      0.002
+    ]
   },
   {
     "id": "gem-turn",
@@ -334,7 +386,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#gem-turn",
     "solo": true,
     "image": "solo-pilots/gem-turn.png",
-    "tint": "#785036"
+    "tint": "#785036",
+    "shift": [
+      0,
+      0.002
+    ]
   },
   {
     "id": "gin-rummy",
@@ -358,7 +414,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#ice-glide",
     "solo": true,
     "image": "solo-pilots/ice-glide.png",
-    "tint": "#166587"
+    "tint": "#166587",
+    "shift": [
+      0.004,
+      0
+    ]
   },
   {
     "id": "kings-escape",
@@ -370,7 +430,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#kings-escape",
     "solo": true,
     "image": "solo-pilots/kings-escape.png",
-    "tint": "#754128"
+    "tint": "#754128",
+    "shift": [
+      -0.001,
+      0.012
+    ]
   },
   {
     "id": "knight-swap",
@@ -382,7 +446,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#knight-swap",
     "solo": true,
     "image": "solo-pilots/knight-swap-1.png",
-    "tint": "#644687"
+    "tint": "#644687",
+    "shift": [
+      -0.002,
+      0.011
+    ]
   },
   {
     "id": "knight-watch",
@@ -394,7 +462,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#knight-watch",
     "solo": true,
     "image": "solo-pilots/knight-watch-1.png",
-    "tint": "#65428a"
+    "tint": "#65428a",
+    "shift": [
+      0,
+      0.012
+    ]
   },
   {
     "id": "knights-tour",
@@ -406,7 +478,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#knights-tour",
     "solo": true,
     "image": "solo-pilots/knights-tour.png",
-    "tint": "#23548b"
+    "tint": "#23548b",
+    "shift": [
+      0,
+      0.012
+    ]
   },
   {
     "id": "lantern-flip",
@@ -418,7 +494,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#lantern-flip",
     "solo": true,
     "image": "solo-pilots/lantern-flip.png",
-    "tint": "#6842a1"
+    "tint": "#6842a1",
+    "shift": [
+      0,
+      0.004
+    ]
   },
   {
     "id": "last-bite",
@@ -430,7 +510,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#last-bite",
     "solo": true,
     "image": "solo-pilots/last-bite.png",
-    "tint": "#85482d"
+    "tint": "#85482d",
+    "shift": [
+      0,
+      0
+    ]
   },
   {
     "id": "lily-leap",
@@ -442,7 +526,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#lily-leap",
     "solo": true,
     "image": "solo-pilots/lily-leap.png",
-    "tint": "#13645f"
+    "tint": "#13645f",
+    "shift": [
+      0.001,
+      0.012
+    ]
   },
   {
     "id": "magic-square",
@@ -454,7 +542,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#magic-square",
     "solo": true,
     "image": "solo-pilots/magic-square.png",
-    "tint": "#5d4589"
+    "tint": "#5d4589",
+    "shift": [
+      -0.104,
+      0.079
+    ]
   },
   {
     "id": "mancala",
@@ -478,7 +570,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#marble-sweep",
     "solo": true,
     "image": "solo-pilots/marble-sweep.png",
-    "tint": "#096759"
+    "tint": "#096759",
+    "shift": [
+      0,
+      0.002
+    ]
   },
   {
     "id": "mirror-maze",
@@ -490,7 +586,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#mirror-maze",
     "solo": true,
     "image": "solo-pilots/mirror-maze.png",
-    "tint": "#12577a"
+    "tint": "#12577a",
+    "shift": [
+      -0.104,
+      0.079
+    ]
   },
   {
     "id": "morris",
@@ -514,7 +614,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#number-trail",
     "solo": true,
     "image": "solo-pilots/number-trail.png",
-    "tint": "#116c69"
+    "tint": "#116c69",
+    "shift": [
+      0.11,
+      -0.005
+    ]
   },
   {
     "id": "paint-trail",
@@ -526,7 +630,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#paint-trail",
     "solo": true,
     "image": "solo-pilots/paint-trail.png",
-    "tint": "#16626d"
+    "tint": "#16626d",
+    "shift": [
+      -0.032,
+      -0.005
+    ]
   },
   {
     "id": "pawn-rescue",
@@ -538,7 +646,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#pawn-rescue",
     "solo": true,
     "image": "solo-pilots/pawn-rescue.png",
-    "tint": "#764878"
+    "tint": "#764878",
+    "shift": [
+      0.001,
+      0.012
+    ]
   },
   {
     "id": "pearl-pairs",
@@ -550,7 +662,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#pearl-pairs",
     "solo": true,
     "image": "solo-pilots/pearl-pairs.png",
-    "tint": "#08655f"
+    "tint": "#08655f",
+    "shift": [
+      0.004,
+      0
+    ]
   },
   {
     "id": "peg-solitaire",
@@ -562,7 +678,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#peg-solitaire",
     "solo": true,
     "image": "solo-pilots/peg-solitaire.png",
-    "tint": "#096759"
+    "tint": "#096759",
+    "shift": [
+      0,
+      0.002
+    ]
   },
   {
     "id": "pipe-garden",
@@ -574,7 +694,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#pipe-garden",
     "solo": true,
     "image": "solo-pilots/pipe-garden-1.png",
-    "tint": "#15617b"
+    "tint": "#15617b",
+    "shift": [
+      0.131,
+      0.113
+    ]
   },
   {
     "id": "queens-garden",
@@ -586,7 +710,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#queens-garden",
     "solo": true,
     "image": "solo-pilots/queens-garden.png",
-    "tint": "#754687"
+    "tint": "#754687",
+    "shift": [
+      0.001,
+      0.012
+    ]
   },
   {
     "id": "river-run",
@@ -598,7 +726,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#river-run",
     "solo": true,
     "image": "solo-pilots/river-run-1.png",
-    "tint": "#11665d"
+    "tint": "#11665d",
+    "shift": [
+      0.083,
+      -0.008
+    ]
   },
   {
     "id": "rook-posts",
@@ -610,7 +742,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#rook-posts",
     "solo": true,
     "image": "solo-pilots/rook-posts.png",
-    "tint": "#85512e"
+    "tint": "#85512e",
+    "shift": [
+      0,
+      0.012
+    ]
   },
   {
     "id": "rook-sweep",
@@ -622,7 +758,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#rook-sweep",
     "solo": true,
     "image": "solo-pilots/rook-sweep.png",
-    "tint": "#754687"
+    "tint": "#754687",
+    "shift": [
+      0,
+      0.012
+    ]
   },
   {
     "id": "seven-drop",
@@ -634,7 +774,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#seven-drop",
     "solo": true,
     "image": "solo-pilots/seven-drop-3.png",
-    "tint": "#235692"
+    "tint": "#235692",
+    "shift": [
+      0.015,
+      -0.063
+    ]
   },
   {
     "id": "shikaku",
@@ -658,7 +802,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#skyline",
     "solo": true,
     "image": "solo-pilots/skyline-2.png",
-    "tint": "#575092"
+    "tint": "#575092",
+    "shift": [
+      -0.04,
+      -0.063
+    ]
   },
   {
     "id": "star-battle",
@@ -682,7 +830,11 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#sum-trail",
     "solo": true,
     "image": "solo-pilots/sum-trail-6.png",
-    "tint": "#0d656a"
+    "tint": "#0d656a",
+    "shift": [
+      0.11,
+      -0.005
+    ]
   },
   {
     "id": "tents",
@@ -706,6 +858,10 @@ globalThis.arcadeGames=[
     "url": "solo-pilots/index.html#treasure-map",
     "solo": true,
     "image": "solo-pilots/treasure-map.png",
-    "tint": "#805223"
+    "tint": "#805223",
+    "shift": [
+      -0.072,
+      0.008
+    ]
   }
 ];
