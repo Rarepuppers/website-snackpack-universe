@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "coin-lines": [
+      "felt",
+      "#83502c"
+    ],
+    "paint-trail": [
+      "night",
+      "#16626d"
+    ],
+    "pawn-rescue": [
+      "wood",
+      "#764878"
+    ],
     "gem-turn": [
       "felt",
       "#785036"

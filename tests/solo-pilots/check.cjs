@@ -570,3 +570,60 @@ for (const key of ['gem-turn','seven-drop','crown-relay']) {
   }
 }
 console.log('Verified clockwise gem turns, falling dice and unobstructed relay captures')
+
+for (const {board,n,moves} of boards['coin-lines']) {
+  const spaces = board.flatMap((v,i)=>v===0?[i]:[])
+  const coins = new Set()
+  let solutions = 0
+  function fill(k) {
+    if (coins.size === moves.length) {
+      for (let j=1;j<n;j++) {
+        if ([...coins].filter(i=>i%n===j).length !== board[j]-3) return
+        if ([...coins].filter(i=>Math.floor(i/n)===j).length !== board[j*n]-3) return
+      }
+      solutions++
+      return
+    }
+    for (let j=k;j<spaces.length;j++) {
+      const i=spaces[j]
+      if (coins.has(i-1) || coins.has(i-n)) continue
+      coins.add(i)
+      fill(j+1)
+      coins.delete(i)
+    }
+  }
+  fill(0)
+  assert.equal(solutions,1)
+}
+for (const {board,n,moves} of boards['paint-trail']) {
+  let head = board.indexOf(2)
+  const blank = new Set(board.flatMap((v,i)=>v===0?[i]:[]))
+  for (const to of moves) {
+    const dx = to%n - head%n, dy = Math.floor(to/n)-Math.floor(head/n)
+    assert.ok((dx===0)!==(dy===0))
+    const delta = Math.sign(dx)+n*Math.sign(dy)
+    while (head!==to) {
+      head+=delta
+      assert.ok(blank.delete(head))
+    }
+    if (!dx || Math.floor((head+delta)/n)===Math.floor(head/n)) assert.ok(!blank.has(head+delta))
+  }
+  assert.equal(blank.size,0)
+}
+for (const p of boards['pawn-rescue']) {
+  const {n,moves} = p, b = p.board.slice()
+  for (let j=0;j<moves.length;j+=2) {
+    const from=moves[j], to=moves[j+1], steps=moves.slice(0,j)
+    assert.equal(b[from],1)
+    assert.equal(Math.floor(from/n)-Math.floor(to/n),1)
+    assert.equal(Math.abs(from%n-to%n),b[to]===2?1:0)
+    assert.notEqual(b[to],1)
+    const selected = Solo.position('pawn-rescue',p,[...steps,from])
+    assert.deepEqual(selected.tap(from),steps)
+    assert.deepEqual(Solo.position('pawn-rescue',p,selected.tap(to)).undo,steps)
+    b[from]=0
+    b[to]=1
+  }
+  assert.ok(!b.includes(2))
+}
+console.log('Verified coin uniqueness, full sliding paths and pawn selection, captures and undo')
