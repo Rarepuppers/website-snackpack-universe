@@ -61,7 +61,8 @@ async function test(browser, key, width, root) {
         .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
     const before = await hintY()
     await tap('Hint')
-    const hintText = key === 'dice-latin' ? /^Set row/ : key === 'crate-tilt' ? /^Tilt (up|down|left|right)\.$/
+    const hintText = key === 'rook-posts' ? /^Place rook at row/ : key === 'sum-trail' ? /^Move (down|right) to add/
+      : key === 'skyline' || key === 'dice-latin' ? /^Set row/ : key === 'crate-tilt' ? /^Tilt (up|down|left|right)\.$/
       : key === 'gem-shift' ? /^Shift gem (row|column)/
       : key === 'pipe-garden' ? /^Tap row .* (once|twice|three times)\.$/
       : key === 'treasure-map' ? /^Flag row/

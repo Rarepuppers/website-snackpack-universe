@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has eight private solo routes in development or when exported locally with
+Each volume has nine private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/skyline | 24 unique skyline puzzles |
+| 2 | /game/sum-trail | 24 unique dice paths |
+| 3 | /game/rook-posts | 24 rook coverage puzzles |
 | 1 | /game/treasure-map | 24 unique flag layouts |
 | 2 | /game/river-run | 24 alternating river paths |
 | 3 | /game/knight-swap | 24 one-vacancy knight exchanges |

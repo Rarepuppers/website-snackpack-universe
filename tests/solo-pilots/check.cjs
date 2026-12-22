@@ -499,3 +499,40 @@ for (const { board, n, moves } of boards['knight-swap']) {
   assert.deepEqual(pieces, board.map(v => Math.floor(v / 10) % 3))
 }
 console.log('Verified unique treasure maps, alternating river jumps and knight destinations')
+
+for (const { n, board } of boards.skyline) {
+  const size = n - 2
+  const inner = board.filter((v,i) => i >= n && i < n*(n-1) && i%n && i%n !== n-1)
+  const solutions = Solo.latinSolutions(inner, size, 600).filter(solution => {
+    const full = board.slice()
+    solution.forEach((v,i) => full[(1+Math.floor(i/size))*n + 1+i%size] = v)
+    for (let i=1; i<n-1; i++) {
+      for (const [edge,d] of [[i,n],[i+n*(n-1),-n],[i*n,1],[i*n+n-1,-1]]) {
+        const heights = Array.from({length:size}, (_,k) => full[edge+d*(k+1)])
+        if (heights.filter((v,j) => heights.slice(0,j).every(w => w<v)).length !== full[edge]) return false
+      }
+    }
+    return true
+  })
+  assert.equal(solutions.length, 1)
+}
+for (const { n, board, moves } of boards['sum-trail']) {
+  const goal = moves.reduce((total,i) => total + board[i],0)
+  function count(i, left) {
+    if (i === board.length-1) return Number(left === board[i])
+    return (i%n < n-1 ? count(i+1,left-board[i]) : 0) + (i+n < board.length ? count(i+n,left-board[i]) : 0)
+  }
+  assert.equal(count(0,goal),1)
+}
+for (const { n, board, moves } of boards['rook-posts']) {
+  const covered = new Set()
+  for (const i of moves) {
+    assert.ok(!board[i] && !covered.has(i))
+    covered.add(i)
+    for (const d of [1,-1,n,-n]) {
+      for (let j=i+d; board[j]===0 && (j%n===i%n || Math.floor(j/n)===Math.floor(i/n)); j+=d) covered.add(j)
+    }
+  }
+  assert.equal(covered.size,board.filter(v=>!v).length)
+}
+console.log('Verified skyline uniqueness, unique path totals and rook sightlines')

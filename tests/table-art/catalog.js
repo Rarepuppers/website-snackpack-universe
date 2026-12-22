@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "skyline": [
+      "felt",
+      "#575092"
+    ],
+    "sum-trail": [
+      "night",
+      "#0d656a"
+    ],
+    "rook-posts": [
+      "wood",
+      "#85512e"
+    ],
     "treasure-map": [
       "felt",
       "#805223"
