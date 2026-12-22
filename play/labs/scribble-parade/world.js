@@ -136,6 +136,13 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
   special(p) {
     if (p.special !== "popcorn") {
       const trick = {
+        "maple-stretch": ["leaf", "wave", "dance"],
+        "french-toast": ["cookie", "spin", "wave"],
+        "lionnaise": ["flower", "dance", "spin"],
+        "vincent-van-mouse": ["drop", "spin", "hop"],
+        "professor-hooten": ["star", "wave", "hop"],
+        "captain-beakon": ["cloud", "wave", "spin"],
+
         "ted-e-bear": ["heart","wave","giggle"], "foxy-lox": ["drop","spin","wave"],
         "panda-cake": ["cookie","hop","giggle"], "pork-ulele": ["star","wave","dance"],
         "eggs-benedict": ["sun","spin","hop"], "honey-beats": ["star","dance","hop"],

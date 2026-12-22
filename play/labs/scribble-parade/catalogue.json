@@ -25,6 +25,12 @@
       "special": "hop-tart"
     },
     {
+      "id": "maple-stretch",
+      "name": "Maple Stretch",
+      "free": true,
+      "special": "maple-stretch"
+    },
+    {
       "id": "panda-cake",
       "name": "Panda-Cake",
       "free": false,
@@ -95,6 +101,36 @@
       "name": "Shelly-Pop",
       "free": false,
       "special": "shelly-pop"
+    },
+    {
+      "id": "french-toast",
+      "name": "French-Toast",
+      "free": false,
+      "special": "french-toast"
+    },
+    {
+      "id": "lionnaise",
+      "name": "Lionnaise",
+      "free": false,
+      "special": "lionnaise"
+    },
+    {
+      "id": "vincent-van-mouse",
+      "name": "Vincent Van Mouse",
+      "free": false,
+      "special": "vincent-van-mouse"
+    },
+    {
+      "id": "professor-hooten",
+      "name": "Professor Hooten",
+      "free": false,
+      "special": "professor-hooten"
+    },
+    {
+      "id": "captain-beakon",
+      "name": "Captain Beakon",
+      "free": false,
+      "special": "captain-beakon"
     }
   ],
   "places": [
@@ -183,6 +219,322 @@
     {
       "id": "cake",
       "name": "Cupcake hat",
+      "free": false
+    }
+  ],
+  "previousPals": [
+    "hop-tart",
+    "foxy-lox",
+    "honey-beats",
+    "shelly-pop",
+    "sub-zero",
+    "tick-tusk"
+  ],
+  "drawings": [
+    {
+      "id": "corgi",
+      "name": "Corgi-on-the-Cob",
+      "free": true
+    },
+    {
+      "id": "hop-tart",
+      "name": "Hop-Tart",
+      "free": true
+    },
+    {
+      "id": "maple-stretch",
+      "name": "Maple Stretch",
+      "free": true
+    },
+    {
+      "id": "octo-pop",
+      "name": "Octo-Pop",
+      "free": true
+    },
+    {
+      "id": "cupcake",
+      "name": "Party Cupcake",
+      "free": true
+    },
+    {
+      "id": "cocoa",
+      "name": "Cosy Cocoa",
+      "free": true
+    },
+    {
+      "id": "rocket",
+      "name": "Moon Rocket",
+      "free": true
+    },
+    {
+      "id": "sailboat",
+      "name": "Little Sailboat",
+      "free": true
+    },
+    {
+      "id": "butterfly",
+      "name": "Butterfly",
+      "free": true
+    },
+    {
+      "id": "rainbow",
+      "name": "Rainbow Hearts",
+      "free": true
+    },
+    {
+      "id": "sundae",
+      "name": "Berry Sundae",
+      "free": false
+    },
+    {
+      "id": "toast",
+      "name": "Happy Toast",
+      "free": false
+    },
+    {
+      "id": "pizza",
+      "name": "Pizza Party",
+      "free": false
+    },
+    {
+      "id": "donut",
+      "name": "Sprinkle Ring",
+      "free": false
+    },
+    {
+      "id": "pancakes",
+      "name": "Pancake Stack",
+      "free": false
+    },
+    {
+      "id": "lemonade",
+      "name": "Lemonade",
+      "free": false
+    },
+    {
+      "id": "picnic",
+      "name": "Picnic Basket",
+      "free": false
+    },
+    {
+      "id": "balloon",
+      "name": "Up in the Clouds",
+      "free": false
+    },
+    {
+      "id": "train",
+      "name": "Puffing Train",
+      "free": false
+    },
+    {
+      "id": "car",
+      "name": "Heart Car",
+      "free": false
+    },
+    {
+      "id": "submarine",
+      "name": "Bubble Submarine",
+      "free": false
+    },
+    {
+      "id": "plane",
+      "name": "Sky Explorer",
+      "free": false
+    },
+    {
+      "id": "lighthouse",
+      "name": "Harbour Light",
+      "free": false
+    },
+    {
+      "id": "castle",
+      "name": "Star Castle",
+      "free": false
+    },
+    {
+      "id": "garden",
+      "name": "Flower Garden",
+      "free": false
+    },
+    {
+      "id": "mushroom",
+      "name": "Mushroom Cottage",
+      "free": false
+    },
+    {
+      "id": "whale",
+      "name": "Baby Whale",
+      "free": false
+    },
+    {
+      "id": "snail",
+      "name": "Garden Snail",
+      "free": false
+    },
+    {
+      "id": "beehive",
+      "name": "Honey Hive",
+      "free": false
+    },
+    {
+      "id": "moon",
+      "name": "Sleepy Moon",
+      "free": false
+    },
+    {
+      "id": "tree",
+      "name": "Berry Tree",
+      "free": false
+    },
+    {
+      "id": "fish",
+      "name": "Bubble Fish",
+      "free": false
+    },
+    {
+      "id": "ted-e-bear",
+      "name": "Ted-E-Bear",
+      "free": false
+    },
+    {
+      "id": "foxy-lox",
+      "name": "Foxy-Lox",
+      "free": false
+    },
+    {
+      "id": "panda-cake",
+      "name": "Panda-Cake",
+      "free": false
+    },
+    {
+      "id": "pork-ulele",
+      "name": "Pork-ulele",
+      "free": false
+    },
+    {
+      "id": "eggs-benedict",
+      "name": "Eggs-Benedict",
+      "free": false
+    },
+    {
+      "id": "honey-beats",
+      "name": "Honey-Beats",
+      "free": false
+    },
+    {
+      "id": "belgian-waffle",
+      "name": "Belgian-Waffle",
+      "free": false
+    },
+    {
+      "id": "fe-line-mignon",
+      "name": "Fe-Line-Mignon",
+      "free": false
+    },
+    {
+      "id": "nutmeg",
+      "name": "Nutmeg",
+      "free": false
+    },
+    {
+      "id": "sub-zero",
+      "name": "Sub-Zero",
+      "free": false
+    },
+    {
+      "id": "tick-tusk",
+      "name": "Tick-Tusk",
+      "free": false
+    },
+    {
+      "id": "stripe-scout",
+      "name": "Stripe-Scout",
+      "free": false
+    },
+    {
+      "id": "shelly-pop",
+      "name": "Shelly-Pop",
+      "free": false
+    },
+    {
+      "id": "french-toast",
+      "name": "French-Toast",
+      "free": false
+    },
+    {
+      "id": "lionnaise",
+      "name": "Lionnaise",
+      "free": false
+    },
+    {
+      "id": "vincent-van-mouse",
+      "name": "Vincent Van Mouse",
+      "free": false
+    },
+    {
+      "id": "professor-hooten",
+      "name": "Professor Hooten",
+      "free": false
+    },
+    {
+      "id": "captain-beakon",
+      "name": "Captain Beakon",
+      "free": false
+    }
+  ],
+  "combos": [
+    {
+      "id": "captain",
+      "name": "Picnic captain",
+      "gifts": [
+        "hat",
+        "flag"
+      ],
+      "free": true
+    },
+    {
+      "id": "sky",
+      "name": "Up in the air",
+      "gifts": [
+        "kite",
+        "balloon"
+      ],
+      "free": true
+    },
+    {
+      "id": "garden",
+      "name": "Garden visitor",
+      "gifts": [
+        "flowers",
+        "butterfly"
+      ],
+      "free": false
+    },
+    {
+      "id": "show",
+      "name": "Moonlight show",
+      "gifts": [
+        "crown",
+        "wand"
+      ],
+      "free": false
+    },
+    {
+      "id": "harbour",
+      "name": "Harbour day",
+      "gifts": [
+        "boat",
+        "beach-ball"
+      ],
+      "free": false
+    },
+    {
+      "id": "birthday",
+      "name": "Birthday picnic",
+      "gifts": [
+        "cake",
+        "balloon"
+      ],
       "free": false
     }
   ]

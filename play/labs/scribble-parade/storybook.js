@@ -15,7 +15,7 @@ export function storybook(pictures, saveIndex) {
   function add(p, paper, scene) {
     const key = "book-" + p.id;
     // toBlob snapshots both canvases before another drawing can replace them.
-    const files = Promise.all([store.blob(paper, "image/jpeg"), store.blob(scene, "image/jpeg")]);
+    const files = Promise.all([store.blob(paper, "image/jpeg"), scene ? store.blob(scene, "image/jpeg") : null]);
     pending = pending.then(async () => {
       const [drawing, photo] = await files;
       if (!pictures().includes(p)) return;
@@ -29,7 +29,7 @@ export function storybook(pictures, saveIndex) {
   }
   function reset() {
     gate.hidden = true; $("answer").value = ""; status.textContent = "";
-    $("exportChoice").value = "both";
+    $("exportChoice").value = $("exportChoice").hidden ? "drawing" : "both";
   }
   function close() {
     ++version; reset(); record = null;
@@ -50,14 +50,19 @@ export function storybook(pictures, saveIndex) {
     c.width = 1800; c.height = 900;
     try {
       const data = await store.get("book-" + page.id);
-      const [left, right] = await Promise.all([data.drawing, data.photo].map(store.picture));
+      const [left, right] = await Promise.all([data.drawing, data.photo].filter(Boolean).map(store.picture));
       try {
         if (version !== ticket) return;
-        const ctx = c.getContext("2d"), side = Math.min(right.width,right.height);
+        modal.classList.toggle("single", !right);
+        $("exportChoice").hidden = !right;
+        $("exportChoice").value = right ? "both" : "drawing";
+        c.setAttribute("aria-label", right ? "Drawing and 3D scene" : "Colouring book picture");
+        c.width = right ? 1800 : 900;
+        const ctx = c.getContext("2d"), side = right && Math.min(right.width,right.height);
         ctx.drawImage(left,0,0,900,900);
-        ctx.drawImage(right,(right.width-side)/2,(right.height-side)/2,side,side,900,0,900,900);
+        if (right) ctx.drawImage(right,(right.width-side)/2,(right.height-side)/2,side,side,900,0,900,900);
         record = data; $("exportPage").disabled = false;
-      } finally { left.close(); right.close(); }
+      } finally { left.close(); right?.close(); }
     } catch { if (ticket === version) status.textContent = "Couldn’t open this page."; }
   }
   async function read(id) {
@@ -87,7 +92,7 @@ export function storybook(pictures, saveIndex) {
     gate.hidden = false; $("answer").focus(); gate.scrollIntoView({block:"nearest"});
   }
   function image() {
-    const mode = $("exportChoice").value;
+    const mode = record.photo ? $("exportChoice").value : "drawing";
     return mode === "both" ? store.blob($("spread"),"image/jpeg") : Promise.resolve(record[mode]);
   }
   $("exportPage").onclick = async () => {
@@ -103,7 +108,7 @@ export function storybook(pictures, saveIndex) {
     if (gate.hidden || !record) return;
     if (Number($("answer").value) !== sum) { challenge(); status.textContent = "Try this one."; return; }
     gate.hidden = true; status.textContent = "";
-    const kind = $("exportChoice").value;
+    const kind = record.photo ? $("exportChoice").value : "drawing";
     try {
       const file = new File([await image()],"Scribble-"+kind+".jpg",{type:"image/jpeg"});
       if (e.submitter === $("sendFile") && navigator.canShare?.({files:[file]})) {

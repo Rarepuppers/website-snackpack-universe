@@ -35,6 +35,7 @@
 
 <button id="dream" hidden><img alt=""><i></i><i></i></button>
 <nav id="outside" aria-label="Playing" hidden>
+  <button id="comboNext" hidden></button>
   <button id="back" aria-label="Colour some more"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#ffc557" d="M5 24L23 7V16H40Q44 16 44 20V28Q44 32 40 32H23V41Z"/></svg></button>
   <button id="parade" aria-label="Start the parade" aria-pressed="false" hidden><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#fb7667" d="M7 6V42M8 8Q16 2 25 9T43 8V30Q35 37 25 30T8 29Z"/><path style="fill:#ffc557" d="M8 16Q16 10 25 17T43 16V23Q35 30 25 23T8 22Z"/></svg></button>
   <button id="night" aria-label="Bedtime" aria-pressed="false"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#ffc557" d="M28 5C1 2 0 42 24 43Q38 43 43 28C26 36 15 15 28 5Z"/><path style="fill:none" d="M36 5V19M29 12H43"/></svg></button>
@@ -45,7 +46,16 @@
 <button id="mute" aria-label="Sound" aria-pressed="true"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#7ecbee" d="M6 17H14L25 7V41L14 31H6Z"/><g class="on"><path style="fill:none" d="M32 16Q39 24 32 32M38 10Q49 24 38 38"/></g><g class="off"><path style="fill:none" d="M32 18L43 30M32 30L43 18"/></g></svg></button>
 <section id="shelf" aria-label="My pals" hidden>
   <header><button id="close" aria-label="Back to colouring"><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path style="fill:#ffc557" d="M5 24L23 7V16H40Q44 16 44 20V28Q44 32 40 32H23V41Z"/></svg></button><button id="library" hidden>My book <span id="totalPages"></span></button><button class="small" id="grown" aria-label="Grown-ups" hidden><svg width="48" height="48" viewBox="0 0 48 48" stroke="#542e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="17" cy="14" r="8" fill="#fff5d9"/><path style="fill:#46b6a8" d="M4 41V35Q5 23 17 23T30 35V41Z"/><circle cx="35" cy="23" r="6" fill="#fff5d9"/><path style="fill:#ffc557" d="M26 41Q26 30 35 30T44 41Z"/></svg></button></header>
-  <div class="scroll"><div id="pages" class="row"></div><div id="gifts" class="row"></div><div id="places" class="row" hidden></div><div id="album" class="row"></div><div id="photos" class="row"></div></div>
+  <nav id="sections" aria-label="Choose a book">
+    <button data-section="pals" aria-pressed="true">3D pals</button>
+    <button data-section="flat">2D book</button>
+    <button data-section="pairs">Gift pairs</button>
+    <button data-section="mine">Album</button>
+  </nav>
+  <div class="scroll">
+    <div id="flatShelf" hidden><button id="today"></button><div id="drawings" class="row"></div></div>
+    <div id="duos" class="row" hidden></div>
+    <div id="palShelf"><div id="pages" class="row"></div><div id="gifts" class="row"></div><div id="places" class="row" hidden></div></div><div id="savedShelf"><div id="album" class="row"></div><div id="photos" class="row"></div></div></div>
 </section>
 <dialog id="storybook" aria-label="My colouring book">
   <div class="storyTop"><button id="closeBook" aria-label="Back">←</button><strong>My colouring book</strong><span id="pageNo"></span></div>

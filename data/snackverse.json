@@ -641,6 +641,17 @@
       "bio": "Four tin ponies turn around the middle and keep firing until each one is unbolted.",
       "kind": "machine",
       "villain": true
+    },
+    {
+      "id": "maple-stretch",
+      "name": "Maple Stretch",
+      "role": "Picnic decorator",
+      "place": "snack-village",
+      "appearances": [
+        "scribble-parade"
+      ],
+      "bio": "Look for a tall giraffe with a teal scarf and warm brown spots. Maple Stretch hangs the children’s drawings from the high branches above the picnic blanket.",
+      "kind": "animal"
     }
   ],
   "places": [
@@ -1220,12 +1231,14 @@
       "snackpack-brain-games-vol-2"
     ],
     "french-toast": [
-      "snack-karts"
+      "snack-karts",
+      "scribble-parade"
     ],
     "captain-beakon": [
       "snack-karts",
       "snackpack-brain-games",
-      "snackpack-brain-games-vol-2"
+      "snackpack-brain-games-vol-2",
+      "scribble-parade"
     ],
     "octo-pop": [
       "snack-karts",
@@ -1353,10 +1366,17 @@
       "snackpack-brain-games"
     ],
     "professor-hooten": [
-      "snackpack-brain-games-vol-2"
+      "snackpack-brain-games-vol-2",
+      "scribble-parade"
     ],
     "polly-roger": [
       "snackpack-brain-games-vol-2"
+    ],
+    "vincent-van-mouse": [
+      "scribble-parade"
+    ],
+    "lionnaise": [
+      "scribble-parade"
     ]
   },
   "alsoKnownAs": {

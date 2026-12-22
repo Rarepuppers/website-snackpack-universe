@@ -6,7 +6,7 @@ import { prepare } from "./toy.js";
 const gl = new GLTFLoader(), kits = {};
 export const model = async (folder, file) => gl.parseAsync(await bytes(folder, file), "");
 export const kit = (id, legacy = false) => {
-  const folder = (legacy ? "legacy/" : "") + "pals/" + id;
+  const folder = (legacy === 2 ? "legacy/v2/" : legacy ? "legacy/" : "") + "pals/" + id;
   return kits[folder] ||= load(id, folder).catch(e => { delete kits[folder]; throw e; });
 };
 async function load(id, folder) {
