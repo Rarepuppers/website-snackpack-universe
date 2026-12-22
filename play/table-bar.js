@@ -21,6 +21,9 @@
  *     onOpen, onClose                  // optional, e.g. to hold the clock
  *   });
  *
+ * A page can also hold a control row (.game-toolbar.tb-row) with a .tb-mode
+ * button, and a hidden .tb-game with the choices that button opens.
+ *
  * Choices stay in this browser. Nothing is sent anywhere: a problem report is
  * a draft in the player's own email app.
  */
@@ -181,6 +184,26 @@
     body.appendChild(report);
 
     syncs.forEach(function (sync) { sync(); });
+
+    // ── Game options: the page's own .tb-game, opened by its mode button
+    var choices = document.querySelector(".tb-game"), mode = document.querySelector(".tb-mode");
+    if (choices && mode) {
+      var options = panel("tb-options", "Game options"), picks = choices.querySelectorAll(".seg").length;
+      options.querySelector(".tb-body").appendChild(choices);
+      choices.hidden = false;
+      var describe = function () {
+        var on = Array.from(choices.querySelectorAll(".seg [aria-pressed=true]"), function (b) { return b.textContent; }).join(" · ");
+        if (on) mode.textContent = on;
+        mode.setAttribute("aria-label", "Game options" + (on ? ": " + on : ""));
+      };
+      describe();
+      new MutationObserver(describe).observe(choices, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
+      mode.onclick = function () { open(options); };
+      // One choice is one tap. Two groups stay open so both can be set.
+      choices.addEventListener("click", function (e) {
+        if (e.isTrusted && e.target.closest(picks === 1 ? ".seg button, [data-tb-close]" : "[data-tb-close]")) options.close();
+      });
+    }
 
     // ── Restart
     var confirm = panel("tb-restart", "Start again?");

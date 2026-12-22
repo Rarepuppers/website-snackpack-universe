@@ -33,6 +33,92 @@ body:has(.tb-bar) .page-hero-card h1 { text-align: left; }
 @media (hover: hover) { .tb-icon:hover, .tb-close:hover { background: var(--line); } }
 .tb-icon:focus-visible, .tb-dialog :is(button, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 
+/* ── Control row ── scores as plain text, then quiet buttons. Only a real next
+   step, such as Resume game, is dark. */
+.game-stage .tb-row { flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
+.tb-row .game-readout { flex: 1 1 auto; flex-wrap: nowrap; gap: 16px; }
+.tb-row .readout-chip { display: grid; gap: 1px; min-height: 0; padding: 0; border-radius: 0; background: none; font-size: 1.02rem; line-height: 1.2; white-space: nowrap; }
+.tb-row .readout-chip span { font-size: .75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.tb-row .game-controls { flex-wrap: nowrap; gap: 6px; margin-left: auto; }
+.tb-row :is(.btn-game, .tb-mode) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px;
+  border: 0; border-radius: 13px; background: var(--line); background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink); font: 600 .92rem/1.1 var(--sans); white-space: nowrap; cursor: pointer; transition: background .15s;
+}
+.tb-row .btn-game--primary { background: var(--accent-soft); }
+.tb-row :is(.btn-game, .tb-mode):focus-visible { transform: none; outline: 3px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) {
+  .tb-row :is(.btn-game, .tb-mode):not(:disabled):hover { transform: none; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+}
+.tb-row .btn-game:disabled { opacity: .42; }
+.tb-row .btn-game::before, .tb-mode::after { content: ""; flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.tb-row [id$="-undo"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5 4 9l4 4M4.5 9H14a5.5 5.5 0 0 1 0 11h-3'/%3E%3C/svg%3E"); }
+.tb-row [id$="-redo"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 5 4 4-4 4M19.5 9H10a5.5 5.5 0 0 0 0 11h3'/%3E%3C/svg%3E"); }
+.tb-row [id$="-hint"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5h6M10 21h4M12 3a6.3 6.3 0 0 0-3.6 11.4c.5.4.8.9.8 1.6h5.6c0-.7.3-1.2.8-1.6A6.3 6.3 0 0 0 12 3Z'/%3E%3C/svg%3E"); }
+.tb-row [id$="-new"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
+.tb-mode { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E"); }
+.tb-mode::after { width: 13px; height: 13px; }
+@media (max-width: 560px) {
+  .tb-row .game-readout { gap: 13px; }
+  .tb-row .tb-mode { min-height: 44px; padding: 0 11px; font-size: .86rem; }
+  .tb-row .game-controls { flex: 1 1 100%; margin: 0; }
+  .tb-row .game-controls .btn-game { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: .86rem; gap: 5px; }
+}
+/* Four buttons: smaller icons, so the words fit. */
+@media (max-width: 430px) {
+  .tb-row .game-controls:has(> :nth-child(4)) .btn-game { gap: 3px; padding: 0 2px; font-size: .82rem; }
+  .tb-row .game-controls:has(> :nth-child(4)) .btn-game::before { width: 15px; height: 15px; }
+}
+/* One button shares its row with the mode; the scores take the row above. */
+@media (max-width: 560px) {
+  .tb-row:has(.game-controls > :only-child) .game-readout { flex-basis: 100%; }
+  .tb-row:has(.game-controls > :only-child) :is(.game-controls, .tb-mode) { flex: 1 1 auto; }
+}
+/* Two scores leave room for a single row when Undo and Hint are icons. */
+@media (min-width: 384px) and (max-width: 560px) {
+  .game-stage .tb-row:has(.readout-chip:nth-child(2):last-child) { flex-wrap: nowrap; gap: 5px; }
+  .tb-row:has(.readout-chip:nth-child(2):last-child) .game-readout { gap: 8px; }
+  .tb-row:has(.readout-chip:nth-child(2):last-child) .tb-mode { padding: 0 8px; gap: 4px; }
+  .tb-row:has(.readout-chip:nth-child(2):last-child) .game-controls, .tb-row:has(.readout-chip:nth-child(2):last-child) .game-controls .btn-game { flex: 0 0 auto; gap: 4px; }
+  .tb-row:has(.readout-chip:nth-child(2):last-child) .game-controls :is([id$="-undo"], [id$="-hint"]) { width: 44px; padding: 0; gap: 0; font-size: 0; }
+  .tb-row:has(.readout-chip:nth-child(2):last-child) .game-controls [id$="-new"] { padding: 0 8px; }
+  .tb-row:has(.readout-chip:nth-child(2):last-child) .game-controls [id$="-new"]::before { content: none; }
+}
+@media (max-width: 374px) {
+  .game-stage .tb-row { column-gap: 8px; }
+  .tb-row .game-readout { gap: 9px; }
+  .tb-row .tb-mode { padding: 0 9px; gap: 4px; }
+  .tb-row .game-controls .btn-game:nth-last-child(n+4), .tb-row .game-controls .btn-game:nth-last-child(n+4) ~ .btn-game { flex-direction: column; gap: 2px; font-size: .76rem; min-height: 48px; } }
+@media (forced-colors: active) { .tb-row :is(.btn-game, .tb-mode) { border: 1px solid; } .tb-row .btn-game::before, .tb-mode::after { background: ButtonText; } }
+
+/* The saved-game prompt keeps to one short strip. */
+body:has(.tb-bar) .sp-resume { margin: 0 0 10px; padding: 10px 12px 10px 16px; border: 0; }
+@media (max-width: 620px) { body:has(.tb-bar) .sp-resume { gap: 8px; padding: 10px 12px; } body:has(.tb-bar) .sp-resume span { display: none; } }
+
+/* ── Game options ── */
+.tb-game h3 { margin: 4px 0 8px; font: 700 1rem/1.3 var(--sans); }
+.tb-game p { margin: 8px 0 16px; font-size: .88rem; color: var(--muted); }
+.tb-game .seg { display: flex; margin-bottom: 16px; border-radius: 15px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.tb-game .seg:has(+ p) { margin-bottom: 0; }
+.tb-game .seg button { flex: 1 1 0; min-height: 44px; padding: 0 6px; border-radius: 11px; }
+.tb-game .seg button[aria-pressed="true"] { background: #1c7d68; color: #fff; box-shadow: none; }
+.tb-pick { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: 600 1rem/1.3 var(--sans); text-align: left; cursor: pointer; }
+.tb-game > .tb-pick:first-child { border-top: 0; }
+.tb-pick small { display: block; font-size: .82rem; font-weight: 400; color: var(--muted); }
+.tb-pick::after { content: ""; flex: none; width: 50px; height: 30px; border-radius: 99px; background: radial-gradient(circle at 15px 50%, #fff 12px, #0000 12.5px) var(--muted); }
+.tb-pick[aria-pressed="true"]::after { background: radial-gradient(circle at 35px 50%, #fff 12px, #0000 12.5px) #1c7d68; }
+@media (forced-colors: active) { .tb-pick::after { forced-color-adjust: none; } .tb-game .seg button[aria-pressed="true"] { outline: 2px solid Highlight; } }
+button.tb-link { width: 100%; padding: 0; border-width: 1px 0 0; background: none; font: 600 1rem/1.5 var(--sans); text-decoration: underline; cursor: pointer; }
+
+.tb-tables.tb-backs { display: block; min-width: 0; }
+.tb-backs div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px 6px; }
+.tb-backs label { font-size: .74rem; }
+.tb-backs label img { width: 48px; margin: 5px auto 6px; aspect-ratio: 128/179; border-radius: 7px; }
+@media (max-width: 560px) {
+  .tb-backs div { display: flex; gap: 8px; margin-inline: -20px; padding: 0 20px 6px; overflow-x: auto; scrollbar-width: none; }
+  .tb-backs label { flex: 0 0 66px; }
+}
+
 /* ── Panels ── */
 .tb-dialog {
   width: min(520px, calc(100vw - 24px)); max-height: min(86dvh, 760px); margin: auto; padding: 0;

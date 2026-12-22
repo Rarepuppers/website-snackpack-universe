@@ -31,10 +31,7 @@ for (const width of [320,390,620,621,1280]) {
       expect(issues).toEqual([]);
     }
     await checkLayout();
-    await page.locator('select[aria-label="Card back"]').evaluate(el => {
-      el.value = "classic-navy";
-      el.dispatchEvent(new Event("change",{bubbles:true}));
-    });
+    await page.locator('[name=sp-card-back][value=classic-navy]').evaluate(el => el.click());
     await expect(draw).toHaveCSS("background-image",/classic-navy/);
     await draw.press("Enter");
     await expect(draw).toBeFocused();

@@ -64,7 +64,8 @@ test("Klondike Daily uses a verified seed for both draws and keeps free play sep
   await page.clock.runFor(100);
   await page.locator("[data-resume]").click();
   await expect(page.locator("#sol-waste .sol-card")).toHaveCount(3);
-  await page.locator("#sol-restart").click();
+  await page.getByRole("button", { name: "Restart game", exact: true }).click();
+  if (await page.locator("#tb-restart").isVisible()) await page.locator("[data-restart]").click();
   await expect(page.locator("#sol-deal")).toHaveText(seed);
   await page.goto("/play/solitaire/?daily=2026-12-17");
   await expect(page.locator("#sol-deal")).not.toHaveText(seed);

@@ -79,8 +79,6 @@ async function check(browser,width){
   assert.equal(await p.locator('.fc-pile.legal').count(),1)
   await p.locator('.fc-pile.legal').tap()
   assert.equal(await moves(),'1')
-  const options=p.locator('.sp-options-toggle')
-  if(await options.isVisible())await options.tap()
   // With one-tap off, a tap selects and a second tap chooses the spot.
   await p.locator('#fc-undo').tap()
   await p.getByRole('button',{name:'Table settings'}).tap()
@@ -101,6 +99,8 @@ async function check(browser,width){
   assert.deepEqual(marks,['none','"+"','"+"','"+"'])
   await settled()
   await shot(p,'freecell-parked-'+width)
+  assert.equal(await p.locator('.sp-options-toggle').count(),0)
+  assert.ok((await p.locator('.tb-row').boundingBox()).height<=(width>500?52:106))
   await p.getByRole('button',{name:'Table settings'}).tap()
   await p.locator('#fc-aces').tap()
   await p.locator('#fc-large').tap()
@@ -108,7 +108,9 @@ async function check(browser,width){
   await p.locator('#tb-settings .tb-close').tap()
   assert.ok(await p.locator('.fc-board').evaluate(b=>b.scrollWidth<=b.clientWidth+1))
   for (const count of [1,2,4]){
+    await p.locator('.tb-mode').tap()
     await p.locator('[data-cells="'+count+'"]').tap()
+    assert.match(await p.locator('.tb-mode').innerText(),new RegExp('^'+count+' cell'))
     assert.equal(await p.locator('#fc-top .fc-pile[data-type=free]').count(),count)
     assert.match(await p.locator('#fc-verified').innerText(),new RegExp('solved with '+count+' free cell'))
     assert.equal(await p.locator('#fc-cascades .fc-card').count(),52)

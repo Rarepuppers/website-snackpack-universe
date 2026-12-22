@@ -267,8 +267,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Cards in TriPeaks are real buttons and the covered ones are disabled, so Tab already steps through exactly the cards that are currently playable; a keyboard-grid.js cursor would instead walk all 28, most of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space turns the next card, which is the only move when nothing is playable. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage" style="max-width:740px;" data-no-keyboard-reason="Cards in TriPeaks are real buttons and the covered ones are disabled, so Tab already steps through exactly the cards that are currently playable; a keyboard-grid.js cursor would instead walk all 28, most of them dead. Enter or Space plays the focused card. The stock is its own Tab stop and Enter or Space turns the next card, which is the only move when nothing is playable. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="tp-score">0</b></span>
             <span class="readout-chip"><span>Streak</span><b id="tp-streak" class="tp-streak">0</b></span>
@@ -276,11 +276,17 @@
             <span class="readout-chip"><span>Stock</span><b id="tp-stock-count">23</b></span>
             <span class="readout-chip"><span>Best</span><b id="tp-best">&mdash;</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <button class="btn-game" id="tp-wrap" type="button" aria-pressed="false" title="King and Ace count as neighbours">Round the corner</button>
-            <button class="btn-game" id="tp-daily" type="button" aria-pressed="false" title="Everyone gets the same deal today">Daily</button>
+            <button class="btn-game" id="tp-undo" type="button">Undo</button>
+            <button class="btn-game" id="tp-hint" type="button">Hint</button>
             <button class="btn-game btn-game--primary" id="tp-new" type="button">New deal</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <button class="tb-pick" id="tp-wrap" type="button" aria-pressed="false"><span>Round the corner<small>King and ace count as neighbours.</small></span></button>
+          <button class="tb-pick" id="tp-daily" type="button" aria-pressed="false" data-tb-close><span>Daily deal<small>Everyone gets the same deal today.</small></span></button>
         </div>
         <p class="game-status" id="tp-status" aria-live="polite">Dealing&hellip;</p>
 
@@ -298,10 +304,6 @@
           </div>
         </div>
 
-        <div class="th-actions" style="margin-top:16px;">
-          <button class="btn-game" id="tp-undo" type="button">Undo</button>
-          <button class="btn-game" id="tp-hint" type="button">Hint</button>
-        </div>
       </div>
     </div>
   </section>
@@ -667,7 +669,7 @@
 
   function showBest() {
     var b = localStorage.getItem(BEST_KEY);
-    document.getElementById("tp-best").textContent = b ? b + " pts" : "—";
+    document.getElementById("tp-best").textContent = b || "—";
   }
 
   function finish() {

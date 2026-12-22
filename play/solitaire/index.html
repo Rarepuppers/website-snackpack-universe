@@ -102,12 +102,6 @@
   body:has(.game-stage) main > section:has(.game-stage) { padding-top: 0; }
   main > section:has(.game-stage) > .shell { width: calc(100% - 8px); }
   body:has(.game-stage) .game-stage { padding: 5px; border-radius: 16px; }
-  .game-stage .game-toolbar { justify-content: center; gap: 4px; margin-bottom: 4px; }
-  .game-stage :is(.game-readout,.game-controls) { gap: 3px; justify-content: center; }
-  .game-stage .readout-chip { font-size: .84rem; line-height: 1.1; display: grid; gap: 2px; text-align: center; background: none; padding: 0 4px; }
-  .game-stage .readout-chip span { font-size: .7rem; }
-  .game-stage .game-controls .btn-game { font-size: .82rem; min-height: 44px; padding: 0 9px; }
-  .game-stage .sp-options-summary { display: none; }
   .sol-table { --preferred-card-width: 68px; --gap: 4px; }
   .sol-board-wrap.lit-card-table { padding: 10px 4px; border-radius: 12px; }
   #sol-status { font-size: .86rem; }
@@ -150,7 +144,7 @@
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "Is this Klondike Solitaire free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It plays free in your browser with no ads, no sign-in, and no download required." } },
-    { "@type": "Question", "name": "Is every Solitaire deal winnable?", "acceptedAnswer": { "@type": "Answer", "text": "Each starting deal has a verified solution in Draw 1 and Draw 3. You can still reach a dead end during play. Use Undo or Restart deal to try a different line." } },
+    { "@type": "Question", "name": "Is every Solitaire deal winnable?", "acceptedAnswer": { "@type": "Answer", "text": "Each starting deal has a verified solution in Draw 1 and Draw 3. You can still reach a dead end during play. Use Undo or Restart to try a different line." } },
     { "@type": "Question", "name": "How do I play Klondike Solitaire with a keyboard?", "acceptedAnswer": { "@type": "Answer", "text": "Tab once to land on the board, then the arrow keys move a highlight and Enter or Space plays the focused square. Home and End jump to the ends of a row." } },
     { "@type": "Question", "name": "Does my progress save?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, on this device only. A game in progress is saved, so you can close the tab and pick it back up, and your best result is kept too. There is no account and nothing is uploaded." } },
     { "@type": "Question", "name": "Can I play Klondike Solitaire offline?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Once your browser has saved the game for offline use, you can reopen it without a connection. Clearing site data removes the saved copy. Snackpack Brain Games also works offline on iPhone, iPad and Android." } }
@@ -254,21 +248,24 @@
   <section>
     <div class="shell">
       <div class="game-stage" style="max-width:680px;">
-        <div class="game-toolbar">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="sol-time">0:00</b></span>
             <span class="readout-chip"><span>Moves</span><b id="sol-moves">0</b></span>
-
           </div>
+          <button class="tb-mode" type="button">Draw 1</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Draw mode" data-game-options-url>
-              <button type="button" data-draw="1" aria-pressed="true">Draw 1</button>
-              <button type="button" data-draw="3" aria-pressed="false">Draw 3</button>
-            </div>
             <button class="btn-game" id="sol-undo" type="button">Undo</button>
             <button class="btn-game" id="sol-hint" type="button">Hint</button>
             <button class="btn-game btn-game--primary" id="sol-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Cards drawn</h3>
+          <div class="seg" role="group" aria-label="Cards drawn" data-game-options-url><button type="button" data-draw="1" aria-pressed="true">Draw 1</button><button type="button" data-draw="3" aria-pressed="false">Draw 3</button></div>
+          <p>Draw 3 is harder. Changing this keeps the deal but starts it again.</p>
+          <a class="tb-link" id="sol-today" href="?daily=today">Today’s deal</a>
         </div>
         <div id="sol-daily-label" hidden></div>
         <div class="after-game" id="after-game" role="group" aria-label="After the game" hidden>
@@ -309,7 +306,6 @@
           <span id="sol-mode"></span>
         </div>
       </div>
-      <p class="game-hint"><button class="btn-game" id="sol-restart" type="button">Restart deal</button> <a class="btn-game" id="sol-today" href="?daily=today">Today’s deal</a></p>
     </div>
   </section>
 
@@ -367,9 +363,9 @@
       <h3>Frequently asked questions</h3>
       <div class="faq-list" style="margin-top:14px;">
         <details class="faq-item"><summary>Is this Solitaire free?</summary><p>Yes — it plays free in your browser with no ads, no sign-in, and nothing to install.</p></details>
-        <details class="faq-item"><summary>Is every deal winnable?</summary><p>Each starting deal has a verified solution in Draw 1 and Draw 3. You can still reach a dead end during play. Use Undo or Restart deal to try a different line.</p></details>
+        <details class="faq-item"><summary>Is every deal winnable?</summary><p>Each starting deal has a verified solution in Draw 1 and Draw 3. You can still reach a dead end during play. Use Undo or Restart to try a different line.</p></details>
         <details class="faq-item"><summary>What's the difference between Draw 1 and Draw 3?</summary><p>Draw 1 turns over one stock card at a time (easier); Draw 3 turns over three at once, so you see fewer options each pass.</p></details>
-        <details class="faq-item"><summary>How do I move a card?</summary><p>Tap for a unique move or choose a marked pile. Turn off One tap in Options to select manually. Double-click a card to send it to a foundation automatically.</p></details>
+        <details class="faq-item"><summary>How do I move a card?</summary><p>Tap for a unique move or choose a marked pile. Turn off One-tap moves in Table settings to select manually. Double-click a card to send it to a foundation automatically.</p></details>
         <details class="faq-item"><summary>Can I play offline?</summary><p>Yes. Once your browser has saved the game for offline use, you can reopen it without a connection. Clearing site data removes the saved copy. <a class="text-link" href="/apps/snackpack-brain-games/">Snackpack Brain Games</a> also works offline on iPhone, iPad and Android.</p></details>
       </div>
 
@@ -1240,10 +1236,10 @@
     } else if (resume) resume.clear();
     deal();
   });
-  document.getElementById("sol-restart").addEventListener("click", function () {
+  function restartDeal() {
     if (resume) resume.clear();
     deal(VERIFIED_SEEDS.includes(currentDealSeed) ? currentDealSeed : undefined);
-  });
+  }
   document.querySelectorAll(".seg [data-draw]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       if (+btn.dataset.draw === drawN) return;
@@ -1362,7 +1358,7 @@
       } }
     ],
     inPlay: function () { return history.length > 0 && !solved; },
-    restart: function () { document.getElementById("sol-restart").click(); },
+    restart: restartDeal,
     shareUrl: function () {
       var query = [];
       if (dailyDate) query.push("daily=" + dailyDate);
