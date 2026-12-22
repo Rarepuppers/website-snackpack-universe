@@ -340,6 +340,11 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Check Brain Games release files and offline completion events
+        if: needs.changes.outputs.visual == 'all'
+        run: |
+          node scripts/build-brain-arcade.cjs --check
+          node tests/arcade/release.cjs
       - name: Run affected browser checks
         run: node scripts/visual-scope.mjs "${{ needs.changes.outputs.visual }}"
       - name: Upload visual diff on failure

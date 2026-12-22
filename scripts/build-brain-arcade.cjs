@@ -2,6 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const root = path.join(__dirname, '..')
+const { withBreadcrumbs } = require('./lib/breadcrumbs.mjs')
 const check = process.argv.includes('--check')
 const folders = {
   arcade:'arcade', 'table-art':'table-art', 'solo-pilots':'puzzles',
@@ -21,6 +22,10 @@ function release(text, folder, file) {
       .replace(/^ *<script defer src="catalog.js"><\/script>$/m,'')
     const scripts = '<script src="'+(home?'':'../arcade/')+'catalog.js"></script>\n<script src="../../game-events.js"></script>\n'
     text = text.replace('<title>',scripts+'<title>')
+    if (home) {
+      text = withBreadcrumbs(text.replace('Brain Games Arcade · SnackPack', 'Brain Games Arcade | SnackPack'),
+        'play/brain-games/arcade/index.html')
+    }
   }
   return text
 }

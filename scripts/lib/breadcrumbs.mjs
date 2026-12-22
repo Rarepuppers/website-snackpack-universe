@@ -35,6 +35,8 @@ function pageLabel(title) {
 }
 
 export function breadcrumbBlock(file, title, omittedPath) {
+  // The Arcade sits alongside game bundles. Their parent has no landing page.
+  if (file === "play/brain-games/arcade/index.html") omittedPath = "/play/brain-games";
   const dir = path.posix.dirname(file);
   const parts = dir.split("/");
   const items = [{ name: "Home", url: `${ORIGIN}/` }];
