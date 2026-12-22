@@ -15,6 +15,7 @@
   "use strict";
 
   var EASE = "cubic-bezier(.22,.9,.3,1)";
+  var EASE_FLIP = "cubic-bezier(.35,.5,.35,1)";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var active = new WeakMap();
   var layer = 100;
@@ -28,7 +29,13 @@
     if (!animation) return;
     active.delete(el);
     animation.cancel();
-    el.style.zIndex = "";
+    settle(el);
+  }
+
+  function settle(el) {
+    el.style.zIndex = el.style.pointerEvents = "";
+    var cover = el.querySelector(":scope > .card-cover");
+    if (cover) cover.remove();
   }
 
   function run(el, frames, options) {
@@ -38,7 +45,7 @@
     animation.onfinish = function () {
       if (active.get(el) !== animation) return;
       active.delete(el);
-      el.style.zIndex = "";
+      settle(el);
     };
   }
 
@@ -83,6 +90,35 @@
     });
   }
 
+  // Turn a card over on its way from an earlier position. `cover` is the side
+  // the player saw before; it hides the new side until the card is edge-on.
+  function flip(el, from, cover, delay) {
+    stop(el);
+    if (!enabled() || !from) return;
+    var to = el.getBoundingClientRect();
+    var dx = from.left - to.left, dy = from.top - to.top, far = Math.hypot(dx, dy) > 1;
+    var lift = far ? to.height * .1 : 0, size = far ? 1.07 : 1;
+    function at(x, y, turn, scale) {
+      return "translate(" + x + "px," + y + "px) perspective(900px) rotateY(" + turn + "deg) scale(" + scale + ")";
+    }
+    var timing = { duration: far ? 340 : 240, delay: delay || 0, easing: far ? EASE_FLIP : "ease-out", fill: "backwards" };
+    cover.classList.add("card-cover");
+    cover.setAttribute("aria-hidden", "true");
+    cover.removeAttribute("style");
+    el.appendChild(cover);
+    cover.animate([{ opacity: 1 }, { opacity: 1, offset: .499 }, { opacity: 0, offset: .5 }, { opacity: 0 }],
+      Object.assign({}, timing, { fill: "both" }));
+    run(el, [
+      { transform: at(dx, dy, 0, 1) },
+      { transform: at(dx / 2, dy / 2 - lift, 90, size), offset: .499 },
+      { transform: at(dx / 2, dy / 2 - lift, -90, size), offset: .5 },
+      { transform: at(0, 0, 0, 1) }
+    ], timing);
+    el.style.zIndex = ++layer;
+    // A second tap on the pile must reach the pile, not the card leaving it.
+    el.style.pointerEvents = "none";
+  }
+
   function shake(els) {
     if (!enabled()) return;
     els.forEach(function (el) {
@@ -91,5 +127,5 @@
     });
   }
 
-  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, shake: shake };
+  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, flip: flip, shake: shake };
 }());

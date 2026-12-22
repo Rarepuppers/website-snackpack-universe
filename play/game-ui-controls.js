@@ -316,16 +316,17 @@
       var label = document.createElement("label");
       label.innerHTML = '<input type="radio" name="sp-card-back"><img alt="" loading="lazy" width="128" height="179">';
       var input = label.firstChild;
+      var art = new URL("table-art/backs/" + back.key + ".webp", scriptUrl).href;
       input.value = back.key;
       input.checked = back.key === current;
       input.addEventListener("change", function () {
-        stage.style.setProperty("--sp-card-back", cssImage(back.src));
+        stage.style.setProperty("--sp-card-back", 'url("' + art + '")');
         try { localStorage.setItem("sp_cards_back", back.key); } catch (error) {}
       });
-      label.lastChild.src = new URL("table-art/backs/" + back.key + ".webp", scriptUrl).href;
+      label.lastChild.src = art;
       label.appendChild(document.createTextNode(back.name));
       strip.appendChild(label);
-      if (input.checked) stage.style.setProperty("--sp-card-back", cssImage(back.src));
+      if (input.checked) stage.style.setProperty("--sp-card-back", 'url("' + art + '")');
     });
     tables.after(group);
   }

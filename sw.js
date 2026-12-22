@@ -87,6 +87,7 @@ const SHELL = [
   "/play/lit-card-table.css",
   "/play/table-art/classic-felt-wide.webp",
   "/play/table-art/classic-felt-tall.webp",
+  "/play/table-art/backs/emerald-arcade.webp",
   "/play/funnel.js",
   "/play/brain-offer.js",
   "/play/game-events.js",

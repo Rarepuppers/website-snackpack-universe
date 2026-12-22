@@ -35,6 +35,17 @@
 .sol-table { --preferred-card-width: clamp(40px, 10.5vw, 62px); --gap: clamp(4px, 1.1vw, 12px);
   --cw: min(var(--preferred-card-width), calc((100cqw - 6 * var(--gap)) / 7));
   --ch: calc(var(--cw) * 1.4); margin: 0 auto; width: fit-content; max-width: 100%; }
+/* A screen with room gets a table to match: cards follow its height. */
+@media (min-width:761px) {
+  .game-stage:has(.sol-table) { max-width: 1100px; padding: 14px 18px; }
+  /* Give the table the screen: one slim title row, as in FreeCell. */
+  body:has(.sol-table) .page-hero { padding: 8px 0 0; }
+  body:has(.sol-table) .page-hero-card { padding: 4px 14px; border-radius: 14px; }
+  body:has(.sol-table) .page-hero :is(.eyebrow, .lead) { display: none; }
+  body:has(.sol-table) .page-hero h1 { margin: 0; font-size: 1.45rem; line-height: 1.2; }
+  .sol-table { --preferred-card-width: clamp(62px, 11.2vh, 116px); --gap: clamp(8px, 1.3vw, 18px); min-height: min(100vh - 300px, var(--ch) * 4.5); }
+  .sol-table.is-large { --preferred-card-width: clamp(76px, 13.4vh, 140px); }
+}
 .sol-row { display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); }
 .sol-top { margin-bottom: calc(var(--ch) * 0.28); }
 .sol-slot { width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * 0.13); }
@@ -69,14 +80,33 @@
 .sol-card.red { color: #c0392b; }
 .sol-card.black { color: #201713; }
 .sol-card.down {
-  background: #0b6461 var(--sp-card-back, url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png")) center / cover no-repeat;
-  border-color: #2ec9b5; cursor: pointer;
+  background: #0b6461 var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")) center / cover no-repeat;
+  border-color: #20171330; cursor: pointer;
 }
 /* WebP card back where the browser can choose; the url() above stays the fallback. */
 @supports (background-image: image-set(url("a.webp") type("image/webp"))) {
-  .sol-card.down { background-image: var(--sp-card-back, image-set(url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.webp") type("image/webp"), url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png") type("image/png"))); }
+  .sol-card.down { background-image: var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")); }
 }
 .sol-card.down .r, .sol-card.down .s, .sol-card.down .big { display: none; }
+.sol-card.card-cover { inset: -1px; width: auto; height: auto; box-shadow: none; }
+.sol-card.lifted { opacity: 0; }
+/* Large cards carry a full face: both corners, counted pips and court panels. */
+.sol-rich .sol-card { border-radius: calc(var(--cw) * 0.085); border-color: #20171330; box-shadow: 0 1px 1px #20171333, 0 3px 7px #08231c40; }
+.sol-rich .sol-card .r { top: 4%; left: 4%; width: calc(var(--cw) * .22); text-align: center; font-size: calc(var(--cw) * .24); letter-spacing: -.1em; }
+.sol-rich .sol-card .s { top: calc(4% + var(--cw) * .25); bottom: auto; left: 4%; right: auto; width: calc(var(--cw) * .22); display: grid; place-items: center; font-size: calc(var(--cw) * .2); }
+.sol-rich .sol-card .s .card-suit-icon { width: calc(var(--cw) * .17); }
+.sol-end { position: absolute; inset: 0; transform: rotate(180deg); }
+.sol-end .r::before { content: attr(data-r); }
+.sol-pip { position: absolute; width: 19%; transform: translate(-50%, -50%); filter: none; }
+.sol-pip.turn { transform: translate(-50%, -50%) rotate(180deg); }
+.sol-pip.ace { width: 50%; }
+.sol-court { position: absolute; inset: 7% 27%; border: 1.5px solid currentColor; border-radius: 6px; overflow: hidden; background: linear-gradient(152deg, var(--court) 49.6%, currentColor 49.7% 50.3%, var(--court-2) 50.4%); }
+.sol-card.red .sol-court { --court: #fbe3c0; --court-2: #f6cfc4; }
+.sol-card.black .sol-court { --court: #dfe8f2; --court-2: #f3e2b4; }
+.sol-court > span { position: absolute; inset: 0 0 50%; display: grid; justify-items: center; align-content: center; gap: 3%; }
+.sol-court > span + span { inset: 50% 0 0; transform: rotate(180deg); }
+.sol-court svg { width: calc(var(--cw) * .34); fill: #e0a526; stroke: #4a3413; stroke-width: 2.5; stroke-linejoin: round; }
+.sol-court .card-suit-icon { width: calc(var(--cw) * .2); font-size: calc(var(--cw) * .2); filter: none; }
 .sol-card.sel { outline: 3px solid var(--gold); outline-offset: -1px; box-shadow: 0 6px 14px rgba(32,23,19,0.22); }
 .sol-card.hintable { box-shadow: 0 0 0 2px var(--accent); }
 .sol-foundation { display: grid; place-items: center; color: rgba(31,143,119,0.5); font-size: calc(var(--cw) * 0.5); border: 1.5px dashed rgba(31,143,119,0.4); background: rgba(31,143,119,0.05); }
@@ -247,7 +277,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:680px;">
+      <div class="game-stage">
         <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="sol-time">0:00</b></span>
@@ -462,6 +492,7 @@
 <script src="../funnel.js"></script>
 <script defer src="../after-game.js"></script>
 <script src="./klondike-targets.js"></script>
+<script src="../card-motion.js"></script>
 <script src="../keyboard-grid.js"></script>
 <script src="../audio.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
@@ -486,12 +517,13 @@
 
   // ── Large-card mode (desktop/landscape) ───────────
   // Shared across the card games on this site so the preference sticks
-  // whichever one you open next. Just widens the --cw ceiling; the 7-column
-  // grid still comfortably fits the 680px stage at this size.
+  // whichever one you open next. Just raises the --cw ceiling; the
+  // 7-column grid never grows past its table.
   var CARD_SIZE_KEY = "sp-cards-large";
   function applyCardSize() {
     var large = window.SnackPackStore?.get(CARD_SIZE_KEY) === "1";
-    tableEl.style.setProperty("--preferred-card-width", large ? "clamp(46px, 13vw, 76px)" : "");
+    tableEl.classList.toggle("is-large", large);
+    tableEl.style.setProperty("--preferred-card-width", large && innerWidth <= 760 ? "clamp(46px, 13vw, 76px)" : "");
   }
   applyCardSize();
 
@@ -581,6 +613,7 @@
 
   // Picking from the pre-verified pool is instant, so this can stay
   // synchronous — no "Shuffling…" placeholder needed any more.
+  var dealtOnce = false;
   function deal(seed) {
     if (solved) window.SnackPack?.countCardResult?.("replay-start");
     endPanel.hidden = true;
@@ -603,6 +636,9 @@
     describePosition();
     renderBest();
     render();
+    dealIn(dealtOnce);
+    if (dealtOnce && window.SnackPackAudio) window.SnackPackAudio.play("whoosh");
+    dealtOnce = true;
   }
 
   function startTimer() {
@@ -616,6 +652,35 @@
     timeEl.textContent = m + ":" + (s < 10 ? "0" : "") + s;
   }
 
+  // ── Full card faces, for cards wide enough to read them ──
+  var rich = false;
+  var L = 37, C = 50, R = 63; // pip columns, as a share of the card's width
+  var PIPS = {
+    2: [[C,17],[C,83]], 3: [[C,17],[C,50],[C,83]],
+    4: [[L,17],[R,17],[L,83],[R,83]], 5: [[L,17],[R,17],[C,50],[L,83],[R,83]],
+    6: [[L,17],[R,17],[L,50],[R,50],[L,83],[R,83]],
+    7: [[L,17],[R,17],[C,33],[L,50],[R,50],[L,83],[R,83]],
+    8: [[L,17],[R,17],[C,33],[L,50],[R,50],[C,67],[L,83],[R,83]],
+    9: [[L,17],[R,17],[L,39],[R,39],[C,50],[L,61],[R,61],[L,83],[R,83]],
+    10: [[L,17],[R,17],[C,28],[L,39],[R,39],[L,61],[R,61],[C,72],[L,83],[R,83]]
+  };
+  var CROWNS = {
+    11: '<path d="M14 62C10 34 28 14 56 18c18 3 28 16 30 32L62 46l-4 16Z"/><path d="M60 24C66 6 84 0 96 6 92 22 80 32 64 34Z" fill="#c4473a"/><path d="M8 60h62v11H8Z"/>',
+    12: '<path d="M10 62 6 34l18 12 10-26 16 24 16-24 10 26 18-12-4 28Z"/><circle cx="50" cy="16" r="8" fill="#c4473a"/><path d="M10 61h80v10H10Z"/>',
+    13: '<path d="M12 60C0 36 22 22 46 34V22H36v-9h10V3h9v10h10v9H55v12c24-12 46 2 34 26Z"/><path d="M10 59h80v12H10Z" fill="#c4473a"/>'
+  };
+  function richFace(card, icon) {
+    var end = '<span class="sol-end" aria-hidden="true"><span class="r" data-r="' + RANKS[card.r] + '"></span><span class="s">' + icon + "</span></span>";
+    if (card.r > 10) {
+      var half = '<span><svg viewBox="0 0 100 74">' + CROWNS[card.r] + "</svg>" + icon + "</span>";
+      return end + '<span class="sol-court" aria-hidden="true">' + half + half + "</span>";
+    }
+    return end + (card.r === 1 ? [[C, 50]] : PIPS[card.r]).map(function (at) {
+      return '<span aria-hidden="true" class="card-suit-icon card-suit-icon--' + SUITS[card.s] + " sol-pip" +
+        (card.r === 1 ? " ace" : "") + (at[1] > 50 ? " turn" : "") + '" style="left:' + at[0] + "%;top:" + at[1] + '%"></span>';
+    }).join("");
+  }
+
   function cardEl(card, faceUp) {
     var el = document.createElement("div");
     el.className = "sol-card " + (faceUp ? (isRed(card.s) ? "red" : "black") : "down");
@@ -625,12 +690,14 @@
       var suitIcon = '<span class="card-suit-icon card-suit-icon--' + SUITS[card.s] + '" aria-hidden="true"></span>';
       el.innerHTML = '<span class="r">' + RANKS[card.r] + "</span>" +
                      '<span class="s">' + suitIcon + "</span>" +
-                     '<span class="big">' + suitIcon + "</span>";
+                     (rich ? richFace(card, suitIcon) : '<span class="big">' + suitIcon + "</span>");
     }
     return el;
   }
 
   function render() {
+    rich = stockEl.getBoundingClientRect().width >= 74;
+    tableEl.classList.toggle("sol-rich", rich);
     // Stock
     stockEl.innerHTML = "";
     if (stock.length) {
@@ -688,8 +755,10 @@
 
     // Tableau
     tableauRow.innerHTML = "";
-    var offset = Math.max(12, chPx * 0.26);
-    var downOffset = offset * 0.5;
+    var fullOffset = Math.max(12, chPx * (rich ? 0.31 : 0.26));
+    var fullDown = rich ? chPx * 0.11 : fullOffset * 0.5;
+    // A long column closes up rather than running off the screen.
+    var room = Math.max(innerHeight - tableauRow.getBoundingClientRect().top - scrollY - 36, chPx * 3.2) - chPx;
     for (var col = 0; col < 7; col++) {
       var colEl = document.createElement("div");
       colEl.className = "sol-pile sol-tableau";
@@ -698,7 +767,10 @@
       if (pile.length === 0) {
         var ee = document.createElement("div"); ee.className = "sol-slot sol-empty kbd-target"; colEl.appendChild(ee);
       }
-      var y = 0;
+      var y = 0, shut = pile.filter(function (c) { return !c.up; }).length, fanned = pile.length - shut - 1;
+      // Face-down cards close up first; they have nothing to read.
+      var downOffset = shut ? Math.min(fullDown, Math.max(chPx * 0.045, (room - fanned * fullOffset) / shut)) : 0;
+      var offset = fanned > 0 ? Math.min(fullOffset, Math.max(chPx * 0.165, (room - shut * downOffset) / fanned)) : fullOffset;
       for (var ci = 0; ci < pile.length; ci++) {
         var card = pile[ci];
         var el = cardEl(card, card.up);
@@ -746,8 +818,9 @@
     var result = sweep();
     if (!result || solved) return;
     pushHistory();
+    var move = captureMotion();
     tableau = result.piles; foundations = result.homes; moves += result.count;
-    afterMove();
+    afterMove(move);
   };
 
   hintBtn.onclick = function () {
@@ -836,10 +909,10 @@
     if (!canStackTableau(moving, destCol)) return false;
     if (sel.pile === "tableau" && sel.pi === destCol) return false;
     pushHistory();
-    var motion = captureMotion();
+    var move = captureMotion();
     var cards = removeFromSource();
     tableau[destCol] = tableau[destCol].concat(cards);
-    moves++; afterMove(motion);
+    moves++; afterMove(move);
     return true;
   }
 
@@ -848,10 +921,10 @@
     if (!moving || moving.length !== 1) return false;
     if (!canToFoundation(moving[0], pi)) return false;
     pushHistory();
-    var motion = captureMotion();
+    var move = captureMotion();
     var cards = removeFromSource();
     foundations[pi].push(cards[0]);
-    moves++; afterMove(motion);
+    moves++; afterMove(move);
     return true;
   }
 
@@ -866,26 +939,48 @@
     return false;
   }
 
-  function captureMotion() {
-    if (!sel || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var prev = sel.pile === "tableau" && tableau[sel.pi][sel.ci-1];
-    return { rects: movingCardEls(sel).map(el => el.getBoundingClientRect()), cards: getMoving(), flip: prev && !prev.up ? prev : null };
+  // ── Movement ─────────────────────────────────────
+  // render() rebuilds every card, so a card is followed by its face.
+  var motion = window.SnackPackCards, dropped = null;
+  function faceEl(card) { return tableEl.querySelector('[data-face="' + card.s + "-" + card.r + '"]'); }
+  function backCover() { return cardEl({}, false); }
+  function positions() {
+    var seen = {};
+    if (motion.enabled()) tableEl.querySelectorAll("[data-face]").forEach(function (el) { seen[el.dataset.face] = el.getBoundingClientRect(); });
+    // A dropped card carries on from the pointer, not from its old pile.
+    return Object.assign(seen, dropped);
   }
-  function afterMove(motion) {
+  function glide(seen) {
+    var before = new Map(), els = [];
+    tableEl.querySelectorAll("[data-face]").forEach(function (el) {
+      if (!seen[el.dataset.face]) return;
+      before.set(el, seen[el.dataset.face]); els.push(el);
+    });
+    motion.fly(els, before);
+  }
+  function dealIn(quick) {
+    var els = [], from = stockEl.getBoundingClientRect();
+    for (var row = 0; row < 20; row++) for (var col = 0; col < 7; col++) {
+      var el = tableauRow.children[col].querySelectorAll(".sol-card")[row];
+      if (el) els.push(el);
+    }
+    els = els.concat([].slice.call(tableEl.querySelectorAll('#sol-waste .sol-card, [data-card-pile="foundation"]')));
+    motion.deal(els, { x: from.left + from.width / 2, y: from.top + from.height / 2 }, quick);
+  }
+  function captureMotion() {
+    var under = sel && sel.pile === "tableau" && tableau[sel.pi][sel.ci - 1];
+    return { seen: positions(), flip: under && !under.up ? under : null };
+  }
+  function afterMove(move) {
     window.SnackPack?.countCardAction?.("placement");
     sel = null;
     startTimer();
     if (window.SnackPackAudio) window.SnackPackAudio.play("place");
     render();
-    if (motion) {
-      var face = card => tableEl.querySelector('[data-face="'+card.s+'-'+card.r+'"]');
-      motion.cards.forEach((card,i) => {
-        var el = face(card), old = motion.rects[i];
-        if (!el || !old || !el.animate) return;
-        var now = el.getBoundingClientRect();
-        el.animate([{transform: "translate("+(old.left-now.left)+"px,"+(old.top-now.top)+"px)"}, {transform:"none"}], {duration:145,easing:"ease-out"});
-      });
-      if (motion.flip) face(motion.flip)?.animate?.([{transform:"rotateY(85deg)"},{transform:"none"}],155);
+    if (move) {
+      glide(move.seen);
+      var turned = move.flip && faceEl(move.flip);
+      if (turned) motion.flip(turned, turned.getBoundingClientRect(), backCover(), 90);
     }
     checkWin();
   }
@@ -979,16 +1074,31 @@
     if (!stock.length) return;
     window.SnackPack?.countCardAction?.("draw");
     pushHistory();
-    var n = Math.min(drawN, stock.length);
+    var n = Math.min(drawN, stock.length), from = stockEl.getBoundingClientRect();
+    var earlier = [].slice.call(wasteEl.querySelectorAll("[data-face]"));
     for (var i = 0; i < n; i++) { var c = stock.pop(); c.up = true; waste.push(c); }
-    sel = null; startTimer(); render(); checkWin();
+    sel = null; startTimer(); render();
+    if (window.SnackPackAudio) window.SnackPackAudio.play("pickup");
+    if (motion.enabled()) {
+      // The cards being covered stay put until the new ones land on them.
+      var shown = [].slice.call(wasteEl.children);
+      earlier.reverse().forEach(function (el) {
+        el.className += " is-covered"; el.removeAttribute("data-ci"); el.removeAttribute("data-face");
+        el.classList.remove("kbd-target"); el.setAttribute("aria-hidden", "true"); el.style.pointerEvents = "none";
+        wasteEl.prepend(el);
+        setTimeout(function () { el.remove(); }, 330 + n * 80);
+      });
+      shown.slice(-n).forEach(function (el, k) { motion.flip(el, from, backCover(), k * 80); });
+    }
+    checkWin();
     if (resume) resume.changed();
   }
   function recycle() {
     if (stock.length || !waste.length) return;
     pushHistory();
+    var top = wasteEl.querySelector("[data-ci]"), from = top.getBoundingClientRect();
     while (waste.length) { var c = waste.pop(); c.up = false; stock.push(c); }
-    sel = null; render(); checkWin();
+    sel = null; render(); motion.flip(stockEl.firstChild, from, top); checkWin();
     if (resume) resume.changed();
   }
 
@@ -1094,7 +1204,8 @@
   function buildGhost(cardEls) {
     var g = document.createElement("div"); g.className = "sol-drag";
     var r0 = cardEls[0].getBoundingClientRect();
-    var step = r0.height * 0.28, y = 0;
+    var step = cardEls[1] ? cardEls[1].getBoundingClientRect().top - r0.top : 0, y = 0;
+    g.classList.toggle("sol-rich", rich); g.style.setProperty("--cw", r0.width + "px");
     cardEls.forEach(function (el) {
       var c = el.cloneNode(true);
       c.classList.remove("sel");
@@ -1143,6 +1254,7 @@
       dragGhost = buildGhost(dragInfo.cardEls);
       document.body.appendChild(dragGhost);
       var r = dragInfo.cardEls[0].getBoundingClientRect();
+      dragInfo.cardEls.forEach(function (el) { el.classList.add("lifted"); });
       dragInfo.offX = dragInfo.startX - r.left; dragInfo.offY = dragInfo.startY - r.top;
     }
     e.preventDefault();
@@ -1157,7 +1269,13 @@
   window.addEventListener("pointerup", function (e) {
     if (!dragInfo) return;
     var info = dragInfo; dragInfo = null;
-    if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+    dropped = null;
+    if (dragGhost) {
+      dropped = {};
+      [].forEach.call(dragGhost.children, function (el) { dropped[el.dataset.face] = el.getBoundingClientRect(); });
+      dragGhost.remove(); dragGhost = null;
+      info.cardEls.forEach(function (el) { el.classList.remove("lifted"); });
+    }
     if (dragHoverEl) { dragHoverEl.classList.remove("drop-ok"); dragHoverEl = null; }
     if (!info.dragging) return; // a tap — leave it to the click handler
     justDragged = true;
@@ -1180,7 +1298,8 @@
     if (!moved && pileSlot && !droppedHome && window.SnackPackAudio) {
       window.SnackPackAudio.play("invalid");
     }
-    if (!moved) { sel = null; applySel(); describePosition(); }
+    if (!moved) { glide(dropped); sel = null; applySel(); describePosition(); }
+    dropped = null;
   });
 
   function repeatTap(e) {
@@ -1192,6 +1311,7 @@
     // A cancelled pointer may still generate a click over a wide card.
     // The next pointerdown resets this flag. Keyboard activation stays available.
     justDragged = true;
+    dragInfo.cardEls.forEach(function (el) { el.classList.remove("lifted"); });
     dragGhost?.remove(); dragHoverEl?.classList.remove("drop-ok");
     dragInfo = dragGhost = dragHoverEl = sel = null;
     applySel(); describePosition();
@@ -1212,13 +1332,17 @@
   undoBtn.addEventListener("click", function () {
     if (!history.length) return;
     lastAuto = null;
-    var s = JSON.parse(history.pop());
+    var s = JSON.parse(history.pop()), seen = positions(), wasTop = wasteEl.querySelector("[data-ci]");
+    var from = wasTop && wasTop.getBoundingClientRect(), stocked = stock.length, pile = stockEl.getBoundingClientRect();
     stock = s.stock; waste = s.waste; foundations = s.foundations; tableau = s.tableau; moves = s.moves;
     endPanel.hidden = true;
     if (window.SnackPackShare) window.SnackPackShare.hide();
     if (solved) { started = false; startTimer(); }
     sel = null; solved = false; statusEl.className = "game-status";
-    render(); checkWin();
+    render(); glide(seen);
+    if (stock.length > stocked && wasTop) motion.flip(stockEl.firstChild, from, wasTop);
+    else if (!stock.length && stocked) motion.flip(wasteEl.querySelector("[data-ci]"), pile, backCover());
+    checkWin();
   });
 
   newBtn.addEventListener("click", function () {
@@ -1257,7 +1381,7 @@
     });
   });
 
-  window.addEventListener("resize", function () { if (tableau) render(); });
+  window.addEventListener("resize", function () { if (tableau) { applyCardSize(); render(); } });
 
   var requestedSeed = Number(new URLSearchParams(location.search).get("deal"));
   document.querySelectorAll(".seg [data-draw]").forEach(function (btn) {
@@ -1293,7 +1417,7 @@
     game: "solitaire", variant: function () { return "draw-" + drawN + (dailyDate ? "-daily-" + dailyDate : ""); },
     serialize: function () { return { stock: stock, waste: waste, foundations: foundations, tableau: tableau, moves: moves, seconds: seconds, started: started, seed: currentDealSeed, history: history.slice(-200) }; },
     validate: validSave,
-    restore: function (p) { stock=p.stock; waste=p.waste; foundations=p.foundations; tableau=p.tableau; moves=p.moves; seconds=p.seconds; started=!!p.started; currentDealSeed=p.seed; history=Array.isArray(p.history)?p.history:[]; solved=false; sel=null; clearInterval(timer); renderTime(); document.getElementById("sol-deal").textContent=String(currentDealSeed); renderBest(); render(); if(started)timer=setInterval(function(){seconds++;renderTime();},1000); return true; },
+    restore: function (p) { stock=p.stock; waste=p.waste; foundations=p.foundations; tableau=p.tableau; moves=p.moves; seconds=p.seconds; started=!!p.started; currentDealSeed=p.seed; history=Array.isArray(p.history)?p.history:[]; solved=false; sel=null; clearInterval(timer); renderTime(); document.getElementById("sol-deal").textContent=String(currentDealSeed); renderBest(); render(); dealIn(true); if(started)timer=setInterval(function(){seconds++;renderTime();},1000); return true; },
     onRestore: describePosition,
     isActive: function () { return !solved && (started || moves > 0); }
   });

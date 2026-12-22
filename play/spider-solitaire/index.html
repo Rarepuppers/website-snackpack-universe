@@ -88,12 +88,12 @@
 .spi-card.red { color: #c0392b; }
 .spi-card.black { color: #201713; }
 .spi-card.down {
-  background: #0b6461 var(--sp-card-back, url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png")) center / cover no-repeat;
+  background: #0b6461 var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")) center / cover no-repeat;
   border-color: #2ec9b5;
 }
 /* WebP card back where the browser can choose; the url() above stays the fallback. */
 @supports (background-image: image-set(url("a.webp") type("image/webp"))) {
-  .spi-card.down { background-image: var(--sp-card-back, image-set(url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.webp") type("image/webp"), url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png") type("image/png"))); }
+  .spi-card.down { background-image: var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")); }
 }
 .spi-card.kbd-cursor { position: absolute; }
 .spi-card.sel { outline: 2px solid #ffbd3f; outline-offset: -1px; background: #fff2bf; }

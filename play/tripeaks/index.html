@@ -113,12 +113,12 @@
   }
   .tp-card.red { color: #c0392b; } .tp-card.black { color: #201713; }
   .tp-slot.tp-stock {
-    background: #0b6461 var(--sp-card-back, url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png")) center / cover no-repeat;
+    background: #0b6461 var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")) center / cover no-repeat;
     border: 2px solid #fff8e9; box-shadow: 0 2px 0 #c7c4af, 0 4px 0 #fff8e9;
   }
   /* WebP card back where the browser can choose; the url() above stays the fallback. */
   @supports (background-image: image-set(url("a.webp") type("image/webp"))) {
-    .tp-slot.tp-stock { background-image: var(--sp-card-back, image-set(url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.webp") type("image/webp"), url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.png") type("image/png"))); }
+    .tp-slot.tp-stock { background-image: var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")); }
   }
   .tp-card.covered { background: #e3e6e3; }
   .tp-card.covered .big { inset: 5% 6% auto auto; height: 26%; font-size: 30cqw; }
