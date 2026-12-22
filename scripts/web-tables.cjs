@@ -1,5 +1,11 @@
 // Website-only editions. Deliberately excluded from the volume catalogue.
 module.exports=[
+  ['word-ladder','Word Ladder','#514096','Change one letter at a time to reach the goal.',
+   'Select a letter in the lower word and type or tap its replacement. Each step must make a new five-letter word from the SnackWords list. Green letters match the goal. You can also use the left and right arrow keys to select a letter. Try to finish in four moves. Use Undo to backtrack or Hint for a suggestion. Choose the daily puzzle under New game for the same challenge worldwide, refreshed at midnight UTC. Practice gives you a random ladder.'],
+  ['aces-up','Aces Up','#106047','Clear the lower cards and leave four aces.',
+   'Compare the four exposed cards. When two or more share a suit, tap a lower one to discard it. Aces are high. Tap an empty space and then an exposed card to move it across and uncover another card. Deal four adds one card to each column, even if a move is available. Use Undo before the deal ends to reconsider. The game ends when the deck runs out and no more cards can be uncovered or discarded. Only four aces left wins. Random deals are not guaranteed to be solvable.'],
+  ['pig','Pig','#914116','Roll for points or bank them before a one wipes out your turn.',
+   'Reach 100 banked points before your opponent. Roll one die. Two through six add to your turn score. Roll again or bank the turn score and pass the die. A one ends your turn and costs all unbanked points. Bank to win even if your turn would take you past 100. Choose two players under New game to pass the device between turns.'],
   ['sevens','Sevens','#126552','Build four suit rows out from the sevens.',
    'Race three computer players to empty your hand. The seven of diamonds must open. Then play any other seven to start its suit or extend a row by one card in either direction, down to ace or up to king. The glowing cards are legal. Play one if possible. Pass only when you have no move. Watch the ends of the rows to see which cards you can unlock.'],
   ['durak','Durak','#40367b','Beat attacks and shed your last card against Panda.',

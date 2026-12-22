@@ -164,3 +164,43 @@
  .sevens .shed-hand .card{width:17cqw;font-size:5cqw}
  .sevens .shed-hand{gap:3cqw 1.6cqw}
 }
+
+/* Word Ladder, Aces Up and Pig */
+#table.ladder{background:linear-gradient(#252041ab,#161634ea),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-arcade-night.webp) center/cover}
+.wl-label,.au-mark{font-size:.85rem;color:#ffde86;letter-spacing:.15em;text-transform:uppercase}
+.wl-tiles,.wl-keys>div{display:flex;justify-content:center;gap:1.8cqw}
+.wl-tiles{margin:2cqw auto}
+.wl-tiles>*{display:grid;place-items:center;width:min(16cqw,72px);aspect-ratio:.9;border-radius:2cqw;font-size:min(7cqw,30px);padding:0;font-weight:800}
+.wl-current>*{background:linear-gradient(#fff,#e3defb);box-shadow:0 3px #8c83ad;color:#261e41}
+.wl-current .match{background:#adf5cd}
+.wl-goal>*{border:1px solid #fcd47588;background:#151332aa;color:#ffe090;width:min(12cqw,52px);font-size:min(5.6cqw,24px)}
+.wl-trail{padding:2cqw;margin:3cqw 0;max-height:78px;overflow:auto;font-size:.9rem;font-weight:650;color:#e0dcfa}
+.wl-keys{margin-top:6cqw}
+.wl-keys>div{gap:1cqw;margin:2cqw 0}
+.wl-keys button{width:9.1cqw;min-height:44px;padding:0;font-size:min(4.5cqw,20px);background:#f8f6ff;color:#231f43;border-radius:1.8cqw;box-shadow:0 2px #998fbe}
+.wl-current button.picked{background:#ffe2a1}
+#table.aces{background:linear-gradient(#053d31a6,#053629c9),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+.au-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5cqw;margin:4cqw 0 6cqw;min-height:50cqw}
+.au-col .card,.au-empty{width:100%;border:0;padding:1.5cqw 0;aspect-ratio:.72}
+.au-empty{background:#07302966;border:2px dashed #ffeba699;color:#ffeba6;font-size:min(4cqw,18px)}
+.au-col .card.playable{box-shadow:0 0 12px #98ffae,0 3px 5px #17271a}
+.au-mark{padding:2cqw 0;border-top:1px solid #ffffff45;font-size:1.2rem}
+#table.pig{background:linear-gradient(#4621185c,#361711bb),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-walnut.webp) center/cover}
+.pig-scores{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
+.pig-seat{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1cqw;padding:2.5cqw;border-radius:15px;background:#301c19ac;border:2px solid transparent}
+.pig-seat .avatar{width:min(10cqw,44px);height:min(10cqw,44px)}
+.pig-seat.lit{border-color:#ffda88;background:#153d34d9}
+.pig-seat strong,.pig-track{grid-column:1/-1}
+.pig-seat strong{font-size:min(10cqw,46px)}
+.pig-track{background:#0006;height:7px;border-radius:8px;overflow:hidden}
+.pig-track div{height:100%;background:#ffd678}
+.pig-die{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:min(26cqw,122px);aspect-ratio:1;border-radius:18%;background:linear-gradient(125deg,#fff,#ffedcd);margin:6cqw auto;padding:4%;gap:8%;box-shadow:0 5px #c39566,0 9px 13px #220f0dbb,inset 0 0 4px #ddba92}
+.pig-die i{background:#242439;border-radius:50%}
+.pig-die i:only-child{background:#bf2433}
+.pig-die span{grid-area:1/1/4/4;color:#723526;font-size:min(11cqw,44px);align-self:center;font-weight:bold;line-height:1}
+.pig-pot{font-size:1.35rem;font-weight:800;color:#ffdf91}
+.pig-log{font-size:.94rem;margin:5px 0}
+[data-game=pig] #moves button{min-width:34%}
+@media(prefers-reduced-motion:no-preference){
+ .pig-die,.wl-current,.au-col .card.playable{animation:place-piece .18s ease-out}
+}

@@ -6,6 +6,9 @@ const modal=$('dialog'), mode=$('#mode'), key='sp.port.'+id+'.v1'
 const expansion=window.arcadeGames.find(g=>g.id===id)?.expansion
 const versus={cpu:'Play computer',local:'Two on one device'}
 const variants={
+  'word-ladder':{practice:'Practice',daily:'Daily ladder'},
+  'aces-up':{classic:'Classic · four columns'},
+  pig:versus,
   sevens:{cpu:'Four players · three rivals'},
   durak:{cpu:'Two players · Panda'},
   'royal-game-of-ur':versus,
@@ -126,7 +129,7 @@ async function init(){
   const layout=expansion?'expansion':['sevens','durak'].includes(id)?'shedding':id
   const [rules,view]=await Promise.all([import('./'+id+'.js'),import('./'+layout+'-view.js')])
   game=view.create(ui,rules)
-  if(['sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
+  if(['aces-up','sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
     const faces=button($('details'),'Card faces · '+(characters?'SnackPack':'Classic'),()=>{
       characters=!characters
       try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}
