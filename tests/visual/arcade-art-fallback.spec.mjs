@@ -54,6 +54,6 @@ test('FreeCell fits all eight columns at 320 pixels with standard-sized cards', 
   await page.goto('/play/freecell/');
   await expect(page.locator('#fc-cascades > .fc-pile')).toHaveCount(8);
   const board = page.locator('.fc-board');
-  await expect(board).toHaveCSS('background-image', /classic-felt-tall\.webp/);
+  await expect(board).toHaveCSS('background-image', /navy-felt-tall\.webp/);
   expect(await board.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
