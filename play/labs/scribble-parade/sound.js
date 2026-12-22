@@ -1,4 +1,36 @@
-// Small synthesised sounds, so the prototype ships without audio files.
+// Web Audio mixes original AAC samples with short procedural UI tones.
+// Keep generated tones available if a browser lacks an AAC decoder.
+import { bytes } from "./assets.js";
+const clips = new Map(), loading = new Map();
+function prepare(name) {
+  if (!ac || clips.has(name)) return;
+  if (!loading.has(name)) loading.set(name, bytes("audio", name + ".m4a")
+    .then(buffer => ac.decodeAudioData(buffer))
+    .then(decoded => clips.set(name, decoded))
+    .catch(() => null));
+  return loading.get(name);
+}
+function sample(name, loop=false, level=1) {
+  if (!ac || !clips.has(name)) { prepare(name); return null; }
+  const source = ac.createBufferSource(), gain = ac.createGain();
+  source.buffer = clips.get(name); source.loop = loop; gain.gain.value = level;
+  source.connect(gain).connect(out); source.start();
+  return { source, gain };
+}
+let track, requested, pen;
+export async function score(name) {
+  requested = name;
+  track?.source.stop(); track = null;
+  if (!name) return;
+  await prepare(name);
+  if (requested === name && !track) track = sample(name, true, .72);
+}
+export function voice(id, action) {
+  if (!sample(id + "-" + action)) sfx[action]();
+}
+export function warmVoice(id) {
+  if (id) for (const action of ["giggle","yip"]) prepare(id + "-" + action);
+}
 let ac, out, hiss, scratch, on = true;
 try { on = localStorage.getItem("scribble-parade-sound") !== "0"; } catch {}
 export const enabled = () => on;
@@ -6,6 +38,7 @@ export function toggle() { on = !on; try { localStorage.setItem("scribble-parade
 export function wake() {
   if (!ac) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); out = ac.createGain(); out.gain.value = on ? .55 : 0; const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination);
+    for (const id of ["fill","stick","tear","tada","camera","munch","marker","crayon","rubber"]) prepare(id);
     hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ac.state !== "running") ac.resume().catch(() => {});
@@ -45,7 +78,23 @@ export const sfx = {
   camera: () => { puff(.04, 3200, { vol: .35 }); puff(.06, 2100, { vol: .3, at: .09 }); tone(1175, 1568, .16, { type: "triangle", vol: .14, at: .2 }); },
   beat: i => { tone(i % 4 ? 160 : 110, 55, .13, { vol: i % 4 ? .28 : .5 }); if (i % 2) puff(.06, 5200, { vol: .13 }); const m = [0, 2, 4, 2, 5, 4, 2, 1][i % 8]; tone(PENTA[m], PENTA[m], .17, { type: "triangle", vol: .13 }); },
 };
-export function scribble(speed) {                 // continuous crayon rub; 0 stops it
+for (const name of ["fill","stick","tear","tada","camera","munch"]) {
+  const synth = sfx[name];
+  sfx[name] = () => { if (!sample(name)) synth(); };
+}
+export function scribble(speed, tool = "crayon") {
+  if (pen && (pen.tool !== tool || !speed)) {
+    pen.gain.gain.setTargetAtTime(0, ac.currentTime, .012);
+    pen.source.stop(ac.currentTime + .06);
+    pen = null;
+  }
+  if (speed && clips.has(tool)) {
+    if (scratch) scratch.g.gain.setTargetAtTime(0, ac.currentTime, .02);
+    pen ||= { ...sample(tool, true, 0), tool };
+    pen.gain.gain.setTargetAtTime(Math.min(.62, speed * .35), ac.currentTime, .03);
+    return;
+  }
+  if (!speed && !scratch) return;                 // continuous crayon rub; 0 stops it
   if (!ac) return; if (!scratch) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hiss; s.loop = true; f.type = "bandpass"; f.frequency.value = 2100; f.Q.value = .9; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); scratch = { f, g }; }
   scratch.g.gain.setTargetAtTime(Math.min(.2, speed * .13), ac.currentTime, .03); scratch.f.frequency.setTargetAtTime(1500 + Math.min(1, speed) * 1300, ac.currentTime, .05);
 }

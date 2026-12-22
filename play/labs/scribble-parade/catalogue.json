@@ -1,14 +1,165 @@
 {
   "pals": [
-    { "id": "corgi", "name": "Corgi-on-the-Cob", "free": true, "special": "popcorn" }
+    {
+      "id": "corgi",
+      "name": "Corgi-on-the-Cob",
+      "free": true,
+      "special": "popcorn"
+    },
+    {
+      "id": "ted-e-bear",
+      "name": "Ted-E-Bear",
+      "free": true,
+      "special": "ted-e-bear"
+    },
+    {
+      "id": "foxy-lox",
+      "name": "Foxy-Lox",
+      "free": true,
+      "special": "foxy-lox"
+    },
+    {
+      "id": "panda-cake",
+      "name": "Panda-Cake",
+      "free": false,
+      "special": "panda-cake"
+    },
+    {
+      "id": "pork-ulele",
+      "name": "Pork-ulele",
+      "free": false,
+      "special": "pork-ulele"
+    },
+    {
+      "id": "eggs-benedict",
+      "name": "Eggs-Benedict",
+      "free": false,
+      "special": "eggs-benedict"
+    },
+    {
+      "id": "honey-beats",
+      "name": "Honey-Beats",
+      "free": false,
+      "special": "honey-beats"
+    },
+    {
+      "id": "belgian-waffle",
+      "name": "Belgian-Waffle",
+      "free": false,
+      "special": "belgian-waffle"
+    },
+    {
+      "id": "fe-line-mignon",
+      "name": "Fe-Line-Mignon",
+      "free": false,
+      "special": "fe-line-mignon"
+    },
+    {
+      "id": "nutmeg",
+      "name": "Nutmeg",
+      "free": false,
+      "special": "nutmeg"
+    },
+    {
+      "id": "sub-zero",
+      "name": "Sub-Zero",
+      "free": false,
+      "special": "sub-zero"
+    },
+    {
+      "id": "octo-pop",
+      "name": "Octo-Pop",
+      "free": false,
+      "special": "octo-pop"
+    }
   ],
   "places": [
-    { "id": "picnic", "name": "Snack Village picnic", "free": true }
+    {
+      "id": "picnic",
+      "name": "Snack Village picnic",
+      "free": true
+    },
+    {
+      "id": "breakfast-bistro",
+      "name": "Breakfast Bistro",
+      "free": false
+    },
+    {
+      "id": "honey-harbour",
+      "name": "Honey Harbour",
+      "free": false
+    },
+    {
+      "id": "great-oak-meadow",
+      "name": "Great Oak Meadow",
+      "free": false
+    }
   ],
   "gifts": [
-    { "id": "kite", "name": "Kite", "free": true },
-    { "id": "hat", "name": "Party hat", "free": true },
-    { "id": "balloon", "name": "Balloon", "free": true },
-    { "id": "flag", "name": "Draw your own flag", "free": true }
+    {
+      "id": "kite",
+      "name": "Kite",
+      "free": true
+    },
+    {
+      "id": "hat",
+      "name": "Party hat",
+      "free": true
+    },
+    {
+      "id": "balloon",
+      "name": "Balloon",
+      "free": true
+    },
+    {
+      "id": "flag",
+      "name": "Draw your own flag",
+      "free": true
+    },
+    {
+      "id": "crown",
+      "name": "Berry crown",
+      "free": false
+    },
+    {
+      "id": "flowers",
+      "name": "Daisy headband",
+      "free": false
+    },
+    {
+      "id": "bowler",
+      "name": "Bowler hat",
+      "free": false
+    },
+    {
+      "id": "butterfly",
+      "name": "Butterfly kite",
+      "free": false
+    },
+    {
+      "id": "wand",
+      "name": "Shooting star",
+      "free": false
+    },
+    {
+      "id": "sunflower",
+      "name": "Sunflower",
+      "free": false
+    },
+    {
+      "id": "beach-ball",
+      "name": "Beach ball balloon",
+      "free": false
+    },
+    {
+      "id": "boat",
+      "name": "Sailboat",
+      "free": false
+    },
+    {
+      "id": "cake",
+      "name": "Cupcake hat",
+      "free": false
+    }
   ]
 }

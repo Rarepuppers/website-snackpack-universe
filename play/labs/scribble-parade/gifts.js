@@ -7,9 +7,12 @@ const INK = "#2f1a12", UNIT = 3.2 / N, LEFT = -1.6, TOP = 3.06;                 
 const canvas = (w = N, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 const kits = {}, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
-export const giftKit = id => (kits[id] ||= load(id).catch(e => { delete kits[id]; throw e; }));
-async function load(id) {
-  const data = await json("gifts/" + id, "gift.json"), ids = new Uint8Array(N * N), regions = { 0: { box: [0, 0, N, N], area: N * N } }, ink = canvas(), g = ink.getContext("2d"), c = canvas(), m = c.getContext("2d", { willReadFrequently: true });
+export const giftKit = (id, legacy = false) => {
+  const folder = (legacy ? "legacy/" : "") + "gifts/" + id;
+  return kits[folder] ||= load(id, folder).catch(e => { delete kits[folder]; throw e; });
+};
+async function load(id, folder) {
+  const data = await json(folder, "gift.json"), ids = new Uint8Array(N * N), regions = { 0: { box: [0, 0, N, N], area: N * N } }, ink = canvas(), g = ink.getContext("2d"), c = canvas(), m = c.getContext("2d", { willReadFrequently: true });
   g.lineWidth = 13; g.lineJoin = g.lineCap = "round"; g.strokeStyle = INK;
   data.shapes.forEach((d, i) => {                                                     // later shapes sit on top of earlier ones
     const path = new Path2D(d); m.clearRect(0, 0, N, N); m.fill(path); const px = m.getImageData(0, 0, N, N).data; for (let k = 0; k < ids.length; k++) if (px[k * 4 + 3] > 127) ids[k] = i + 1;

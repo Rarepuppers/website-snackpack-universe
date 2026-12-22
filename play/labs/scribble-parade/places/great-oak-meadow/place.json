@@ -1,0 +1,102 @@
+{
+  "sky": [
+    "#80c3f3",
+    "#d6edc9",
+    "#fff4ce"
+  ],
+  "fog": "#d6edc9",
+  "snacks": {
+    "apple": [
+      -0.92,
+      1.91
+    ],
+    "acorn": [
+      0,
+      1.97
+    ],
+    "cherry": [
+      0.92,
+      1.91
+    ]
+  },
+  "props": [
+    {
+      "id": "books",
+      "parts": [
+        "books"
+      ],
+      "hit": [
+        [
+          -3.01,
+          2.78,
+          -0.685,
+          1.25
+        ]
+      ],
+      "do": "lift",
+      "sound": "pop"
+    },
+    {
+      "id": "pop",
+      "parts": [
+        "pop"
+      ],
+      "hit": [
+        [
+          2.997,
+          2.817,
+          -1.252,
+          1.06
+        ]
+      ],
+      "do": "bounce",
+      "sound": "boing",
+      "pop": [
+        15,
+        2.98,
+        2.897,
+        -1.26,
+        3.9
+      ]
+    },
+    {
+      "id": "daisyL",
+      "parts": [
+        "daisyL"
+      ],
+      "hit": [
+        [
+          -2.437,
+          0.874,
+          0.422,
+          0.624
+        ]
+      ],
+      "do": "spin",
+      "sound": "twinkle",
+      "axis": "z"
+    },
+    {
+      "id": "daisyR",
+      "parts": [
+        "daisyR"
+      ],
+      "hit": [
+        [
+          2.437,
+          0.874,
+          0.422,
+          0.624
+        ]
+      ],
+      "do": "spin",
+      "sound": "twinkle",
+      "axis": "z"
+    }
+  ],
+  "meadow": {
+    "bare": [],
+    "leaves": []
+  },
+  "rug": true
+}

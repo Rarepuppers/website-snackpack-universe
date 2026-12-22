@@ -1,7 +1,7 @@
 // The picnic: scene, light, camera, props, snacks, popcorn and the pop-out.
 import * as THREE from "three";
 import { mergeVertices } from "./vendor/utils/BufferGeometryUtils.js";
-import { sfx } from "./sound.js";
+import { sfx, score, voice } from "./sound.js";
 import { buzz } from "./host.js";
 import { Bunting } from "./bunting.js";
 import { COAT } from "./toy.js";
@@ -111,6 +111,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
   }
   // The Big Parade: everyone ever made walks past. next() gives the pal who takes over from one who has left.
   parade(on, next) {
+    score(on ? "march" : null);
     this.marching = on; this.beat = 0; this.tick = -1; this.next = next; if (!on) { this.pals.forEach(p => { p.march = 0; p.do("spin"); }); return; }
     const flag = p => (p.gifts.some(g => g.use === "wave") ? 0 : 1); this.line = [...this.pals].sort((a, b) => flag(a) - flag(b)); this.line.forEach((p, i) => { p.walk = this.half() - i * GAP; p.step = i * .5; });
   }
@@ -124,15 +125,30 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
     }
   }
   // Stickers do things: small copies of a pal's own stickers fly off when it is tapped.
-  sparkUp(p) {
-    const kinds = [...new Set(p.stuck.map(s => s.id))]; if (!kinds.length) return; const id = kinds[p.turn = ((p.turn ?? -1) + 1) % kinds.length], way = MAGIC[id] || "rise", art = STICKERS.find(s => s.id === id); if (!art) return;
+  sparkUp(p, signature) {
+    const kinds = [...new Set(p.stuck.map(s => s.id))]; if (!signature && !kinds.length) return; const id = signature || kinds[p.turn = ((p.turn ?? -1) + 1) % kinds.length], way = MAGIC[id] || "rise", art = STICKERS.find(s => s.id === id); if (!art) return;
     art.map ||= Object.assign(new THREE.CanvasTexture(art.art), { colorSpace: THREE.SRGBColorSpace }); let n = 7; const k = p.group.scale.x, at = p.group.position;
     for (const s of this.magic) { if (!n) break; if (s.visible) continue; n--; const a = n / 7 * 6.28; s.material.map = art.map; s.material.needsUpdate = true; s.visible = true; s.userData = { way, t: -n * .07, x: at.x + Math.cos(a) * .95 * k, y: at.y + (way === "fall" ? 3.1 : 1.1) * k + Math.sin(a * 2) * .3, z: at.z + .7 * k + Math.sin(a) * .3, a, s: (.26 + (n % 3) * .06) * Math.max(.75, k) }; s.scale.setScalar(.001); }
     ({ moon: () => { p.do("yawn"); sfx.snore(); }, bubble: sfx.bubbles, drop: sfx.drips, cookie: sfx.munch, leaf: sfx.leaves }[id] || sfx.twinkle)();
   }
   moveMagic(dt) { for (const s of this.magic) { if (!s.visible) continue; const u = s.userData, t = u.t += dt, k = t / 2; if (t < 0) continue; const y = u.way === "fall" ? Math.max(.15, u.y - t * t * 1.1) : u.y + t * .85, r = u.way === "spin" ? 1 + t * .35 : 1; s.position.set(u.x * 1 + (u.way === "spin" ? Math.cos(u.a + t * 2) * .5 * r : Math.sin(t * 3 + u.a) * .16), y, u.z); s.material.rotation = u.way === "spin" ? t * 2 : Math.sin(t * 2.4 + u.a) * .4; s.scale.setScalar(u.s * Math.min(1, t * 6)); s.material.opacity = clamp((1 - k) * 3, 0, 1); if (k >= 1) s.visible = false; } }
   // A pal's own trick, every fifth tap. The name comes from catalogue.json.
-  special(p) { if (p.special !== "popcorn") return false; p.do("spin", "dance"); sfx.tada(); buzz("reward"); for (let i = 0; i < 9; i++) setTimeout(() => { if (!this.pals.includes(p) || !this.live) return; this.pop(5, this.tail(p).add(V3(0, .5, .2)), 4.4); sfx.pop(); }, 260 + i * 110); return true; }
+  special(p) {
+    if (p.special !== "popcorn") {
+      const trick = {
+        "ted-e-bear": ["heart","wave","giggle"], "foxy-lox": ["drop","spin","wave"],
+        "panda-cake": ["cookie","hop","giggle"], "pork-ulele": ["star","wave","dance"],
+        "eggs-benedict": ["sun","spin","hop"], "honey-beats": ["star","dance","hop"],
+        "belgian-waffle": ["cloud","hop","wave"], "fe-line-mignon": ["heart","spin","giggle"],
+        "nutmeg": ["leaf","hop","spin"], "sub-zero": ["drop","dance","spin"],
+        "octo-pop": ["bubble","wave","spin"]
+      }[p.special];
+      if (!trick) return false;
+      const [stamp, first, second] = trick;
+      this.sparkUp(p, stamp); p.do(first, second); p.bump(2.5); buzz("reward");
+      return true;
+    }
+    p.do("spin", "dance"); sfx.tada(); buzz("reward"); for (let i = 0; i < 9; i++) setTimeout(() => { if (!this.pals.includes(p) || !this.live) return; this.pop(5, this.tail(p).add(V3(0, .5, .2)), 4.4); sfx.pop(); }, 260 + i * 110); return true; }
   // Where a point above a pal is on the screen.
   above(p, x, y) { const v = V3(x, y, .2).multiplyScalar(p.group.scale.x).add(p.group.position).project(this.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
   // ------- little events
@@ -147,7 +163,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
   }
   // Pals join in: one friend copies a tapped pal, and everybody dances.
   copy(p, a) { const rest = this.pals.filter(q => q !== p); if (a !== "dance") rest.splice(0, rest.length, ...rest.sort((q, r) => q.group.position.distanceTo(p.group.position) - r.group.position.distanceTo(p.group.position)).slice(0, 1)); rest.forEach((q, i) => setTimeout(() => { if (this.night || this.marching || q.act || !this.pals.includes(q)) return; q.do(a); q.bump(1.6); if (a !== "dance") sfx.yip(1.25); }, 420 + i * 90)); }
-  poke(p) { buzz("tick"); if (this.night) { p.bump(1.2); sfx.snore(); return; } p.gifts.forEach(g => g.do()); this.poked = (this.poked || 0) + 1; const turn = this.taps++, list = ["giggle", "wave", "dance", "spin", "hop"], a = list[turn % list.length]; if (turn % 5 === 4 && !this.marching && this.special(p)) { this.sparkUp(p); return; } p.do(a); this.sparkUp(p); p.bump(2.6); this.copy(p, a); ({ giggle: sfx.giggle, wave: sfx.yip, dance: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => setTimeout(() => sfx.beat(i), i * 400)), spin: sfx.boing, hop: sfx.boing })[a](); this.popcorn(p, 3); }
+  poke(p) { buzz("tick"); if (this.night) { p.bump(1.2); sfx.snore(); return; } p.gifts.forEach(g => g.do()); this.poked = (this.poked || 0) + 1; const turn = this.taps++, list = ["giggle", "wave", "dance", "spin", "hop"], a = list[turn % list.length]; if (turn % 5 === 4 && !this.marching && this.special(p)) { this.sparkUp(p); return; } p.do(a); this.sparkUp(p); p.bump(2.6); this.copy(p, a); ({ giggle: () => voice(p.character, "giggle"), wave: () => voice(p.character, "yip"), dance: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => setTimeout(() => sfx.beat(i), i * 400)), spin: sfx.boing, hop: sfx.boing })[a](); if (p.special === "popcorn") this.popcorn(p, 3); }
   popcorn(p, n) { for (let i = 0; i < n; i++) setTimeout(() => { this.pop(2, this.tail(p)); sfx.pop(); }, i * 110 + 60); }
   prop(q) {
     this.poked = (this.poked || 0) + 1;
@@ -169,7 +185,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
     if (q.do === "open" && q.on) { q.on = Math.max(0, q.on - dt * .45); const k = 1 - q.on; q.hinge.rotation.y = -Math.sin(Math.min(1, k * 1.05) * Math.PI) * 1.25 * (q.swing || 1); if (q.lid) q.lid.position.y = home(q.lid).y + Math.max(0, Math.sin((k - .25) * 9)) * .3 * (k > .25 && k < .6 ? 1 : 0); if (k > .3 && !q.puffed && q.pop) { q.puffed = true; this.burst(q); [0, 70, 150, 240].forEach(t => setTimeout(sfx.pop, t)); } }
   }
   // ------- bedtime
-  sleep(on) { this.night = on; if (on && this.marching) this.stop?.(); this.pals.forEach(p => { p.asleep = on; if (on) { p.act = null; p.queue = []; } else p.do("hop"); }); clearInterval(this.lull); if (on) { let i = 0; sfx.lullaby(i++); this.lull = setInterval(() => { if (this.live && i < 32) sfx.lullaby(i++); else clearInterval(this.lull); }, 900); } }
+  sleep(on) { this.night = on; if (on && this.marching) this.stop?.(); this.pals.forEach(p => { p.asleep = on; if (on) { p.act = null; p.queue = []; } else p.do("hop"); }); score(on ? "lullaby" : null); }
   light(dt) {
     const k = this.uNight.value = this.dusk = damp(this.dusk || 0, this.night ? 1 : 0, 1.8, dt); this.sun.intensity = 3.1 - 2.3 * k; this.sky.intensity = .75 - .35 * k; this.scene.environmentIntensity = .75 - .5 * k; this.nature.light(k, this.time); this.sun.color.copy(DAY).lerp(NIGHT, k); this.sky.color.copy(SKY).lerp(NIGHT, k); this.stars.material.opacity = clamp(k * 1.6 - .6, 0, 1); this.scene.fog.color.copy(this.fogDay).lerp(DARK, k);
   }
@@ -200,7 +216,7 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
     for (const s of this.snacks) { const u = s.userData; if (s === this.carry) { s.position.lerp(this.carryTo, 1 - Math.exp(-dt * 22)); s.rotation.z = Math.sin(T * 9) * .12; } else if (u.fall) { u.f += dt * 3.2; s.position.lerpVectors(u.fall, u.home, Math.min(1, u.f)); if (u.f >= 1) u.fall = null; } else if (u.grow < 1) { u.grow += dt * .45; const k = clamp((u.grow - .7) / .3, 0, 1); s.scale.setScalar(1.14 * Math.max(.001, k * (1 + .4 * Math.sin(k * Math.PI)))); } else { s.rotation.z = 0; s.rotation.y = Math.sin(T * .8 + s.position.x) * .15; } }
     for (const q of this.props) this.moveProp(q, dt, T);
     this.nature.puffs.position.x = Math.sin(T * .04) * 2.4;
-    if (this.marching) { this.beat += dt * 2.5; const i = Math.floor(this.beat); if (i !== this.tick) { this.tick = i; sfx.beat(i); } this.marchers(dt); }
+    if (this.marching) { this.beat += dt * 2.5; const i = Math.floor(this.beat); if (i !== this.tick) { this.tick = i; } this.marchers(dt); }
     const main = this.pals[0];
     const shadow = this.contacts[0];
     shadow.w = 0;

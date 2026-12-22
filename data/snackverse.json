@@ -414,6 +414,42 @@
   ],
   "places": [
     {
+      "id": "snack-village",
+      "name": "Snack Village",
+      "description": "The picnic blanket sits between the apple tree and Kernel Cottage. Corgi-on-the-Cob shares the green with the parade.",
+      "landmarks": [
+        "Kernel Cottage",
+        "Picnic green"
+      ],
+      "appearances": [
+        "scribble-parade"
+      ]
+    },
+    {
+      "id": "breakfast-bistro",
+      "name": "The Breakfast Bistro",
+      "description": "Panda-Cake serves pancakes all day across from the village green. Belgian-Waffle keeps a nest by the chimney.",
+      "landmarks": [
+        "Pancake griddle",
+        "Kitchen chimney"
+      ],
+      "appearances": [
+        "scribble-parade"
+      ]
+    },
+    {
+      "id": "great-oak-meadow",
+      "name": "Great Oak Meadow",
+      "description": "The Great Oak grows books on its branches. Across the meadow the Snack-Tree grows popcorn.",
+      "landmarks": [
+        "Great Oak",
+        "Snack-Tree"
+      ],
+      "appearances": [
+        "scribble-parade"
+      ]
+    },
+    {
       "id": "lilyhook-bay",
       "name": "Lilyhook Bay",
       "description": "A ferry from Honey Harbour calls at Kelp Cove. From the pier café, anglers follow a chart past the teahouse to the deep water by the aquarium.",
@@ -504,6 +540,7 @@
         "Skewer Skyway"
       ],
       "appearances": [
+        "scribble-parade",
         "lilyhook-bay",
         "snack-haul",
         "snack-karts",
@@ -868,15 +905,22 @@
     }
   ],
   "animalAppearances": {
-    "nutmeg": ["snack-karts"],
+    "fe-line-mignon": ["scribble-parade"],
+    "eggs-benedict": ["scribble-parade"],
+    "nutmeg": ["snack-karts",
+      "scribble-parade"
+    ],
     "french-toast": ["snack-karts"],
     "captain-beakon": ["snack-karts"],
-    "octo-pop": ["snack-karts"],
+    "octo-pop": ["snack-karts",
+      "scribble-parade"
+    ],
     "honey-beats": [
       "whos-hiding",
       "snack-haul",
       "snack-karts",
-      "good-luck-parking"
+      "good-luck-parking",
+      "scribble-parade"
     ],
     "corgi-on-the-cob": [
       "snack-haul",
@@ -884,7 +928,8 @@
       "whos-hiding",
       "snack-karts",
       "oven-to-order",
-      "good-luck-parking"
+      "good-luck-parking",
+      "scribble-parade"
     ],
     "bark-b-q": [
       "snack-haul",
@@ -896,7 +941,8 @@
       "tilt-survivors",
       "snack-karts",
       "oven-to-order",
-      "good-luck-parking"
+      "good-luck-parking",
+      "scribble-parade"
     ],
     "booklava": [
       "snack-haul",
@@ -904,21 +950,25 @@
       "good-luck-parking"
     ],
     "ted-e-bear": [
-      "tilt-survivors"
+      "tilt-survivors",
+      "scribble-parade"
     ],
     "panda-cake": [
       "tilt-survivors",
       "snack-karts",
-      "whos-hiding"
+      "whos-hiding",
+      "scribble-parade"
     ],
     "pork-ulele": [
       "tilt-survivors",
-      "whos-hiding"
+      "whos-hiding",
+      "scribble-parade"
     ],
     "foxy-lox": [
       "tilt-survivors",
       "snack-karts",
-      "whos-hiding"
+      "whos-hiding",
+      "scribble-parade"
     ],
     "hop-tart": [
       "snack-haul",
@@ -928,7 +978,8 @@
     "sub-zero": [
       "snack-haul",
       "snack-karts",
-      "good-luck-parking"
+      "good-luck-parking",
+      "scribble-parade"
     ],
     "snack-spector": [
       "snack-haul",
@@ -937,8 +988,9 @@
     ]
   },
   "gamePaths": {},
-  "inDevelopment": ["lilyhook-bay", "tiny-tracks"],
+  "inDevelopment": ["scribble-parade", "lilyhook-bay", "tiny-tracks"],
   "games": {
+    "scribble-parade": "Scribble Parade",
     "lilyhook-bay": "Lilyhook Bay: Cozy Fishing",
     "tiny-tracks": "Tiny Tracks",
     "snack-haul": "Snack Haul",

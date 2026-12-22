@@ -1,7 +1,7 @@
 // Pictures stay on this device: in IndexedDB on the web, in the app's own files on a phone.
 import { isApp, ask } from "./host.js";
 import { unpack } from "./assets.js";
-const open = () => new Promise((ok, no) => { const r = indexedDB.open("scribble-corgi-preview-1", 1); r.onupgradeneeded = () => r.result.createObjectStore("art"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const open = () => new Promise((ok, no) => { const r = indexedDB.open("scribble-parade-2", 1); r.onupgradeneeded = () => r.result.createObjectStore("art"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 let db;
 const run = async (mode, f) => { db ||= open(); const t = (await db).transaction("art", mode), q = f(t.objectStore("art")); return new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); };
 

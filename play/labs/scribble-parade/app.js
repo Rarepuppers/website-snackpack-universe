@@ -5,7 +5,7 @@ import { dress } from "./toy.js";
 import { World } from "./world.js";
 import { kit, model } from "./kits.js";
 import { json, url } from "./assets.js";
-import { STICKERS } from "./stickers.js";
+import { STICKERS, loadStickers } from "./stickers.js";
 import { Gift, giftArt, giftKit } from "./gifts.js";
 import { MOST_FLAGS } from "./bunting.js";
 import * as store from "./store.js";
@@ -27,7 +27,10 @@ let page, world, list, index, tool = "crayon", palette = 0, colour = 0, brush = 
 const guests = new Map();                          // picture id -> { kit, art }
 const current = () => index.pics.find(p => p.id === index.current);
 const known = p => (p.gift ? list.gifts.some(q => q.id === p.gift) : list.pals.some(q => q.id === p.pal));
-const loadKit = p => (p.gift ? giftKit(p.gift) : kit(p.pal));
+// Saved pixel layers belong to the projection they were drawn against.
+const loadKit = p => p.gift
+  ? giftKit(p.gift, p.edition === 1 && ["kite", "hat", "balloon"].includes(p.gift))
+  : kit(p.pal, p.edition === 1 && p.pal === "corgi");
 const newest = (a, b) => b.at - a.at, finished = () => index.pics.filter(p => p.used && known(p)).sort(newest), palPics = () => finished().filter(p => !p.gift);
 // The pal at the picnic: the one on the page, or the one a gift is for.
 const star = () => { const me = current(); return me.gift ? index.pics.find(p => p.id === me.for && !p.gift) || palPics()[0] || null : me; };
@@ -49,7 +52,7 @@ function showChoices() {
   }));
   document.documentElement.style.setProperty("--tint", PALETTES[palette][colour]);
   const next = PALETTES[(palette + 1) % PALETTES.length];
-  $("palette").hidden = stick; $("palette").querySelectorAll("i").forEach((e, i) => (e.style.background = next[i]));
+  $("palette").hidden = stick; $("palette").querySelectorAll("circle").forEach((e, i) => e.setAttribute("fill", next[i]));
 }
 function setTool(t) { if (t !== "rubber" && t !== "sticker") brush = t; tool = t; document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t)); showChoices(); }
 
@@ -73,12 +76,12 @@ async function saveNow() {
   const me = current(), points = page.points.slice(), touched = [...page.touched];
   me.used = touched.length > 0 || !!me.played; const stuck = page.stuck.slice(); if (me.used) me.at = Date.now();
   const [paint, glitter, decal, mini] = await Promise.all([...page.layers.map(c => store.blob(c)), thumb()]);
-  const ok = await store.put("pic-" + me.id, { paint, glitter, decal, points, touched, stuck, pal: me.pal, gift: me.gift, for: me.for, at: me.at }) && await store.put("thumb-" + me.id, { image: mini }) && await saveIndex();
+  const ok = await store.put("pic-" + me.id, { paint, glitter, decal, points, touched, stuck, edition: me.edition, pal: me.pal, gift: me.gift, for: me.for, at: me.at }) && await store.put("thumb-" + me.id, { image: mini }) && await saveIndex();
   forget(me.id); thumbs.set(me.id, URL.createObjectURL(mini)); if (!ok) host.send("unsaved"); return ok;
 }
 const settle = () => (saving ? save() : writing);
 const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
-const newPicture = pal => { const p = { id: newId(), pal, at: Date.now(), used: false, out: true }; index.pics.push(p); index.current = p.id; return p; };
+const newPicture = pal => { const p = { id: newId(), edition: 2, pal, at: Date.now(), used: false, out: true }; index.pics.push(p); index.current = p.id; return p; };
 async function readPicture(id) {
   const s = await store.get("pic-" + id); if (!s) return null;
   const [paint, glitter, decal] = await Promise.all([s.paint, s.glitter, s.decal].map(store.picture)); return { paint, glitter, decal, points: s.points, touched: s.touched, stuck: s.stuck };
@@ -92,13 +95,13 @@ async function gather() {
   return come;
 }
 // A saved picture made ready to wear, then a pal wearing it with its gifts.
-async function sketch(p, size) { const k = await kit(p.pal), s = await readPicture(p.id); return s && { kit: k, art: wearable(s, k, size), stuck: s.stuck || [] }; }
+async function sketch(p, size) { const k = await loadKit(p), s = await readPicture(p.id); return s && { kit: k, art: wearable(s, k, size), stuck: s.stuck || [] }; }
 async function wake(p, { kit, art, stuck }, body, skip) { const pal = toy(p, kit, art, stuck, body); pal.give(await giftsFor(p.id, skip)); return pal; }
-function toy(p, kit, art, stuck, body) { const pal = dress(kit[body], art, world); return Object.assign(pal, { stuck, pic: p?.id, special: list.pals.find(q => q.id === kit.id)?.special }); }
+function toy(p, kit, art, stuck, body) { sound.warmVoice(kit.id); const pal = dress(kit[body], art, world); return Object.assign(pal, { stuck, character: kit.id, pic: p?.id, special: list.pals.find(q => q.id === kit.id)?.special }); }
 // The newest hat and the two newest things to hold.
 async function giftsFor(id, skip) {
   const out = []; let hats = 0, held = 0;
-  for (const p of finished().filter(p => p.gift && p.for === id && p.id !== skip)) try { const k = await giftKit(p.gift), hat = k.data.use === "wear"; if (hat ? hats > 0 : held > 1) continue; const s = await readPicture(p.id); if (!s) continue; hat ? hats++ : held++; out.push(new Gift(k, giftArt(s, k), world.uTime)); } catch (e) { console.warn("A gift could not come", e); }
+  for (const p of finished().filter(p => p.gift && p.for === id && p.id !== skip)) try { const k = await loadKit(p), hat = k.data.use === "wear"; if (hat ? hats > 0 : held > 1) continue; const s = await readPicture(p.id); if (!s) continue; hat ? hats++ : held++; out.push(new Gift(k, giftArt(s, k), world.uTime)); } catch (e) { console.warn("A gift could not come", e); }
   return out;
 }
 const blank = () => Object.assign(document.createElement("canvas"), { width: 8, height: 8 });
@@ -125,7 +128,7 @@ function painting() {
     const s = page.stroke; if (!s) return; const some = e.getCoalescedEvents?.() || [], x0 = s.x, y0 = s.y;
     for (const q of some.length ? some : [e]) page.move(...at(q));
     const v = Math.hypot(s.x - x0, s.y - y0) / Math.max(8, e.timeStamp - last); last = e.timeStamp;
-    if (tool === "sparkle") { if (Math.random() < .22) sfx.sparkle(); } else sound.scribble(v / (tool === "marker" ? 2.4 : 1.4));
+    if (tool === "sparkle") { if (Math.random() < .22) sfx.sparkle(); } else sound.scribble(v / (tool === "marker" ? 2.4 : 1.4), tool);
   });
   const up = e => { if (e.pointerId !== id) return; id = null; still = null; lastTouch = performance.now(); sound.scribble(0); if (page.ghost) { if (e.type === "pointercancel") page.hover(null); else { page.stick(); sfx.stick(); host.buzz("tick"); } } else page.end(); };
   c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
@@ -200,13 +203,13 @@ async function back() {
 // Finished pictures always stay in the album. A blank page is reused.
 async function startPage(pal) {
   await settle(); const k = await kit(pal), me = current();
-  if (page.touched.size || me.played) newPicture(pal); else { me.pal = pal; delete me.gift; delete me.for; }
+  if (page.touched.size || me.played) newPicture(pal); else { me.edition = 2; me.pal = pal; delete me.gift; delete me.for; }
   page.use(k); $("hand").classList.remove("gone"); await save(); await tidy();
 }
 // A gift is for the pal at the picnic.
 async function startGift(id) {
   await settle(); const k = await giftKit(id), me = current(), pal = star()?.id;
-  if (me.gift && !page.touched.size && !me.played) me.gift = id; else { const p = { id: newId(), gift: id, for: pal, at: Date.now(), used: false, out: true }; index.pics.push(p); index.current = p.id; }
+  if (me.gift && !page.touched.size && !me.played) { me.gift = id; me.edition = 2; } else { const p = { id: newId(), edition: 2, gift: id, for: pal, at: Date.now(), used: false, out: true }; index.pics.push(p); index.current = p.id; }
   page.use(k); $("hand").classList.remove("gone"); await save(); await tidy();
 }
 // Blank pages nobody needs.
@@ -315,7 +318,7 @@ async function readIndex() {
   try { const i = await store.get("index"); if (Array.isArray(i?.pics)) return i; } catch (e) { console.warn("Album list not read", e); }
   try {
     const keys = (await store.keys()).map(String), of = kind => keys.filter(k => k.startsWith(kind)), when = id => parseInt(id.slice(0, 8), 36) || 0, pics = [];
-    for (const k of of("pic-")) { const id = k.slice(4); let s = null; try { s = await store.get(k); } catch {} pics.push({ id, ...(s?.gift ? { gift: s.gift, for: s.for } : { pal: s?.pal || list.pals[0].id }), at: s?.at || when(id), used: !s || s.touched?.length > 0, out: true }); }
+    for (const k of of("pic-")) { const id = k.slice(4); let s = null; try { s = await store.get(k); } catch {} pics.push({ id, edition: s?.edition, ...(s?.gift ? { gift: s.gift, for: s.for } : { pal: s?.pal || list.pals[0].id }), at: s?.at || when(id), used: !s || s.touched?.length > 0, out: true }); }
     const photos = of("photo-").map(k => ({ id: k.slice(6), at: when(k.slice(6)) })).sort((a, b) => a.at - b.at); if (!pics.length && !photos.length) return null;
     pics.sort((a, b) => a.at - b.at); return { pics, photos, place: list.places[0].id, current: pics.at(-1)?.id };
   } catch (e) { console.warn("Playing without saving", e); store.stopSaving(); return null; }
@@ -327,9 +330,10 @@ async function warm() {
   s.add(pal.group); r.render(s, world.camera); s.remove(pal.group); r.clear(); body.dataset.warm = 1;
 }
 async function start() {
-  list = await json(".", "catalogue.json"); list.gifts ||= []; index = await readIndex();
+  [list] = await Promise.all([json(".", "catalogue.json"), loadStickers()]); list.gifts ||= []; index = await readIndex();
   if (!host.isApp) for (const k of ["pals", "places", "gifts"]) list[k] = list[k].filter(p => p.free);      // the web demo shows free ones only
   if (index) { index.photos ||= []; if (!current() || !known(current())) newPicture(list.pals[0].id); } else { index = { pics: [], photos: [], place: list.places[0].id }; newPicture(list.pals[0].id); }
+  for (const pic of index.pics) pic.edition ??= pic.used || pic.played ? 1 : 2;
   if (!list.places.some(p => p.id === index.place && can(p))) index.place = list.places[0].id;
   world = new World($("world")); world.stop = stopParade; world.lost = async () => { await settle(); location.reload(); }; page = new Page($("page"), $("twinkle"));
   const [k] = await Promise.all([loadKit(current()), setPlace(index.place)]); page.use(k);

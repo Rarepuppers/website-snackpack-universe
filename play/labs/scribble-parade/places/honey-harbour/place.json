@@ -1,0 +1,89 @@
+{
+  "sky": [
+    "#6cc8ef",
+    "#c4f1fa",
+    "#ffdeb4"
+  ],
+  "fog": "#c4f1fa",
+  "snacks": {
+    "bun": [
+      -0.92,
+      1.91
+    ],
+    "honey": [
+      0,
+      1.97
+    ],
+    "melon": [
+      0.92,
+      1.91
+    ]
+  },
+  "props": [
+    {
+      "id": "light",
+      "parts": [
+        "light"
+      ],
+      "hit": [
+        [
+          3.282,
+          3.417,
+          -5.19,
+          0.75
+        ]
+      ],
+      "do": "spin",
+      "sound": "twinkle"
+    },
+    {
+      "id": "boat",
+      "parts": [
+        "boat"
+      ],
+      "hit": [
+        [
+          -3.102,
+          1.1,
+          -4.343,
+          1.44
+        ]
+      ],
+      "do": "bounce",
+      "sound": "boing"
+    },
+    {
+      "id": "jars",
+      "parts": [
+        "jars"
+      ],
+      "hit": [
+        [
+          2.686,
+          0.483,
+          -0.334,
+          0.81
+        ]
+      ],
+      "do": "lift",
+      "sound": "pop"
+    },
+    {
+      "id": "buoy",
+      "parts": [
+        "buoy"
+      ],
+      "hit": [
+        [
+          -2.532,
+          0.598,
+          -0.479,
+          0.724
+        ]
+      ],
+      "do": "spin",
+      "sound": "twinkle",
+      "axis": "z"
+    }
+  ]
+}

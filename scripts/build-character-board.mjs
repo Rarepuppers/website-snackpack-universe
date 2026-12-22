@@ -225,6 +225,7 @@ const snackverse = JSON.parse(read(local("data/snackverse.json")));
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
 const gameLinks = ids => ids.map(id => {
+  if (id === "scribble-parade") return link("#scribble-guide", snackverse.games[id]);
   if (id === "lilyhook-bay") return link("#lilyhook-guide", snackverse.games[id]);
   if (id === "tiny-tracks") return link("#tracks-guide", snackverse.games[id]);
   if (id === "good-luck-parking") return link("#parking-guide", snackverse.games[id]);
@@ -298,6 +299,8 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <section class="cast-section" id="places"><h2>Places</h2><div class="snackverse-places">
 ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="scribble-guide"><h2>Scribble Parade · In development</h2>
+<p>Colour a pal and watch the drawing hop onto the picnic blanket in Snack Village. Make paper gifts and join the parade. The full game adds the Breakfast Bistro, Honey Harbour and Great Oak Meadow.</p></section>
 <section class="cast-section" id="lilyhook-guide"><h2>${escape(snackverse.games["lilyhook-bay"])} · In development</h2>
 <p>Follow the ferry from ${link("#honey-harbour","Honey Harbour")} to ${link("#lilyhook-bay","Lilyhook Bay")}. Listen for rain at Lantern Garden and watch for lanternfish in Midnight Deep. The next update adds Reed Inlet and River Bend off Lily Pond, and Coral Atoll beyond the broken mast in Kelp Cove.</p>
 <div class="snackverse-places">${bayCrew}</div></section>

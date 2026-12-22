@@ -19,7 +19,7 @@ export function prepare(gltf, meta, mapImage) {
   const box = n => boxes[n], top = box("band") || box("head"), arm = n => box(n) && [(box(n).min.x + box(n).max.x) / 2, box(n).min.y + .04, (box(n).min.z + box(n).max.z) / 2];
   anchors.crown ||= [(top.min.x + top.max.x) / 2, top.max.y - .1, (top.min.z + top.max.z) / 2]; anchors.hand ||= arm("legR") || [.6, 1, .4]; anchors.handL ||= arm("legL") || [-anchors.hand[0], anchors.hand[1], anchors.hand[2]];
   const geometry = mergeGeometries(list);
-  return { geometry, coat: coat(geometry, names, meta), names, pivots, parents, anchors, frame: new THREE.Vector3(meta.frame.x, meta.frame.y, meta.frame.size), ids: tex(false), ink: tex(true) };
+  return { geometry, soft: Boolean(meta.accents), coat: coat(geometry, names, meta), names, pivots, parents, anchors, frame: new THREE.Vector3(meta.frame.x, meta.frame.y, meta.frame.size), ids: tex(false), ink: tex(true) };
 }
 
 // Fur: thin copies of the furry parts, each a little further out, with holes between the hairs.
@@ -75,7 +75,7 @@ export function dress(kit, art, { uTime, uNight }) {
   const root = new THREE.Bone(), bones = { root }; kit.names.forEach(n => (bones[n] = new THREE.Bone()));
   kit.names.forEach((n, i) => { const p = kit.parents[n] || (n === "body" ? "root" : "body"), at = p === "root" ? new THREE.Vector3() : kit.pivots[kit.names.indexOf(p)]; bones[n].position.copy(kit.pivots[i]).sub(at); bones[p].add(bones[n]); });
   mesh.add(root); root.updateMatrixWorld(true); const skeleton = new THREE.Skeleton([root, ...kit.names.map(n => bones[n])]); mesh.bind(skeleton, new THREE.Matrix4()); hull.bind(skeleton, new THREE.Matrix4());
-  const group = new THREE.Group(); group.add(mesh); if (!kit.coat) group.add(hull);
+  const group = new THREE.Group(); group.add(mesh); if (!kit.coat && !kit.soft) group.add(hull);
   if (kit.coat) {
     const hair = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: .7 });
     hair.onBeforeCompile = s => { Object.assign(s.uniforms, u, { uFur: COAT.length });
