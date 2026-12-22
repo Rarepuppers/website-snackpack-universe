@@ -346,6 +346,7 @@ jobs:
           node scripts/build-brain-arcade.cjs --check
           node tests/arcade/release.cjs
           node tests/arcade/unified.cjs
+          node tests/arcade/ports.cjs
       - name: Run affected browser checks
         run: node scripts/visual-scope.mjs "${{ needs.changes.outputs.visual }}"
       - name: Upload visual diff on failure

@@ -6,7 +6,18 @@ Generate the shared catalog and game rules from the app repository first.
 Run `node scripts/build-brain-arcade.cjs` to rebuild the public copy and
 commit the source and output together.
 
+The separate web editions of five existing library games live under
+`play/brain-games/ports/`. Edit the browser views there. Regenerate the rules,
+puzzle packs and fleet art with `node scripts/sync-brain-web-ports.cjs` in the
+app checkout. Use `--check` to compare outputs. Keep these editions out of
+the 52-game native Arcade list. Page metadata and instructions are in
+`scripts/brain-ports.cjs`. Rebuild with the command above, then run
+`node scripts/build-arcade-schema.mjs` and `node scripts/build-game-counts.mjs`.
+
 ## Before merging
+
+- Run `node tests/arcade/ports.cjs` for the five app ports and
+  `node tests/arcade/unified.cjs` for all 111 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.

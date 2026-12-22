@@ -4,6 +4,18 @@ const path = require('node:path')
 const root = path.join(__dirname, '..')
 const { withBreadcrumbs } = require('./lib/breadcrumbs.mjs')
 const check = process.argv.includes('--check')
+const {ports,page}=require('./brain-ports.cjs')
+for(const game of ports){
+  const file=path.join(root,'play/brain-games',game.id,'index.html')
+  const html=withBreadcrumbs(page(game,fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8')),
+    'play/brain-games/'+game.id+'/index.html')
+  if(check){
+    if(fs.readFileSync(file,'utf8')!==html)throw Error('Stale '+game.id)
+  }else{
+    fs.mkdirSync(path.dirname(file),{recursive:true})
+    fs.writeFileSync(file,html)
+  }
+}
 const folders = {
   arcade:'arcade', 'table-art':'table-art', 'solo-pilots':'puzzles',
   'strategy-pilots':'strategy', 'logic-pilots':'logic', 'next-pilots':'classics',
@@ -14,9 +26,12 @@ function release(text, folder, file) {
   text = text.replaceAll('../../play/', '../../').replaceAll('../apps/snackpack-brain-games','../../apps/snackpack-brain-games')
     .replaceAll(' · Private preview','').replaceAll('SnackPack · Private','SnackPack')
     .replaceAll('SnackPack preview','SnackPack').replaceAll('PRIVATE PREVIEW','BRAIN GAMES')
+  if(folder==='arcade' && file==='catalog.js'){
+    text+='\nglobalThis.arcadeGames.push(...'+JSON.stringify(ports.map(({rules,...g})=>g),null,2)+')\n'
+  }
   if(file === 'index.html') {
     const home = folder === 'arcade'
-    if (home) text = text.replace(/<meta name="robots"[^>]*>/,'<meta name="description" content="Play 52 free card, board and logic games. Search by name or category and save favourites in this browser.">')
+    if (home) text = text.replace(/<meta name="robots"[^>]*>/,'<meta name="description" content="Play 57 free card, board, arcade and logic games. Search by name or category and save favourites in this browser.">')
       .replace('<main>', '<main>\n  <a href="../../" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700">‹ Search all online games</a>')
       .replace('</main>', '  <p style="margin-top:20px"><a href="../../../privacy/arcade/">Arcade privacy</a></p>\n</main>')
       .replace('  <script defer src="library.js"></script>\n','')

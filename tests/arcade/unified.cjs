@@ -11,18 +11,21 @@ async function run(browser) {
   await p.reload()
   const tiles=p.locator('.game-grid a.game-tile')
   const games=await tiles.evaluateAll(nodes=>nodes.map(t=>[t.dataset.slug,t.href]))
-  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,106)
-  assert.equal(new Set(games.map(([,href])=>href)).size,106)
+  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,111)
+  assert.equal(new Set(games.map(([,href])=>href)).size,111)
   assert.deepEqual(games.slice(0,2).map(g=>g[0]),['thirteen','2048'])
   for(const [,href] of games){
     const u=new URL(href)
     assert(fs.existsSync(path.join(root,u.pathname,u.pathname.endsWith('/')?'index.html':'')),href)
   }
   await tiles.locator('img').evaluateAll(images=>Promise.all(images.map(i=>{i.loading='eager';return i.decode()})))
+  await p.selectOption('.arcade-sort select','new')
+  assert.deepEqual(await tiles.evaluateAll(a=>a.slice(0,5).map(t=>t.dataset.slug)),['ludo','speed','euchre','battleships','bubble-shooter'])
+  await p.selectOption('.arcade-sort select','featured')
   await p.click('[data-category=favourites]')
   assert.equal(await p.locator('.game-grid a:visible').count(),1)
   await p.click('[data-category=brain]')
-  assert.equal(await p.locator('.game-grid a:visible').count(),52)
+  assert.equal(await p.locator('.game-grid a:visible').count(),57)
   const search=p.locator('.arcade-search input')
   await search.fill('light up bulbs')
   const a=p.locator('a.game-tile[data-slug=akari]')
@@ -58,6 +61,6 @@ async function run(browser) {
     if(process.env.SHOTS)await p.locator('.arcade-tools').screenshot({path:path.join(process.env.SHOTS,'filters-'+width+'.png')})
   }
   assert.deepEqual(errors,[])
-  console.log('106 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
+  console.log('111 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
 }
 chromium.launch().then(async browser=>{try{await run(browser)}finally{await browser.close()}})

@@ -28,21 +28,21 @@
   // Pinball's 7 in total, 6–26 Nov). Solitaire's Cloudflare views were a bot.
   var featuredFirst = ["thirteen", "2048", "connect-4", "snacky-worm", "hearts"];
   function featuredRank(record) { var i = featuredFirst.indexOf(record.slug); return i < 0 ? featuredFirst.length : i; }
-  var recentAdded = ["math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"];
+  var recentAdded = ["ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"];
   var library = window.arcadeLibrary;
   var extras = new Map();
   var aliases = { thirteen:"tien len tiến lên", solitaire:"klondike patience", "connect-4":"connect four four in a row", reversi:"othello", "five-dice":"yahtzee", picross:"nonograms" };
   categories.brain = [];
   categories.strategy = ["last-bastion","chess","chess-puzzles","checkers","reversi","backgammon","connect-4","thirteen","big-two","spades","hearts"];
-  var localTables = ["mancala","dots-and-boxes","gomoku","morris"];
-  var cpuTables = localTables.concat(["crazy-eights","dominoes","gin-rummy"]);
+  var localTables = ["mancala","dots-and-boxes","gomoku","morris","ludo"];
+  var cpuTables = localTables.concat(["crazy-eights","dominoes","gin-rummy","speed","euchre"]);
   (window.arcadeGames || []).forEach(function (g) {
     if (extras.has(g.id)) return;
     extras.set(g.id,g);
     categories.brain.push(g.id);
-    var category = g.category === "Cards" ? "cards" : g.category === "Table" ? "board" : "puzzles";
+    var category = g.category === "Cards" ? "cards" : g.category === "Arcade" ? "arcade" : g.category === "Table" ? "board" : "puzzles";
     categories[category].push(g.id);
-    if (g.category === "Chess" || cpuTables.includes(g.id)) categories.strategy.push(g.id);
+    if (g.category === "Chess" || g.id==="battleships" || (g.id!=="speed" && cpuTables.includes(g.id))) categories.strategy.push(g.id);
     if (localTables.includes(g.id)) categories.together.push(g.id);
   });
   var tiles = Array.from(grid.querySelectorAll(":scope > .game-tile"));
@@ -69,7 +69,7 @@
     categories.board, categories.arcade, categories.word, categories.soccer)));
   categories.solo.push("last-bastion");
   categories.cpu = cpuTables.concat(["thirteen","big-two","spades","hearts","rummy-500","connect-4","checkers","reversi","chess","backgammon","table-tennis","snakes-and-ladders"]);
-  categories.solo = categories.solo.filter(id => !categories.cpu.includes(id));
+  categories.solo = categories.solo.filter(id => id==="speed" || !categories.cpu.includes(id));
   var favs = library ? library.stars() : readJSON("sp_favs", []);
   if (!Array.isArray(favs)) favs = [];
 
@@ -228,7 +228,10 @@
     var ordered = records.slice();
     if (activeCategory === "recent" && select.value === "featured") ordered.sort((a,b)=>historyIds.indexOf(a.slug)-historyIds.indexOf(b.slug));
     else if (select.value === "az") ordered.sort(function (a, b) { return a.title.localeCompare(b.title); });
-    else if (select.value === "new") ordered.sort(function (a, b) { return (recentAdded.indexOf(b.slug) >= 0) - (recentAdded.indexOf(a.slug) >= 0) || a.index - b.index; });
+    else if (select.value === "new") ordered.sort(function (a, b) {
+      const rank = record => recentAdded.includes(record.slug) ? recentAdded.indexOf(record.slug) : Infinity;
+      return rank(a) - rank(b) || a.index - b.index;
+    });
     else if (select.value === "favourites") ordered.sort(function (a, b) { return (favs.indexOf(b.slug) >= 0) - (favs.indexOf(a.slug) >= 0) || a.index - b.index; });
     else ordered.sort(function (a, b) { return featuredRank(a) - featuredRank(b) || a.index - b.index; });
     // Filtering should not detach the focused button or reload every picture.

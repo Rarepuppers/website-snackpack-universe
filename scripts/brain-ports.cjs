@@ -1,0 +1,44 @@
+// Web editions of existing library games. Keep native Arcade counts unchanged.
+const ports=[
+  ['ludo','Ludo',2,'Table','#b33c36','parcheesi dice race pass and play','Race four pawns home against the computer or a friend.',
+    'Roll a six to leave the yard. Choose a marked pawn to advance clockwise. Landing on an opponent sends it back unless the square has a star. A six earns another roll, but three in a row end your turn. Finish each pawn with an exact roll. On one device, hand over when the active colour changes.'],
+  ['speed','Speed',2,'Cards','#176b56','fast cards racing solitaire','Play one rank higher or lower before your rival does.',
+    'Choose a card from your hand, then a centre pile. Suits do not matter. An ace can follow a king or a two. Your hand refills from your stock. If nobody can move, the centre cards turn automatically. Empty all 20 cards first. Practice has no rival. Time attack counts plays across deals in one minute.'],
+  ['euchre','Euchre',1,'Cards','#145846','bower tricks partner trump','Call trump and win tricks with your partner North.',
+    'Order the face-up suit or pass. If everyone passes, choose a different suit. The dealer must call in round two if nobody else does. Follow suit when possible. The jack of trump and the other jack of its colour are the two highest trumps. Win three tricks for one point or all five for two. A lone sweep earns four. Defenders earn two for stopping the makers. First team to ten wins.'],
+  ['battleships','Battleships',3,'Logic','#216188','fleet solitaire navy ships logic sea','Locate a hidden fleet using row and column clues.',
+    'Numbers give the ship squares in each line. Place the listed lengths in straight lines across or down. Ships cannot touch, even at corners. Choose a tool and tap cells to mark them. Tap again to erase. Water is optional. The fleet is checked automatically.'],
+  ['bubble-shooter','Bubble Pop',3,'Arcade','#684899','bubble shooter bubbles colour match','Bank shots off the walls to clear matching bubbles.',
+    'Aim above the launcher and release to shoot. Match at least three connected bubbles of one colour to score ten per bubble. Each detached bubble earns twenty. Bank off a wall to reach gaps. Clear the ceiling before the bubbles reach the dashed line. Use the arrow keys to aim and Space or Enter to fire.']
+].map(([id,name,volume,category,tint,aliases,description,rules])=>({
+  id,name,volume,category,tint,aliases,description,rules,port:true,url:id+'/',
+  image:'../../apps/snackpack-brain-games'+(volume===1?'':'-vol-'+volume)+'/assets/game-icons/'+id+(id==='speed'?'.png':'.webp')
+}))
+function page(g,link){
+  const url='https://www.snackpackuniverse.com/play/brain-games/'+g.url
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play ${g.name} online for free | SnackPack Arcade</title>
+<meta name="description" content="${g.description} Play ${g.name} for free with no ads or sign-in.">
+<link rel="canonical" href="${url}">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'VideoGame',name:g.name,url,description:g.description,isAccessibleForFree:true,gamePlatform:'Web browser'})}</script>
+<script src="../arcade/catalog.js"></script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+</head><body data-game="${g.id}" style="--accent:${g.tint}">
+<main>
+<header><a class="arcade-return" href="../arcade/">‹ All games</a><span>Brain Games · Vol ${g.volume}</span></header>
+<script>${link}</script><script src="../arcade/return.js"></script>
+<div class="heading"><img src="../${g.image}" alt="" width="48" height="48"><h1>${g.name}</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>${g.rules}</p></details>
+<section aria-label="${g.name} game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New ${g.name} game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<footer><a href="../arcade/?vol=${g.volume}">More Vol ${g.volume} games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>
+`
+}
+module.exports={ports,page}

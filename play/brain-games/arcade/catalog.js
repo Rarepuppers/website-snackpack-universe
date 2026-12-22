@@ -625,3 +625,66 @@ globalThis.arcadeGames=[
     "tint": "#805223"
   }
 ];
+
+globalThis.arcadeGames.push(...[
+  {
+    "id": "ludo",
+    "name": "Ludo",
+    "volume": 2,
+    "category": "Table",
+    "tint": "#b33c36",
+    "aliases": "parcheesi dice race pass and play",
+    "description": "Race four pawns home against the computer or a friend.",
+    "port": true,
+    "url": "ludo/",
+    "image": "../../apps/snackpack-brain-games-vol-2/assets/game-icons/ludo.webp"
+  },
+  {
+    "id": "speed",
+    "name": "Speed",
+    "volume": 2,
+    "category": "Cards",
+    "tint": "#176b56",
+    "aliases": "fast cards racing solitaire",
+    "description": "Play one rank higher or lower before your rival does.",
+    "port": true,
+    "url": "speed/",
+    "image": "../../apps/snackpack-brain-games-vol-2/assets/game-icons/speed.png"
+  },
+  {
+    "id": "euchre",
+    "name": "Euchre",
+    "volume": 1,
+    "category": "Cards",
+    "tint": "#145846",
+    "aliases": "bower tricks partner trump",
+    "description": "Call trump and win tricks with your partner North.",
+    "port": true,
+    "url": "euchre/",
+    "image": "../../apps/snackpack-brain-games/assets/game-icons/euchre.webp"
+  },
+  {
+    "id": "battleships",
+    "name": "Battleships",
+    "volume": 3,
+    "category": "Logic",
+    "tint": "#216188",
+    "aliases": "fleet solitaire navy ships logic sea",
+    "description": "Locate a hidden fleet using row and column clues.",
+    "port": true,
+    "url": "battleships/",
+    "image": "../../apps/snackpack-brain-games-vol-3/assets/game-icons/battleships.webp"
+  },
+  {
+    "id": "bubble-shooter",
+    "name": "Bubble Pop",
+    "volume": 3,
+    "category": "Arcade",
+    "tint": "#684899",
+    "aliases": "bubble shooter bubbles colour match",
+    "description": "Bank shots off the walls to clear matching bubbles.",
+    "port": true,
+    "url": "bubble-shooter/",
+    "image": "../../apps/snackpack-brain-games-vol-3/assets/game-icons/bubble-shooter.webp"
+  }
+])
