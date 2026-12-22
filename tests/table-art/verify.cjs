@@ -4,26 +4,8 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const {chromium}=require('playwright')
 const output=process.argv[2]
-const entries={
-  'cross-sums':'solo-pilots#cross-sums','mirror-maze':'solo-pilots#mirror-maze','last-bite':'solo-pilots#last-bite',
-  'magic-square':'solo-pilots#magic-square','domino-hunt':'solo-pilots#domino-hunt','lily-leap':'solo-pilots#lily-leap',
-  'coin-lines':'solo-pilots#coin-lines','paint-trail':'solo-pilots#paint-trail','pawn-rescue':'solo-pilots#pawn-rescue',
-  'gem-turn':'solo-pilots#gem-turn','seven-drop':'solo-pilots#seven-drop','crown-relay':'solo-pilots#crown-relay',
-  'skyline':'solo-pilots#skyline','sum-trail':'solo-pilots#sum-trail','rook-posts':'solo-pilots#rook-posts',
-  'treasure-map':'solo-pilots#treasure-map','river-run':'solo-pilots#river-run','knight-swap':'solo-pilots#knight-swap',
-  'crossout':'solo-pilots#crossout','dice-latin':'solo-pilots#dice-latin','crate-tilt':'solo-pilots#crate-tilt',
-  'gem-shift':'solo-pilots#gem-shift','pipe-garden':'solo-pilots#pipe-garden','capture-chess':'solo-pilots#capture-chess',
-  'disc-sweep':'solo-pilots#disc-sweep','dice-tens':'solo-pilots#dice-tens','kings-escape':'solo-pilots#kings-escape',
-  'ice-glide':'solo-pilots#ice-glide','pearl-pairs':'solo-pilots#pearl-pairs','knight-watch':'solo-pilots#knight-watch',
-  'color-flood':'solo-pilots#color-flood','dice-jump':'solo-pilots#dice-jump','rook-sweep':'solo-pilots#rook-sweep',
-  'marble-sweep':'solo-pilots#marble-sweep','number-trail':'solo-pilots#number-trail','queens-garden':'solo-pilots#queens-garden',
-  'peg-solitaire':'solo-pilots#peg-solitaire','knights-tour':'solo-pilots#knights-tour','lantern-flip':'solo-pilots#lantern-flip',
-  'gin-rummy':'table-pilots#gin','crazy-eights':'next-pilots#eights',dominoes:'dominoes-pilot',
-  mancala:'table-pilots#mancala',morris:'strategy-pilots','dots-and-boxes':'table-pilots#boxes',
-  gomoku:'next-pilots#five',hashi:'next-pilots#bridges',
-  'star-battle':'logic-pilots#star-battle',binairo:'logic-pilots#binairo',akari:'logic-pilots#akari',
-  tents:'logic-pilots#tents',shikaku:'logic-pilots#shikaku'
-}
+require('../arcade/catalog.js')
+const entries=Object.fromEntries(globalThis.arcadeGames.map(({id,url})=>[id,url.replace('/index.html','')]))
 async function check(browser,game){
   const page=await browser.newPage({viewport:{width:375,height:740},hasTouch:true,reducedMotion:'reduce'})
   const errors=[]
@@ -39,6 +21,9 @@ async function check(browser,game){
   const [dir,hash]=entries[game].split('#')
   await page.goto(pathToFileURL(path.resolve(__dirname,'..',dir,'index.html')).href+(hash?'#'+hash:''))
   assert.equal(await page.getAttribute('body','data-game'),game)
+  const back=page.locator('header .arcade-return')
+  assert.ok(await back.isVisible())
+  assert.equal(await back.evaluate(a=>new URL(a.href).pathname.endsWith('/arcade/index.html')),true)
   assert.equal(await page.evaluate(()=>Object.keys(tableCatalog.games).length),52)
   if(dir==='solo-pilots'){
     assert.equal(await page.locator('nav [aria-current]').count(),1)
