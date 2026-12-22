@@ -35,27 +35,47 @@
   <header>[ SYSTEM ]</header>
   <p class="quest">You have been chosen as a <b>Player</b>.</p>
   <div class="episode">
-    <small>E-Rank Awakening</small>
-    <h1>Episode 1: Awakening Signal</h1>
+    <small id="ep-world">E-Rank Awakening</small>
+    <h1 id="ep-title">Episode 1: Awakening Signal</h1>
     <p>Tap on the beat to turn. Hold through the violet aura, let go on the next beat.</p>
   </div>
+  <select id="songs" aria-label="Song" hidden></select>
   <div class="options">
     <div class="seg" role="group" aria-label="Mode">
       <button data-mode="story" class="on">Story <small>3 HP</small></button>
       <button data-mode="hunter">Hunter <small>1 HP</small></button>
+      <button data-mode="practice">Practice <small>no fail</small></button>
     </div>
     <div class="seg" role="group" aria-label="Speed">
       <button data-rate="1" class="on">100%</button>
       <button data-rate="1.25">Overdrive 125%</button>
     </div>
   </div>
+  <div class="row" id="from-row" hidden><button class="ghost" id="from">From the start</button></div>
   <button class="cta" id="start" disabled>Loading track…</button>
   <div class="row">
     <button class="ghost" id="calib-open">Calibrate timing</button>
+    <button class="ghost" id="phone-open">Phone test</button>
     <span class="calib-readout" id="calib-readout"></span>
   </div>
   <p class="best" id="best"></p>
   <p class="foot">Prototype · placeholder music · use headphones you normally play with</p>
+</section>
+
+<!-- Phone test -->
+<section class="sys" id="phone" hidden>
+  <header>[ SYSTEM ] Phone Test</header>
+  <div class="seg" role="group" aria-label="Listening through">
+    <button data-route="speaker">Speaker</button>
+    <button data-route="wired">Wired</button>
+    <button data-route="bluetooth">Bluetooth</button>
+  </div>
+  <p id="phone-status" role="status"></p>
+  <ul class="phone-list" id="phone-list"></ul>
+  <div class="row col">
+    <button class="cta" id="phone-done">Done</button>
+    <button class="ghost" id="phone-copy">Copy test log</button>
+  </div>
 </section>
 
 <!-- Calibration -->
@@ -102,6 +122,7 @@
   <header>[ SYSTEM ] Quest Complete</header>
   <div class="rank-row"><div class="rank" id="rank">S</div>
     <div><b id="acc">100%</b><small>accuracy</small><b id="res-score">0</b><small>score · max combo <span id="res-combo">0</span></small></div></div>
+  <p class="badge" id="badge"></p>
   <ul class="counts" id="counts"></ul>
   <p class="timing" id="timing"></p>
   <div class="row"><button class="ghost" id="apply-offset" hidden></button></div>
@@ -116,6 +137,7 @@
 
 <script src="engine.js"></script>
 <script src="chart.js"></script>
+<script src="phone-test.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

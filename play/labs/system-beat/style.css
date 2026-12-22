@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .fps { position: fixed; left: 8px; bottom: calc(8px + var(--safe-b)); font: 11px ui-monospace, monospace; color: #8fe9ff; opacity: .8; pointer-events: none; }
 
 /* System windows */
-.sys { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 420px); max-height: 92vh; overflow: auto;
+.sys { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 420px); max-height: 92vh; overflow: auto; scrollbar-width: none;
   padding: 18px 18px 16px; background: var(--panel); border: 1px solid var(--cyan); border-radius: 6px;
   box-shadow: 0 0 28px rgba(79, 216, 255, .35), inset 0 0 34px rgba(79, 216, 255, .12);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: open .28s ease-out; touch-action: pan-y; }
@@ -98,6 +98,13 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .counts li b { display: block; font-size: 18px; letter-spacing: 0; }
 .counts .perfect b { color: var(--gold); } .counts .great b { color: var(--cyan); } .counts .miss b { color: var(--red); }
 .timing { font-size: 13px !important; opacity: .85; }
+
+#songs { width: 100%; padding: 10px; margin-bottom: 10px; font: inherit; color: inherit; background: #06122c; border: 1px solid var(--cyan-dim); border-radius: 6px; }
+#from-row { margin: 0 0 12px; } #from { flex: 1; }
+.badge { margin: 10px 0 0 !important; color: var(--gold); font-weight: 700; } .badge:empty { display: none; }
+#phone-status { margin-top: 12px; }
+.phone-list, .phone-list ul { list-style: none; padding: 0; margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+.phone-list .ok { color: #8ff0c0; } .phone-list .warn { color: var(--gold); }
 
 /* Webtoon cliffhanger card */
 .tbc { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .35); }

@@ -63,6 +63,7 @@ jobs:
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
       visual: ${{ steps.filter.outputs.visual }}
       tilt: ${{ steps.filter.outputs.tilt }}
+      beat: ${{ steps.filter.outputs.beat }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -85,12 +86,17 @@ jobs:
             echo "last_bastion=true" >> "$GITHUB_OUTPUT"
             echo "visual=all" >> "$GITHUB_OUTPUT"
             echo "tilt=true" >> "$GITHUB_OUTPUT"
+            echo "beat=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s\n' "$files"
           lb=false
           visual=none
           tilt=false
+          beat=false
+          if grep -q '^play/labs/system-beat/' <<< "$files"; then
+            beat=true
+          fi
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
           fi
@@ -111,6 +117,7 @@ jobs:
           fi
           echo "last_bastion=$lb visual=$visual tilt=$tilt"
           echo "tilt=$tilt" >> "$GITHUB_OUTPUT"
+          echo "beat=$beat" >> "$GITHUB_OUTPUT"
           echo "last_bastion=$lb" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
 
@@ -239,6 +246,21 @@ jobs:
           node-version: "24"
       - name: Check Tilt Survivors rules
         run: node play/labs/tilt-survivors/dev/sim.js same
+
+  system-beat:
+    needs: changes
+    if: needs.changes.outputs.beat == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check System Beat rules
+        run: node --test play/labs/system-beat/dev/engine.test.cjs
+      - name: Check System Beat songs and charts
+        run: node play/labs/system-beat/dev/check-songs.mjs
 
   last-bastion:
     needs: changes

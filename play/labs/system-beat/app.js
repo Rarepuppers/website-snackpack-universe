@@ -2,8 +2,12 @@
 import * as THREE from './vendor/three.module.min.js';
 
 const E = window.SBEngine;
-const CHART = window.SB_CHART;
+const P = window.SBPhoneTest;
 const Q = new URLSearchParams(location.search);
+// Songs come from songs/index.json. Drafts show in the picker only with ?drafts or by direct link.
+const SONGS = (await (await fetch('songs/index.json', { cache: 'no-cache' })).json()).songs;
+const SONG = SONGS.find(s => s.id === Q.get('song')) || SONGS.find(s => s.status === 'live');
+const CHART = SONG.id === 'lab' ? window.SB_CHART : E.prepareChart(await (await fetch(SONG.chart, { cache: 'no-cache' })).json());
 const BOT = Q.has('bot');
 const SHOW_FPS = Q.has('fps');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,10 +20,18 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('sp_systembeat_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('sp_systembeat_' + k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
-let calibMs = store.get('offset_ms', 0);
+// Every audio route has its own delay, so each keeps its own offset.
+let route = store.get('route', null);
+let calibMs = store.get('offsets', {})[route] ?? store.get('offset_ms', 0);
+function saveOffset(ms) {
+  calibMs = ms; store.set('offset_ms', ms);
+  if (route) store.set('offsets', { ...store.get('offsets', {}), [route]: ms });
+}
 let mode = store.get('mode', 'story');
 let rate = store.get('rate', 1);
 const calibS = () => calibMs / 1000;
+const checkpoints = E.checkpoints(CHART);
+let fromBeat = 0; // practice checkpoint
 
 // ---------- audio ----------
 let ctx = null, song = null, src = null, songGain = null;
@@ -337,17 +349,18 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 // ---------- game state ----------
-let state = 'loading'; // loading | title | calib | play | paused | failed | tbc | results
-let run = null, gateBroken = false, gateBeat = null, pausedAt = 0, botI = 0;
-const pointers = new Set();
+let state = 'loading'; // loading | title | phone | calib | play | paused | failed | tbc | results
+let run = null, gateBroken = false, gateBeat = null, pausedAt = 0, botI = 0, fxI = 0;
+const inputs = new Set(); // fingers and keys that are down
+let holder = null;        // the one gripping the current hold
 const hud = $('hud');
 
-function show(id) { for (const s of ['title', 'calib', 'paused', 'failed', 'results', 'tbc']) $(s).hidden = s !== id; }
+function show(id) { for (const s of ['title', 'calib', 'paused', 'failed', 'results', 'tbc', 'phone']) $(s).hidden = s !== id; }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200); }
 
 function renderHp() {
   const s = run.state;
-  $('hp').innerHTML = Array.from({ length: s.maxHp }, (_, i) => `<i class="${i < s.hp ? 'on' : 'lost'}"></i>`).join('');
+  $('hp').innerHTML = mode === 'practice' ? '' : Array.from({ length: s.maxHp }, (_, i) => `<i class="${i < s.hp ? 'on' : 'lost'}"></i>`).join('');
 }
 function resetLevel() {
   for (const L of [tileLayer, holdLayer, cornerLayer]) resetLayer(L);
@@ -357,18 +370,22 @@ function resetLevel() {
 }
 async function startRun() {
   await ensureCtx();
-  run = E.createRun(CHART, { hunter: mode === 'hunter' });
-  botI = 0; pointers.clear();
+  const practice = mode === 'practice', from = practice ? fromBeat : 0;
+  run = E.createRun(CHART, { hunter: mode === 'hunter', practice, from });
+  botI = 0; inputs.clear(); holder = null;
+  fxI = CHART.events.findIndex(e => e.beat >= from);
   resetLevel();
   show(null); hud.hidden = false;
-  $('mode-chip').textContent = (mode === 'hunter' ? 'Hunter' : 'Story') + (rate !== 1 ? ' · 125%' : '');
+  $('mode-chip').textContent = ({ story: 'Story', hunter: 'Hunter', practice: 'Practice' })[mode] + (rate !== 1 ? ' · 125%' : '');
   $('score').textContent = '0'; $('combo').innerHTML = ''; renderHp();
   state = 'play';
-  startSong(-2 * SPB); // two beats of run-up before the music
+  // Two beats of run-up before the music, or a bar of it before a checkpoint.
+  startSong(from ? E.beatTime(CHART, from - CHART.beatsPerBar) : -2 * SPB);
 }
 function pause() {
   if (state !== 'play') return;
-  pausedAt = clock.song; stopSong(0.05); state = 'paused'; pointers.clear(); show('paused');
+  pausedAt = clock.song; stopSong(0.05); state = 'paused'; inputs.clear(); holder = null; show('paused');
+  run.rewind(pausedAt - calibS() * rate);
 }
 function resume() {
   show(null); state = 'play';
@@ -395,6 +412,14 @@ function breakGate() {
   }
   const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; if (!REDUCED) { f.classList.add('go'); shake = 0.7; }
 }
+// The chart's own cues. The Gate breaks on the downbeat even while its last note can still be hit.
+function playFx(beat) {
+  for (; fxI >= 0 && fxI < CHART.events.length && CHART.events[fxI].beat <= beat; fxI++) {
+    const { fx } = CHART.events[fxI];
+    if (fx === 'gateBreak') breakGate();
+    else if (!REDUCED) shake = Math.max(shake, fx === 'drop' ? 0.45 : 0.15);
+  }
+}
 function finish() {
   state = 'tbc'; hud.hidden = true; show('tbc');
   logRun(false);
@@ -417,7 +442,6 @@ function processFeed(now) {
     if (f.grade === 'miss') { renderHp(); if (!REDUCED) shake = Math.max(shake, 0.25); }
     else burst(e.x, e.z, f.grade === 'perfect' ? COL.perfect : e.kind === 'release' ? COL.violet : COL.great, f.grade === 'perfect' ? 16 : 9);
     if (navigator.vibrate && f.grade === 'perfect' && store.get('haptics', false)) navigator.vibrate(6);
-    if (e.i === LAST.i) breakGate();
   }
   const s = run.state;
   $('score').textContent = Math.round(s.score).toLocaleString();
@@ -427,33 +451,37 @@ function processFeed(now) {
 
 // ---------- input ----------
 function isUi(t) { return t && t.closest && t.closest('button, input, label, .sys, .tbc'); }
-function down(ts) {
+// Any finger can tap, so alternating thumbs may overlap. A hold ends when the finger that grips it lifts.
+function down(ts, key) {
+  inputs.add(key);
   if (state !== 'play') return;
+  const was = run.holding();
   run.press(songTimeAt(ts) - calibS() * rate);
+  if (run.holding() && (!was || holder === null)) holder = key;
 }
-function up(ts) {
-  if (state !== 'play') return;
+function up(ts, key) {
+  if (!inputs.delete(key) || state !== 'play' || key !== holder) return;
+  holder = null;
   run.release(songTimeAt(ts) - calibS() * rate);
 }
 addEventListener('pointerdown', ev => {
   if (state === 'calib') { calibTap(ev.timeStamp, ev); return; }
   if (isUi(ev.target)) return;
   ev.preventDefault();
-  pointers.add(ev.pointerId);
-  if (pointers.size === 1) down(ev.timeStamp);
+  down(ev.timeStamp, ev.pointerId);
 }, { passive: false });
-const lift = ev => { if (!pointers.delete(ev.pointerId)) return; if (pointers.size === 0) up(ev.timeStamp); };
+const lift = ev => up(ev.timeStamp, ev.pointerId);
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
-const KEYS = new Set();
 addEventListener('keydown', ev => {
   if (ev.repeat) return;
   if (ev.key === 'Escape' || ev.key === 'p') { state === 'play' ? pause() : state === 'paused' && resume(); return; }
   if (!(ev.code === 'Space' || ev.key === 'j' || ev.key === 'f' || ev.key === 'k' || ev.key === 'd')) return;
+  if (state !== 'calib' && state !== 'play') return; // leave Space to the focused button
   ev.preventDefault();
   if (state === 'calib') { calibTap(ev.timeStamp); return; }
-  KEYS.add(ev.code); if (KEYS.size === 1) down(ev.timeStamp);
+  down(ev.timeStamp, ev.code);
 });
-addEventListener('keyup', ev => { if (!KEYS.delete(ev.code)) return; if (KEYS.size === 0) up(ev.timeStamp); });
+addEventListener('keyup', ev => up(ev.timeStamp, ev.code));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('contextmenu', e => e.preventDefault());
 
@@ -482,7 +510,7 @@ function frame(now) {
       processFeed(now);
       $('progress').style.width = `${Math.min(100, Math.max(0, beat / lastBeat * 100))}%`;
       if (run.state.failed) fail();
-      else if (gateBroken && beat > lastBeat + 3.2) finish();
+      else { playFx(beat); if (gateBroken && beat > lastBeat + 3.2) finish(); }
     }
   } else if (state === 'paused') {
     beat = pausedAt / SPB;
@@ -581,12 +609,14 @@ function draw(beat, dt, now) {
 }
 
 // ---------- title, results, log ----------
-function bestKey() { return `${mode}_${rate}`; }
+function bestKey() { return `${SONG.id === 'lab' ? '' : SONG.id + '_'}${mode}_${rate}`; }
 function showTitle() {
   show('title');
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   document.querySelectorAll('[data-rate]').forEach(b => b.classList.toggle('on', Number(b.dataset.rate) === rate));
-  $('calib-readout').textContent = `Offset ${calibMs > 0 ? '+' : ''}${calibMs} ms`;
+  $('calib-readout').textContent = `${route ? P.ROUTES[route] + ' · ' : ''}Offset ${calibMs > 0 ? '+' : ''}${calibMs} ms`;
+  $('from-row').hidden = mode !== 'practice';
+  $('from').textContent = fromBeat ? `From bar ${fromBeat / CHART.beatsPerBar + 1}` : 'From the start';
   const best = store.get('best', {})[bestKey()];
   $('best').textContent = best ? `Best here: ${best.rank} · ${(best.acc * 100).toFixed(1)}% · ${best.score.toLocaleString()}` : '';
 }
@@ -597,7 +627,9 @@ function timingSummary() {
 function showResults() {
   show('results');
   const s = run.state, acc = run.accuracy(), rank = run.rank();
-  $('rank').textContent = rank;
+  const practice = mode === 'practice', b = run.badges();
+  $('rank').textContent = practice ? '–' : rank;
+  $('badge').textContent = practice ? 'Practice run, not ranked' : b.allPerfect ? '★ All Perfect' : b.fullCombo ? '◆ Full Combo' : '';
   $('acc').textContent = `${(acc * 100).toFixed(1)}%`;
   $('res-score').textContent = Math.round(s.score).toLocaleString();
   $('res-combo').textContent = s.maxCombo;
@@ -610,16 +642,17 @@ function showResults() {
   if (st.n >= 20 && Math.abs(st.mean) >= 15) {
     const shift = Math.round(st.mean / 5) * 5;
     btn.hidden = false; btn.textContent = `Shift calibration by ${shift > 0 ? '+' : ''}${shift} ms`;
-    btn.onclick = () => { calibMs = Math.max(-150, Math.min(300, calibMs + shift)); store.set('offset_ms', calibMs); btn.hidden = true; toast(`Offset now ${calibMs} ms`); };
+    btn.onclick = () => { calibMs = Math.max(-150, Math.min(300, calibMs + shift)); saveOffset(calibMs); btn.hidden = true; toast(`Offset now ${calibMs} ms`); };
   } else btn.hidden = true;
   const best = store.get('best', {});
   const prev = best[bestKey()];
-  if (!BOT && (!prev || s.score > prev.score)) { best[bestKey()] = { rank, acc, score: Math.round(s.score) }; store.set('best', best); }
+  if (!BOT && !practice && (!prev || s.score > prev.score)) { best[bestKey()] = { rank, acc, score: Math.round(s.score) }; store.set('best', best); }
 }
 function logRun(failed) {
   const s = run.state, st = timingSummary();
   const log = store.get('log', []);
   log.push({
+    song: SONG.id, route, skips: s.skips, from: mode === 'practice' ? fromBeat : undefined,
     at: new Date().toISOString(), device: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 90), mode, rate,
     failed, acc: +run.accuracy().toFixed(4), rank: run.rank(), ...s.counts, maxCombo: s.maxCombo,
     meanMs: +st.mean.toFixed(1), sdMs: +st.sd.toFixed(1), taps: st.n, calibMs,
@@ -629,7 +662,7 @@ function logRun(failed) {
   store.set('log', log.slice(-60));
 }
 async function copyLog() {
-  const text = JSON.stringify(store.get('log', []), null, 1);
+  const text = JSON.stringify({ calibrations: store.get('cals', []), runs: store.get('log', []) }, null, 1);
   try { await navigator.clipboard.writeText(text); toast('Test log copied'); }
   catch { prompt('Copy the test log', text); }
 }
@@ -667,12 +700,24 @@ async function calibBegin() {
     cal.active = false;
     const r = E.calibrate(cal.taps.filter(t => t > cal.clicks[3] + 0.3), cal.clicks.slice(4));
     if (!r) { $('calib-status').textContent = 'Not enough taps landed. Try again.'; return; }
-    calibMs = Math.round(r.offset * 1000 / 5) * 5;
-    store.set('offset_ms', calibMs);
+    saveOffset(Math.round(r.offset * 1000 / 5) * 5);
+    store.set('cals', [...store.get('cals', []), { at: new Date().toISOString(), route, offsetMs: Math.round(r.offset * 1000), sdMs: Math.round(r.sd * 1000), taps: r.n }].slice(-60));
     $('calib-range').value = calibMs; $('calib-ms').textContent = `${calibMs} ms`;
     $('calib-status').textContent = `Offset ${calibMs > 0 ? '+' : ''}${calibMs} ms (spread ±${Math.round(r.sd * 1000)} ms). Saved.`;
   }, (cal.clicks[11] - ctx.currentTime + 0.9) * 1000));
 }
+// ---------- phone test ----------
+function showPhoneTest() {
+  state = 'phone'; show('phone');
+  document.querySelectorAll('[data-route]').forEach(b => { const on = b.dataset.route === route; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const s = P.summary(store.get('cals', []), store.get('log', []));
+  const step = (n, need, label) => `<li class="${n >= need ? 'ok' : ''}">${n >= need ? '✓' : '○'} ${label} ${Math.min(n, need)}/${need}</li>`;
+  $('phone-list').innerHTML = s.routes.filter(r => r.name === route || Object.values(r.have).some(Boolean)).map(r => `<li><b>${P.ROUTES[r.name]}${r.done ? ' · done' : ''}</b><ul>
+    ${step(r.have.cals, P.NEED.cals, 'Calibrations')}${step(r.have.story, P.NEED.story, 'Story')}${step(r.have.hunter, P.NEED.hunter, 'Hunter')}${step(r.have.overdrive, P.NEED.overdrive, 'Overdrive')}
+    ${r.steady === null ? '' : `<li class="${r.steady ? 'ok' : 'warn'}">${r.steady ? '✓ Steady' : '! Uneven'}: within ${Math.round(r.worstMs)} ms of ${Math.round(r.medianMs)} ms${r.steady ? '' : ', calibrate again'}</li>`}</ul></li>`).join('');
+  $('phone-status').textContent = !route ? 'Choose what you are listening through.' : s.done ? 'All done. Copy the log and paste it into the chat.' : 'Finish the list on speaker or wired, then again on Bluetooth.';
+}
+
 function openCalib() {
   state = 'calib'; show('calib');
   $('calib-range').value = calibMs; $('calib-ms').textContent = `${calibMs} ms`;
@@ -686,10 +731,28 @@ function openCalib() {
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; store.set('mode', mode); showTitle(); });
 document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { rate = Number(b.dataset.rate); store.set('rate', rate); showTitle(); });
 $('start').onclick = startRun;
+$('from').onclick = () => { fromBeat = checkpoints[(checkpoints.indexOf(fromBeat) + 1) % checkpoints.length]; showTitle(); };
+$('phone-open').onclick = showPhoneTest;
+$('phone-done').onclick = () => { state = 'title'; showTitle(); };
+$('phone-copy').onclick = copyLog;
+document.querySelectorAll('[data-route]').forEach(b => b.onclick = () => {
+  route = b.dataset.route; store.set('route', route);
+  calibMs = store.get('offsets', {})[route] ?? 0; // a new route starts uncalibrated
+  showPhoneTest();
+});
+$('ep-world').textContent = CHART.world; $('ep-title').textContent = CHART.title;
+{
+  const listed = SONGS.filter(s => s.status === 'live' || Q.has('drafts') || s === SONG);
+  $('songs').hidden = listed.length < 2;
+  for (const s of listed) {
+    const o = new Option((s.title || 'Timing test') + (s.status === 'draft' ? ' (draft)' : ''), s.id, false, s === SONG); $('songs').add(o);
+  }
+  $('songs').onchange = e => { const u = new URL(location.href); u.searchParams.set('song', e.target.value); location.href = u; };
+}
 $('calib-open').onclick = openCalib;
 $('calib-go').onclick = calibBegin;
 $('calib-done').onclick = () => { cal.active = false; cal.timers.forEach(clearTimeout); state = 'title'; showTitle(); };
-$('calib-range').oninput = e => { calibMs = Number(e.target.value); store.set('offset_ms', calibMs); $('calib-ms').textContent = `${calibMs} ms`; };
+$('calib-range').oninput = e => { saveOffset(Number(e.target.value)); $('calib-ms').textContent = `${calibMs} ms`; };
 $('pause').onclick = pause;
 $('resume').onclick = resume;
 for (const id of ['regress-p', 'regress-f', 'regress-r']) $(id).onclick = startRun;
@@ -700,7 +763,7 @@ if (SHOW_FPS) $('fps').hidden = false;
 state = 'title'; showTitle();
 requestAnimationFrame(frame);
 // The track is pre-rendered from music.js by dev/render-song.mjs (rendering live took ~20 s).
-fetch('assets/w1e1.m4a').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+fetch(SONG.audio).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
   .then(bytes => new OfflineAudioContext(2, 1, 44100).decodeAudioData(bytes))
   .then(buf => {
     song = buf;
