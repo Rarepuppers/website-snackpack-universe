@@ -22,6 +22,8 @@
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js" data-table="navy"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -206,7 +208,6 @@
           <div class="tc-actions" id="sp-actions"></div>
           <div id="sp-summary"></div>
         </div>
-        <p class="game-hint">North is your partner. Lead spades only after one has been played, or if you hold only spades. Each extra trick scores 1 point and 1 bag.</p>
       </div>
     </div>
   </section>
@@ -244,7 +245,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Spades</h2>
+      <h2 id="how-to-play">How to play Spades</h2>
       <p>Spades is a four-player partnership trick-taking game. You sit South and your partner sits North; West and East play against you. All 52 cards are dealt, thirteen each. Before play, everyone bids the number of tricks they expect to win, and the two bids on each side add up to that team's contract. Play then runs clockwise: follow the suit that was led if you can, and the highest card of that suit wins — unless someone plays a spade. Spades are always trump, so any spade beats any card of another suit, and the highest spade wins. You cannot lead a spade until one has been played, unless your hand holds nothing else.</p>
       <p>At the end of the round, a team that wins at least as many tricks as its contract scores ten points for each trick bid; a team that falls short loses that many. Every trick won above the contract is a bag worth one point, and every ten bags costs the team 100 points. At the target — 500, or 250 for a quick game — the higher score wins. A tie continues into another round.</p>
 
@@ -809,6 +810,24 @@ function aiPlay(state, rng = Math.random) {
       }
     });
   }
+
+  // ── Toolbar and table settings ───────────────────
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Spades",
+    rules: "#how-to-play",
+    help: "<p>You and North are partners against West and East. Win at least as many tricks as you both bid.</p><ul>" +
+      "<li><strong>Bid</strong> the number of tricks you expect to win. Your bid and North’s are added together.</li>" +
+      "<li><strong>Follow the suit</strong> that was led if you can. The highest card wins, but any spade beats the other suits.</li>" +
+      "<li><strong>You cannot lead a spade</strong> until one has been played, unless you hold only spades.</li>" +
+      "<li><strong>Making your bid</strong> scores 10 points a trick. Missing it loses the same.</li>" +
+      "<li><strong>Extra tricks</strong> score 1 point and 1 bag each. Ten bags cost 100 points.</li>" +
+      "<li><strong>Nil</strong> is a bid to win no tricks: 100 points if you do it, minus 100 if you do not.</li></ul>",
+    inPlay: function () { return st.phase !== "gameover" && (st.round > 1 || st.phase !== "bidding" || st.bids[0] !== null); },
+    restart: function () { if (resume) resume.clear(); newGame(); },
+    restartNote: "This starts again from round 1. The scores in this game will be cleared.",
+    shareUrl: function () { return location.origin + "/play/spades/" + (daily ? "?daily=" + dailyNumber() : ""); },
+    details: function () { return (daily ? "Daily " + dailyNumber() + ", " : "") + level + ", to " + target + ", round " + st.round + ", " + st.phase; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

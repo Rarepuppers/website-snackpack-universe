@@ -22,6 +22,8 @@
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js" data-table="slate"></script>
 <style>
 /* Spider Solitaire (local styles). Ten columns rather than Klondike's seven,
    so the card width ceiling is lower and the stage is wider. */
@@ -272,8 +274,6 @@
               <button type="button" data-suits="4" aria-pressed="false">4 suits</button>
             </div>
             <button class="btn-game" id="spi-undo" type="button">Undo</button>
-            <button class="btn-game" type="button" data-sp-audio-toggle aria-pressed="false">Sound on</button>
-            <button class="btn-game" id="spi-large" type="button" aria-pressed="false" title="Bigger cards for wide screens">⤢ Large cards</button>
             <button class="btn-game btn-game--primary" id="spi-new" type="button">New game</button>
           </div>
         </div>
@@ -288,7 +288,6 @@
           </div>
         </div>
         <div id="spi-preview" role="status" hidden></div>
-        <p class="game-hint">Drag a card or run to move it — or pick a card, then its destination · Tap or click the stock to deal a new row · Unlimited undo.</p>
       </div>
     </div>
   </section>
@@ -321,7 +320,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Spider Solitaire</h2>
+      <h2 id="how-to-play">How to play Spider Solitaire</h2>
       <p>Spider Solitaire is played with <strong>two full decks — 104 cards</strong> — spread across ten columns. Fifty-four cards are dealt to start (the first four columns get six cards, the rest get five), with the bottom card of each column face up. The remaining fifty sit in the <strong>stock</strong>, ready to be dealt in five rows of ten.</p>
       <p>Your goal is to build <strong>eight complete runs</strong>, each going from King down to Ace in a single suit. Every time you finish one, it lifts off the board automatically. Clear all eight and you've won.</p>
       <p>Within the columns you build <em>downward by rank</em>, and for a single card the suit doesn't matter — a red nine will happily sit on any ten. The catch is moving more than one card at a time: <strong>a group only moves if it's the same suit and in unbroken descending order</strong>. That single rule is what makes the 2-suit and 4-suit games so much harder than the 1-suit game. An empty column will accept any card or any valid run, which makes empty columns the most valuable thing on the board.</p>
@@ -436,23 +435,15 @@
   var statusEl = document.getElementById("spi-status");
   var undoBtn = document.getElementById("spi-undo");
   var newBtn = document.getElementById("spi-new");
-  var largeBtn = document.getElementById("spi-large");
 
   // ── Large-card mode ───────────────────────────────
   // Shares its key with the other card games so the preference carries over.
   // Ten columns need a lower ceiling than Klondike's seven.
   var CARD_SIZE_KEY = "sp-cards-large";
+  function largeCards() { try { return localStorage.getItem(CARD_SIZE_KEY) === "1"; } catch (e) { return false; } }
   function applyCardSize() {
-    var large = localStorage.getItem(CARD_SIZE_KEY) === "1";
-    tableEl.style.setProperty("--preferred-card-width", large ? "clamp(32px, 9vw, 64px)" : "");
-    largeBtn.setAttribute("aria-pressed", String(large));
+    tableEl.style.setProperty("--preferred-card-width", largeCards() ? "clamp(32px, 9vw, 64px)" : "");
   }
-  largeBtn.addEventListener("click", function () {
-    var large = localStorage.getItem(CARD_SIZE_KEY) === "1";
-    try { localStorage.setItem(CARD_SIZE_KEY, large ? "0" : "1"); } catch (e) {}
-    applyCardSize();
-    if (cols) render();
-  });
   applyCardSize();
 
   var COLS = 10;
@@ -549,7 +540,8 @@
 
   function snapshot() {
     history.push(JSON.stringify({ cols: cols, stock: stock, completed: completed, moves: moves }));
-    if (history.length > 400) history.shift();
+    // Drop the second-oldest, so Restart can always reach the original deal.
+    if (history.length > 400) history.splice(1, 1);
     undoBtn.disabled = false;
   }
 
@@ -931,6 +923,43 @@
       rowWidth: COLS
     });
   }
+
+  // ── Toolbar and table settings ───────────────────
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Spider Solitaire",
+    rules: "#how-to-play",
+    help: "<p>Build eight full runs, each from king down to ace in one suit. A finished run leaves the table.</p><ul>" +
+      "<li><strong>Columns</strong> build down by rank. A single card can go on any suit.</li>" +
+      "<li><strong>Runs move together</strong> only when they are one suit and in order.</li>" +
+      "<li><strong>Drag a card or run</strong>, or tap it and then tap where it should go.</li>" +
+      "<li><strong>Tap the stock</strong> to deal a card to every column. Fill any empty columns first.</li>" +
+      "<li><strong>Start with 1 suit.</strong> Two and four suits are much harder.</li></ul>",
+    switches: [
+      { id: "spi-large", label: "Large cards", note: "For wide screens. Used by FreeCell and Solitaire too.", get: function () { return largeCards(); }, set: function (on) {
+        try { localStorage.setItem(CARD_SIZE_KEY, on ? "1" : "0"); } catch (e) {}
+        applyCardSize();
+        render();
+      } }
+    ],
+    inPlay: function () { return history.length > 0 && !solved; },
+    restart: function () {
+      if (!history.length) return;
+      if (window.SnackPackShare) window.SnackPackShare.hide();
+      // The oldest undo step is always the deal itself.
+      history.length = 1;
+      seconds = 0;
+      timeEl.textContent = "0:00";
+      undoBtn.click();
+      statusEl.textContent = "Back to the start of this deal.";
+    },
+    details: function () { return suitCount + " suit" + (suitCount > 1 ? "s" : "") + ", " + moves + " moves, " + completed.length + " runs done, " + stock.length + " cards in stock"; },
+    // Reading the rules or changing the table should not cost time.
+    onOpen: function () { clearInterval(timer); },
+    onClose: function () {
+      clearInterval(timer);
+      if (started && !solved) timer = setInterval(function () { seconds++; timeEl.textContent = fmt(seconds); }, 1000);
+    }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

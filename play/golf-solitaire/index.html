@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js" data-table="green"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -255,10 +257,8 @@
 
         <div class="th-actions" style="margin-top:16px;">
           <button class="btn-game" id="gs-undo" type="button">Undo</button>
-          <button class="btn-game" type="button" data-sp-audio-toggle aria-pressed="false">Sound on</button>
             <button class="btn-game" id="gs-hint" type="button">Hint</button>
         </div>
-        <p class="game-hint">Tap the stock to turn a new card. A column card is playable when it is exactly one rank above or below the waste card &mdash; suit is irrelevant.</p>
       </div>
     </div>
   </section>
@@ -287,7 +287,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How Golf Solitaire works</h2>
+      <h2 id="how-to-play">How Golf Solitaire works</h2>
       <p>Thirty-five cards are dealt into seven columns of five, all face up, so nothing is hidden &mdash; every decision is one you can actually reason about. One card sits face up on the waste pile, and the rest form the stock.</p>
       <p>You may take the exposed card at the foot of any column and move it to the waste whenever it is <strong>one rank above or below</strong> the current waste card. Suits are ignored entirely, which is what makes Golf quicker to read than Klondike. When nothing is playable, turn a card from the stock. Clear all seven columns to win; run the stock out with no move available and the deal is over.</p>
       <p><a class="text-link" id="gs-today" href="../daily/">Open today’s deal</a>. From 14 December 2026, a winning route exists with or without Ace–King wrapping. New deal gives a random shuffle.</p>
@@ -754,6 +754,27 @@
     new MutationObserver(function () { if (resume) resume.changed(); })
       .observe(colsEl, { childList: true, subtree: true });
   }
+
+  // ── Toolbar and table settings ───────────────────
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Golf Solitaire",
+    rules: "#how-to-play",
+    help: "<p>Clear all seven columns onto the waste pile.</p><ul>" +
+      "<li><strong>Play the bottom card</strong> of any column when it is one rank above or below the waste card. Suits do not matter.</li>" +
+      "<li><strong>Tap the stock</strong> to turn a new card when nothing fits.</li>" +
+      "<li><strong>Look for chains</strong> before you draw. Several plays from one card save the stock.</li>" +
+      "<li><strong>Round the corner</strong> lets kings and aces join.</li></ul>",
+    inPlay: function () { return state.phase === "playing" && state.moves > 0; },
+    restart: function () {
+      if (!history.length) return;
+      if (window.SnackPackShare) window.SnackPackShare.hide();
+      // The oldest undo step is always the deal itself.
+      history.length = 1;
+      document.getElementById("gs-undo").click();
+    },
+    shareUrl: function () { return location.origin + "/play/golf-solitaire/" + (DAILY != null ? "?daily=" + DAILY : ""); },
+    details: function () { return (DAILY != null ? "Daily " + DAILY : "Random deal") + ", " + state.moves + " moves, round the corner " + (wrap ? "on" : "off"); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
