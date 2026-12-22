@@ -2100,6 +2100,14 @@
       "maxBytes": 30000,
       "milestone": 3
     },
+    "webp/owners/duncan-rusk.webp": {
+      "size": [
+        256,
+        256
+      ],
+      "maxBytes": 30000,
+      "milestone": 3
+    },
     "webp/owners/pete.webp": {
       "size": [
         512,
@@ -2203,6 +2211,7 @@
     "pete": "webp/owners/pete.webp",
     "drivers": "webp/owners/drivers.webp",
     "belgianWaffle": "webp/owners/belgian-waffle.webp",
-    "crispin": "webp/owners/crispin-zest.webp"
+    "crispin": "webp/owners/crispin-zest.webp",
+    "duncan-rusk": "webp/owners/duncan-rusk.webp"
   }
 }

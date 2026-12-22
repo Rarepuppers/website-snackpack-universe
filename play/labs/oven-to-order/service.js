@@ -21,7 +21,7 @@ export const briefs={
   depot:[
     {id:'sort',pad:5,guest:'Corgi driver',portrait:'drivers',title:'Two stops',stamp:'Freight stamps',note:'Three matching boxes make one pallet. Keep each route together.',
       goals:[['sorted_bakery',1,'Start a pallet of Bakery boxes'],['sorted_popcorn',1,'Start a pallet of Diner boxes']]},
-    {id:'lift',pad:14,guest:'Forklift operator',title:'Room for two',stamp:'Dock pennant',note:'Two pallets on one truck add $28 to the whole load.',
+    {id:'lift',pad:14,guest:'Duncan Rusk',portrait:'duncan-rusk',title:'Room for two',stamp:'Dock pennant',note:'Two pallets on one truck add $28. My first run was forty eggs. One arrived.',
       goals:[['double',1,'Send at least two pallets on one truck']]},
     {id:'convoy',pad:22,guest:'Convoy lead',title:'Both lanes rolling',stamp:'Route postcard',note:'One crew, two docks and a road full of snacks.',
       goals:[['dock',1,'Dispatch from the first dock'],['dock2',1,'Dispatch from the second dock']]},

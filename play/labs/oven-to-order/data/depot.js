@@ -37,7 +37,7 @@ const pads=[
 ];
 
 export const depot={
-  id:'depot',title:'Snack Haul Depot',region:'Snack Haul Junction',owner:'The Snack Haul drivers',portrait:'drivers',
+  id:'depot',title:'Snack Haul Depot',region:'Snack Haul Junction',owner:'Duncan Rusk',portrait:'duncan-rusk',
   start:{x:-4.7,z:-3.7},door:{x:0,z:8.85},cash:{x:-3.6,z:4.85},cash2:{x:3.6,z:5.85},
   register:{x:-4.7,z:6.1},register2:{x:5.4,z:7.1},bin:{x:5.98,z:1.55},
   cashierPad:3,upgradePad:4,displayPad:20,bonusTarget:1800,orderInterval:4.6,

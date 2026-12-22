@@ -42,7 +42,7 @@ if (publicEdition) {
   const sharedSounds=new Set(['music_bakery','music_menu','shop_complete','star_1','star_2','star_3','helper_hired','rush_hour_bell']);
   const keep=id=>sharedSounds.has(id) || !/^(music_(diner|depot)|unlock|truck_dispatch|honk_|drive_thru_|critic_|assembly_|sort_|wrap_|grill_|fryer_|popper_|forklift_|conveyor_)/.test(id);
   for (const type of ['audio','aac']) manifest[type]=Object.fromEntries(Object.entries(manifest[type]).filter(([id])=>keep(id)));
-  for (const file of Object.keys(manifest.webp)) if (/shop_(diner|depot)|truck_dust|crispin-zest/.test(file)) delete manifest.webp[file];
+  for (const file of Object.keys(manifest.webp)) if (/shop_(diner|depot)|truck_dust|crispin-zest|duncan-rusk/.test(file)) delete manifest.webp[file];
 }
 const types = { json: 'application/json', glb: 'model/gltf-binary', ogg: 'audio/ogg', webp: 'image/webp', m4a: 'audio/mp4', png: 'image/png' };
 const tourArt=['dishes',...Array.from({length:6},(_,i)=>'scene-'+i)].map(id=>'webp/tour/'+id+'.webp');

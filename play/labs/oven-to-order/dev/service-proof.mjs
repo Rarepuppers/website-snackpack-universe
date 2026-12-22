@@ -50,13 +50,13 @@ try {
       await check();
       await p.locator('.priorities button').first().tap();
       await p.getByText(/3 jobs left/).waitFor();
-      await tap('Close');
+      await tap(/^Close/);
       await tap('Pause');
       await tap('Shift guide');
       await shot('guide');
       await check();
       await p.evaluate(()=>window.dispatchEvent(new Event('oven-back')));
-      await tap('Resume shift');
+      await p.getByRole('button',{name:/^Resume /}).last().tap();
       console.log(id,'passed');
     } catch(error) {await shot('failure');console.error(errors);throw error;}
     finally {await p.close();}

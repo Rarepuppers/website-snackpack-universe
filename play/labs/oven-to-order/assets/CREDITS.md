@@ -42,6 +42,8 @@ thumbnails are derived from the Oven to Order ImageGen landscape master
 under `apps/oven-to-order/_incoming/environment-finish-2026-12-07/`.
 
 Crispin Zest's portrait is original ImageGen art for SnackPack Universe.
+Duncan Rusk's portrait is original ImageGen art, resized from
+`shared-assets/art-source/snack-haul/depot-manager/`.
 Belgian-Waffle's Bakery portrait adapts the canonical blue jay artwork.
 Shared PNG masters and art directions live under
 `shared-assets/art-source/characters/crispin-zest/` and
