@@ -2,6 +2,12 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-23 — Card tables
+
+- [Solitaire](../play/solitaire/) has a board that fills the screen, full card faces, and cards that fly in, turn over when drawn and glide when moved.
+- Seven card games share one toolbar, table settings and a single control row. FreeCell also gained one-tap moves and a fanned deal.
+- Eight new card backs replace the lattice designs in Solitaire, Spider, TriPeaks and Golf.
+
 ## 2026-12-19 — Good Luck Parking store links
 
 - [Good Luck Parking](../apps/good-luck-parking/) now links to the App Store and Google Play, with QR codes, a Smart App Banner and the standard newsletter form. It joins the apps directory, the driving games guide and the sitemap.

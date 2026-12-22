@@ -5,6 +5,7 @@ work from these; the live plans are at the repository root.
 
 | File | Archived | Why |
 |---|---|---|
+| [Website test audit](WEBSITE-TEST-PLAN-2026-12-22.md) | 2026-12-23 | Implemented. Follow [browser checks](../browser-checks.md). |
 | [Separate arcade catalogs](ARCADE-before-unification-2026-12-22.md) | 2026-12-22 | Replaced by the [unified discovery plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md). |
 | [Snack Haul launch email](SNACK-HAUL-LAUNCH-EMAIL-2026-12.md) | 2026-12-18 | Sent 12 December. Reuse its launch-day steps and sign-off for the next app. |
 | [Brain Games page screenshots](BRAIN-GAMES-SCREENSHOTS-2026-11-15.md) | 2026-12-18 | Five gameplay shots published 15 November. |
