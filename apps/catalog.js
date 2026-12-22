@@ -6,7 +6,7 @@
     const words = q.value.trim().toLowerCase().replace(/[’']/g,'').split(/\s+/);
     let count = 0;
     for (const card of cards) {
-      const name = [...card.querySelector('.shop-detail').children].map(el=>el.textContent).join(' ').toLowerCase().replace(/[’']/g,'');
+      const name = [...card.querySelector('.shop-detail').children].map(el=>el.textContent+' '+(el.dataset.search || '')).join(' ').toLowerCase().replace(/[’']/g,'');
       const badges = [...card.querySelectorAll('[data-platform]')];
       for (const badge of badges) badge.hidden = !!platform.value && badge.dataset.platform !== platform.value;
       card.hidden = (!card.hasAttribute('data-upcoming') && !badges.some(b=>!b.hidden)) || (category.value && category.value!==card.dataset.category) ||

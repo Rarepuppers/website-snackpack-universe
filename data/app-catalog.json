@@ -1,6 +1,7 @@
 [
   {
     "slug": "atlas-quest",
+    "caption": "Geography quiz",
     "name": "Atlas Quest Offline",
     "category": "Games",
     "image": "coastline.jpg",
@@ -12,6 +13,7 @@
   },
   {
     "slug": "little-jar-worlds",
+    "caption": "Terrarium decorating",
     "name": "Little Jar Worlds",
     "category": "Games",
     "image": "feature.jpg",
@@ -23,6 +25,7 @@
   },
   {
     "slug": "snackpack-brain-games",
+    "caption": "Offline puzzles",
     "name": "Brain Games Vol 1",
     "category": "Brain Games",
     "play": "braingames",
@@ -39,6 +42,7 @@
   },
   {
     "slug": "snack-haul",
+    "caption": "Cargo truck driving",
     "searchDescription": "Race over hills, deliver fragile cargo and upgrade seven trucks in this funny physics driving game. Play offline with no ads or subscriptions.",
     "name": "Snack Haul",
     "category": "Games",
@@ -51,6 +55,7 @@
   },
   {
     "slug": "good-luck-parking",
+    "caption": "3D parking puzzles",
     "searchDescription": "Dodge traffic and solve 3D parking puzzles in this ad-free game for iPhone, iPad and Android. Play 12 jobs on each route free, even offline.",
     "name": "Good Luck Parking",
     "category": "Games",
@@ -63,6 +68,7 @@
   },
   {
     "slug": "tabletop-hole",
+    "caption": "Black hole arcade",
     "searchDescription": "Grow a black hole from crumbs to galaxies. Play 12 Bakery Hills tables and three Cosmic Journey areas free. No ads or subscriptions.",
     "name": "Tabletop Hole",
     "category": "Games",
@@ -75,6 +81,7 @@
   },
   {
     "slug": "pantry-ramparts",
+    "caption": "Tower defense",
     "searchDescription": "Switch gates, build towers and stop the Rat King in this offline 3D tower defense game. Play six battles free with no ads or subscriptions.",
     "name": "Pantry Ramparts",
     "category": "Games",
@@ -87,6 +94,7 @@
   },
   {
     "slug": "snackpack-12-zoo-world",
+    "caption": "Zoo animals and sounds",
     "name": "Zoo World",
     "category": "Discovery",
     "play": "zooworld",
@@ -98,6 +106,7 @@
   },
   {
     "slug": "whos-hiding",
+    "caption": "Hidden objects",
     "searchDescription": "Find the pink pig at the Harvest Fair in this hidden object game for iPhone, iPad and Android. Try Daily Hunt and six Storybook hunts free. No ads.",
     "name": "Who’s Hiding?",
     "category": "Games",
@@ -110,6 +119,7 @@
   },
   {
     "slug": "oven-to-order",
+    "caption": "Bakery management",
     "searchDescription": "Play all of Mabel’s Bakery free and try a five-minute pizza shift. Grow your bakery offline on Android, iPhone and iPad. No ads or subscriptions.",
     "name": "Oven to Order",
     "category": "Games",
@@ -122,6 +132,7 @@
   },
   {
     "slug": "snack-karts",
+    "caption": "Mini drift racing",
     "searchDescription": "Race up to 100 karts in Quick Race. Climb Spaghetti Junction for free or drift through the Kitchen Counter Cup on Android, iPhone and iPad.",
     "name": "Snack Karts",
     "category": "Games",
@@ -134,6 +145,7 @@
   },
   {
     "slug": "neat-pack",
+    "caption": "3D packing puzzle",
     "searchDescription": "Fit snacks into a bento box in this cozy 3D packing puzzle. Try 20 Morning Bento levels and the Daily Puzzle free. No ads or subscriptions.",
     "name": "Neat Pack",
     "category": "Games",
@@ -146,6 +158,7 @@
   },
   {
     "slug": "snackpack-brain-games-vol-3",
+    "caption": "Board games and puzzles",
     "name": "Brain Games Vol 3",
     "category": "Brain Games",
     "play": "braingames3",
@@ -162,6 +175,7 @@
   },
   {
     "slug": "snackpack-brain-games-vol-2",
+    "caption": "Card and board games",
     "name": "Brain Games Vol 2",
     "category": "Brain Games",
     "play": "braingames2",
@@ -178,6 +192,7 @@
   },
   {
     "slug": "snack-stacker",
+    "caption": "Merge puzzle",
     "searchDescription": "Drop and merge matching snacks in an offline puzzle game with no ads. Try Classic, Arcade and Daily Drop free.",
     "name": "Snack Stacker",
     "category": "Games",
@@ -190,6 +205,7 @@
   },
   {
     "slug": "tilt-survivors",
+    "caption": "Arcade survival",
     "searchDescription": "Tilt or drag to dodge crumbs and smash snack trays. Play Classic and 10 Bistro Counter stages free in this offline arcade game. No ads or subscriptions.",
     "name": "Tilt Survivors",
     "category": "Games",
@@ -202,6 +218,7 @@
   },
   {
     "slug": "snackpack-11-prehistoric-pals",
+    "caption": "Dinosaur discovery",
     "name": "Prehistoric Pals",
     "category": "Discovery",
     "play": "prehistoricpals",
@@ -213,6 +230,7 @@
   },
   {
     "slug": "snackpack-13-garden-world",
+    "caption": "Garden exploration",
     "name": "Garden World",
     "category": "Discovery",
     "play": "gardenworld",
@@ -224,6 +242,7 @@
   },
   {
     "slug": "snackpack-1-abcs-alphabet",
+    "caption": "Alphabet and tracing",
     "name": "SnackPack ABC",
     "category": "Learning",
     "play": "abcalphabet",
@@ -235,6 +254,7 @@
   },
   {
     "slug": "snackpack-2-123s-counting",
+    "caption": "Counting and tracing",
     "name": "SnackPack 123",
     "category": "Learning",
     "play": "counting",
@@ -246,6 +266,7 @@
   },
   {
     "slug": "snackpack-3-spelling-sentences",
+    "caption": "Spelling and sentences",
     "name": "Sentences & Spelling",
     "category": "Learning",
     "play": "sentencesspelling",
@@ -257,6 +278,7 @@
   },
   {
     "slug": "snackpack-4-math-arithmetic",
+    "caption": "Basic arithmetic",
     "name": "Basic Math",
     "category": "Learning",
     "play": "basicmath",
@@ -268,6 +290,7 @@
   },
   {
     "slug": "snackpack-7-mathematics",
+    "caption": "Maths practice",
     "name": "Mathematics",
     "category": "Learning",
     "play": "mathematics",
@@ -279,6 +302,7 @@
   },
   {
     "slug": "snackpack-8-earth-science",
+    "caption": "Earth science activities",
     "name": "Earth Science",
     "category": "Learning",
     "play": "earthscience",
@@ -290,6 +314,7 @@
   },
   {
     "slug": "snackpack-9-space-math",
+    "caption": "Space geometry",
     "name": "Space Math",
     "category": "Learning",
     "play": "spacemath",
@@ -301,6 +326,7 @@
   },
   {
     "slug": "badgify",
+    "caption": "Certificate maker",
     "name": "Badgify",
     "category": "Everyday",
     "play": "badgify",
@@ -312,6 +338,7 @@
   },
   {
     "slug": "pawsitive-dose",
+    "caption": "Animal photos and quotes",
     "name": "Pawsitive Dose",
     "category": "Everyday",
     "play": "pawsitivedose",
@@ -324,6 +351,7 @@
   },
   {
     "slug": "lilyhook-bay",
+    "caption": "Cozy fishing",
     "name": "Lilyhook Bay: Cozy Fishing",
     "category": "Games",
     "image": "lily-koi.jpg",
@@ -334,6 +362,7 @@
   },
   {
     "slug": "tiny-tracks",
+    "caption": "3D train puzzle",
     "searchDescription": "Build a wooden railway across islands, bridge gaps and deliver apples in Tiny Tracks. Play 12 offline 3D train puzzles free with no ads or subscriptions.",
     "name": "Tiny Tracks",
     "category": "Games",
@@ -346,6 +375,7 @@
   },
   {
     "slug": "peg-pop-pinball",
+    "caption": "Peg pinball",
     "name": "Peg Pop Pinball",
     "category": "Games",
     "comingSoon": true,
