@@ -100,27 +100,40 @@
 
   var panel = document.createElement("div");
   panel.className = "arcade-tools";
+  function categoryButton(cat) {
+    var labels = { all: 'All games', brain: 'Brain Games', together: 'Multiplayer' };
+    var name = labels[cat] || cat.charAt(0).toUpperCase() + cat.slice(1);
+    return '<button type="button" data-category="' + cat + '" aria-pressed="' + (cat === 'all') + '">' + name + '</button>';
+  }
   panel.innerHTML =
     '<div class="arcade-search-row">' +
-      '<label class="arcade-search"><span class="sr-only">Search games</span><input type="search" placeholder="Search ' + tiles.length + ' games" autocomplete="off"></label>' +
+      '<label class="arcade-search"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM15 15l6 6"/></svg><span class="sr-only">Search games</span><input type="search" placeholder="Search ' + tiles.length + ' games" autocomplete="off"></label>' +
       '<label class="arcade-sort"><span>Sort</span><select><option value="featured">Featured</option><option value="az">A to Z</option><option value="new">Recently added</option><option value="favourites">Favourites first</option></select></label>' +
+      '<button type="button" class="hub-filter-toggle" aria-expanded="false" aria-controls="hub-options"><span>Filters</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>' +
       '<button class="btn-game arcade-clear" type="button">Clear filters</button>' +
     '</div>' +
-    '<div class="arcade-categories" role="group" aria-label="Game categories">' +
-      ['all', 'favourites', 'recent', 'cards', 'puzzles', 'word', 'board', 'strategy', 'arcade', 'together', 'soccer', 'daily', 'brain'].map(function (cat) {
-        var name = cat === 'all' ? 'All games' : cat === 'brain' ? 'Brain Games' : cat === 'together' ? 'Multiplayer' : cat.charAt(0).toUpperCase() + cat.slice(1);
-        return '<button type="button" data-category="' + cat + '" aria-pressed="' + (cat === 'all') + '">' + name + '</button>';
-      }).join("") +
+    '<div class="arcade-categories hub-library" role="group" aria-label="Game lists">' +
+      ['all', 'favourites', 'recent'].map(categoryButton).join('') +
     '</div>' +
-    '<div class="arcade-categories arcade-seats" role="group" aria-label="Players">' +
+    '<div id="hub-options">' +
+    '<div class="arcade-categories hub-genres" role="group" aria-label="Game categories">' +
+      ['cards', 'puzzles', 'word', 'board', 'strategy', 'arcade', 'together', 'soccer', 'daily', 'brain'].map(categoryButton).join('') +
+    '</div>' +
+    '<div class="arcade-categories arcade-seats" role="group" aria-label="Players"><strong>Players</strong>' +
       '<button type="button" data-seats="solo" aria-pressed="false">Solo</button>' +
       '<button type="button" data-seats="local" aria-pressed="false">2 on one device</button>' +
       '<button type="button" data-seats="cpu" aria-pressed="false">Vs computer</button>' +
       '<button type="button" data-seats="online" aria-pressed="false">Online friends</button>' +
     '</div>' +
+    '</div>' +
     '<p class="arcade-result-count" aria-live="polite"></p>' +
     '<p class="arcade-empty" hidden>No games match those filters. <button type="button">Show all games</button></p>';
   grid.parentNode.insertBefore(panel, grid);
+
+  var toggle = panel.querySelector(".hub-filter-toggle");
+  toggle.addEventListener("click", function () {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+  });
 
   var recentPanel = document.createElement("section");
   recentPanel.className = "arcade-recent";
@@ -244,6 +257,9 @@
        seats === "solo" ? " · 1 person, no computer opponent" : "");
     empty.hidden = visible !== 0;
     var searching = !!seats || !!query || activeCategory !== "all" || select.value !== "featured";
+    var applied = Array.from(panel.querySelectorAll('#hub-options [aria-pressed="true"]'), b => b.textContent);
+    toggle.querySelector("span").textContent = applied.join(" · ") || "Filters";
+    panel.querySelector(".arcade-clear").disabled = !searching;
     recentPanel.hidden = searching || !recentPanel.querySelector("a.arcade-recent-card");
     togetherPanel.hidden = searching;
   }
@@ -277,7 +293,7 @@
   function rememberView() {
     try {
       sessionStorage.setItem("sp.hub.view", JSON.stringify({
-        category:activeCategory, seats, sort:select.value, query:input.value, y:scrollY
+        category:activeCategory, seats, sort:select.value, query:input.value, y:scrollY, expanded:toggle.getAttribute("aria-expanded") === "true"
       }));
     } catch {}
   }
@@ -291,6 +307,7 @@
   if (restore) {
     try { view = JSON.parse(sessionStorage.getItem("sp.hub.view")); } catch {}
     if (view) {
+      toggle.setAttribute("aria-expanded", String(!!view.expanded));
       input.value = view.query || "";
       select.value = view.sort;
       if (!select.value) select.value = "featured";

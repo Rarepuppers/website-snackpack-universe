@@ -6,6 +6,8 @@ const {preview}=require('./freecell-touch.cjs')
 async function run(browser){
   const {page:p,errors}=await preview(browser,path.resolve(__dirname,'..'),'/play/',360)
   const games=()=>p.locator('.game-tile-wrap:visible [data-slug]').evaluateAll(nodes=>nodes.map(n=>n.dataset.slug))
+  assert.equal(await p.isVisible('#hub-options'),false)
+  await p.click('.hub-filter-toggle')
   await p.click('[data-seats=local]')
   assert.equal((await games()).length,15)
   await p.fill('.arcade-search input','connect four')

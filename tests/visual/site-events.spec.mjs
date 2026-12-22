@@ -209,6 +209,7 @@ test("the hub leads with the played games and offers a friend row", async ({ pag
   await row.first().click();
   expect((await events(page)).filter(e=>!e.endsWith("/hub-view"))).toEqual(["/arcade/hub/connect-4", "/arcade/hub-position/together"]);
 
+  if (await page.isVisible('.hub-filter-toggle')) await page.click('.hub-filter-toggle');
   await page.locator('[data-category="together"]').click();
   const shown = await page.locator("#games .game-grid .game-tile-wrap:not([hidden]) a.game-tile").evaluateAll((t) => t.map((a) => new URL(a.href).pathname));
   expect(shown).toContain("/play/connect-4/");

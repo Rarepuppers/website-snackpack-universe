@@ -81,3 +81,64 @@
  .library-popular h2 {font-size:1.05rem}
  .read-discovery .read-hub-hero h1 {font-size:clamp(1.72rem,7.5vw,2rem)}
 }
+
+/* Play hub navigation and filters */
+.play-discovery .page-hero .hub-actions {gap:10px}
+.play-discovery .page-hero .hub-actions .btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:48px; padding:10px 15px; border-radius:15px; font-size:.94rem;
+  box-shadow:0 3px 0 var(--line);
+}
+.hub-actions svg, .hub-apps svg {flex:none}
+.play-discovery .hub-actions #browse-all {
+  color:white; border:1px solid #095b50; background:linear-gradient(#12816d,#096958);
+  box-shadow:0 3px 0 #064c43,0 5px 10px #064c4320;
+}
+.hub-apps,.hub-apps strong {display:flex; align-items:center; gap:6px}
+.hub-apps {margin-top:12px; flex-wrap:wrap; column-gap:16px; font-size:.88rem; color:var(--muted)}
+.hub-apps a {display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.play-discovery .arcade-search {position:relative}
+.arcade-search svg {position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none}
+.play-discovery .arcade-search input {padding-left:42px}
+.play-discovery .arcade-clear {min-height:44px; font-size:.9rem; padding:8px 12px; border-radius:12px}
+.play-discovery .arcade-clear:disabled {background:transparent; border-color:transparent; color:var(--muted); opacity:1; cursor:default}
+.play-discovery .arcade-categories button {min-height:44px; padding:7px 12px; border-radius:12px}
+.play-discovery .hub-library {gap:12px; border-bottom:1px solid var(--line-strong); flex-wrap:wrap}
+.play-discovery .hub-library button {border:none; border-bottom:3px solid transparent; padding-inline:6px; border-radius:0; background:transparent; color:var(--muted)}
+.play-discovery .hub-library [aria-pressed=true] {border-color:var(--accent);color:var(--ink)}
+.play-discovery .hub-genres button {flex:1 0 auto}
+.play-discovery .arcade-seats {align-items:center; margin-top:12px}
+.arcade-seats strong {color:var(--muted);font-size:.86rem; margin-right:4px}
+.play-discovery .arcade-seats button {border-radius:24px}
+.play-discovery .arcade-result-count {font-weight:650}
+.play-discovery :is(.hub-actions,.hub-apps,.arcade-tools) :is(button,a):focus-visible {outline:3px solid var(--ink);outline-offset:3px}
+@media(hover:hover) {
+ .play-discovery .arcade-categories button:hover {border-color:var(--accent);box-shadow:0 2px 0 var(--line)}
+ .play-discovery .hub-actions #browse-all:hover {background:#07594c}
+}
+.hub-filter-toggle {display:none}
+@media(max-width:720px) {
+ .play-discovery .page-hero .hub-actions {display:grid;grid-template-columns:1fr 1fr}
+ .play-discovery .page-hero .hub-actions .btn {font-size:.86rem; line-height:1.2; padding:9px 6px; text-align:center}
+ .hub-actions #browse-all {grid-column:1/-1}
+ .hub-apps {column-gap:10px; font-size:.8rem; row-gap:0}
+ .hub-apps strong {width:100%}
+ .play-discovery .hub-library {gap:4px; justify-content:space-between}
+ .play-discovery .arcade-categories button {padding-inline:7px; font-size:.83rem}
+ .play-discovery .arcade-search-row {justify-content:space-between}
+ .play-discovery .hub-genres {display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+ .play-discovery .arcade-sort select {width:124px}
+ .play-discovery .arcade-seats {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
+ .arcade-seats strong {grid-column:1/-1}
+
+ .play-discovery .arcade-search {flex-basis:100%}
+ .hub-filter-toggle {display:flex; align-items:center; justify-content:center; gap:6px; flex:1; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--surface-strong); color:var(--ink); font:inherit; font-size:.86rem; font-weight:750; cursor:pointer}
+ .hub-filter-toggle svg {flex:none}
+ .hub-filter-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+ .arcade-tools:has(.hub-filter-toggle[aria-expanded=false]) #hub-options,
+ .play-discovery .arcade-clear:disabled {display:none}
+ .play-discovery .arcade-clear {flex-basis:100%}
+}
+@media(max-width:360px) {
+ .hub-actions .btn-secondary svg {display:none}
+}

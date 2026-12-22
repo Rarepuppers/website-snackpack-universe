@@ -136,6 +136,7 @@ test("Daily filter opens the same challenges as the daily hub and All restores r
   await page.goto("/play/daily/");
   const daily=await page.locator(".dl-card").evaluateAll(links=>links.map(a=>a.href).sort());
   await page.goto("/play/");
+  if (await page.isVisible('.hub-filter-toggle')) await page.click('.hub-filter-toggle');
   await page.locator('[data-category="daily"]').click();
   const shown=page.locator(".game-tile-wrap:not([hidden]) a.game-tile");
   expect(await shown.evaluateAll(links=>links.map(a=>a.href).sort())).toEqual(daily);
