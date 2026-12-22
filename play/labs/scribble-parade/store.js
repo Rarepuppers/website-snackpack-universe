@@ -10,8 +10,16 @@ async function pack(v) { const out = {}; for (const k in v) out[k] = v[k] instan
 function open_(text) { const v = JSON.parse(text); for (const k in v) if (v[k]?.blob) v[k] = unpack(v[k].blob); return v; }
 
 const failed = e => { console.warn("Picture not saved", e); return false; };
-export const get = async k => { try { if (!isApp) return await run("readonly", s => s.get(k)); const text = await ask("load", { key: k }); return text ? open_(text) : null; } catch (e) { console.warn("Picture not read", e); return null; } };
-export const put = async (k, v) => { try { if (!isApp) { await run("readwrite", s => s.put(v, k)); return true; } return await ask("save", { key: k, value: await pack(v) }) === true; } catch (e) { return failed(e); } };
+// If saved pictures cannot be read at all, nothing is written, so they stay safe.
+let off = false;
+export const stopSaving = () => { off = true; };
+// null means nothing is saved under that name. A failed read throws.
+export const get = async k => {
+  if (!isApp) return await run("readonly", s => s.get(k)) ?? null;
+  const text = await ask("load", { key: k }); if (text === false) throw new Error("Could not read " + k); return text ? open_(text) : null;
+};
+export const keys = async () => { const all = isApp ? await ask("keys", {}) : await run("readonly", s => s.getAllKeys()); if (!Array.isArray(all)) throw new Error("Could not list pictures"); return all; };
+export const put = async (k, v) => { if (off) return false; try { if (!isApp) { await run("readwrite", s => s.put(v, k)); return true; } return await ask("save", { key: k, value: await pack(v) }) === true; } catch (e) { return failed(e); } };
 export const drop = async k => { try { if (!isApp) await run("readwrite", s => s.delete(k)); else await ask("drop", { key: k }); } catch (e) { failed(e); } };
 export const blob = (c, type = "image/png") => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error("no image"))), type, .9));
 export const picture = b => createImageBitmap(b);

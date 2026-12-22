@@ -16,6 +16,8 @@ export class World {
     this.sky = new THREE.HemisphereLight("#e8f5ff", "#ffd9a6", 1.85); this.scene.add(this.sky); const sun = this.sun = new THREE.DirectionalLight("#fff0d2", 2.15); sun.position.set(-5, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 2, far: 24 }); this.scene.add(sun); this.build(); this.controls(canvas); this.resize();
     addEventListener("resize", () => this.resize());
+    // Phones can take the graphics away. If they do not come back soon, open the game again.
+    canvas.addEventListener("webglcontextlost", () => { const look = () => setTimeout(() => { if (!r.getContext().isContextLost()) return; if (document.hidden) look(); else this.lost?.(); }, 2500); look(); });
   }
   // Things every place shares.
   build() {
@@ -80,7 +82,14 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
   love(at, n = 4) { for (const h of this.hearts) { if (!n) break; if (h.visible) continue; n--; h.visible = true; h.position.copy(at).add(V3((Math.random() - .5) * 1.1, Math.random() * .3, .2)); h.userData = { t: -n * .12, x: h.position.x }; } }
   tail(p) { return p.anchors.tail.clone().multiplyScalar(p.group.scale.x).applyAxisAngle(V3(0, 1, 0), p.group.rotation.y).add(p.group.position); }
   mouth(p) { return p.anchors.mouth.clone().multiplyScalar(p.group.scale.x).applyAxisAngle(V3(0, 1, 0), p.group.rotation.y).add(p.group.position); }
-  poke(p) { buzz("tick"); if (this.night) { p.bump(1.2); sfx.snore(); return; } const list = ["giggle", "wave", "dance", "spin", "hop"], a = list[this.taps++ % list.length]; p.do(a); p.bump(2.6); ({ giggle: sfx.giggle, wave: sfx.yip, dance: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => setTimeout(() => sfx.beat(i), i * 400)), spin: sfx.boing, hop: sfx.boing })[a](); this.popcorn(p, 3); }
+  // A picture of the picnic with its sky. Drawn straight after a render, while the frame is still there.
+  photo(sky, longest = 1280) {
+    this.renderer.render(this.scene, this.camera); const s = this.renderer.domElement, k = Math.min(1, longest / Math.max(s.width, s.height)), c = Object.assign(document.createElement("canvas"), { width: Math.round(s.width * k), height: Math.round(s.height * k) }), g = c.getContext("2d");
+    const fade = g.createLinearGradient(0, 0, 0, c.height); sky.forEach((q, i) => fade.addColorStop([0, .52, 1][i], q)); g.fillStyle = fade; g.fillRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0, c.width, c.height); return c;
+  }
+  // Pals join in: one friend copies a tapped pal, and everybody dances.
+  copy(p, a) { const rest = this.pals.filter(q => q !== p); if (a !== "dance") rest.splice(0, rest.length, ...rest.sort((q, r) => q.group.position.distanceTo(p.group.position) - r.group.position.distanceTo(p.group.position)).slice(0, 1)); rest.forEach((q, i) => setTimeout(() => { if (this.night || this.marching || q.act || !this.pals.includes(q)) return; q.do(a); q.bump(1.6); if (a !== "dance") sfx.yip(1.25); }, 420 + i * 90)); }
+  poke(p) { buzz("tick"); if (this.night) { p.bump(1.2); sfx.snore(); return; } const list = ["giggle", "wave", "dance", "spin", "hop"], a = list[this.taps++ % list.length]; p.do(a); p.bump(2.6); this.copy(p, a); ({ giggle: sfx.giggle, wave: sfx.yip, dance: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => setTimeout(() => sfx.beat(i), i * 400)), spin: sfx.boing, hop: sfx.boing })[a](); this.popcorn(p, 3); }
   popcorn(p, n) { for (let i = 0; i < n; i++) setTimeout(() => { this.pop(2, this.tail(p)); sfx.pop(); }, i * 110 + 60); }
   prop(q) {
     sfx[q.sound]?.(); q.on = 1; q.t = 0; q.puffed = false; buzz("tick");
@@ -144,6 +153,8 @@ void main(){vec2 o=(cell+.5)/${n}.-.5;vUv=o+.5+uv/${n}.-.5/${n}.;vec3 p=rot(rnd-
     this.renderer.render(this.scene, this.camera);
     // drop resolution on slow devices
     if (dt > .024) this.slow++; else this.slow = Math.max(0, this.slow - .5); if (this.slow > 45 && this.cap > 1) { this.cap = Math.max(1, Math.min(devicePixelRatio, this.cap) - .35); this.slow = 0; this.resize(); }
+    else if (this.slow > 45 && !this.lean) { this.lean = true; this.slow = 0; const h = this.sun.shadow; h.mapSize.set(768, 768); h.map?.dispose(); h.map = null; this.renderer.shadowMap.autoUpdate = false; }
+    if (this.lean) this.renderer.shadowMap.needsUpdate = (this.odd = !this.odd);
   }
 }
 function heart() { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.beginPath(); g.moveTo(64, 108); g.bezierCurveTo(-14, 56, 22, 6, 64, 40); g.bezierCurveTo(106, 6, 142, 56, 64, 108); g.fillStyle = "#ff5c7c"; g.fill(); g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }

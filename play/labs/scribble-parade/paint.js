@@ -96,7 +96,7 @@ export class Page {
   finishFills() { for (const f of this.fills) this.stepFill(f, 9); this.fills = []; }
   begin(x, y, tool, colour) { this.remember(); this.stroke = { r: this.region(x, y), x, y, tool, colour, run: 0 }; this.move(x + .1, y); return this.stroke.r; }
   move(x, y) {
-    const s = this.stroke; if (!s) return; const sparkle = s.tool === "sparkle", marker = s.tool === "marker", W = sparkle ? 58 : marker ? 36 : 50, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
+    const s = this.stroke; if (!s) return; if (s.tool === "rubber") return this.rub(s, x, y); const sparkle = s.tool === "sparkle", marker = s.tool === "marker", W = sparkle ? 58 : marker ? 36 : 50, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
     const pad = W / 2 + 3, box = [Math.min(x, s.x) - pad, Math.min(y, s.y) - pad, Math.max(x, s.x) + pad, Math.max(y, s.y) + pad];
     const line = (t, w) => { t.lineCap = "round"; t.lineWidth = w; t.beginPath(); t.moveTo(s.x, s.y); t.lineTo(x, y); t.stroke(); };
     this.lay(s.r, box, t => { t.strokeStyle = s.colour; line(t, W); }, { grain: !sparkle && !marker });
@@ -110,7 +110,20 @@ export class Page {
     } else this.lay(s.r, box, t => { t.strokeStyle = "#000"; line(t, W); }, { to: this.g, op: "destination-out" });
     s.x = x; s.y = y; s.run += len;
   }
-  end() { if (!this.stroke) return; const r = this.stroke.r; this.stroke = null; this.commit(r); }
+  // The rubber takes off paint and glitter inside the shape, and any sticker it crosses.
+  rub(s, x, y) {
+    const W = 66, len = Math.hypot(x - s.x, y - s.y); if (len < 1.5 && s.run) return;
+    const pad = W / 2 + 3, box = [Math.min(x, s.x) - pad, Math.min(y, s.y) - pad, Math.max(x, s.x) + pad, Math.max(y, s.y) + pad];
+    const line = t => { t.strokeStyle = "#000"; t.lineCap = "round"; t.lineWidth = W; t.beginPath(); t.moveTo(s.x, s.y); t.lineTo(x, y); t.stroke(); };
+    for (const to of [this.p, this.g]) this.lay(s.r, box, line, { to, op: "destination-out" });
+    this.d.globalCompositeOperation = "destination-out"; line(this.d); this.d.globalCompositeOperation = "source-over"; this.touch(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+    const dx = x - s.x, dy = y - s.y, L = dx * dx + dy * dy || 1; this.points = this.points.filter(p => { if (p.r !== s.r) return true; const k = Math.min(1, Math.max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / L)); return Math.hypot(p.x - s.x - dx * k, p.y - s.y - dy * k) > W / 2; });
+    const e = s.area ||= box.slice(); s.area = [Math.min(e[0], box[0]), Math.min(e[1], box[1]), Math.max(e[2], box[2]), Math.max(e[3], box[3])]; s.x = x; s.y = y; s.run += len;
+  }
+  end() {
+    const s = this.stroke; if (!s) return; this.stroke = null; if (!s.area) return this.commit(s.r);
+    const [x, y] = s.area.map(v => Math.max(0, Math.floor(v))), X = Math.min(N, Math.ceil(s.area[2])), Y = Math.min(N, Math.ceil(s.area[3])); this.commit(0, { x, y, w: Math.max(1, X - x), h: Math.max(1, Y - y) }, [0, 1, 2]);
+  }
   cancel() { if (!this.stroke) return; this.end(); this.undo(); }
   changed() { this.listeners.forEach(f => f()); }
   frame(dt, now) {
