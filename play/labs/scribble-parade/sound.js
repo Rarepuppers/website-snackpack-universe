@@ -1,0 +1,42 @@
+// Small synthesised sounds, so the prototype ships without audio files.
+let ac, out, hiss, scratch, on = localStorage.getItem("scribble-parade-sound") !== "0";
+export const enabled = () => on;
+export function toggle() { on = !on; localStorage.setItem("scribble-parade-sound", on ? "1" : "0"); if (out) out.gain.value = on ? .55 : 0; return on; }
+export function wake() {
+  if (!ac) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); out = ac.createGain(); out.gain.value = on ? .55 : 0; const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination);
+    hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state !== "running") ac.resume().catch(() => {});
+}
+function tone(f0, f1, len, { type = "sine", vol = .3, at = 0 } = {}) {
+  if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + .02);
+}
+function puff(len, freq, { vol = .3, at = 0, q = 1, type = "bandpass" } = {}) {
+  if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hiss; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + len);
+}
+const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+export const sfx = {
+  tap: () => tone(620, 820, .07, { vol: .16 }),
+  colour: i => tone(PENTA[i % 10], PENTA[i % 10] * 1.01, .22, { type: "triangle", vol: .22 }),
+  fill: () => { tone(260, 760, .16, { vol: .34 }); puff(.1, 1800, { vol: .1, at: .05 }); },
+  undo: () => tone(640, 300, .15, { vol: .22 }),
+  sparkle: () => tone(1400 + Math.random() * 1500, 2600 + Math.random() * 900, .2, { vol: .05 }),
+  tear: () => { puff(.45, 2600, { vol: .3, q: .6 }); puff(.2, 900, { vol: .25 }); },
+  rustle: () => { for (let i = 0; i < 5; i++) puff(.07, 2400 + i * 300, { vol: .16, at: i * .09 }); },
+  pop: () => { const f = 480 + Math.random() * 500; tone(f, f * 1.9, .06, { vol: .26 }); puff(.035, 2200, { vol: .16 }); },
+  land: () => { tone(170, 70, .16, { vol: .5 }); puff(.1, 500, { vol: .2 }); },
+  boing: () => { tone(180, 620, .14, { type: "triangle", vol: .3 }); tone(560, 240, .25, { type: "triangle", vol: .22, at: .12 }); },
+  yip: (k = 1) => { tone(520 * k, 980 * k, .08, { type: "sawtooth", vol: .1 }); tone(900 * k, 620 * k, .1, { type: "triangle", vol: .26, at: .07 }); },
+  giggle: () => [0, .11, .22, .32].forEach((t, i) => tone(760 - i * 40, 1010 - i * 50, .09, { type: "triangle", vol: .22, at: t })),
+  munch: () => [0, .17, .34, .51].forEach(t => { puff(.07, 1300, { vol: .4, at: t, q: 2 }); tone(210, 130, .06, { vol: .2, at: t }); }),
+  leaves: () => { puff(.4, 3800, { vol: .2, q: .5 }); }, knock: () => { tone(230, 150, .07, { vol: .4 }); tone(230, 150, .07, { vol: .4, at: .13 }); },
+  tada: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .34, { type: "triangle", vol: .22, at: i * .085 })),
+  beat: i => { tone(i % 4 ? 160 : 110, 55, .13, { vol: i % 4 ? .28 : .5 }); if (i % 2) puff(.06, 5200, { vol: .13 }); const m = [0, 2, 4, 2, 5, 4, 2, 1][i % 8]; tone(PENTA[m], PENTA[m], .17, { type: "triangle", vol: .13 }); },
+};
+export function scribble(speed) {                 // continuous crayon rub; 0 stops it
+  if (!ac) return; if (!scratch) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hiss; s.loop = true; f.type = "bandpass"; f.frequency.value = 2100; f.Q.value = .9; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); scratch = { f, g }; }
+  scratch.g.gain.setTargetAtTime(Math.min(.2, speed * .13), ac.currentTime, .03); scratch.f.frequency.setTargetAtTime(1500 + Math.min(1, speed) * 1300, ac.currentTime, .05);
+}
