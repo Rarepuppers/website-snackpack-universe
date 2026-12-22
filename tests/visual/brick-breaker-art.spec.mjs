@@ -8,18 +8,32 @@ for (const [mode, width, rows] of [["relaxed", 320, 4], ["classic", 390, 5], ["e
     await page.addInitScript(m => localStorage.setItem("sp_brickbreaker_mode", m), mode);
     await page.goto("/play/brick-breaker/");
     const field = page.locator("#bb-canvas");
-    const pixels = await field.evaluate((canvas, rows) => {
+    // Endless opens with a diamond. Check its entire silhouette independently of the engine.
+    const wall = mode === "endless"
+      ? ["...##...", "..####..", ".######.", "########", ".######."]
+      : Array(rows).fill("########");
+    const pixels = await field.evaluate((canvas, wall) => {
       const ctx = canvas.getContext("2d");
       const brightness = (x, y) => Math.max(...ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+      const pitch = (canvas.width - 5) / 8;
+      const bricks = [], gaps = [], edges = [];
+      wall.forEach((row, r) => {
+        for (let c = 0; c < row.length; c++) {
+          const y = 80 + r * 25;
+          const samples = row[c] === "#" ? bricks : gaps;
+          samples.push(brightness(Math.round(14 + c * pitch), y));
+          if (c < 7) edges.push(brightness(Math.round(50 + c * pitch), y));
+        }
+      });
       return {
-        edges: Array.from({length: rows}, (_, r) => brightness(50, 80 + r * 25)),
-        bricks: Array.from({length: rows}, (_, r) => brightness(14, 80 + r * 25)),
+        edges, bricks, gaps,
         ball: brightness(195, 506),
         paddle: brightness(175, 520),
-        studs: brightness(22, 79)
+        studs: brightness(Math.round(22 + wall[0].indexOf("#") * pitch), 79)
       };
-    }, rows);
+    }, wall);
     expect(Math.max(...pixels.edges)).toBeLessThan(100);
+    if (mode === "endless") expect(Math.max(...pixels.gaps)).toBeLessThan(100);
     expect(Math.min(...pixels.bricks)).toBeGreaterThan(110);
     expect(pixels.ball).toBeGreaterThan(240);
     expect(pixels.paddle).toBeGreaterThan(150);
