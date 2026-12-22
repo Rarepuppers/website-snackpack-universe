@@ -29,12 +29,16 @@
     return ev;
   }
 
-  function validateChart(chart, minGap = 0.5) {
+  const MIN_GAP = 0.5; // beats between any two events, in every mode
+  const CORNER = 1;    // path units a corner tile covers, half either side of its point
+
+  function validateChart(chart) {
     const problems = [];
     const ev = buildEvents(chart);
     for (let i = 1; i < ev.length; i++) {
       const gap = ev[i].beat - ev[i - 1].beat;
-      if (gap < minGap - 1e-9) problems.push(`gap ${gap} before beat ${ev[i].beat}`);
+      if (gap < MIN_GAP - 1e-9) problems.push(`gap ${gap} before beat ${ev[i].beat}`);
+      if (gap * chart.speed < CORNER - 1e-9) problems.push(`corners overlap before beat ${ev[i].beat}`);
     }
     let open = null;
     for (const e of ev) {
@@ -130,23 +134,33 @@
         miss(e);
       }
     }
+    // The open press nearest to t. A tie goes to the earlier note.
+    function nearestPress(t) {
+      let best = null;
+      for (let i = cursor; i < events.length && events[i].time - t <= win.ok; i++) {
+        const e = events[i];
+        if (e.kind === 'press' && (!best || Math.abs(t - e.time) < Math.abs(t - best.time))) best = e;
+      }
+      return best;
+    }
     function press(t) {
-      if (s.failed) return null;
       update(t);
+      if (s.failed) return null; // update may have just counted the miss that ended the run
       if (holding) return { ignored: true };
-      const e = events[cursor];
-      if (!e || e.kind !== 'press') return { ignored: true };
+      if (cursor >= events.length) return { ignored: true };
+      const e = nearestPress(t);
+      if (!e) return { stray: true, dt: t - events[cursor].time }; // far too early: ignored, never punished
+      // Notes the player skipped are missed first, and those misses can end the run.
+      while (events[cursor] !== e) { miss(events[cursor]); if (s.failed) return null; }
       const dt = t - e.time;
-      if (dt < -win.ok) return { stray: true, dt }; // far too early: ignored, never punished
       const g = grade(dt, win);
       if (e.hold) holding = partner(e);
       apply(e, g, dt);
       return { e, grade: g, dt };
     }
     function release(t) {
-      if (s.failed) return null;
       update(t);
-      if (!holding) return null;
+      if (s.failed || !holding) return null;
       const r = holding; holding = null;
       const dt = t - r.time;
       if (dt < -win.release) { apply(r, 'miss', dt); return { e: r, grade: 'miss', dt, broke: true }; }
