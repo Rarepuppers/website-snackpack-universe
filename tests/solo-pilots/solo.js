@@ -28,7 +28,7 @@ function load() {
 // Several sprites sit off-centre in their canvases. Shift the painted area to the middle.
 function pieceArt(index) {
   const img = document.createElement('img')
-  const [x, y] = artShifts[key][index]
+  const [x, y] = globalThis.artShifts?.[key]?.[index] ?? [0, 0]
   img.src = key + (index ? '-' + index : '') + '.png'
   img.alt = ''
   img.style.transform = `translate(${x * 100}%, ${y * 100}%)`
