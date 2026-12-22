@@ -224,12 +224,16 @@ output("characters/index.html", page("Meet the Characters", `<section class="cas
 const snackverse = JSON.parse(read(local("data/snackverse.json")));
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
+const gameRoute = id => snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
+// A game with no public page yet links to its own entry in the guide.
+const unfinished = id => snackverse.inDevelopment.includes(id) && !fs.existsSync(local(gameRoute(id).slice(1) + "index.html"));
 const gameLinks = ids => ids.map(id => {
   if (id === "scribble-parade") return link("#scribble-guide", snackverse.games[id]);
   if (id === "lilyhook-bay") return link("#lilyhook-guide", snackverse.games[id]);
   if (id === "tiny-tracks") return link("#tracks-guide", snackverse.games[id]);
   if (id === "good-luck-parking") return link("#parking-guide", snackverse.games[id]);
-  const route = snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
+  if (unfinished(id)) return link(`#visit-${id}`, snackverse.games[id]);
+  const route = gameRoute(id);
   assert(snackverse.games[id] && /^\/[a-z0-9/-]+\/$/.test(route) && fs.existsSync(local(route.slice(1) + "index.html")), id);
   return link(route, snackverse.games[id]);
 }).join(" · ");
@@ -238,7 +242,7 @@ const landmarkList = places => places.map(({name, landmarks}) => landmarks.map(l
 const worldCharacter = person => {
   const place = placeById.get(person.place);
   assert(place, person.id);
-  return `<li id="${escape(person.id)}"><strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}<br>${gameLinks(person.appearances)}</li>`;
+  return `<li id="${escape(person.id)}"><strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}${person.bio ? `<br>${escape(person.bio)}` : ""}<br>${gameLinks(person.appearances)}</li>`;
 };
 for (const id of Object.keys(snackverse.animalAppearances)) assert(byId.has(id), id);
 const worldAnimal = record => {
@@ -272,9 +276,14 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   for (const [animal,games] of Object.entries(snackverse.animalAppearances)) {
     if (games.includes(id)) guests.push(link(profileHref(animal),byId.get(animal).name));
   }
-  return `<details class="cast-detail"><summary><strong>${escape(name)}</strong></summary>
+  return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${unfinished(id) ? " · In development" : ""}</summary>
 <p>${stops.join(" · ")}</p>${guests.length ? `<p>${guests.join(" · ")}</p>` : ""}</details>`;
 }).join("\n");
+assert(snackverse.places.every(place => snackverse.worlds.some(world => world.id === place.world)));
+const worldGroups = snackverse.worlds.map(world => `<h3 id="world-${escape(world.id)}">${escape(world.name)}</h3><p>${escape(world.description)}</p>
+<div class="snackverse-places">
+${snackverse.places.filter(place => place.world === world.id).map(place => `<article class="cast-detail" id="${escape(place.id)}"><h4>${escape(place.name)}</h4><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
+</div>`).join("\n");
 const parkingTeam = snackverse.parkingCrew.map(id => {
   const person = hostById.get(id);
   assert(person?.appearances.includes("good-luck-parking") && /^[a-z-]+$/.test(id),id);
@@ -291,20 +300,22 @@ assert(fs.existsSync(local("snackverse/crew/pip-pollen.png")));
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
 <figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
 <div class="snackverse-places">${visits}</div></section>
-<section class="cast-section" id="places"><h2>Places</h2><div class="snackverse-places">
-${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
-</div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="places"><h2>Six worlds, one universe</h2>
+<p>Every place sits in one of six worlds. Characters have a home in one and can visit the others.</p>
+<p>${snackverse.worlds.map(world => link(`#world-${world.id}`, world.name)).join(" · ")}</p>
+${worldGroups}
+<h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
 <section class="cast-section" id="scribble-guide"><h2>Scribble Parade · In development</h2>
 <p>Colour a pal and watch the drawing hop onto the picnic blanket in Snack Village. Make paper gifts and join the parade. The full game adds the Breakfast Bistro, Honey Harbour and Great Oak Meadow.</p></section>
-<section class="cast-section" id="lilyhook-guide"><h2>${escape(snackverse.games["lilyhook-bay"])} · In development</h2>
+<section class="cast-section" id="lilyhook-guide"><h2>${escape(snackverse.games["lilyhook-bay"])}</h2>
 <p>Follow the ferry from ${link("#honey-harbour","Honey Harbour")} to ${link("#lilyhook-bay","Lilyhook Bay")}. Listen for rain at Lantern Garden and watch for lanternfish in Midnight Deep. The next update adds Reed Inlet and River Bend off Lily Pond, and Coral Atoll beyond the broken mast in Kelp Cove.</p>
 <div class="snackverse-places">${bayCrew}</div></section>
-<section class="cast-section" id="tracks-guide"><h2>${escape(snackverse.games["tiny-tracks"])} · In development</h2>
+<section class="cast-section" id="tracks-guide"><h2>${escape(snackverse.games["tiny-tracks"])}</h2>
 <article class="cast-detail"><img src="/snackverse/crew/pip-pollen.png" alt="" width="96" height="96" loading="lazy">
 <h3>${link("#pip-pollen",beekeeper.name)} at Beehive Hill</h3>
 <p>${escape(beekeeper.bio)}</p>

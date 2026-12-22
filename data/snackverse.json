@@ -1,4 +1,36 @@
 {
+  "worlds": [
+    {
+      "id": "storybook",
+      "name": "Storybook World",
+      "description": "Snack Village and the meadows around it. The animal crew lives here, and the doors in Professor Hooten’s library lead out to the other worlds."
+    },
+    {
+      "id": "delivery-towns",
+      "name": "Delivery Towns",
+      "description": "Trucks, karts, trams, trains and ferries link these towns. Most shopkeepers and drivers live here, so a baker you meet in one game can turn up in the next."
+    },
+    {
+      "id": "tabletop",
+      "name": "Tabletop World",
+      "description": "Counters, blankets and shop shelves seen from snack height. Crumbs can chase you here, and a toaster is as big as a house."
+    },
+    {
+      "id": "jar-worlds",
+      "name": "Jar Worlds",
+      "description": "Tiny gardens under glass, each with one resident. Letters travel between the jars."
+    },
+    {
+      "id": "real-world",
+      "name": "Real World",
+      "description": "Real countries, landmarks and animals. Facts here are true. Pip the puppy keeps a journal here."
+    },
+    {
+      "id": "space-and-future",
+      "name": "Space and Future World",
+      "description": "What lies past the edge of town, from orbit to the last galaxy."
+    }
+  ],
   "people": [
     {
       "id": "tansy-tackle",
@@ -33,8 +65,11 @@
         "whos-hiding",
         "snack-karts",
         "good-luck-parking",
-        "snack-stacker"
-      ]
+        "snack-stacker",
+        "peg-pop-pinball",
+        "pantry-ramparts"
+      ],
+      "bio": "White chef’s hat, brown curls and a teal apron dusted with flour. Mabel bakes for the road crews, the lunchboxes and her own front counter."
     },
     {
       "id": "farmer-dot",
@@ -45,8 +80,10 @@
         "snack-haul",
         "neat-pack",
         "good-luck-parking",
-        "tiny-tracks"
-      ]
+        "tiny-tracks",
+        "peg-pop-pinball"
+      ],
+      "bio": "Wide straw hat, blue dungarees and a milk churn close by. Dot sends milk from the dunes and keeps a full fridge at the farmhouse."
     },
     {
       "id": "captain-comb",
@@ -61,8 +98,10 @@
         "whos-hiding",
         "neat-pack",
         "good-luck-parking",
-        "tiny-tracks"
-      ]
+        "tiny-tracks",
+        "peg-pop-pinball"
+      ],
+      "bio": "Navy cap, blue coat and a curly honey-gold beard. The captain runs the quay and greets every boat."
     },
     {
       "id": "yolanda-frost",
@@ -72,8 +111,10 @@
       "appearances": [
         "snack-haul",
         "good-luck-parking",
-        "oven-to-order"
-      ]
+        "oven-to-order",
+        "peg-pop-pinball"
+      ],
+      "bio": "Pink bobble hat, striped scarf and a mint cone in hand. Yolanda makes the ice cream and runs the parlour."
     },
     {
       "id": "pepper-pete",
@@ -85,8 +126,10 @@
         "oven-to-order",
         "tabletop-hole",
         "whos-hiding",
-        "good-luck-parking"
-      ]
+        "good-luck-parking",
+        "peg-pop-pinball"
+      ],
+      "bio": "Red and white striped waistcoat, a big moustache and a popcorn box tucked in his hat band. Pete runs the diner and the popcorn cart."
     },
     {
       "id": "postie-pam",
@@ -107,8 +150,10 @@
         "snack-haul",
         "snack-karts",
         "good-luck-parking",
-        "oven-to-order"
-      ]
+        "oven-to-order",
+        "peg-pop-pinball"
+      ],
+      "bio": "Plum headscarf and cloak with a lit lantern at her side. Nora is a person, not an owl, and opens when everyone else shuts."
     },
     {
       "id": "old-crust",
@@ -117,7 +162,8 @@
       "place": "bakery-hills",
       "appearances": [
         "snack-haul"
-      ]
+      ],
+      "bio": "Flat brown cap, white moustache and a sack of flour on his shoulder. He keeps the Bakery Hills mill turning."
     },
     {
       "id": "santa",
@@ -126,7 +172,8 @@
       "place": "north-pole",
       "appearances": [
         "snack-haul"
-      ]
+      ],
+      "bio": "Red hat and coat with a full white beard. Santa waits at the end of the Winter Haul run."
     },
     {
       "id": "tinsel",
@@ -135,7 +182,8 @@
       "place": "north-pole",
       "appearances": [
         "snack-haul"
-      ]
+      ],
+      "bio": "An elf in a green hat with a gold bell and a red scarf. Tinsel checks every present off on a clipboard."
     },
     {
       "id": "brie-fromage",
@@ -154,7 +202,8 @@
       "place": "chilli-ridge",
       "appearances": [
         "oven-to-order"
-      ]
+      ],
+      "bio": "Round spectacles, a plum jacket and a lemon-peel pin. He writes down how a good crunch sounds."
     },
     {
       "id": "cleo-clutch",
@@ -164,7 +213,8 @@
       "appearances": [
         "good-luck-parking",
         "tiny-tracks"
-      ]
+      ],
+      "bio": "Teal tram cap with a pair of cherries, brown curls and a teal coat with orange tabs."
     },
     {
       "id": "bea-beacon",
@@ -175,7 +225,8 @@
         "good-luck-parking",
         "oven-to-order",
         "tiny-tracks"
-      ]
+      ],
+      "bio": "Cream and teal ferry cap, dark hair and a navy coat with orange tabs."
     },
     {
       "id": "tess-toast",
@@ -242,6 +293,16 @@
       "bio": "Basil is an otter who delivers warm loaves for Mabel Crumb. He leaves a striped rectangle free behind the Crumb Wagon so he can lift out the bread crates."
     },
     {
+      "id": "mina-spring",
+      "name": "Mina Spring",
+      "role": "Pinball mechanic",
+      "place": "bakery-hills",
+      "appearances": [
+        "peg-pop-pinball"
+      ],
+      "bio": "Mina Spring tunes the flippers under Mabel’s bakery. She shows new players how to time a save."
+    },
+    {
       "id": "bea-orchard",
       "name": "Bea",
       "role": "Corgi’s friend in the sunflower hat",
@@ -249,6 +310,26 @@
       "appearances": [
         "whos-hiding"
       ]
+    },
+    {
+      "id": "rosie-pop",
+      "name": "Rosie Pop",
+      "role": "Circus baker",
+      "place": "bakery-hills",
+      "appearances": [
+        "oven-to-order"
+      ],
+      "bio": "Rosie calls at Mabel’s Bakery for the big top. She asks for a berry ribbon on every cake."
+    },
+    {
+      "id": "hugo-vale",
+      "name": "Hugo Vale",
+      "role": "Theatre owner",
+      "place": "chilli-ridge",
+      "appearances": [
+        "oven-to-order"
+      ],
+      "bio": "Hugo stops at Pete’s Popcorn Diner before opening night. His order is always cocoa crunch."
     }
   ],
   "otherCharacters": [
@@ -307,7 +388,9 @@
       "name": "Brine",
       "role": "Harbour signal puffin",
       "place": "honey-harbour",
-      "appearances": ["tiny-tracks"],
+      "appearances": [
+        "tiny-tracks"
+      ],
       "bio": "Brine learned the timetable by watching the fish wagons. Look for a red cap and striped scarf at the departure board. Brine knows every bend on the line and hopes the fish stay aboard. Mostly."
     },
     {
@@ -326,7 +409,8 @@
       "role": "Besieger of the pantry",
       "place": "bakery-hills",
       "appearances": [
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -344,7 +428,8 @@
       "role": "Ridge boss",
       "place": "chilli-ridge",
       "appearances": [
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -385,6 +470,16 @@
       ]
     },
     {
+      "id": "bix-bounce",
+      "name": "Bix Bounce",
+      "role": "Sugar glider and arcade challenger",
+      "place": "bakery-hills",
+      "appearances": [
+        "peg-pop-pinball"
+      ],
+      "bio": "Bix keeps a record book in the Crumb Cellar. Finish a Bakery Hills challenge to put a stamp in it."
+    },
+    {
       "id": "crumb-moth",
       "name": "Crumb Moth",
       "role": "Winged raider at Drawbridge Pass",
@@ -410,6 +505,76 @@
       "appearances": [
         "tilt-survivors"
       ]
+    },
+    {
+      "id": "pip-puppy",
+      "name": "Pip the puppy",
+      "role": "Little finds collector",
+      "place": "pips-window-seat",
+      "appearances": [
+        "pawsitivedose"
+      ],
+      "bio": "A golden and white puppy in a green neckerchief. Pip saves small good moments and writes a letter each month."
+    },
+    {
+      "id": "ripple",
+      "name": "Ripple",
+      "role": "Cove keeper",
+      "place": "stillwater-pond",
+      "appearances": [
+        "little-jar-worlds"
+      ],
+      "bio": "Ripple is teal with feathery pink gills. Look among the reeds, where the first silver bubble of the day is saved for a visitor."
+    },
+    {
+      "id": "saffron",
+      "name": "Saffron",
+      "role": "Desert lookout",
+      "place": "sunstone-desert",
+      "appearances": [
+        "little-jar-worlds"
+      ],
+      "bio": "Big ears and sandy orange fur. Saffron warms up on a boulder and listens for songs between the stones."
+    },
+    {
+      "id": "pico",
+      "name": "Pico",
+      "role": "Canopy watcher",
+      "place": "cloud-forest",
+      "appearances": [
+        "little-jar-worlds"
+      ],
+      "bio": "A dark blue bird who keeps watch from the highest branch and trades letters with Saffron."
+    },
+    {
+      "id": "the-kettle",
+      "name": "The Kettle",
+      "role": "Overwound steam gunship",
+      "place": "honey-harbour",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "A clockwork factory wound its machines too tight. This one hangs over the harbour with a missile pod on each side and a steaming spout."
+    },
+    {
+      "id": "the-mincer",
+      "name": "The Mincer",
+      "role": "Overwound crawling fortress",
+      "place": "chilli-ridge",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "It crawls through the quarries on two pods and two jaws. Take the pieces off and the spring runs down."
+    },
+    {
+      "id": "the-carousel",
+      "name": "The Carousel",
+      "role": "Overwound flying carrier",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Four tin ponies turn around the middle and keep firing until each one is unbolted."
     }
   ],
   "places": [
@@ -423,7 +588,8 @@
       ],
       "appearances": [
         "scribble-parade"
-      ]
+      ],
+      "world": "storybook"
     },
     {
       "id": "breakfast-bistro",
@@ -435,7 +601,8 @@
       ],
       "appearances": [
         "scribble-parade"
-      ]
+      ],
+      "world": "storybook"
     },
     {
       "id": "great-oak-meadow",
@@ -447,7 +614,8 @@
       ],
       "appearances": [
         "scribble-parade"
-      ]
+      ],
+      "world": "storybook"
     },
     {
       "id": "lilyhook-bay",
@@ -471,7 +639,8 @@
       ],
       "appearances": [
         "lilyhook-bay"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "bakery-hills",
@@ -485,8 +654,12 @@
         "Harvest Fair",
         "Bakery Bridge",
         "Cider Turn",
+        "Orchard Weir",
         "Fruit Stand",
         "Morning Bread Run",
+        "Crumb Cellar",
+        "Clockwork Oven",
+        "Crumb Cellar repair counter",
         "Spaghetti Junction",
         "Breakfast Bell",
         "Crumble Ridge",
@@ -503,8 +676,10 @@
         "whos-hiding",
         "pantry-ramparts",
         "little-jar-worlds",
-        "good-luck-parking"
-      ]
+        "good-luck-parking",
+        "peg-pop-pinball"
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "dairy-dunes",
@@ -522,7 +697,8 @@
         "neat-pack",
         "good-luck-parking",
         "oven-to-order"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "honey-harbour",
@@ -532,6 +708,8 @@
         "Harbour quay",
         "Beehive Hill",
         "Honey Harbour lighthouse",
+        "Beacon Docks",
+        "Tide Bell",
         "Honey Harbour Boardwalk",
         "Sandcastle beach",
         "Boardwalk shops",
@@ -548,8 +726,11 @@
         "whos-hiding",
         "pantry-ramparts",
         "good-luck-parking",
-        "tiny-tracks"
-      ]
+        "tiny-tracks",
+        "peg-pop-pinball",
+        "brasshawk"
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "frosty-pass",
@@ -563,12 +744,13 @@
         "snack-haul",
         "good-luck-parking",
         "oven-to-order"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "chilli-ridge",
       "name": "Chilli Ridge",
-      "description": "Pepper Pete’s popcorn travels over sharp crests. His diner is a shop in Oven to Order, and his cart and grill appear in Tabletop Hole.",
+      "description": "Pepper Pete’s popcorn travels over sharp crests. His diner is a shop in Oven to Order, and his cart and grill appear in Tabletop Hole. In Pantry Ramparts the ridge is a line of defences.",
       "landmarks": [
         "Pete’s Popcorn Diner",
         "Pepper Pete’s popcorn cart",
@@ -579,6 +761,7 @@
         "Chilli Shack",
         "Ridge Pizzeria",
         "Drawbridge Pass",
+        "Ember Bakehouse",
         "Baron Outpost"
       ],
       "appearances": [
@@ -587,8 +770,11 @@
         "tabletop-hole",
         "whos-hiding",
         "pantry-ramparts",
-        "good-luck-parking"
-      ]
+        "good-luck-parking",
+        "peg-pop-pinball",
+        "brasshawk"
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "snackville",
@@ -609,7 +795,8 @@
       "appearances": [
         "whos-hiding",
         "good-luck-parking"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "midnight-market",
@@ -624,8 +811,10 @@
         "snack-haul",
         "snack-karts",
         "good-luck-parking",
-        "oven-to-order"
-      ]
+        "oven-to-order",
+        "brasshawk"
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "north-pole",
@@ -634,7 +823,8 @@
       "landmarks": [],
       "appearances": [
         "snack-haul"
-      ]
+      ],
+      "world": "storybook"
     },
     {
       "id": "snack-haul-depot",
@@ -647,7 +837,8 @@
         "oven-to-order",
         "good-luck-parking",
         "tiny-tracks"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "bistro",
@@ -661,7 +852,8 @@
         "tabletop-hole",
         "tilt-survivors",
         "good-luck-parking"
-      ]
+      ],
+      "world": "tabletop"
     },
     {
       "id": "corner-snack-shop",
@@ -674,7 +866,8 @@
         "Orders counter",
         "Toy Workshop",
         "Midnight Express"
-      ]
+      ],
+      "world": "tabletop"
     },
     {
       "id": "kitchen-counter",
@@ -691,7 +884,8 @@
         "Lunchbox Loop",
         "Hundred Stack",
         "Pie Dish Speedway"
-      ]
+      ],
+      "world": "tabletop"
     },
     {
       "id": "fountain-plaza",
@@ -707,7 +901,8 @@
         "Ant Hill Expressway",
         "Pit Lane Fountain",
         "Melon Bowl"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "midnight-cup",
@@ -722,7 +917,8 @@
         "Snack Shelf Ascent",
         "Checkout Blitz",
         "Slushie Switchback"
-      ]
+      ],
+      "world": "tabletop"
     },
     {
       "id": "picnic-blanket",
@@ -733,7 +929,8 @@
       ],
       "landmarks": [
         "Blanket Fold"
-      ]
+      ],
+      "world": "tabletop"
     },
     {
       "id": "frosty-freezer",
@@ -742,7 +939,8 @@
       "appearances": [
         "tilt-survivors"
       ],
-      "landmarks": []
+      "landmarks": [],
+      "world": "tabletop"
     },
     {
       "id": "woodland",
@@ -755,7 +953,8 @@
       "landmarks": [
         "Mosslight Gate",
         "Lily pool"
-      ]
+      ],
+      "world": "jar-worlds"
     },
     {
       "id": "rainy-reading-nook",
@@ -764,7 +963,8 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": []
+      "landmarks": [],
+      "world": "jar-worlds"
     },
     {
       "id": "firefly-hollow",
@@ -773,38 +973,42 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": []
+      "landmarks": [],
+      "world": "jar-worlds"
     },
     {
       "id": "stillwater-pond",
       "name": "Stillwater Pond",
-      "description": "Raise a frog in a pond inside a jar.",
+      "description": "Ripple’s pond in a jar. Pour the water, plant the reeds and raise a frog.",
       "appearances": [
         "little-jar-worlds"
       ],
       "landmarks": [
         "Post Landing"
-      ]
+      ],
+      "world": "jar-worlds"
     },
     {
       "id": "sunstone-desert",
       "name": "Sunstone Desert",
-      "description": "A cactus takes root in this dry miniature landscape.",
+      "description": "Saffron’s dry, golden jar. A cactus takes root beside a warm boulder.",
       "appearances": [
         "little-jar-worlds"
       ],
       "landmarks": [
         "Dew terrace"
-      ]
+      ],
+      "world": "jar-worlds"
     },
     {
       "id": "cloud-forest",
       "name": "Cloud Forest",
-      "description": "Vines climb through the last of the glass gardens.",
+      "description": "Pico’s rainforest under glass. Vines climb to a branch near the lid.",
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": []
+      "landmarks": [],
+      "world": "jar-worlds"
     },
     {
       "id": "switchback-springs",
@@ -817,7 +1021,8 @@
       "landmarks": [
         "Tram Bell Loop",
         "Springhouse Steps"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "moonbeam-quay",
@@ -832,7 +1037,8 @@
         "Crescent Ferry",
         "Starboard Slip",
         "Quayside Café"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "snackville-centre",
@@ -848,7 +1054,8 @@
       ],
       "appearances": [
         "good-luck-parking"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "snackville-school",
@@ -862,7 +1069,8 @@
       ],
       "appearances": [
         "good-luck-parking"
-      ]
+      ],
+      "world": "delivery-towns"
     },
     {
       "id": "pretzel-park",
@@ -873,7 +1081,8 @@
       ],
       "appearances": [
         "snack-karts"
-      ]
+      ],
+      "world": "tabletop"
     },
     {
       "id": "cosmic-journey",
@@ -901,18 +1110,59 @@
       ],
       "appearances": [
         "tabletop-hole"
-      ]
+      ],
+      "world": "space-and-future"
+    },
+    {
+      "id": "the-atlas",
+      "name": "The Atlas",
+      "description": "A globe of 194 real countries. Take a guided tour, find a place on the map and collect facts about 50 real landmarks.",
+      "landmarks": [
+        "Stonehenge",
+        "Machu Picchu",
+        "Uluru",
+        "Mount Fuji"
+      ],
+      "appearances": [
+        "atlas-quest"
+      ],
+      "world": "real-world"
+    },
+    {
+      "id": "pips-window-seat",
+      "name": "Pip’s window seat",
+      "description": "Pip reads here when it rains and keeps a Paw Journal of small finds. There are seed pots to water and a path outside for the long way home.",
+      "landmarks": [
+        "Paw Journal"
+      ],
+      "appearances": [
+        "pawsitivedose"
+      ],
+      "world": "real-world"
     }
   ],
   "animalAppearances": {
-    "fe-line-mignon": ["scribble-parade"],
-    "eggs-benedict": ["scribble-parade"],
-    "nutmeg": ["snack-karts",
+    "fe-line-mignon": [
       "scribble-parade"
     ],
-    "french-toast": ["snack-karts"],
-    "captain-beakon": ["snack-karts"],
-    "octo-pop": ["snack-karts",
+    "eggs-benedict": [
+      "scribble-parade"
+    ],
+    "nutmeg": [
+      "snack-karts",
+      "scribble-parade",
+      "snackpack-brain-games-vol-2"
+    ],
+    "french-toast": [
+      "snack-karts"
+    ],
+    "captain-beakon": [
+      "snack-karts",
+      "snackpack-brain-games",
+      "snackpack-brain-games-vol-2"
+    ],
+    "octo-pop": [
+      "snack-karts",
       "scribble-parade"
     ],
     "honey-beats": [
@@ -920,6 +1170,9 @@
       "snack-haul",
       "snack-karts",
       "good-luck-parking",
+      "snackpack-brain-games",
+      "snackpack-brain-games-vol-2",
+      "snackpack-brain-games-vol-3",
       "scribble-parade"
     ],
     "corgi-on-the-cob": [
@@ -929,12 +1182,17 @@
       "snack-karts",
       "oven-to-order",
       "good-luck-parking",
-      "scribble-parade"
+      "scribble-parade",
+      "pantry-ramparts",
+      "snackpack-brain-games"
     ],
     "bark-b-q": [
       "snack-haul",
       "snack-karts",
-      "good-luck-parking"
+      "good-luck-parking",
+      "pantry-ramparts",
+      "oven-to-order",
+      "snackpack-brain-games-vol-2"
     ],
     "belgian-waffle": [
       "snack-haul",
@@ -942,21 +1200,28 @@
       "snack-karts",
       "oven-to-order",
       "good-luck-parking",
-      "scribble-parade"
+      "scribble-parade",
+      "pantry-ramparts",
+      "snackpack-brain-games"
     ],
     "booklava": [
       "snack-haul",
       "snack-karts",
-      "good-luck-parking"
+      "good-luck-parking",
+      "oven-to-order",
+      "snackpack-brain-games"
     ],
     "ted-e-bear": [
       "tilt-survivors",
-      "scribble-parade"
+      "scribble-parade",
+      "snackpack-brain-games-vol-2"
     ],
     "panda-cake": [
       "tilt-survivors",
       "snack-karts",
       "whos-hiding",
+      "snackpack-brain-games",
+      "snackpack-brain-games-vol-2",
       "scribble-parade"
     ],
     "pork-ulele": [
@@ -968,16 +1233,28 @@
       "tilt-survivors",
       "snack-karts",
       "whos-hiding",
+      "snackpack-brain-games",
+      "snackpack-brain-games-vol-2",
+      "snackpack-brain-games-vol-3",
       "scribble-parade"
     ],
-    "shelly-pop": ["scribble-parade"],
-    "stripe-scout": ["scribble-parade"],
-    "tick-tusk": ["scribble-parade"],
+    "shelly-pop": [
+      "scribble-parade",
+      "snackpack-brain-games",
+      "snackpack-brain-games-vol-2"
+    ],
+    "stripe-scout": [
+      "scribble-parade"
+    ],
+    "tick-tusk": [
+      "scribble-parade"
+    ],
     "hop-tart": [
       "snack-haul",
       "snack-karts",
       "good-luck-parking",
-      "scribble-parade"
+      "scribble-parade",
+      "snackpack-brain-games"
     ],
     "sub-zero": [
       "snack-haul",
@@ -988,13 +1265,49 @@
     "snack-spector": [
       "snack-haul",
       "snack-karts",
-      "good-luck-parking"
+      "good-luck-parking",
+      "snackpack-brain-games"
+    ],
+    "cereal-swimmer": [
+      "snackpack-brain-games"
+    ],
+    "leo-lemonade": [
+      "snackpack-brain-games"
+    ],
+    "quill-berry": [
+      "snackpack-brain-games"
+    ],
+    "bottle-nose": [
+      "snackpack-brain-games"
+    ],
+    "luckybug": [
+      "snackpack-brain-games"
+    ],
+    "candy-nut": [
+      "snackpack-brain-games"
+    ],
+    "professor-hooten": [
+      "snackpack-brain-games-vol-2"
+    ],
+    "polly-roger": [
+      "snackpack-brain-games-vol-2"
     ]
   },
-  "gamePaths": {},
-  "inDevelopment": ["scribble-parade", "lilyhook-bay", "tiny-tracks"],
+  "gamePaths": {
+    "pawsitivedose": "/apps/pawsitive-dose/"
+  },
+  "inDevelopment": [
+    "scribble-parade",
+    "lilyhook-bay",
+    "tiny-tracks",
+    "peg-pop-pinball",
+    "brasshawk"
+  ],
   "games": {
     "scribble-parade": "Scribble Parade",
+    "snackpack-brain-games": "Brain Games",
+    "snackpack-brain-games-vol-2": "Brain Games 2",
+    "snackpack-brain-games-vol-3": "Brain Games 3",
     "lilyhook-bay": "Lilyhook Bay: Cozy Fishing",
     "tiny-tracks": "Tiny Tracks",
     "snack-haul": "Snack Haul",
@@ -1007,7 +1320,11 @@
     "snack-stacker": "Snack Stacker",
     "pantry-ramparts": "Pantry Ramparts",
     "little-jar-worlds": "Little Jar Worlds",
-    "good-luck-parking": "Good Luck Parking"
+    "good-luck-parking": "Good Luck Parking",
+    "peg-pop-pinball": "Peg Pop Pinball",
+    "atlas-quest": "Atlas Quest",
+    "pawsitivedose": "Pawsitive Dose",
+    "brasshawk": "Brasshawk: Clockwork Skies"
   },
   "parkingTour": [
     {
