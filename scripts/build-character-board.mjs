@@ -240,17 +240,20 @@ const gameLinks = ids => ids.map(id => {
 }).join(" · ");
 const landmarkList = places => places.map(({name, landmarks}) => landmarks.map(landmark =>
   `<li>${escape(landmark)} · ${escape(name)}</li>`).join("")).join("\n");
+const alsoCalled = id => snackverse.alsoKnownAs[id] ? `<br>Also called ${snackverse.alsoKnownAs[id].map(escape).join(", ")}` : "";
 const worldCharacter = person => {
   const place = placeById.get(person.place);
   assert(place, person.id);
-  return `<li id="${escape(person.id)}"><strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}${person.bio ? `<br>${escape(person.bio)}` : ""}<br>${gameLinks(person.appearances)}</li>`;
+  return `<li id="${escape(person.id)}"><strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}${alsoCalled(person.id)}${person.look ? `<br>${escape(person.look)}` : ""}${person.bio ? `<br>${escape(person.bio)}` : ""}<br>${gameLinks(person.appearances)}</li>`;
 };
 for (const id of Object.keys(snackverse.animalAppearances)) assert(byId.has(id), id);
 const worldAnimal = record => {
   const games = snackverse.animalAppearances[record.id];
-  return `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}${games ? `<br>${gameLinks(games)}` : ""}</li>`;
+  return `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}${alsoCalled(record.id)}${games ? `<br>${gameLinks(games)}` : ""}</li>`;
 };
 const residents = [...snackverse.people, ...snackverse.otherCharacters];
+const villains = residents.filter(person => person.villain), humans = residents.filter(person => person.kind === "human" && !person.villain);
+const locals = residents.filter(person => !villains.includes(person) && !humans.includes(person));
 const hostById = new Map([...characters,...residents].map(record => [record.id,record]));
 assert.equal(hostById.size, characters.length+residents.length);
 assert.equal(new Set(snackverse.parkingTour.map(stop=>stop.place)).size, snackverse.parkingTour.length);
@@ -301,7 +304,7 @@ assert(fs.existsSync(local("snackverse/crew/pip-pollen.png")));
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animal characters")}</div></section>
 <figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
@@ -328,10 +331,11 @@ ${worldGroups}
 <p>Follow the road from Maple Street to the Crescent Ferry. Each stamp marks a stop, with a note from the local host.</p>
 <h3>Meet the parking crew</h3><div class="snackverse-places">${parkingTeam}</div>
 <h3>Road trip stops</h3><div class="snackverse-places">${routeGuide}</div></section>
-<section class="cast-section" id="people"><h2>People and seasonal guests</h2><ul>
-${snackverse.people.map(worldCharacter).join("\n")}
+<section class="cast-section" id="people"><h2>Humans</h2><p>Bakers, drivers, valets and captains. Humans live in the same towns as the animal characters.</p><ul>
+${humans.map(worldCharacter).join("\n")}
 </ul></section>
-<section class="cast-section"><h2>Other characters</h2><ul>${snackverse.otherCharacters.map(worldCharacter).join("\n")}</ul></section>
+<section class="cast-section" id="locals"><h2>Other locals and seasonal guests</h2><ul>${locals.map(worldCharacter).join("\n")}</ul></section>
+<section class="cast-section" id="villains"><h2>Villains</h2><p>Some games need someone to stand up to.</p><ul>${villains.map(worldCharacter).join("\n")}</ul></section>
 <section class="cast-section" id="animals"><h2>Animal characters</h2>
 <p>${link("/characters/", "Browse the illustrated character profiles")} or ${link("/animals/", "learn about the real animals that inspired them")}.</p>
 <ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(worldAnimal).join("\n")}</ul></section>`);

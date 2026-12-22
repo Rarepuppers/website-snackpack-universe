@@ -40,7 +40,9 @@
       "appearances": [
         "lilyhook-bay"
       ],
-      "bio": "Tansy tests lures before opening the pier stall. A little float is pinned to her yellow hat. Ask which bait draws Sleepy fish while she finishes her pear tart."
+      "bio": "Tansy tests lures before opening the pier stall. A little float is pinned to her yellow hat. Ask which bait draws Sleepy fish while she finishes her pear tart.",
+      "kind": "human",
+      "look": "Yellow hat with a red and white float, and a green coat."
     },
     {
       "id": "pip-pollen",
@@ -50,7 +52,8 @@
       "appearances": [
         "tiny-tracks"
       ],
-      "bio": "Look for the little bee on Pip’s yellow cap. On Beehive Hill, Pip fills jars with apple blossom honey and sends them down to the quay by train. The empty jars come back up the hill for a refill."
+      "bio": "Look for the little bee on Pip’s yellow cap. On Beehive Hill, Pip fills jars with apple blossom honey and sends them down to the quay by train. The empty jars come back up the hill for a refill.",
+      "kind": "human"
     },
     {
       "id": "mabel-crumb",
@@ -69,7 +72,8 @@
         "peg-pop-pinball",
         "pantry-ramparts"
       ],
-      "bio": "White chef’s hat, brown curls and a teal apron dusted with flour. Mabel bakes for the road crews, the lunchboxes and her own front counter."
+      "bio": "White chef’s hat, brown curls and a teal apron dusted with flour. Mabel bakes for the road crews, the lunchboxes and her own front counter.",
+      "kind": "human"
     },
     {
       "id": "farmer-dot",
@@ -83,7 +87,8 @@
         "tiny-tracks",
         "peg-pop-pinball"
       ],
-      "bio": "Wide straw hat, blue dungarees and a milk churn close by. Dot sends milk from the dunes and keeps a full fridge at the farmhouse."
+      "bio": "Wide straw hat, blue dungarees and a milk churn close by. Dot sends milk from the dunes and keeps a full fridge at the farmhouse.",
+      "kind": "human"
     },
     {
       "id": "captain-comb",
@@ -101,7 +106,8 @@
         "tiny-tracks",
         "peg-pop-pinball"
       ],
-      "bio": "Navy cap, blue coat and a curly honey-gold beard. The captain runs the quay and greets every boat."
+      "bio": "Navy cap, blue coat and a curly honey-gold beard. The captain runs the quay and greets every boat.",
+      "kind": "human"
     },
     {
       "id": "yolanda-frost",
@@ -114,7 +120,8 @@
         "oven-to-order",
         "peg-pop-pinball"
       ],
-      "bio": "Pink bobble hat, striped scarf and a mint cone in hand. Yolanda makes the ice cream and runs the parlour."
+      "bio": "Pink bobble hat, striped scarf and a mint cone in hand. Yolanda makes the ice cream and runs the parlour.",
+      "kind": "human"
     },
     {
       "id": "pepper-pete",
@@ -129,7 +136,8 @@
         "good-luck-parking",
         "peg-pop-pinball"
       ],
-      "bio": "Red and white striped waistcoat, a big moustache and a popcorn box tucked in his hat band. Pete runs the diner and the popcorn cart."
+      "bio": "Red and white striped waistcoat, a big moustache and a popcorn box tucked in his hat band. Pete runs the diner and the popcorn cart.",
+      "kind": "human"
     },
     {
       "id": "postie-pam",
@@ -139,7 +147,8 @@
       "appearances": [
         "whos-hiding",
         "good-luck-parking"
-      ]
+      ],
+      "kind": "human"
     },
     {
       "id": "night-owl-nora",
@@ -153,7 +162,8 @@
         "oven-to-order",
         "peg-pop-pinball"
       ],
-      "bio": "Plum headscarf and cloak with a lit lantern at her side. Nora is a person, not an owl, and opens when everyone else shuts."
+      "bio": "Plum headscarf and cloak with a lit lantern at her side. Nora is a person, not an owl, and opens when everyone else shuts.",
+      "kind": "human"
     },
     {
       "id": "old-crust",
@@ -163,7 +173,8 @@
       "appearances": [
         "snack-haul"
       ],
-      "bio": "Flat brown cap, white moustache and a sack of flour on his shoulder. He keeps the Bakery Hills mill turning."
+      "bio": "Flat brown cap, white moustache and a sack of flour on his shoulder. He keeps the Bakery Hills mill turning.",
+      "kind": "human"
     },
     {
       "id": "santa",
@@ -173,7 +184,8 @@
       "appearances": [
         "snack-haul"
       ],
-      "bio": "Red hat and coat with a full white beard. Santa waits at the end of the Winter Haul run."
+      "bio": "Red hat and coat with a full white beard. Santa waits at the end of the Winter Haul run.",
+      "kind": "human"
     },
     {
       "id": "tinsel",
@@ -183,7 +195,8 @@
       "appearances": [
         "snack-haul"
       ],
-      "bio": "An elf in a green hat with a gold bell and a red scarf. Tinsel checks every present off on a clipboard."
+      "bio": "An elf in a green hat with a gold bell and a red scarf. Tinsel checks every present off on a clipboard.",
+      "kind": "fantasy"
     },
     {
       "id": "brie-fromage",
@@ -193,7 +206,8 @@
       "appearances": [
         "snack-haul",
         "oven-to-order"
-      ]
+      ],
+      "kind": "human"
     },
     {
       "id": "crispin-zest",
@@ -203,7 +217,8 @@
       "appearances": [
         "oven-to-order"
       ],
-      "bio": "Round spectacles, a plum jacket and a lemon-peel pin. He writes down how a good crunch sounds."
+      "bio": "Round spectacles, a plum jacket and a lemon-peel pin. He writes down how a good crunch sounds.",
+      "kind": "human"
     },
     {
       "id": "cleo-clutch",
@@ -214,7 +229,8 @@
         "good-luck-parking",
         "tiny-tracks"
       ],
-      "bio": "Teal tram cap with a pair of cherries, brown curls and a teal coat with orange tabs."
+      "bio": "Teal tram cap with a pair of cherries, brown curls and a teal coat with orange tabs.",
+      "kind": "human"
     },
     {
       "id": "bea-beacon",
@@ -226,7 +242,8 @@
         "oven-to-order",
         "tiny-tracks"
       ],
-      "bio": "Cream and teal ferry cap, dark hair and a navy coat with orange tabs."
+      "bio": "Cream and teal ferry cap, dark hair and a navy coat with orange tabs.",
+      "kind": "human"
     },
     {
       "id": "tess-toast",
@@ -236,7 +253,9 @@
       "appearances": [
         "good-luck-parking"
       ],
-      "bio": "Tess stamps clean parking cards with a toast stamp. A scuffed door earns advice and another go."
+      "bio": "Tess stamps clean parking cards with a toast stamp. A scuffed door earns advice and another go.",
+      "kind": "human",
+      "look": "Navy peaked cap with a gold star, round glasses and a green jacket."
     },
     {
       "id": "otto-oats",
@@ -246,7 +265,9 @@
       "appearances": [
         "good-luck-parking"
       ],
-      "bio": "Otto keeps oat biscuits in the glovebox. He teaches new drivers to watch the stopping guide."
+      "bio": "Otto keeps oat biscuits in the glovebox. He teaches new drivers to watch the stopping guide.",
+      "kind": "human",
+      "look": "Swept-back brown hair, a full moustache and a blue jacket."
     },
     {
       "id": "kit-crumble",
@@ -257,7 +278,9 @@
         "good-luck-parking"
       ],
       "company": "Maple Keys",
-      "bio": "Kit ties a biscuit charm to each set of keys and helps drivers keep the exit clear."
+      "bio": "Kit ties a biscuit charm to each set of keys and helps drivers keep the exit clear.",
+      "kind": "human",
+      "look": "Red cap with a yellow brim, freckles and a red jacket."
     },
     {
       "id": "mina-mint",
@@ -268,7 +291,9 @@
         "good-luck-parking"
       ],
       "company": "Maple Keys",
-      "bio": "Mina runs Maple Keys from the shopping centre. She hands out Valet Cup shifts and keeps a jar of peppermints by the radio."
+      "bio": "Mina runs Maple Keys from the shopping centre. She hands out Valet Cup shifts and keeps a jar of peppermints by the radio.",
+      "kind": "human",
+      "look": "Dark hair with a mint clip, a mint headset and a purple jacket."
     },
     {
       "id": "pippa-pecan",
@@ -279,7 +304,8 @@
         "good-luck-parking"
       ],
       "company": "Maple Keys",
-      "bio": "Pippa is a squirrel with a mint cap and a pocket full of copper washers. She teaches drivers to line up the Spark EV’s rear socket on Maple Street."
+      "bio": "Pippa is a squirrel with a mint cap and a pocket full of copper washers. She teaches drivers to line up the Spark EV’s rear socket on Maple Street.",
+      "kind": "animal"
     },
     {
       "id": "basil-biscotti",
@@ -290,7 +316,8 @@
         "good-luck-parking"
       ],
       "company": "Crumb & Co",
-      "bio": "Basil is an otter who delivers warm loaves for Mabel Crumb. He leaves a striped rectangle free behind the Crumb Wagon so he can lift out the bread crates."
+      "bio": "Basil is an otter who delivers warm loaves for Mabel Crumb. He leaves a striped rectangle free behind the Crumb Wagon so he can lift out the bread crates.",
+      "kind": "animal"
     },
     {
       "id": "mina-spring",
@@ -300,7 +327,8 @@
       "appearances": [
         "peg-pop-pinball"
       ],
-      "bio": "Mina Spring tunes the flippers under Mabel’s bakery. She shows new players how to time a save."
+      "bio": "Mina Spring tunes the flippers under Mabel’s bakery. She shows new players how to time a save.",
+      "kind": "human"
     },
     {
       "id": "bea-orchard",
@@ -309,7 +337,8 @@
       "place": "bakery-hills",
       "appearances": [
         "whos-hiding"
-      ]
+      ],
+      "kind": "human"
     },
     {
       "id": "rosie-pop",
@@ -319,7 +348,8 @@
       "appearances": [
         "oven-to-order"
       ],
-      "bio": "Rosie calls at Mabel’s Bakery for the big top. She asks for a berry ribbon on every cake."
+      "bio": "Rosie calls at Mabel’s Bakery for the big top. She asks for a berry ribbon on every cake.",
+      "kind": "human"
     },
     {
       "id": "hugo-vale",
@@ -329,7 +359,8 @@
       "appearances": [
         "oven-to-order"
       ],
-      "bio": "Hugo stops at Pete’s Popcorn Diner before opening night. His order is always cocoa crunch."
+      "bio": "Hugo stops at Pete’s Popcorn Diner before opening night. His order is always cocoa crunch.",
+      "kind": "human"
     }
   ],
   "otherCharacters": [
@@ -341,7 +372,8 @@
       "appearances": [
         "lilyhook-bay"
       ],
-      "bio": "A tall cream chef’s hat peeks over the counter at Lily Pond. Maple swaps warm toast for fishing stories and needs a Sleepy Butter Carp to calm the café tank."
+      "bio": "A tall cream chef’s hat peeks over the counter at Lily Pond. Maple swaps warm toast for fishing stories and needs a Sleepy Butter Carp to calm the café tank.",
+      "kind": "animal"
     },
     {
       "id": "captain-brine",
@@ -351,7 +383,8 @@
       "appearances": [
         "lilyhook-bay"
       ],
-      "bio": "Look for a white cap with a gold button aboard the Honey Harbour ferry. The captain serves sea-salt crackers and needs a fast Moon Wrasse to race the boat. Brine the signal puffin stays ashore."
+      "bio": "Look for a white cap with a gold button aboard the Honey Harbour ferry. The captain serves sea-salt crackers and needs a fast Moon Wrasse to race the boat. Brine the signal puffin stays ashore.",
+      "kind": "animal"
     },
     {
       "id": "old-juniper",
@@ -361,7 +394,8 @@
       "appearances": [
         "lilyhook-bay"
       ],
-      "bio": "A pink blossom marks Juniper’s headband. When the rain starts, Juniper sets out plum cakes and watches the water for Raindrop Tetras."
+      "bio": "A pink blossom marks Juniper’s headband. When the rain starts, Juniper sets out plum cakes and watches the water for Raindrop Tetras.",
+      "kind": "animal"
     },
     {
       "id": "professor-pip",
@@ -371,7 +405,8 @@
       "appearances": [
         "lilyhook-bay"
       ],
-      "bio": "Round goggles and a tiny lamp help the professor spot fish in Midnight Deep. Pip packs a cucumber sandwich and sketches arrangements for the aquarium."
+      "bio": "Round goggles and a tiny lamp help the professor spot fish in Midnight Deep. Pip packs a cucumber sandwich and sketches arrangements for the aquarium.",
+      "kind": "animal"
     },
     {
       "id": "maris-post",
@@ -381,7 +416,8 @@
       "appearances": [
         "lilyhook-bay"
       ],
-      "bio": "Maris wears a yellow rain cape and tucks a flower into indigo curls. She delivers sea mail through the kelp, then slips away for a seaweed biscuit. Sometimes the current delivers her to the wrong address."
+      "bio": "Maris wears a yellow rain cape and tucks a flower into indigo curls. She delivers sea mail through the kelp, then slips away for a seaweed biscuit. Sometimes the current delivers her to the wrong address.",
+      "kind": "fantasy"
     },
     {
       "id": "brine",
@@ -391,7 +427,8 @@
       "appearances": [
         "tiny-tracks"
       ],
-      "bio": "Brine learned the timetable by watching the fish wagons. Look for a red cap and striped scarf at the departure board. Brine knows every bend on the line and hopes the fish stay aboard. Mostly."
+      "bio": "Brine learned the timetable by watching the fish wagons. Look for a red cap and striped scarf at the departure board. Brine knows every bend on the line and hopes the fish stay aboard. Mostly.",
+      "kind": "animal"
     },
     {
       "id": "runaway-donut",
@@ -401,7 +438,9 @@
       "appearances": [
         "tilt-survivors",
         "good-luck-parking"
-      ]
+      ],
+      "kind": "snack",
+      "villain": true
     },
     {
       "id": "rat-king",
@@ -411,7 +450,9 @@
       "appearances": [
         "pantry-ramparts",
         "peg-pop-pinball"
-      ]
+      ],
+      "kind": "animal",
+      "villain": true
     },
     {
       "id": "captain-gullbeak",
@@ -420,7 +461,9 @@
       "place": "honey-harbour",
       "appearances": [
         "pantry-ramparts"
-      ]
+      ],
+      "kind": "animal",
+      "villain": true
     },
     {
       "id": "stale-baron",
@@ -430,7 +473,9 @@
       "appearances": [
         "pantry-ramparts",
         "peg-pop-pinball"
-      ]
+      ],
+      "kind": "snack",
+      "villain": true
     },
     {
       "id": "fern",
@@ -440,7 +485,8 @@
       "appearances": [
         "little-jar-worlds",
         "good-luck-parking"
-      ]
+      ],
+      "kind": "animal"
     },
     {
       "id": "pip",
@@ -449,7 +495,8 @@
       "place": "rainy-reading-nook",
       "appearances": [
         "little-jar-worlds"
-      ]
+      ],
+      "kind": "animal"
     },
     {
       "id": "crumbs",
@@ -458,7 +505,8 @@
       "place": "bakery-hills",
       "appearances": [
         "little-jar-worlds"
-      ]
+      ],
+      "kind": "animal"
     },
     {
       "id": "luna",
@@ -467,7 +515,8 @@
       "place": "firefly-hollow",
       "appearances": [
         "little-jar-worlds"
-      ]
+      ],
+      "kind": "animal"
     },
     {
       "id": "bix-bounce",
@@ -477,7 +526,8 @@
       "appearances": [
         "peg-pop-pinball"
       ],
-      "bio": "Bix keeps a record book in the Crumb Cellar. Finish a Bakery Hills challenge to put a stamp in it."
+      "bio": "Bix keeps a record book in the Crumb Cellar. Finish a Bakery Hills challenge to put a stamp in it.",
+      "kind": "animal"
     },
     {
       "id": "crumb-moth",
@@ -486,7 +536,9 @@
       "place": "chilli-ridge",
       "appearances": [
         "pantry-ramparts"
-      ]
+      ],
+      "kind": "animal",
+      "villain": true
     },
     {
       "id": "lantern-sapper",
@@ -495,7 +547,9 @@
       "place": "chilli-ridge",
       "appearances": [
         "pantry-ramparts"
-      ]
+      ],
+      "kind": "animal",
+      "villain": true
     },
     {
       "id": "giant-meatball",
@@ -504,7 +558,9 @@
       "place": "bistro",
       "appearances": [
         "tilt-survivors"
-      ]
+      ],
+      "kind": "snack",
+      "villain": true
     },
     {
       "id": "pip-puppy",
@@ -514,7 +570,8 @@
       "appearances": [
         "pawsitivedose"
       ],
-      "bio": "A golden and white puppy in a green neckerchief. Pip saves small good moments and writes a letter each month."
+      "bio": "A golden and white puppy in a green neckerchief. Pip saves small good moments and writes a letter each month.",
+      "kind": "animal"
     },
     {
       "id": "ripple",
@@ -524,7 +581,8 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "bio": "Ripple is teal with feathery pink gills. Look among the reeds, where the first silver bubble of the day is saved for a visitor."
+      "bio": "Ripple is teal with feathery pink gills. Look among the reeds, where the first silver bubble of the day is saved for a visitor.",
+      "kind": "animal"
     },
     {
       "id": "saffron",
@@ -534,7 +592,8 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "bio": "Big ears and sandy orange fur. Saffron warms up on a boulder and listens for songs between the stones."
+      "bio": "Big ears and sandy orange fur. Saffron warms up on a boulder and listens for songs between the stones.",
+      "kind": "animal"
     },
     {
       "id": "pico",
@@ -544,7 +603,8 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "bio": "A dark blue bird who keeps watch from the highest branch and trades letters with Saffron."
+      "bio": "A dark blue bird who keeps watch from the highest branch and trades letters with Saffron.",
+      "kind": "animal"
     },
     {
       "id": "the-kettle",
@@ -554,7 +614,9 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "A clockwork factory wound its machines too tight. This one hangs over the harbour with a missile pod on each side and a steaming spout."
+      "bio": "A clockwork factory wound its machines too tight. This one hangs over the harbour with a missile pod on each side and a steaming spout.",
+      "kind": "machine",
+      "villain": true
     },
     {
       "id": "the-mincer",
@@ -564,7 +626,9 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "It crawls through the quarries on two pods and two jaws. Take the pieces off and the spring runs down."
+      "bio": "It crawls through the quarries on two pods and two jaws. Take the pieces off and the spring runs down.",
+      "kind": "machine",
+      "villain": true
     },
     {
       "id": "the-carousel",
@@ -574,7 +638,9 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "Four tin ponies turn around the middle and keep firing until each one is unbolted."
+      "bio": "Four tin ponies turn around the middle and keep firing until each one is unbolted.",
+      "kind": "machine",
+      "villain": true
     }
   ],
   "places": [
@@ -1291,6 +1357,55 @@
     ],
     "polly-roger": [
       "snackpack-brain-games-vol-2"
+    ]
+  },
+  "alsoKnownAs": {
+    "corgi-on-the-cob": [
+      "Corgi",
+      "Corgi on the Cob"
+    ],
+    "belgian-waffle": [
+      "Waffle",
+      "Belgian Waffle"
+    ],
+    "bark-b-q": [
+      "Bark",
+      "Bark B. Q."
+    ],
+    "honey-beats": [
+      "Honey",
+      "Honey Beats Bear"
+    ],
+    "hop-tart": [
+      "Hop-Tart Bunny"
+    ],
+    "sub-zero": [
+      "Sub-Zero Penguin"
+    ],
+    "snack-spector": [
+      "Spector",
+      "Snack-Spector Raccoon"
+    ],
+    "shelly-pop": [
+      "Shelly Pop"
+    ],
+    "professor-hooten": [
+      "Wise Owl"
+    ],
+    "mabel-crumb": [
+      "Mabel"
+    ],
+    "farmer-dot": [
+      "Dot"
+    ],
+    "yolanda-frost": [
+      "Yolanda"
+    ],
+    "pepper-pete": [
+      "Pete"
+    ],
+    "night-owl-nora": [
+      "Nora"
     ]
   },
   "gamePaths": {
