@@ -305,3 +305,5 @@ nav + nav {
 [data-game='crate-tilt'] .tile { font-size: clamp(20px,5.5vw,32px); font-weight: 900; }
 [data-game='crossout'] .tile { border-radius: 26%; }
 [data-game='dice-latin'] .tile { font-weight: 800; font-size: 22px; }
+:is([data-game='river-run'], [data-game='knight-swap']) #board .tile.ready:not(.hint) { border-color: #51e8bf; }
+[data-game='treasure-map'] .tile { font-weight: 900; font-size: clamp(18px, 5.4vw, 26px); }

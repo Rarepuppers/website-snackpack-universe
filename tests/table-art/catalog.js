@@ -278,6 +278,18 @@ globalThis.tableCatalog={
     ]
   },
   "games": {
+    "treasure-map": [
+      "felt",
+      "#805223"
+    ],
+    "river-run": [
+      "night",
+      "#11665d"
+    ],
+    "knight-swap": [
+      "wood",
+      "#644687"
+    ],
     "crossout": [
       "felt",
       "#105e60"

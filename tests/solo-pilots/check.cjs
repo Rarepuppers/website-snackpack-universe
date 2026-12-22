@@ -438,3 +438,47 @@ for (const {n,board,moves} of boards['crate-tilt']) {
   for(const i of crates)assert.equal(board[i],3)
 }
 console.log('Verified gem sightlines, unique dice solutions and crate stops')
+
+for (const { board, n, moves } of boards['treasure-map']) {
+  const sand = board.flatMap((v, i) => v ? [] : [i])
+  let matches = 0
+  function place(start, flags) {
+    if (flags.length === moves.length) {
+      if (board.every((v, i) => !v || v - 2 === flags.filter(j =>
+        Math.abs(i % n - j % n) <= 1 && Math.abs(Math.floor(i / n) - Math.floor(j / n)) <= 1
+      ).length)) matches++
+      return
+    }
+    for (let k = start; k <= sand.length - moves.length + flags.length; k++)
+      place(k + 1, [...flags, sand[k]])
+  }
+  place(0, [])
+  assert.equal(matches, 1)
+}
+for (const { board, n, moves } of boards['river-run']) {
+  let from = board.indexOf(2), horizontal
+  const stones = new Set(board.flatMap((v, i) => v === 1 ? [i] : []))
+  for (const to of moves) {
+    assert.ok(stones.delete(to))
+    const across = Math.floor(from / n) === Math.floor(to / n)
+    assert.notEqual(across, from % n === to % n)
+    assert.notEqual(across, horizontal)
+    horizontal = across
+    from = to
+  }
+  assert.equal(stones.size, 0)
+}
+for (const { board, n, moves } of boards['knight-swap']) {
+  const pieces = board.map(v => v % 10)
+  for (const from of moves) {
+    const holes = board.flatMap((v, i) => v && !pieces[i] ? [i] : [])
+    assert.equal(holes.length, 1)
+    const [to] = holes
+    assert.ok(pieces[from])
+    assert.equal((from % n - to % n) ** 2 + (Math.floor(from / n) - Math.floor(to / n)) ** 2, 5)
+    pieces[to] = pieces[from]
+    pieces[from] = 0
+  }
+  assert.deepEqual(pieces, board.map(v => Math.floor(v / 10) % 3))
+}
+console.log('Verified unique treasure maps, alternating river jumps and knight destinations')

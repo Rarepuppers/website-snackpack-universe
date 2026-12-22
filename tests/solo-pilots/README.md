@@ -1,11 +1,14 @@
 # Private solo puzzles
 
 Open index.html locally. The previews stay under tests, outside the public arcade.
-Each volume has seven private solo routes in development or when exported locally with
+Each volume has eight private solo routes in development or when exported locally with
 EXPO_PUBLIC_TABLE_PILOTS=1. The public lineup and store listings stay unchanged.
 
 | Volume | Route | Boards |
 | --- | --- | --- |
+| 1 | /game/treasure-map | 24 unique flag layouts |
+| 2 | /game/river-run | 24 alternating river paths |
+| 3 | /game/knight-swap | 24 one-vacancy knight exchanges |
 | 1 | /game/crossout | 24 sightline matching puzzles |
 | 2 | /game/dice-latin | 24 unique Latin squares |
 | 3 | /game/crate-tilt | 24 tilt puzzles with shortest routes |
@@ -60,3 +63,9 @@ node ../table-art/verify.cjs
 The browser suite exercises every board through rendered controls at 390 pixels,
 then checks touch, hints, undo, replay, navigation and layout on smaller screens.
 The Expo runs use offline web exports and synthetic onboarding data.
+
+Crossout and River Run search for a continuation within a limited number of states.
+Undo can recover a previous position when no continuation is found. Dice Latin and
+Treasure Map have unique solutions. Treasure Map hints identify misplaced flags
+before suggesting a new flag. Crate Tilt and Knight Swap search breadth first
+for a shortest route from the current position.
