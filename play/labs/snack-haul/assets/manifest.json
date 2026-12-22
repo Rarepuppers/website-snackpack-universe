@@ -1,5 +1,5 @@
 {
- "version": "cc89843835",
+ "version": "27dbdd6b64",
  "files": [
   "art/advent_bg.webp",
   "art/crew_barkbq.webp",
@@ -10,6 +10,7 @@
   "art/crew_snackspector.webp",
   "art/crew_subzero.webp",
   "art/crew_waffle.webp",
+  "art/customer_brie.webp",
   "art/customer_comb.webp",
   "art/customer_corgi.webp",
   "art/customer_crust.webp",
