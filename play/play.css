@@ -2531,9 +2531,9 @@ body:has(.game-stage) main > section:has(> .shell > .game-stage, > .game-stage) 
 
   body:has(.daily-challenge-panel) #games .section-head .section-copy { display: none; }
   .arcade-tools { margin: 10px 0 14px; padding: 12px; }
-  .arcade-categories { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 10px; padding-bottom: 2px; }
+  .arcade-categories { gap: 6px; margin-top: 10px; }
   .arcade-categories::-webkit-scrollbar { display: none; }
-  .arcade-categories button { flex: 0 0 auto; }
+  .arcade-categories button { font-size: .84rem; padding: 6px 10px; }
 
   .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .game-grid .game-tile { padding: 14px 12px 12px; border-radius: 18px; }

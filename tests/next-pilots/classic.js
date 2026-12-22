@@ -55,6 +55,10 @@ function restore(raw){
   return s
 }
 function key(){return 'snackpack.private.v1.'+game}
+function playCard(next){
+  window.brainEvent?.('crazy-eights','start')
+  commit(next)
+}
 function commit(next,keep=null,explanation='',restoring=false){
   const prior=state
   state=next
@@ -115,7 +119,7 @@ dialog.onclose=()=>dialog.returnValue==='start'?commit(fresh(select.selectedInde
 function eights(){
   const g=state, hand=g.hands[0], top=g.pile.at(-1)
   const active=g.outcome==='playing', human=active&&!g.turn&&selected===null
-  const draw=human&&!hand.some(c=>Eights.fits(g,c))?()=>commit(Eights.draw(g)):null
+  const draw=human&&!hand.some(c=>Eights.fits(g,c))?()=>playCard(Eights.draw(g)):null
   g.hands.forEach((h,i)=>add($('#score'),'b',Eights.seat(i)+' · '+h.length))
   TableArt.players('crazy-eights',Array.from($('#score').children),active?g.turn:-1)
   const center=add(board,'div','','center')
@@ -126,7 +130,7 @@ function eights(){
   const cards=add(board,'div','','hand')
   hand.forEach((c,i)=>{
     const tap=()=>{
-      if(c.r!==8||hand.length===1)commit(Eights.play(g,i))
+      if(c.r!==8||hand.length===1)playCard(Eights.play(g,i))
       else {selected=i;render()}
     }
     const card=button(cards,Eights.label(c),human&&Eights.fits(g,c)?tap:null,'card '+(Deck.isRed(c)?'red':''))
@@ -138,7 +142,7 @@ function eights(){
   else if(g.turn)later(()=>commit(Eights.cpu(g)))
   else if(selected!==null){
     statusText.textContent='Choose the next suit for '+Eights.label(hand[selected])
-    Eights.suits.forEach((name,i)=>action(Deck.SUIT_SYMBOL[i]+' '+name,()=>commit(Eights.play(g,selected,i))))
+    Eights.suits.forEach((name,i)=>action(Deck.SUIT_SYMBOL[i]+' '+name,()=>playCard(Eights.play(g,selected,i))))
     action('Cancel',()=>{selected=null;render()})
   }else if(draw)action(g.stock.length?'Draw one':'Pass',draw)
 }
@@ -147,7 +151,10 @@ function five(){
   const line=Five.winningLine(p.board,p.last), cpu=!local&&p.turn===2, done=result!=='playing'
   const color=['Empty','Black','White']
   const coord=i=>String.fromCharCode(65+i%15)+(Math.floor(i/15)+1)
-  const place=sq=>commit({local,moves:[...moves,sq]})
+  const place=sq=>{
+    if(!cpu)window.brainEvent?.('gomoku','start')
+    commit({local,moves:[...moves,sq]})
+  }
   add($('#score'),'b',local?'Black':'You · Black')
   add($('#score'),'span',moves.length?'Last move · '+coord(p.last):'15 × 15')
   add($('#score'),'b',local?'White':'CPU · White')
@@ -187,6 +194,7 @@ function bridges(){
   })
   function change(i,n,keep=null,explanation=''){
     const next=counts.slice()
+    if(!explanation && n!==counts[i])window.brainEvent?.('hashi','start')
     next[i]=n
     commit({index,counts:next,history:[...history.slice(-99),counts]},keep,explanation)
   }

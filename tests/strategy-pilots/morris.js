@@ -72,7 +72,10 @@ function render(){
     else if(target&&g.awaitingRemoval)b.classList.add('capture')
     if(i===g.lastTo)b.classList.add('last')
     b.onclick=()=>{
-      if(target)return takeTurn({from:selected,to:i})
+      if(target){
+        window.brainEvent?.('morris','start')
+        return takeTurn({from:selected,to:i})
+      }
       selected=i===selected?null:i
       render()
     }

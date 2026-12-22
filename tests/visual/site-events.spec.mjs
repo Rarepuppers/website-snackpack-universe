@@ -134,12 +134,12 @@ test("the hub counts the opened tile and where it sat", async ({ page }) => {
   const href = await first.getAttribute("href");
   const slug = href === "/atlas-quest/" ? "atlas-quest" : href.replace(/^(\.\/|\/play\/)/, "").replace(/\/$/, "");
   await first.click();
-  expect(await events(page)).toEqual(["/arcade/hub/" + slug, "/arcade/hub-position/1-5"]);
+  expect((await events(page)).filter(e=>!e.endsWith("/hub-view"))).toEqual(["/arcade/"+slug+"/grid-open", "/arcade/hub/" + slug, "/arcade/hub-position/1-5"]);
 
   const later = page.locator("#games .game-grid a.game-tile").nth(14);
   await later.scrollIntoViewIfNeeded();
   await later.click();
-  expect((await events(page)).slice(2)[1]).toBe("/arcade/hub-position/13-plus");
+  expect((await events(page)).filter(e=>e.includes("/hub-position/"))[1]).toBe("/arcade/hub-position/13-plus");
 });
 
 test("a book counts start, finish, read-to-me and the PDF, each once", async ({ page }) => {
@@ -207,7 +207,7 @@ test("the hub leads with the played games and offers a friend row", async ({ pag
   await expect(row).toHaveCount(4);
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
   await row.first().click();
-  expect(await events(page)).toEqual(["/arcade/hub/connect-4", "/arcade/hub-position/together"]);
+  expect((await events(page)).filter(e=>!e.endsWith("/hub-view"))).toEqual(["/arcade/hub/connect-4", "/arcade/hub-position/together"]);
 
   await page.locator('[data-category="together"]').click();
   const shown = await page.locator("#games .game-grid .game-tile-wrap:not([hidden]) a.game-tile").evaluateAll((t) => t.map((a) => new URL(a.href).pathname));

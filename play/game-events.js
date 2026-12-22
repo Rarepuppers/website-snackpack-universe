@@ -47,6 +47,7 @@
   if (optedOut || (automated && !debug)) return;
 
   function send(path, title, keepalive) {
+    try { if (localStorage.getItem("sp.analytics.off") === "1") return; } catch (_) {}
     path = "/arcade/" + path;
     if (debug) { debug.push(path); return; }
     var query = "p=" + encodeURIComponent(path) + "&t=" + encodeURIComponent(title) +
@@ -61,13 +62,47 @@
 
   // The collection serves several games on each page. Never use a URL fragment
   // or search string as an event name, and never count a restored final screen.
+  var seen = new Set(), observer, surface;
+  function observe(root, name) {
+    if (!root || !window.IntersectionObserver) return;
+    surface = name;
+    if (observer) observer.disconnect();
+    observer = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        var tile = entry.target, id = tile.dataset.catalogId || tile.dataset.slug;
+        if (entry.intersectionRatio < 0.5 || !entry.isIntersecting || document.hidden ||
+            !tile.isConnected || !id || seen.has(id)) return;
+        seen.add(id);
+        observer.unobserve(tile);
+        send(id + "/" + surface + "-view", id + " " + surface + " view");
+      });
+    }, {threshold: 0.5});
+    root.querySelectorAll("a[data-catalog-id],a.game-tile[data-slug]").forEach(function(tile) {
+      if (!seen.has(tile.dataset.catalogId || tile.dataset.slug)) observer.observe(tile);
+    });
+  }
+  document.addEventListener("visibilitychange", function() {
+    if (surface && !document.hidden) observe(document.querySelector(surface === "hub" ? "#games .game-grid" : "#list"), surface);
+  });
+
   if (location.pathname.startsWith("/play/brain-games/")) {
+    window.observeArcadeTiles = function(root) { observe(root, "catalog"); };
+    var playing = new Set();
     var collection = new Set((window.arcadeGames || []).map(function (g) { return g.id; }));
     window.brainEvent = function (id, action) {
-      if (!collection.has(id) || (action !== "discover" && action !== "complete")) return;
+      if (!collection.has(id) || !["discover","complete","start","app-info","store-play","store-apple"].includes(action)) return;
       try {
         if (localStorage.getItem("sp.analytics.off") === "1") return;
       } catch (_) {}
+      if (action === "start") {
+        if (playing.has(id)) return;
+        playing.add(id);
+        try {
+          if (localStorage.getItem("sp.brain.completed." + id) === "1")
+            send(id + "/replay-start", id + " replay start", true);
+        } catch (_) {}
+      }
+      if (action === "complete") playing.delete(id);
       send(id + "/" + action, id + " " + action, true);
       if (action !== "complete") return;
       try {
@@ -332,6 +367,7 @@
 
   // ── hub tile clicks ──
   function hub() {
+    observe(document.querySelector("#games .game-grid"), "hub");
     function slugOf(href) {
       var url = new URL(href, location.href);
       if (url.origin === "https://atlas.snackpackuniverse.com" || url.pathname === "/atlas-quest/") return "atlas-quest";
@@ -341,7 +377,7 @@
     document.addEventListener("click", function (event) {
       var tile = event.target && event.target.closest && event.target.closest(".hero-preview a, .arcade-recent-grid a, .arcade-together-grid a, a.game-tile");
       if (!tile) return;
-      var slug = slugOf(tile.href);
+      var slug = tile.dataset.slug || slugOf(tile.href);
       if (!slug) return;
       var place;
       if (tile.closest(".hero-preview")) place = "featured";
@@ -354,6 +390,7 @@
         var i = shown.indexOf(tile) + 1;
         place = i < 1 || i > 12 ? "13-plus" : i <= 5 ? "1-5" : "6-12";
       }
+      if (tile.closest(".game-grid")) send(slug + "/grid-open", slug + " grid open", true);
       send("hub/" + slug, "hub " + slug);
       send("hub-position/" + place, "hub position " + place);
     }, true);

@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <script src="../arcade/catalog.js"></script>
+<script src="../arcade/library.js"></script>
 <script src="../../game-events.js"></script>
 <title>Dominoes · SnackPack</title>
 <style>
@@ -136,12 +137,14 @@ function action(text,fn){
   el("actions").append(b);
 }
 function move(m){
+  if(!game.turn) window.brainEvent?.("dominoes","start");
   last=(game.turn?"CPU played ":"You played ")+m.tile.a+"–"+m.tile.b+". ";
   game=playTile(game,m.tile,m.end);
   if(game.phase==="gameover") window.brainEvent?.("dominoes","complete");
   render(true,m.end);
 }
 function take(){
+  if(!game.turn) window.brainEvent?.("dominoes","start");
   const draw=canDraw(game);
   last=(game.turn?"CPU":"You")+(draw?" drew. ":" passed. ");
   game=draw?drawTile(game):passTurn(game);

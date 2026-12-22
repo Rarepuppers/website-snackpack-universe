@@ -134,12 +134,14 @@ function action(text,fn){
   el("actions").append(b);
 }
 function move(m){
+  if(!game.turn) window.brainEvent?.("dominoes","start");
   last=(game.turn?"CPU played ":"You played ")+m.tile.a+"–"+m.tile.b+". ";
   game=playTile(game,m.tile,m.end);
   if(game.phase==="gameover") window.brainEvent?.("dominoes","complete");
   render(true,m.end);
 }
 function take(){
+  if(!game.turn) window.brainEvent?.("dominoes","start");
   const draw=canDraw(game);
   last=(game.turn?"CPU":"You")+(draw?" drew. ":" passed. ");
   game=draw?drawTile(game):passTurn(game);

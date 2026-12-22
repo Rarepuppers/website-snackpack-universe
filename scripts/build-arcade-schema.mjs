@@ -9,7 +9,7 @@ const gamesSection = html.match(/<section id="games">[\s\S]*?<\/section>/i)?.[0]
 const items = [];
 for (const match of gamesSection.matchAll(/<a class="game-tile" href="([^"]+)"[\s\S]*?<h3>([\s\S]*?)<\/h3>/gi)) {
   const name = match[2].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").trim();
-  items.push({ "@type": "ListItem", position: items.length + 1, name, url: new URL(match[1], "https://www.snackpackuniverse.com/play/").href });
+  items.push({ "@type": "ListItem", position: items.length + 1, name, url: new URL(match[1].replace("?browse=hub%3D1",""), "https://www.snackpackuniverse.com/play/").href });
 }
 if (!items.length) throw new Error("No arcade tiles found; ItemList was not generated.");
 const schema = { "@context": "https://schema.org", "@type": "ItemList", name: "Free games in the SnackPack Arcade", numberOfItems: items.length, itemListElement: items };

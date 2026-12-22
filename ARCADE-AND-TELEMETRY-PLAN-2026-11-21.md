@@ -6,9 +6,9 @@ The December baseline covered 54 games and 30 daily challenges. Keep free play, 
 
 ## Approved discovery and game rollout
 
-The [main grid](play/index.html) contains 54 tiles. The separate [Brain Games collection](play/brain-games/arcade/index.html) lists 52 games, including Dominoes and Mancala. The 52 label describes that collection alone. [Previous plan](docs/archive/ARCADE-before-unification-2026-12-22.md).
+The [main grid](play/index.html) lists 106 games, including all 52 from the [Brain Games collection](play/brain-games/arcade/index.html). [Previous plan](docs/archive/ARCADE-before-unification-2026-12-22.md).
 
-1. **Unify discovery first.** Reconcile the 106 listings by stable IDs, aliases, rules and playable URLs before advertising a total. Search both collections, retain category filters and add player-count and strategy filters. Keep Thirteen and 2048 prominent. Preserve landing pages, favorites, recent play, saved games and return context. Keep raw search text in the tab. Show optional app links only for the right volume and available platform.
+1. **Unified discovery implemented, 22 December 2026.** Generate the shared cards with `node scripts/build-brain-arcade.cjs`, then regenerate the arcade schema and game counts. Run `node tests/arcade/unified.cjs` for destinations, search, return navigation and saved lists. See [measurement coverage](tests/arcade/RELEASE.md). Review two full weeks before changing placements.
 2. **Port existing games.** Start with Ludo and Speed from Vol 2, then Euchre from Vol 1, then Battleships and Bubble Pop (`bubble-shooter`) from Vol 3. Keep Koi-Koi private pending its Android checks. Do not count the hidden playtest.
 3. **Build six games with shared rules and assets.** Start with Shut the Box, Farkle and Yukon Solitaire. Follow with Cribbage, Ultimate Tic-Tac-Toe and Chinese Checkers. Target 117 listings or 118 with Koi-Koi, subject to reconciliation. These are projections.
 4. **Review before adding more.** After two full weeks per release, compare visibility, opens, first moves, completions, repeat starts and app clicks by traffic source and device. Extend sparse samples. Hold Canfield, Forty Thieves, Sevens, Mexican Train Dominoes, Durak, Scopa, Hex, Bulls and Cows and Royal Game of Ur for that review.

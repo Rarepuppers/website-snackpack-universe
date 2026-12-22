@@ -17,10 +17,11 @@ function release(text, folder, file) {
   if(file === 'index.html') {
     const home = folder === 'arcade'
     if (home) text = text.replace(/<meta name="robots"[^>]*>/,'<meta name="description" content="Play 52 free card, board and logic games. Search by name or category and save favourites in this browser.">')
-      .replace('<main>', '<main>\n  <a href="../../" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700">‹ All online games</a>')
+      .replace('<main>', '<main>\n  <a href="../../" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700">‹ Search all online games</a>')
       .replace('</main>', '  <p style="margin-top:20px"><a href="../../../privacy/arcade/">Arcade privacy</a></p>\n</main>')
+      .replace('  <script defer src="library.js"></script>\n','')
       .replace(/^ *<script defer src="catalog.js"><\/script>$/m,'')
-    const scripts = '<script src="'+(home?'':'../arcade/')+'catalog.js"></script>\n<script src="../../game-events.js"></script>\n'
+    const scripts = '<script src="'+(home?'':'../arcade/')+'catalog.js"></script>\n<script src="'+(home?'':'../arcade/')+'library.js"></script>\n<script src="../../game-events.js"></script>\n'
     text = text.replace('<title>',scripts+'<title>')
     if (home) {
       text = withBreadcrumbs(text.replace('Brain Games Arcade · SnackPack', 'Brain Games Arcade | SnackPack'),
@@ -43,3 +44,27 @@ for (const [dir,out] of Object.entries(folders)) {
     } else fs.writeFileSync(file,bytes)
   }
 }
+
+// Publish real links so search engines, assistive technology and the count
+// generator all see the same games even before the hub script runs.
+const scope = {}
+require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'play/brain-games/arcade/catalog.js'),'utf8'), scope)
+const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const base = 'https://www.snackpackuniverse.com/play/brain-games/'
+const cards = scope.arcadeGames.map(g => {
+  const url = new URL(g.url,base)
+  url.searchParams.set('browse','hub=1')
+  return `        <a class="game-tile" href="${escape(url.pathname+url.search+url.hash)}" data-catalog-id="${escape(g.id)}">
+          <img class="game-icon" src="${escape(new URL(g.image,base).pathname)}" width="72" height="72" alt="" loading="lazy">
+          <h3>${escape(g.name)}</h3>
+          <p>${escape(g.description)}</p>
+          <span class="game-play">Vol ${g.volume} · Play now →</span>
+        </a>`
+})
+const hub = path.join(root,'play/index.html')
+const html = fs.readFileSync(hub,'utf8')
+const block = /<!-- brain-tiles -->[\s\S]*?<!-- end-brain-tiles -->/
+if (!block.test(html)) throw Error('Missing Brain Games tile markers')
+const updated = html.replace(block,()=>['<!-- brain-tiles -->',...cards,'        <!-- end-brain-tiles -->'].join('\n'))
+if(check && updated!==html) throw Error('Stale Brain Games tiles')
+if(!check) fs.writeFileSync(hub,updated)

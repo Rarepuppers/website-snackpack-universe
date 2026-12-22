@@ -25,7 +25,7 @@ require('../../play/brain-games/arcade/catalog.js')
   })
   await p.addInitScript(()=>{window.SP_EVENTS_DEBUG=[]})
   await p.addInitScript(()=>{let seed=751;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296})
-  const events=()=>p.evaluate(()=>window.SP_EVENTS_DEBUG)
+  const events=()=>p.evaluate(()=>window.SP_EVENTS_DEBUG.filter(e=>!/(catalog-view|replay-start|start)$/.test(e)))
   assert.equal(arcadeGames.length,52)
   await p.goto(home)
   assert.equal(await p.locator('#list a').count(),52)
@@ -36,8 +36,10 @@ require('../../play/brain-games/arcade/catalog.js')
   for(const g of arcadeGames){
     await p.evaluate(()=>{window.SP_EVENTS_DEBUG.length=0})
     await p.goto(new URL('../'+g.url,home).href)
-    assert.equal(await p.getAttribute('body','data-game'),g.id)
-    assert.deepEqual(await events(),[])
+    await p.waitForFunction(id=>document.body.dataset.game===id,g.id,{timeout:3000})
+    assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG),[])
+    assert.equal(await p.locator('a[href*="play.google.com"]').count(),1,g.id)
+    assert.equal(await p.locator('a[href*="apps.apple.com"]').count(),Number(g.volume===1),g.id)
     assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
     assert(!/private|SnackPack preview/i.test(await p.locator('body').innerText()))
     if(!g.solo){
@@ -53,7 +55,7 @@ require('../../play/brain-games/arcade/catalog.js')
           return
         }
         if(id==='morris') start('local')
-        for(let i=0;i<600 && !window.SP_EVENTS_DEBUG.length;i++){
+        for(let i=0;i<600 && !window.SP_EVENTS_DEBUG.some(e=>e.endsWith("/complete"));i++){
           switch(id){
             case 'hashi': Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Apply hint').click();break
             case 'crazy-eights': commit(Eights.cpu(state));break
@@ -80,6 +82,7 @@ require('../../play/brain-games/arcade/catalog.js')
         for(const i of boards[key][0].moves) document.querySelector('[data-cell="'+i+'"]').click()
       })
       await solve()
+      assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/start'))),['/arcade/'+g.id+'/start'])
       const done='/arcade/'+g.id+'/complete'
       assert.deepEqual(await events(),[done],g.id)
       await p.reload()
@@ -87,6 +90,7 @@ require('../../play/brain-games/arcade/catalog.js')
       await p.getByText('Replay',{exact:true}).click()
       await solve()
       assert.deepEqual(await events(),[done,'/arcade/'+g.id+'/repeat'],g.id)
+      assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/replay-start'))),['/arcade/'+g.id+'/replay-start'])
     }
     assert.deepEqual(errors,[],g.id+': '+errors.join(','))
   }

@@ -27,7 +27,11 @@ for (const surface of surfaces) for (const theme of themes) for (const [viewport
     // Chromium only paints fixed backgrounds inside the viewport during a
     // tall element capture. Scroll the wash for hub captures so offscreen
     // cards retain their actual themed background instead of screenshot white.
-    if (surface.slug === "hub") await page.addStyleTag({ content: "body{background-attachment:scroll!important}" });
+    if (surface.slug === "hub") {
+      await page.addStyleTag({ content: "body{background-attachment:scroll!important}" });
+      await page.locator("#games .game-grid img").evaluateAll(images =>
+        Promise.all(images.map(img => { img.loading = "eager"; return img.decode(); })));
+    }
     await expect(page.locator(surface.target).first()).toBeVisible();
     await expect(page.locator(surface.target).first()).toHaveScreenshot(`${surface.slug}-${theme}-${viewportName}.png`, {
       // Linux and Windows rasterize the small Sudoku numerals differently;

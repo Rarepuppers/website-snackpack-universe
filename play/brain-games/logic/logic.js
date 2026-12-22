@@ -68,7 +68,8 @@ function load(){
   const i=read(key()+'.current')
   openPuzzle(Number.isInteger(i)&&packs[slug][i]?i:0)
 }
-function change(next,focus=null){
+function change(next,focus=null,playing=true){
+  if(playing && !solved && JSON.stringify(board)!==JSON.stringify(next)) window.brainEvent?.(slug,'start')
   historyStack=[...historyStack.slice(-79),{board,selected}]
   const wasSolved=solved
   const previous=board
@@ -129,7 +130,7 @@ function drawBinary(){
     if(!hint)return
     const next=board.slice()
     next[hint.index]=hint.value
-    change(next)
+    change(next,null,false)
     if(!solved)message.textContent=hint.message.replace(' = 0.', ' = circle.').replace(' = 1.', ' = diamond.')
   })
   TableArt.progress(slug,board.filter(x=>x!==-1).length,board.length)
@@ -160,7 +161,7 @@ function drawLights(){
     const i=Array.from(bulbs).find(k=>!solution.has(k))??Array.from(solution).find(k=>!bulbs.has(k))
     const next=board.slice()
     next[i]=1-next[i]
-    change(next)
+    change(next,null,false)
     if(!solved)message.textContent='Reveal · '+(next[i]?'Placed':'Removed')+' a bulb in row '+(1+Math.floor(i/p.n))+', column '+(1+i%p.n)+'.'
   })
   TableArt.progress(slug,lit.size,total)
@@ -266,7 +267,7 @@ function draw(){
       button(actions,'Clear',()=>{const copy={...board};delete copy[selected];change(copy,selected)})
     }
   }
-  button(actions,solved?'Replay':'Reset',solved||historyStack.length?()=>change(empty()):null)
+  button(actions,solved?'Replay':'Reset',solved||historyStack.length?()=>change(empty(),null,false):null)
   write(key()+'.'+p.id,{board,selected,history:historyStack})
   if(focus!==undefined)field.querySelector('[data-cell="'+focus+'"]')?.focus({preventScroll:true})
 }

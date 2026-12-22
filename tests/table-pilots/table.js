@@ -81,6 +81,10 @@ function settings(){
 }
 $('new').onclick=()=>{settings();clearTimeout(timer);dialog.returnValue='';dialog.showModal()}
 dialog.onclose=()=>dialog.returnValue==='start'?start():render()
+function humanMove(next){
+  window.brainEvent?.({gin:'gin-rummy',mancala:'mancala',boxes:'dots-and-boxes'}[kind],'start')
+  commit(next)
+}
 function commit(next,restoring=false){
   if(!restoring && (next.phase==='gameover' || next.finished))
     window.brainEvent?.({gin:'gin-rummy',mancala:'mancala',boxes:'dots-and-boxes'}[kind],'complete')
@@ -131,9 +135,9 @@ function gin(){
   score(g.scores,'Round '+g.round+' · To '+g.target)
   const top=Gin.topDiscard(g)
   const row=add('div','center')
-  const stock=button(row,g.stock.length,draw&&!cpu?()=>commit(Gin.drawFromStock(g)):null,'pile stock')
+  const stock=button(row,g.stock.length,draw&&!cpu?()=>humanMove(Gin.drawFromStock(g)):null,'pile stock')
   stock.setAttribute('aria-label','Draw from stock, '+g.stock.length+' left')
-  const discard=button(row,top?Gin.cardLabel(top):'–',draw&&!cpu&&top?()=>commit(Gin.drawFromDiscard(g)):null,'pile'+(top&&Gin.isRed(top)?' red':''))
+  const discard=button(row,top?Gin.cardLabel(top):'–',draw&&!cpu&&top?()=>humanMove(Gin.drawFromDiscard(g)):null,'pile'+(top&&Gin.isRed(top)?' red':''))
   discard.setAttribute('aria-label',top?'Take '+Gin.cardLabel(top):'Empty discard')
   if(top)TableArt.face(discard,Gin.cardLabel(top))
   add('small','','Stock  ·  Discard')
@@ -142,7 +146,7 @@ function gin(){
   for(const card of me){
     const allowed=!cpu&&Gin.canDiscard(g,card)
     const label=Gin.cardLabel(card)
-    const b=button(hand,label.slice(0,-1),allowed?()=>commit(Gin.discardCard(g,card)):null,'card')
+    const b=button(hand,label.slice(0,-1),allowed?()=>humanMove(Gin.discardCard(g,card)):null,'card')
     TableArt.face(b,label)
     b.classList.toggle('red',Gin.isRed(card))
     b.classList.toggle('meld',melds.has(Gin.cardId(card)))
@@ -164,7 +168,7 @@ function gin(){
     const plan=Gin.bestKnockDiscard(me,kept)
     const label=Gin.cardLabel(plan.card)
     $('status').textContent=(kept?'Keep '+Gin.cardLabel(kept)+' this turn. ':'')+'Tap a card to discard.\nDiscard '+label+' for '+plan.deadwood+' deadwood.'
-    if(plan.deadwood<=10)action((plan.deadwood?'Knock':'Go Gin')+' · Discard '+label,()=>commit(Gin.knock(g,plan.card)))
+    if(plan.deadwood<=10)action((plan.deadwood?'Knock':'Go Gin')+' · Discard '+label,()=>humanMove(Gin.knock(g,plan.card)))
   }
 }
 function mancala(){
@@ -178,7 +182,7 @@ function mancala(){
     for(const i of pits){
       const legal=!over&&!cpu&&Mancala.legalMoves(g.board,g.turn).includes(i)
       const b=button(row,g.board[i],legal?()=>{
-        if(pending===i)return commit(preview)
+        if(pending===i)return humanMove(preview)
         pending=i
         render()
       }:null,'pit')
@@ -195,7 +199,7 @@ function mancala(){
   if(over)return result((g.winner<0?'Tie game':names[g.winner]+' '+(g.winner===0&&!g.local?'win!':'wins'))+' · Final sweep '+g.swept)
   if(preview){
     $('status').textContent=Mancala.sowCue(preview)
-    action('Sow '+g.board[pending]+' stones',()=>commit(preview))
+    action('Sow '+g.board[pending]+' stones',()=>humanMove(preview))
     action('Cancel',()=>{pending=null;render()},'')
   }else{
     const cue=g.extraTurn?'Extra turn. ':g.captured?'Captured '+g.captured+'. ':''
@@ -223,7 +227,7 @@ function boxes(){
   })
   b.edges.forEach((owner,id)=>{
     const {x,y,vertical:v,label}=Boxes.edge(n,id)
-    const line=button(grid,'',owner<0&&!cpu?()=>commit(Boxes.play(b,id)):null,'edge'+(v?' v':''))
+    const line=button(grid,'',owner<0&&!cpu?()=>humanMove(Boxes.play(b,id)):null,'edge'+(v?' v':''))
     line.setAttribute('aria-label',label+(owner<0?'':' · player '+(owner+1)))
     line.classList.toggle('preview',pending===id)
     position(line,x+(v?0:.5),y+(v?.5:0),v?.46:1,v?1:.46)
@@ -247,11 +251,11 @@ function boxes(){
     const hit=Boxes.snap(b,(e.clientX-r.left)*n/r.width,(e.clientY-r.top)*n/r.height)
     if(!hit)return
     if(hit.ambiguous&&pending!==hit.id){pending=hit.id;render()}
-    else commit(Boxes.play(b,hit.id))
+    else humanMove(Boxes.play(b,hit.id))
   },true)
   if(pending!==null){
     $('status').textContent='Confirm the gold line or tap another edge.'
-    action('Draw line',()=>commit(Boxes.play(b,pending)))
+    action('Draw line',()=>humanMove(Boxes.play(b,pending)))
     action('Cancel',()=>{pending=null;render()},'')
   }
 }

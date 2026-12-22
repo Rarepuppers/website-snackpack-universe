@@ -13,7 +13,7 @@
  * couple of shared scripts. So we precache the shell and let each game page
  * cache itself the first time it's visited.
  */
-const CACHE = "snackpack-arcade-v84";
+const CACHE = "snackpack-arcade-v85";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
@@ -104,6 +104,8 @@ const SHELL = [
   "/play/store.js",
   "/play/resume.js",
   "/play/hub.js",
+  "/play/brain-games/arcade/catalog.js",
+  "/play/brain-games/arcade/library.js",
   "/play/game-ui-assets.js",
   "/play/ai-search.js",
   "/play/game-ui-controls.js",

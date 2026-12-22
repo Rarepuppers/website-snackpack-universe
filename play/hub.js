@@ -29,10 +29,28 @@
   var featuredFirst = ["thirteen", "2048", "connect-4", "snacky-worm", "hearts"];
   function featuredRank(record) { var i = featuredFirst.indexOf(record.slug); return i < 0 ? featuredFirst.length : i; }
   var recentAdded = ["math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"];
+  var library = window.arcadeLibrary;
+  var extras = new Map();
+  var aliases = { thirteen:"tien len tiến lên", solitaire:"klondike patience", "connect-4":"connect four four in a row", reversi:"othello", "five-dice":"yahtzee", picross:"nonograms" };
+  categories.brain = [];
+  categories.strategy = ["last-bastion","chess","chess-puzzles","checkers","reversi","backgammon","connect-4","thirteen","big-two","spades","hearts"];
+  var localTables = ["mancala","dots-and-boxes","gomoku","morris"];
+  var cpuTables = localTables.concat(["crazy-eights","dominoes","gin-rummy"]);
+  (window.arcadeGames || []).forEach(function (g) {
+    if (extras.has(g.id)) return;
+    extras.set(g.id,g);
+    categories.brain.push(g.id);
+    var category = g.category === "Cards" ? "cards" : g.category === "Table" ? "board" : "puzzles";
+    categories[category].push(g.id);
+    if (g.category === "Chess" || cpuTables.includes(g.id)) categories.strategy.push(g.id);
+    if (localTables.includes(g.id)) categories.together.push(g.id);
+  });
   var tiles = Array.from(grid.querySelectorAll(":scope > .game-tile"));
   var records = [];
 
+
   function slugFor(tile) {
+    if (tile.dataset.catalogId) return tile.dataset.catalogId;
     var url = new URL(tile.href, location.href);
     if (url.origin === "https://atlas.snackpackuniverse.com" || url.pathname === "/atlas-quest/") return "atlas-quest";
     var match = url.pathname.match(/\/play\/([^/]+)\/?$/);
@@ -49,11 +67,15 @@
   categories.online = ["thirteen"];
   categories.solo = Array.from(new Set([].concat(categories.cards, categories.puzzles,
     categories.board, categories.arcade, categories.word, categories.soccer)));
-  var favs = readJSON("sp_favs", []);
+  categories.solo.push("last-bastion");
+  categories.cpu = cpuTables.concat(["thirteen","big-two","spades","hearts","rummy-500","connect-4","checkers","reversi","chess","backgammon","table-tennis","snakes-and-ladders"]);
+  categories.solo = categories.solo.filter(id => !categories.cpu.includes(id));
+  var favs = library ? library.stars() : readJSON("sp_favs", []);
   if (!Array.isArray(favs)) favs = [];
 
   tiles.forEach(function (tile, index) {
     var slug = slugFor(tile);
+    var extra = extras.get(slug);
     var cats = Object.keys(categories).filter(function (cat) { return categories[cat].indexOf(slug) >= 0; });
     tile.dataset.cat = cats.join(" ");
     tile.dataset.slug = slug;
@@ -67,11 +89,11 @@
     fav.setAttribute("aria-label", "Add " + tile.querySelector("h3").textContent + " to favourites");
     fav.innerHTML = '<span aria-hidden="true">☆</span>';
     wrap.appendChild(fav);
-    records.push({ href: tile.getAttribute("href"), tile: tile, wrap: wrap, fav: fav, slug: slug, index: index, title: tile.querySelector("h3").textContent.trim(), text: tile.textContent.toLowerCase(), cats: cats });
+    records.push({ href: tile.getAttribute("href"), tile: tile, wrap: wrap, fav: fav, slug: slug, index: index, title: tile.querySelector("h3").textContent.trim(), text: [tile.querySelector("h3").textContent,slug,tile.querySelector("p")?.textContent,aliases[slug],extra && extra.aliases,extra && extra.category,extra && "Vol "+extra.volume].join(" ").toLowerCase(), cats: cats });
     fav.addEventListener("click", function () {
       if (favs.indexOf(slug) >= 0) favs = favs.filter(function (item) { return item !== slug; });
       else favs.push(slug);
-      writeJSON("sp_favs", favs);
+      if (library) library.saveStars(favs); else writeJSON("sp_favs", favs);
       render();
     });
   });
@@ -85,14 +107,15 @@
       '<button class="btn-game arcade-clear" type="button">Clear filters</button>' +
     '</div>' +
     '<div class="arcade-categories" role="group" aria-label="Game categories">' +
-      ['all', 'cards', 'puzzles', 'word', 'board', 'arcade', 'together', 'soccer', 'daily'].map(function (cat) {
-        var name = cat === 'all' ? 'All games' : cat === 'together' ? 'With a friend' : cat.charAt(0).toUpperCase() + cat.slice(1);
+      ['all', 'favourites', 'recent', 'cards', 'puzzles', 'word', 'board', 'strategy', 'arcade', 'together', 'soccer', 'daily', 'brain'].map(function (cat) {
+        var name = cat === 'all' ? 'All games' : cat === 'brain' ? 'Brain Games' : cat === 'together' ? 'Multiplayer' : cat.charAt(0).toUpperCase() + cat.slice(1);
         return '<button type="button" data-category="' + cat + '" aria-pressed="' + (cat === 'all') + '">' + name + '</button>';
       }).join("") +
     '</div>' +
     '<div class="arcade-categories arcade-seats" role="group" aria-label="Players">' +
       '<button type="button" data-seats="solo" aria-pressed="false">Solo</button>' +
-      '<button type="button" data-seats="local" aria-pressed="false">Same device</button>' +
+      '<button type="button" data-seats="local" aria-pressed="false">2 on one device</button>' +
+      '<button type="button" data-seats="cpu" aria-pressed="false">Vs computer</button>' +
       '<button type="button" data-seats="online" aria-pressed="false">Online friends</button>' +
     '</div>' +
     '<p class="arcade-result-count" aria-live="polite"></p>' +
@@ -154,9 +177,9 @@
     return null;
   }
   function renderRecent() {
-    var recent = readJSON("sp_recent", []);
+    var recent = library ? library.recent() : readJSON("sp_recent", []);
     if (!Array.isArray(recent)) recent = [];
-    var bySlug = {};
+    var bySlug = Object.create(null);
     records.forEach(function (record) { bySlug[record.slug] = record; });
     var items = recent.filter(function (item) { return item && bySlug[item.slug]; }).slice(0, 4);
     recentPanel.hidden = items.length === 0;
@@ -175,6 +198,7 @@
       var params = saved && resumeParams(item.slug, saved.variant);
       if (params) Object.entries(params).forEach(function (entry) { url.searchParams.set(entry[0], entry[1]); });
       link.href = url.href;
+      link.dataset.slug = item.slug;
       var img = record.tile.querySelector("img");
       var label = params ? "Resume saved game" : saved ? "Saved progress on this device" : "Play again";
       link.innerHTML = (img ? img.outerHTML : "") + '<span><strong>' + record.title + '</strong><small>' + label + '</small></span><b aria-hidden="true">→</b>';
@@ -184,9 +208,11 @@
   function render() {
     var query = input.value.trim().toLowerCase();
     var visible = 0;
+    var historyIds = (library ? library.recent() : []).map(item => item.slug);
     records.forEach(function (record) {
-      var matchesCategory = activeCategory === "all" || record.cats.indexOf(activeCategory) >= 0;
-      var matchesText = !query || record.text.indexOf(query) >= 0;
+      var matchesCategory = activeCategory === "recent" ? historyIds.includes(record.slug) :
+        activeCategory === "favourites" ? favs.includes(record.slug) : activeCategory === "all" || record.cats.indexOf(activeCategory) >= 0;
+      var matchesText = library ? library.matches(record.text,query) : record.text.includes(query);
       var daily = activeCategory === "daily" && matchesCategory;
       record.tile.setAttribute("href", record.href + (daily
         ? "?daily=" + new Date().toISOString().slice(0, 10) + (record.slug === "thirteen" ? "&featured=1" : "")
@@ -200,15 +226,19 @@
       record.fav.setAttribute("aria-label", (starred ? "Remove " : "Add ") + record.title + (starred ? " from favourites" : " to favourites"));
     });
     var ordered = records.slice();
-    if (select.value === "az") ordered.sort(function (a, b) { return a.title.localeCompare(b.title); });
+    if (activeCategory === "recent" && select.value === "featured") ordered.sort((a,b)=>historyIds.indexOf(a.slug)-historyIds.indexOf(b.slug));
+    else if (select.value === "az") ordered.sort(function (a, b) { return a.title.localeCompare(b.title); });
     else if (select.value === "new") ordered.sort(function (a, b) { return (recentAdded.indexOf(b.slug) >= 0) - (recentAdded.indexOf(a.slug) >= 0) || a.index - b.index; });
     else if (select.value === "favourites") ordered.sort(function (a, b) { return (favs.indexOf(b.slug) >= 0) - (favs.indexOf(a.slug) >= 0) || a.index - b.index; });
     else ordered.sort(function (a, b) { return featuredRank(a) - featuredRank(b) || a.index - b.index; });
-    ordered.forEach(function (record) { grid.appendChild(record.wrap); });
+    // Filtering should not detach the focused button or reload every picture.
+    ordered.forEach(function (record,i) {
+      if (grid.children[i] !== record.wrap) grid.insertBefore(record.wrap,grid.children[i]);
+    });
     count.textContent = visible + (visible === 1 ? " game" : " games") + " shown" +
       (seats === "local" ? " · 2 people sharing one screen" :
        seats === "online" ? " · 2–4 people by invitation" :
-       seats === "solo" ? " · 1 person, including games against the computer" : "");
+       seats === "solo" ? " · 1 person, no computer opponent" : "");
     empty.hidden = visible !== 0;
     var searching = !!seats || !!query || activeCategory !== "all" || select.value !== "featured";
     recentPanel.hidden = searching || !recentPanel.querySelector("a.arcade-recent-card");
@@ -241,5 +271,45 @@
   select.addEventListener("change", render);
   panel.querySelector(".arcade-clear").addEventListener("click", clearFilters);
   empty.querySelector("button").addEventListener("click", clearFilters);
+  function rememberView() {
+    try {
+      sessionStorage.setItem("sp.hub.view", JSON.stringify({
+        category:activeCategory, seats, sort:select.value, query:input.value, y:scrollY
+      }));
+    } catch {}
+  }
+  var params = new URLSearchParams(location.search);
+  var restore = params.get("back") === "1" || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  if (!restore && document.referrer) {
+    var previous = new URL(document.referrer);
+    restore = previous.origin === location.origin && previous.pathname.startsWith("/play/") && previous.pathname !== "/play/";
+  }
+  var view;
+  if (restore) {
+    try { view = JSON.parse(sessionStorage.getItem("sp.hub.view")); } catch {}
+    if (view) {
+      input.value = view.query || "";
+      select.value = view.sort;
+      if (!select.value) select.value = "featured";
+      panel.querySelectorAll("[data-category]").forEach(function (b) {
+        if (b.dataset.category === view.category) activeCategory = view.category;
+      });
+      panel.querySelectorAll("[data-category]").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.category === activeCategory)));
+      panel.querySelectorAll("[data-seats]").forEach(function (b) {
+        if (b.dataset.seats === view.seats) { seats=view.seats; b.setAttribute("aria-pressed","true"); }
+      });
+    }
+  }
+  document.addEventListener("click",function (e) {
+    if (e.target.closest("a[href]")) rememberView();
+  },true);
+  window.addEventListener("pagehide",rememberView);
+  window.addEventListener("pageshow",function (event) {
+    if (event.persisted && library) {
+      favs=library.stars();
+      renderRecent(); render();
+    }
+    if (!event.persisted && view && Number.isFinite(view.y)) requestAnimationFrame(()=>scrollTo(0,view.y));
+  });
   renderRecent(); render();
 }());

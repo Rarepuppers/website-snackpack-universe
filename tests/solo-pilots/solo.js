@@ -86,6 +86,7 @@ function render() {
     button.onclick = () => {
       const next = s.tap(i)
       if (next !== s.steps) {
+        if (next.length > s.steps.length) window.brainEvent?.(key,'start')
         apply(s.change(next))
         if (Solo.position(key,pack[save.level],next).done) window.brainEvent?.(key,'complete')
       }

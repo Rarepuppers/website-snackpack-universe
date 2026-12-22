@@ -14,7 +14,7 @@ commit the source and output together.
 - Run `node tests/arcade/check.cjs` with the three Expo web output folders
   in volume order to verify discovery and return navigation.
 - Check the website pull request and ensure the matching app disclosures ship
-  before app rollout. After deploying, open the 52 Brain Games link on
+  before app rollout. After deploying, open the Brain Games by volume link on
   `/play/`, verify the catalog, play a puzzle twice and check return navigation.
   Use the analytics debug buffer for live smoke checks to keep test plays out of totals.
 - To withdraw the collection, revert the collection commit and remove its
@@ -28,6 +28,11 @@ GoatCounter receives only fixed event paths and labels for this collection.
 
 | Event | Meaning |
 | --- | --- |
+| `/arcade/<slug>/hub-view` or `catalog-view` | At least half a card visible once per page on Play or the volume browser. |
+| `/arcade/<slug>/grid-open` | Main grid selection, also included in the historic hub count. |
+| `/arcade/<slug>/start` | First player move in a Brain Game, including the first move after finishing. |
+| `/arcade/<slug>/replay-start` | Start after a previous completion on this browser. |
+| `/arcade/<slug>/app-info`, `store-play`, `store-apple` | App details and direct store taps counted separately. |
 | `/arcade/<slug>/discover` | A player selects a title from the collection. |
 | `/arcade/<slug>/complete` | A board or match reaches its end, including a loss or draw. |
 | `/arcade/<slug>/repeat` | A completion after an earlier completion of the same title in that browser. |
