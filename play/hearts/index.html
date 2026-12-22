@@ -22,6 +22,8 @@
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js" data-table="burgundy"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -202,7 +204,6 @@
           <div class="tc-actions" id="hc-actions"></div>
           <div id="hc-summary"></div>
         </div>
-        <p class="game-hint">Avoid taking hearts (1 point each) and the Queen of Spades (13). Lowest score wins when anyone reaches the target.</p>
       </div>
     </div>
   </section>
@@ -240,7 +241,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Hearts</h2>
+      <h2 id="how-to-play">How to play Hearts</h2>
       <p>Hearts is a four-player trick-taking card game where the aim is to take as few points as you can. All 52 cards are dealt, thirteen each. Before each round you pass three cards — to the left, then the right, then across, and every fourth round you keep your hand. The player holding the 2 of clubs leads it to the first trick, and everyone must follow suit if they can. The highest card of the suit that was led wins the trick, and its winner leads the next one.</p>
       <p>Points come only from the cards you take: every heart is one point and the Queen of Spades is thirteen. You cannot lead a heart until hearts are broken — until someone has discarded a heart or the Queen — unless you hold only hearts. On the first trick, play a card without points if you legally can. Once someone reaches the target score (100, or 50 for a quick game), the unique lowest total wins; tied lowest scores play another round.</p>
 
@@ -793,6 +794,23 @@ function sharpHeartsPlay(state, moves) {
       }
     });
   }
+
+  // ── Toolbar and table settings ───────────────────
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Hearts",
+    rules: "#how-to-play",
+    help: "<p>Take as few points as you can. The lowest score wins once anyone reaches the target.</p><ul>" +
+      "<li><strong>Pass three cards</strong> before each round: left, then right, then across. Every fourth round you keep your hand.</li>" +
+      "<li><strong>Follow the suit</strong> that was led if you can. The highest card of that suit takes the trick.</li>" +
+      "<li><strong>Each heart</strong> costs 1 point. <strong>The queen of spades</strong> costs 13.</li>" +
+      "<li><strong>You cannot lead a heart</strong> until a heart or the queen has been discarded, unless you hold only hearts.</li>" +
+      "<li><strong>Shoot the moon:</strong> take all 26 points in a round and everyone else gets 26 instead.</li></ul>",
+    inPlay: function () { return st.phase !== "gameover" && (st.round > 1 || st.phase !== "passing"); },
+    restart: function () { if (resume) resume.clear(); newGame(); },
+    restartNote: "This starts again from round 1. The scores in this game will be cleared.",
+    shareUrl: function () { return location.origin + "/play/hearts/" + (daily ? "?daily=" + dailyNumber() : ""); },
+    details: function () { return (daily ? "Daily " + dailyNumber() + ", " : "") + level + ", to " + target + ", round " + st.round + ", " + st.phase; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

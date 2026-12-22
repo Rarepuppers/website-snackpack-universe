@@ -15,6 +15,7 @@
  *     switches: [{ label, note, get, set }],
  *     inPlay: function () {},          // true when a restart would lose moves
  *     restart: function () {},
+ *     restartNote: "…",               // optional, what a restart does
  *     shareUrl: function () {},        // optional, defaults to this page
  *     details: function () {},         // optional line for problem reports
  *     onOpen, onClose                  // optional, e.g. to hold the clock
@@ -183,7 +184,7 @@
 
     // ── Restart
     var confirm = panel("tb-restart", "Start again?");
-    confirm.querySelector(".tb-body").innerHTML = "<p>This goes back to the start of the same game. Your moves will be cleared.</p>" +
+    confirm.querySelector(".tb-body").innerHTML = "<p>" + (game.restartNote || "This goes back to the start of the same game. Your moves will be cleared.") + "</p>" +
       '<div class="tb-actions"><button type="button" class="btn-game" data-keep>Keep playing</button><button type="button" class="btn-game btn-game--primary" data-restart>Start again</button></div>';
     confirm.querySelector("[data-keep]").onclick = function () { confirm.close(); };
     confirm.querySelector("[data-restart]").onclick = function () { confirm.close(); game.restart(); };

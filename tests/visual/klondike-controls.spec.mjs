@@ -14,11 +14,13 @@ test("Klondike moves once, undoes, and remembers manual selection", async ({page
   await page.locator("#sol-hint").tap();
   await expect(columns.nth(4)).toHaveClass(/legal/);
   await expect(page.locator("#sol-moves")).toHaveText("0");
-  await openOptions(page);
+  const settings = page.getByRole("button", { name: "Table settings", exact: true });
+  await settings.tap();
   await page.locator("#sol-smart").tap();
   await page.reload();
-  await openOptions(page);
-  await expect(page.locator("#sol-smart")).toHaveAttribute("aria-pressed","false");
+  await settings.tap();
+  await expect(page.locator("#sol-smart")).toHaveAttribute("aria-checked","false");
+  await page.keyboard.press("Escape");
   await first.tap();
   await expect(page.locator("#sol-moves")).toHaveText("0");
   await columns.nth(4).locator(".sol-card").last().tap();

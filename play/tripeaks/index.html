@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js" data-table="walnut"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -298,10 +300,8 @@
 
         <div class="th-actions" style="margin-top:16px;">
           <button class="btn-game" id="tp-undo" type="button">Undo</button>
-          <button class="btn-game" type="button" data-sp-audio-toggle aria-pressed="false">Sound on</button>
           <button class="btn-game" id="tp-hint" type="button">Hint</button>
         </div>
-        <p class="game-hint">A card is playable once nothing overlaps it and it sits one rank above or below the waste card. Drawing from the stock resets your streak &mdash; hold on as long as you can.</p>
       </div>
     </div>
   </section>
@@ -339,7 +339,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How TriPeaks Solitaire works</h2>
+      <h2 id="how-to-play">How TriPeaks Solitaire works</h2>
       <p>Twenty-eight cards are dealt into three overlapping peaks &mdash; three cards at the tips, then six, then nine, all resting on a shared base row of ten. One card starts face up on the waste pile and the remaining twenty-three form the stock.</p>
       <p>A card can be played only when <strong>nothing overlaps it</strong>. At the start that means the ten base-row cards; every card you remove uncovers more of the peaks above. Any uncovered card that is <strong>one rank above or below</strong> the waste card can be moved onto it, and suits are ignored completely. When nothing is playable, turn a card from the stock. Clear all twenty-eight to win.</p>
       <h2>Streak scoring, and why it changes how you play</h2>
@@ -843,6 +843,28 @@
     new MutationObserver(function () { if (resume) resume.changed(); })
       .observe(boardEl, { childList: true, subtree: true });
   }
+
+  // ── Toolbar and table settings ───────────────────
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "TriPeaks",
+    rules: "#how-to-play",
+    help: "<p>Clear all 28 cards from the three peaks.</p><ul>" +
+      "<li><strong>Play a card</strong> that is one rank above or below the waste card. Suits do not matter.</li>" +
+      "<li><strong>Covered cards</strong> open up once nothing overlaps them.</li>" +
+      "<li><strong>Keep a streak going.</strong> Each card in a row scores one more than the last. Drawing from the stock starts the count again.</li>" +
+      "<li><strong>Clearing a peak</strong> adds 15 points. Clearing the board adds 30.</li>" +
+      "<li><strong>Round the corner</strong> lets kings and aces join.</li></ul>",
+    inPlay: function () { return state.phase === "playing" && state.moves > 0; },
+    restart: function () {
+      if (!history.length) return;
+      if (window.SnackPackShare) window.SnackPackShare.hide();
+      // The oldest undo step is always the deal itself.
+      history.length = 1;
+      document.getElementById("tp-undo").click();
+    },
+    shareUrl: function () { return location.origin + "/play/tripeaks/" + (DAILY != null ? "?daily=" + DAILY : ""); },
+    details: function () { return "Deal: " + state.seed + (DAILY != null ? " (daily " + DAILY + ")" : "") + ", " + state.moves + " moves, round the corner " + (wrap ? "on" : "off"); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
