@@ -146,6 +146,74 @@ const SHOP_NAMES = {
   crust: "Crust’s Mill", brie: "Brie’s Creamery"
 };
 
+// The gable always identifies the depot. Only some regions have a second
+// trade sign hanging from the striped awning.
+const TRADE_SIGNS = {
+  bakery: { icon: "cargo_baguette", label: "BAKERY", width: 2.12, height: .83 },
+  dunes: { icon: "cargo_cheese", width: 1.24, height: 1.24 },
+  frost: { icon: "cargo_icecream", width: 1, height: 1.32 },
+  chilli: { icon: "cargo_popcorn", label: "POPCORN", width: 2.22, height: .9 },
+  market: { icon: "goal_market", width: 1.38, height: 1.38, round: true }
+};
+
+function depotPlaque(theme, { icon, label, width, height, round = false }) {
+  const art = texture("ui/" + icon + ".webp");
+  if (!art && !label) return null;
+  const map = canvasTex(Math.round(128 * width), Math.round(128 * height), (c, w, h) => {
+    const panel = (pad, fill) => {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(pad, pad, w - 2 * pad, h - 2 * pad, round ? w / 2 - pad : 16 - pad);
+      c.fill();
+    };
+    panel(0, "#552819");
+    panel(4, "#ffcf79");
+    panel(10, DEPOT_COLOURS[theme.id]);
+    if (label) {
+      const left = art ? h * (label === "DEPOT" ? 1.85 : 1) : 14;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = "900 " + Math.round(h * .58) + "px sans-serif";
+      c.fillStyle = "#fff8dc";
+      c.fillText(label, (left + w - 14) / 2, h / 2 + 3, w - left - 20);
+    }
+  });
+  if (art) whenReady(art, () => {
+    const canvas = map.image, c = canvas.getContext("2d");
+    const size = Math.min(canvas.width, canvas.height) - 22;
+    const left = label ? 12 : (canvas.width - size) / 2;
+    if (theme.night) { c.shadowColor = "#ffcb61"; c.shadowBlur = 13; }
+    c.drawImage(art.image, left, (canvas.height - size) / 2, label === "DEPOT" ? size * 2 : size, size);
+    map.needsUpdate = true;
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+}
+
+function dressDepot(scene, depot, theme, x, y) {
+  // Match the fixed DEPOT lettering on road/depot.glb, just proud of the paint.
+  const gable = depotPlaque(theme, {
+    icon: "goal_" + (theme.id === "northpole" ? "presents" : theme.id),
+    label: "DEPOT", width: 4.55, height: .85
+  });
+  gable.rotation.y = -Math.PI / 2;
+  gable.position.set(x - 2.86, y + 5.4, 0);
+  scene.add(gable);
+  const trade = TRADE_SIGNS[theme.id];
+  const plaque = trade && depotPlaque(theme, trade);
+  if (plaque) {
+    // The side wall runs offscreen at the deep parking spot. Hang the
+    // sign across the near end of the awning, clear of the shutter.
+    const cx = x - 3.12;
+    plaque.position.set(cx, y + 3.85 - trade.height / 2, 5.61);
+    for (const side of [-1, 1]) {
+      const hook = cx + side * Math.min(.25, trade.width * .16);
+      depot.add(box(.065, .42, .08), "#583321", m(hook, y + 3.87, 5.56));
+    }
+    scene.add(plaque);
+  }
+}
+
 function destinationSign(game, theme, customer) {
   const workshop = game.delivery.orderKind === "workshop" && game.delivery.customer;
   const name = customer ? SHOP_NAMES[customer.id] || customer.name
@@ -1954,6 +2022,7 @@ export class World3D {
       }
     }
     const authoredDepot = doorway || place("road/depot", t.total + 4.5, zy, 0);
+    if (authoredDepot && !doorway) dressDepot(scene, depot, theme, t.total + 4.5, zy);
     if (!authoredDepot) {
       depot.add(box(12, 6.4, 10), "#efe2c6", m(dx, zy + 3.2, 0));
       depot.add(box(12.6, 0.5, 10.6), "#b5482f", m(dx, zy + 6.6, 0));
