@@ -25,6 +25,15 @@ function load() {
   window.scrollTo(0, 0)
   render()
 }
+// Several sprites sit off-centre in their canvases. Shift the painted area to the middle.
+function pieceArt(index) {
+  const img = document.createElement('img')
+  const [x, y] = artShifts[key][index]
+  img.src = key + (index ? '-' + index : '') + '.png'
+  img.alt = ''
+  img.style.transform = `translate(${x * 100}%, ${y * 100}%)`
+  return img
+}
 function offline() {
   $('warning').textContent = 'Progress cannot be saved on this device.'
 }
@@ -109,18 +118,12 @@ function render() {
       }
     }
     if (key === 'gem-shift' && i > 0 && i % s.n === 0) {
-      const marker = document.createElement('img')
-      const index = i / s.n - 1
-      marker.src = key + (index ? '-' + index : '') + '.png'
-      marker.alt = ''
+      const marker = pieceArt(i / s.n - 1)
       tile.classList.add('row-marker')
       tile.style.color = a.ink
       tile.append(marker, a.text)
     } else if (a.piece) {
-      const img = document.createElement('img')
-      if (key === 'crate-tilt') Object.assign(img.style, Solo.crateArt[a.pieceIndex])
-      img.src = key + (a.pieceIndex ? '-' + a.pieceIndex : '') + '.png'
-      img.alt = ''
+      const img = pieceArt(a.pieceIndex)
       img.draggable = false
       tile.append(img)
       if (key === 'number-trail' && a.active) tile.dataset.step = String(v)
@@ -147,10 +150,7 @@ function render() {
       const gems = document.createElement('div')
       gems.style.setProperty('--chain', String(s.tray.pieces.length))
       for (const index of s.tray.pieces) {
-        const img = document.createElement('img')
-        img.src = key + (index ? '-' + index : '') + '.png'
-        img.alt = ''
-        gems.append(img)
+        gems.append(pieceArt(index))
       }
       const title = document.createElement('strong')
       title.textContent = s.tray.title
