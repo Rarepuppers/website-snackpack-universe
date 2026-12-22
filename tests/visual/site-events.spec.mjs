@@ -63,7 +63,7 @@ test("Global Privacy Control sends nothing", async ({ page }) => {
   expect(await events(page)).toEqual([]);
   await page.goto("/guides/thirteen-tien-len-rules/");
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
-  await page.getByRole("link", { name: "Play Thirteen free", exact: true }).first().click();
+  await page.getByRole("link", { name: "Practice solo", exact: true }).first().click();
   expect(await events(page)).toEqual([]);
 });
 
@@ -72,7 +72,7 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
   await debugPage(page);
   await page.goto("/guides/thirteen-tien-len-rules/");
   await page.waitForFunction(() => window.__spGameEvents === true);
-  await expect(page).toHaveTitle("How to Play the 13 Card Game | Tiến Lên Rules and Examples");
+  await expect(page).toHaveTitle("How to Play 13 (Thirteen) | Tiến Lên Rules and Examples");
   const rules = page.getByRole("heading", { name: "Thirteen rules at a glance" });
   await expect(rules).toBeInViewport();
   await expect(page.getByRole("heading", { name: "Example opening trick" })).toBeVisible();
@@ -80,7 +80,7 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
   await page.getByRole("link", { name: "Jump to the combinations" }).click();
   expect(await events(page)).toEqual([]);
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
-  const play = page.getByRole("link", { name: "Play Thirteen free", exact: true }).first();
+  const play = page.getByRole("link", { name: "Practice solo", exact: true }).first();
   await expect(play).toHaveAttribute("href", "../../play/thirteen/");
   await play.focus();
   await play.press("Enter");

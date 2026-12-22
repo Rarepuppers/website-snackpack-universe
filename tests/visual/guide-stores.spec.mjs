@@ -19,7 +19,7 @@ for (const [device, platform] of [['Android','play'],['iPhone','apple']]) {
     await expect(link).toHaveAttribute('data-platform',platform);
     await page.goto('/guides/play-thirteen-with-friends/?classroom=1');
     await expect(page.locator('.guide-choice')).toBeHidden();
-    await expect(page.getByRole('link',{name:'Open Thirteen'})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Open the online table menu'})).toBeVisible();
     await page.close();
   });
 }
@@ -64,3 +64,13 @@ for(const [slug,device] of [['table-tennis','Android'],['connect-4','iPhone']]) 
     await page.close();
   });
 }
+
+test('the Thirteen guide opens the multiplayer chooser without joining a table', async ({page}) => {
+  await page.goto('/guides/thirteen-tien-len-rules/');
+  await page.getByRole('link', {name: 'Play with friends', exact: true}).click();
+  await expect(page).toHaveURL(/\/play\/thirteen\/#online$/);
+  const menu = page.getByRole('dialog', {name: 'Play online'});
+  await expect(menu.getByRole('button', {name: 'Start a friend table'})).toBeVisible();
+  await menu.getByRole('button', {name: 'Close'}).click();
+  await expect(menu).toBeHidden();
+});
