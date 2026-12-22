@@ -6,6 +6,9 @@ const modal=$('dialog'), mode=$('#mode'), key='sp.port.'+id+'.v1'
 const expansion=window.arcadeGames.find(g=>g.id===id)?.expansion
 const versus={cpu:'Play computer',local:'Two on one device'}
 const variants={
+  briscola:{cpu:'Panda · 20 tricks'},
+  'fifteen-puzzle':{classic:'Classic',easy:'Easy',hard:'Hard'},
+  'fox-and-geese':{geese:'You play the geese',fox:'You play the fox',local:'Two on one device'},
   'word-ladder':{practice:'Practice',daily:'Daily ladder'},
   'aces-up':{classic:'Classic · four columns'},
   pig:versus,
@@ -129,7 +132,7 @@ async function init(){
   const layout=expansion?'expansion':['sevens','durak'].includes(id)?'shedding':id
   const [rules,view]=await Promise.all([import('./'+id+'.js'),import('./'+layout+'-view.js')])
   game=view.create(ui,rules)
-  if(['aces-up','sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
+  if(['briscola','aces-up','sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
     const faces=button($('details'),'Card faces · '+(characters?'SnackPack':'Classic'),()=>{
       characters=!characters
       try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}

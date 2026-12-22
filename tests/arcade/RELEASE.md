@@ -24,7 +24,8 @@ They use the same web shell but stay out of the volume catalogue. Run
 `node tests/arcade/web-tables.cjs` for Batch 1 and
 `node tests/arcade/web-tables-two.cjs` for Batch 2 and
 `node tests/arcade/web-tables-three.cjs` for Batch 3 and
-`node tests/arcade/web-tables-four.cjs` for Batch 4.
+`node tests/arcade/web-tables-four.cjs` for Batch 4 and
+`node tests/arcade/web-tables-five.cjs` for Batch 5.
 
 ## Before merging
 
@@ -32,7 +33,7 @@ They use the same web shell but stay out of the volume catalogue. Run
   saved endgame for the final move. The other five play through via controls.
 
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 129 links.
+  `node tests/arcade/unified.cjs` for all 132 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.
