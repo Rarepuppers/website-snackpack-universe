@@ -13,7 +13,7 @@ export class Page {
     this.temp = canvas(); this.t = this.temp.getContext("2d");
     this.layers = [this.paint, this.glitter, this.decal]; this.pens = [this.p, this.g, this.d];
     this.before = this.layers.map(() => canvas()); this.b = this.before.map(c => c.getContext("2d"));
-    this.history = []; this.fills = []; this.points = []; this.touched = new Set();
+    this.history = []; this.fills = []; this.points = []; this.stuck = []; this.touched = new Set();   // stuck: { id, x, y } per sticker
     this.grain = this.makeGrain(); this.dirty = null; this.stroke = null; this.ghost = null;
   }
   // Start a blank page for a pal.
@@ -55,13 +55,13 @@ export class Page {
     to.globalCompositeOperation = op; to.drawImage(this.temp, x, y, w, h, x, y, w, h); to.globalCompositeOperation = "source-over"; this.touch(x, y, w, h);
   }
   remember() {
-    this.finishFills(); this.oldPoints = this.points.slice(); this.oldTouched = new Set(this.touched);
+    this.finishFills(); this.oldPoints = this.points.slice(); this.oldStuck = this.stuck.slice(); this.oldTouched = new Set(this.touched);
     this.layers.forEach((c, i) => { this.b[i].clearRect(0, 0, N, N); this.b[i].drawImage(c, 0, 0); });
   }
   // Undo keeps only the area and layers that changed, up to 30 steps or about 100 MB.
   commit(r, { x, y, w, h } = this.mask(r), which = [0, 1]) {
     const crop = which.map(i => { const c = canvas(w, h); c.getContext("2d").drawImage(this.before[i], x, y, w, h, 0, 0, w, h); return c; });
-    this.history.push({ x, y, w, h, which, crop, points: this.oldPoints, touched: this.oldTouched });
+    this.history.push({ x, y, w, h, which, crop, points: this.oldPoints, stuck: this.oldStuck, touched: this.oldTouched });
     let area = this.history.reduce((a, s) => a + s.w * s.h * s.which.length, 0);
     while (this.history.length > 1 && (this.history.length > 30 || area > 25e6)) { const s = this.history.shift(); area -= s.w * s.h * s.which.length; }
     if (r) this.touched.add(r); this.changed();
@@ -69,18 +69,18 @@ export class Page {
   undo() {
     this.finishFills(); if (this.stroke) this.end(); const s = this.history.pop(); if (!s) return false;
     s.which.forEach((k, i) => { const g = this.pens[k]; g.clearRect(s.x, s.y, s.w, s.h); g.drawImage(s.crop[i], s.x, s.y); });
-    this.points = s.points; this.touched = s.touched; this.touch(s.x, s.y, s.w, s.h); this.changed(); return true;
+    this.points = s.points; this.stuck = s.stuck; this.touched = s.touched; this.touch(s.x, s.y, s.w, s.h); this.changed(); return true;
   }
   // Stickers follow the finger and stick when it lifts.
-  hover(art, x, y, size = 150) { const h = size * .56 + 4; if (this.ghost) this.touch(this.ghost.x - h, this.ghost.y - h, h * 2, h * 2); this.ghost = art ? { art, x, y, size } : null; if (art) this.touch(x - h, y - h, h * 2, h * 2); }
+  hover(art, x, y, id, size = 150) { const h = size * .56 + 4; if (this.ghost) this.touch(this.ghost.x - h, this.ghost.y - h, h * 2, h * 2); this.ghost = art ? { art, x, y, id, size } : null; if (art) this.touch(x - h, y - h, h * 2, h * 2); }
   stick() {
-    const s = this.ghost; if (!s) return; this.hover(null); this.remember(); this.d.drawImage(s.art, s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+    const s = this.ghost; if (!s) return; this.hover(null); this.remember(); this.d.drawImage(s.art, s.x - s.size / 2, s.y - s.size / 2, s.size, s.size); if (s.id) this.stuck.push({ id: s.id, x: s.x | 0, y: s.y | 0 });
     const x = Math.max(0, Math.floor(s.x - s.size / 2)), y = Math.max(0, Math.floor(s.y - s.size / 2)), X = Math.min(N, Math.ceil(s.x + s.size / 2)), Y = Math.min(N, Math.ceil(s.y + s.size / 2));
     this.commit(this.region(s.x, s.y), { x, y, w: X - x, h: Y - y }, [2]);
   }
   clear() {
     this.fills = []; this.stroke = null; this.ghost = null; this.pens.forEach(g => g.clearRect(0, 0, N, N));
-    this.history = []; this.points = []; this.touched = new Set(); this.touch(0, 0, N, N); this.changed();
+    this.history = []; this.points = []; this.stuck = []; this.touched = new Set(); this.touch(0, 0, N, N); this.changed();
   }
   fill(x, y, colour) {
     this.remember(); const r = this.region(x, y, 24), m = this.mask(r), box = [m.x, m.y, m.x + m.w, m.y + m.h];
@@ -118,6 +118,7 @@ export class Page {
     for (const to of [this.p, this.g]) this.lay(s.r, box, line, { to, op: "destination-out" });
     this.d.globalCompositeOperation = "destination-out"; line(this.d); this.d.globalCompositeOperation = "source-over"; this.touch(box[0], box[1], box[2] - box[0], box[3] - box[1]);
     const dx = x - s.x, dy = y - s.y, L = dx * dx + dy * dy || 1; this.points = this.points.filter(p => { if (p.r !== s.r) return true; const k = Math.min(1, Math.max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / L)); return Math.hypot(p.x - s.x - dx * k, p.y - s.y - dy * k) > W / 2; });
+    this.stuck = this.stuck.filter(p => { const k = Math.min(1, Math.max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / L)); return Math.hypot(p.x - s.x - dx * k, p.y - s.y - dy * k) > 50; });
     const e = s.area ||= box.slice(); s.area = [Math.min(e[0], box[0]), Math.min(e[1], box[1]), Math.max(e[2], box[2]), Math.max(e[3], box[3])]; s.x = x; s.y = y; s.run += len;
   }
   end() {
@@ -138,9 +139,9 @@ export class Page {
     }
   }
   art() { this.finishFills(); return wearable(this, this.kit); }
-  load({ paint, glitter, decal, points, touched }) {
+  load({ paint, glitter, decal, points, touched, stuck }) {
     this.clear(); [paint, glitter, decal].forEach((c, i) => c && this.pens[i].drawImage(c, 0, 0));
-    this.points = points || []; this.touched = new Set(touched); this.touch(0, 0, N, N); this.changed();
+    this.points = points || []; this.stuck = stuck || []; this.touched = new Set(touched); this.touch(0, 0, N, N); this.changed();
   }
 }
 

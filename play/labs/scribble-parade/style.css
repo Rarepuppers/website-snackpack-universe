@@ -51,6 +51,12 @@ button:disabled{opacity:.45}
 #back{margin-right:auto}
 #parade[aria-pressed=true],#night[aria-pressed=true]{background:#ffe27a}
 @keyframes up{from{transform:translateY(140%)}}
+#dream{position:absolute;left:0;top:0;width:clamp(92px,21vmin,190px);height:clamp(92px,21vmin,190px);border-radius:46% 54% 50% 50%/52% 48% 54% 46%;background:#fff;box-shadow:0 0 0 3px var(--ink),0 8px 20px #0002;transition:none;z-index:2;animation:dream .5s cubic-bezier(.3,1.6,.5,1)}
+#dream:active{box-shadow:0 0 0 3px var(--ink)}
+#dream img{width:74%;height:74%;object-fit:contain;pointer-events:none;animation:sway 3s infinite ease-in-out}
+#dream i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink)}#dream i:nth-of-type(1){width:19%;height:19%;right:2%;bottom:-13%}#dream i:nth-of-type(2){width:10%;height:10%;right:-10%;bottom:-26%}
+@keyframes dream{from{opacity:0;scale:.3}}
+@keyframes sway{50%{transform:rotate(7deg) scale(1.06)}}
 #mute{position:absolute;right:max(var(--g),env(safe-area-inset-right));top:max(var(--g),env(safe-area-inset-top));width:calc(var(--s)*.66);height:calc(var(--s)*.66);opacity:.9;display:none}
 body.out #mute{display:grid}
 #mute[aria-pressed=true] .off,#mute[aria-pressed=false] .on{display:none}
@@ -84,4 +90,4 @@ body:not(.loading) #loader{opacity:0;pointer-events:none}
  .colours{grid-template-columns:repeat(5,1fr);gap:calc(var(--g)*1.6)}
  .go{display:flex;gap:calc(var(--s)*.3)}
 }
-@media (prefers-reduced-motion:reduce){#flash.go{animation:none}#hand,#play.ready,#loader i{animation:none}}
+@media (prefers-reduced-motion:reduce){#flash.go{animation:none}#hand,#play.ready,#loader i,#dream,#dream img{animation:none}}
