@@ -5,6 +5,7 @@ work from these; the live plans are at the repository root.
 
 | File | Archived | Why |
 |---|---|---|
+| [One look for every game](ARCADE-ONE-LOOK-2026-12-23.md) | 2026-12-23 | Website rollout finished. Open items are in the [arcade plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md). |
 | [Website test audit](WEBSITE-TEST-PLAN-2026-12-22.md) | 2026-12-23 | Implemented. Follow [browser checks](../browser-checks.md). |
 | [Separate arcade catalogs](ARCADE-before-unification-2026-12-22.md) | 2026-12-22 | Replaced by the [unified discovery plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md). |
 | [Snack Haul launch email](SNACK-HAUL-LAUNCH-EMAIL-2026-12.md) | 2026-12-18 | Sent 12 December. Reuse its launch-day steps and sign-off for the next app. |
