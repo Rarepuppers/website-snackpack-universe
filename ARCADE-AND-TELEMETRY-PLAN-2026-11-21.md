@@ -32,8 +32,8 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 | --- | --- | --- | --- |
 | 1 | FreeCell, Solitaire | Everything in the standard | Done |
 | 2 | Spider, TriPeaks, Golf | Larger board, full faces and movement added to the bar, row and card backs | Done |
-| 3 | Hearts, Spades | Have the bar and row. Add dealing, trick movement and larger hands | Next |
-| 4 | Pyramid, Thirteen, Big Two, Rummy 500 | Full standard. Test Thirteen online rooms separately | After 3 |
+| 3 | Hearts, Spades | Larger table and hands, full faces, card backs, dealing and trick movement added to the bar and row | Done |
+| 4 | Pyramid, Thirteen, Big Two, Rummy 500 | Full standard. Test Thirteen online rooms separately | Next |
 | 5 | Board and dice, then puzzle and word games on the main layout | Bar and one control row. Table choices only where there is a table | After 4 |
 | 6 | Brain Games pages | Add the same bar to their shared shells once, then rebuild. Agree timing with Codex, who is adding games there | After 5 |
 | 7 | Action and soccer games | Title bar only. Keep their pause, full-screen and touch controls | Last |

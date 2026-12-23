@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
 <link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../trick-table.css">
 <script src="../table-bar.js" data-table="navy"></script>
 <script type="application/ld+json">
 {
@@ -125,10 +127,9 @@
 <script defer src="/theme.js"></script>
 <!-- /theme:generated -->
 <style>
-#sp-seat-2 .tc-name { background: #173c36; color: #fff; padding: 3px 9px; border-radius: 12px; border: 1px solid #9decc9; }
-#sp-seat-2.is-turn .tc-name { color: #ffda75; border-color: currentColor; }
-.sp-trump { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 4px; color: #18202b; background: #fff5da; border-radius: 9px; padding: 3px 6px; font-weight: 800; font-size: 12px; }
+.sp-trump { grid-area: trick; justify-self: start; z-index: 1; display: flex; align-items: center; gap: 4px; color: #18202b; background: #fff5da; border-radius: 9px; padding: 3px 6px; font-weight: 800; font-size: 12px; }
 .sp-trump .card-suit-icon { width: 17px; }
+@media (max-width: 760px) { .sp-trump { grid-area: you; } }
 </style>
 </head>
 <body>
@@ -170,7 +171,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Spades is played by choosing a bid, then cards from your hand, and each bid and card is its own button — cards you may not play are disabled — so keyboard-grid.js roving focus does not apply. Tab moves between them and Enter or Space chooses one. Every other control is reachable by Tab." style="max-width:600px;">
+      <div class="game-stage" data-no-keyboard-reason="Spades is played by choosing a bid, then cards from your hand, and each bid and card is its own button — cards you may not play are disabled — so keyboard-grid.js roving focus does not apply. Tab moves between them and Enter or Space chooses one. Every other control is reachable by Tab.">
         <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Us</span><b id="sp-us">0</b></span>
@@ -196,17 +197,19 @@
         <p class="game-status" id="sp-status" aria-live="polite">Your bid: how many tricks will you take?</p>
 
         <div class="game-board-wrap" style="display:block;">
-          <div class="tc-table lit-card-table" id="sp-table">
+          <div class="tc-table trick-table big-table lit-card-table lit-card-table--tableau" id="sp-table">
             <span class="sp-trump" aria-label="Spades are trump"><span class="card-suit-icon card-suit-icon--spade" aria-hidden="true"></span>Trump</span>
-            <div class="tc-seat tc-north" id="sp-seat-2"></div>
-            <div class="tc-seat tc-west" id="sp-seat-1"></div>
+            <div class="tc-seat tc-north" id="sp-seat-2"><div class="tc-info"></div><div class="tc-fan" aria-hidden="true"></div></div>
+            <div class="tc-seat tc-west" id="sp-seat-1"><div class="tc-info"></div><div class="tc-fan" aria-hidden="true"></div></div>
             <div class="tc-trick" id="sp-trick" aria-label="Cards on the table" role="group"></div>
-            <div class="tc-seat tc-east" id="sp-seat-3"></div>
-            <div class="tc-seat tc-you" id="sp-seat-0"></div>
+            <div class="tc-seat tc-east" id="sp-seat-3"><div class="tc-info"></div><div class="tc-fan" aria-hidden="true"></div></div>
+            <div class="tc-center">
+              <div id="sp-summary"></div>
+              <div class="tc-actions" id="sp-actions"></div>
+            </div>
+            <div class="tc-seat tc-you" id="sp-seat-0"><div class="tc-info"></div></div>
+            <div class="tc-hand" id="sp-hand" role="group" aria-label="Your hand"></div>
           </div>
-          <div class="tc-hand" id="sp-hand" role="group" aria-label="Your hand"></div>
-          <div class="tc-actions" id="sp-actions"></div>
-          <div id="sp-summary"></div>
         </div>
       </div>
     </div>
@@ -333,6 +336,7 @@
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/spades/braingames/";</script>
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
+<script src="../card-motion.js"></script><script src="../card-faces.js"></script><script src="../trick-table.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script>
 (function () {
@@ -627,14 +631,13 @@ function aiPlay(state, rng = Math.random) {
   }
 
   function cardName(c) { return (RANK_WORD[c.r] || c.r) + " of " + SUIT_NAME[c.s]; }
-  function cardEl(c, button) {
-    var el = document.createElement(button ? "button" : "div");
-    el.className = "tc-card" + (c.s === 1 || c.s === 3 ? " is-red" : "");
-    if (button) el.type = "button"; else el.setAttribute("role", "img");
-    el.setAttribute("aria-label", cardName(c));
-    el.innerHTML = '<span>' + (RANK[c.r] || c.r) + '</span><span class="card-suit-icon card-suit-icon--' + SUIT_ICON[c.s] + '" aria-hidden="true"></span>';
-    return el;
-  }
+  // What the next draw should show moving: a fresh deal, or cards passed.
+  var move = {};
+  var table = window.SnackPackTrick({
+    table: $("sp-table"), hand: handEl, trick: trickEl, seats: [0, 1, 2, 3].map(function (p) { return $("sp-seat-" + p); }),
+    name: cardName, seatName: function (p) { return SEAT[p]; },
+    play: function (c) { humanPlay(c); }
+  });
   function setStatus(t, kind) { statusEl.textContent = t; statusEl.className = "game-status" + (kind ? " game-status--" + kind : ""); }
   function bidText(b) { return b === null ? "…" : b === 0 ? "Nil" : String(b); }
 
@@ -658,25 +661,21 @@ function aiPlay(state, rng = Math.random) {
       seat.className = "tc-seat " + ["tc-you", "tc-west", "tc-north", "tc-east"][p] + (st.turn === p && (st.phase === "playing" || st.phase === "bidding") ? " is-turn" : "");
       var sub = ["bid " + bidText(st.bids[p])];
       if (st.phase !== "bidding") sub.push(st.tricksWon[p] + " won");
-      if (p) sub.push(st.hands[p].length + " cards");
       var name = p === 2 ? "North (partner)" : SEAT[p];
-      seat.innerHTML = '<span class="tc-name">' + name + '</span><span class="tc-sub">' + sub.join(" · ") + "</span>";
+      seat.querySelector(".tc-info").innerHTML = '<span class="tc-name">' + name + '</span><span class="tc-sub">' + sub.join(" · ") + "</span>";
       seat.setAttribute("aria-label", name + ": bid " + bidText(st.bids[p]) + ", " + st.tricksWon[p] + " tricks won");
     }
-    trickEl.innerHTML = "";
-    st.trick.forEach(function (e) { var c = cardEl(e.c, false); c.classList.add("tc-at-" + e.p); c.setAttribute("aria-label", SEAT[e.p] + ": " + cardName(e.c)); trickEl.appendChild(c); });
-
-    handEl.innerHTML = "";
-    var legal = st.phase === "playing" && st.turn === 0 && !busy ? legalMoves(st, 0) : [];
-    st.hands[0].forEach(function (c) {
-      // While bidding the hand is for reading, so show it at full strength
-      // rather than as a row of disabled buttons.
-      if (st.phase !== "playing") { handEl.appendChild(cardEl(c, false)); return; }
-      var b = cardEl(c, true);
-      b.disabled = !legal.some(function (x) { return same(x, c); });
-      b.addEventListener("click", function () { humanPlay(c); });
-      handEl.appendChild(b);
-    });
+    var yours = st.phase === "playing" && st.turn === 0 && !busy, legal = yours ? legalMoves(st, 0) : [];
+    table.draw(Object.assign({
+      hand: st.hands[0], trick: st.trick, counts: st.hands.map(function (h) { return h.length; }), winner: st.lastTrick && st.lastTrick.winner,
+      // While bidding the hand is for reading, not a row of disabled buttons.
+      reading: st.phase !== "playing",
+      card: function (c) {
+        var ok = legal.some(function (x) { return same(x, c); });
+        return { disabled: !ok, dim: yours && !ok };
+      }
+    }, move));
+    move = {};
 
     actionsEl.innerHTML = "";
     if (st.phase === "bidding" && st.turn === 0 && !busy) {
@@ -770,7 +769,7 @@ function aiPlay(state, rng = Math.random) {
     }
   }
   function save() { if (resume) resume.changed(); }
-  function afterDeal() { busy = false; render(); run(); }
+  function afterDeal() { move = { deal: true }; busy = false; render(); run(); }
   function newGame() { clearTimeout(timer); st = newRound(1, null); afterDeal(); }
 
   $("sp-new").addEventListener("click", function () {
@@ -803,7 +802,7 @@ function aiPlay(state, rng = Math.random) {
       variant: function () { return daily ? "daily-" + dailyNumber() : level + "-" + target; },
       serialize: function () { return JSON.parse(JSON.stringify(st)); },
       validate: validSave,
-      restore: function (p) { clearTimeout(timer); st = p; busy = false; setStatus("Saved game restored."); render(); return true; },
+      restore: function (p) { clearTimeout(timer); st = p; busy = false; setStatus("Saved game restored."); move = { deal: true }; render(); return true; },
       isActive: function () {
         var started = st.round > 1 || st.phase !== "bidding" || st.bids.some(function (b) { return b !== null; });
         return started && !busy && ((st.phase === "bidding" && st.turn === 0) || (st.phase === "playing" && st.turn === 0) || st.phase === "roundover");

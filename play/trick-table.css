@@ -1,0 +1,89 @@
+/* trick-table.css: four seats around one table, with your hand laid on it.
+   Shared by Hearts and Spades. Load after big-table.css. */
+.trick-table {
+  --cw: clamp(46px, 14.8vw, 64px); --ch: calc(var(--cw) * 1.4);
+  container-type: inline-size; position: relative; box-sizing: border-box;
+  grid-template: "west north east" auto "trick trick trick" auto "you you you" auto "hand hand hand" auto / 1fr 1fr 1fr;
+  gap: 6px; padding: 12px 6px 14px; border-radius: 14px; align-items: start;
+}
+.trick-table .tc-north { grid-area: north; }
+.trick-table .tc-west { grid-area: west; }
+.trick-table .tc-east { grid-area: east; }
+.trick-table .tc-you { grid-area: you; }
+.trick-table .tc-seat { font-size: .86rem; justify-items: center; align-content: start; width: 100%; }
+.trick-table .tc-info { display: grid; justify-items: center; gap: 1px; }
+.trick-table .tc-seat .tc-name { padding: 1px 9px; border-radius: 12px; border: 1px solid transparent; }
+.trick-table .tc-seat.is-turn .tc-name { color: #ffda75; background: #08231ccc; border-color: currentColor; }
+.trick-table .tc-seat .tc-sub { font-size: .78rem; }
+.trick-table .tc-you .tc-info { display: flex; align-items: center; gap: 8px; }
+
+/* Backs of the cards another player still holds. */
+.tc-fan { --bw: 20px; display: flex; justify-content: center; min-height: calc(var(--bw) * 1.4); padding-left: calc(var(--bw) - 5px); }
+.tc-fan i { flex: none; width: var(--bw); height: calc(var(--bw) * 1.4); margin-left: calc(5px - var(--bw)); border-radius: 3px; border: 1px solid #fff8e9; box-sizing: border-box; position: relative; }
+.tc-fan i, .trick-table .tc-card .card-cover, .trick-lift .tc-back {
+  background: #0b6461 var(--sp-card-back, url("table-art/backs/emerald-arcade.webp")) center / cover no-repeat;
+}
+
+/* ── Cards ────────────────────────────────────────── */
+:is(.trick-table, .trick-lift) .tc-card {
+  display: block; box-sizing: border-box; width: var(--cw); height: var(--ch); padding: 0; overflow: hidden;
+  border-radius: calc(var(--cw) * .1); border: 1px solid #20171330; background: #fffdf8;
+  box-shadow: 0 1px 1px #20171333, 0 2px 6px #08231c50;
+}
+:is(.trick-table, .trick-lift) .tc-card > .r { position: absolute; top: 4px; left: 5px; font-size: calc(var(--cw) * .34); line-height: 1; letter-spacing: -.06em; }
+:is(.trick-table, .trick-lift) .tc-card > .small { position: absolute; top: calc(var(--cw) * .42); left: 4px; width: calc(var(--cw) * .26); font-size: calc(var(--cw) * .26); line-height: 1; }
+:is(.trick-table, .trick-lift) .tc-card > .big { position: absolute; right: 9%; bottom: 7%; width: calc(var(--cw) * .5); font-size: calc(var(--cw) * .5); line-height: 1; }
+
+/* The trick: each card lies in front of whoever played it. */
+.trick-table .tc-trick { grid-area: trick; justify-self: center; position: relative; aspect-ratio: auto; max-width: none; width: calc(var(--cw) * 3.6); height: calc(var(--ch) * 1.75); }
+.trick-table .tc-trick .tc-card { position: absolute; transform: none; }
+.trick-table .tc-trick .tc-at-0 { left: calc(50% - var(--cw) / 2); top: calc(var(--ch) * .75); z-index: 1; }
+.trick-table .tc-trick .tc-at-1 { left: 0; top: calc(var(--ch) * .375); }
+.trick-table .tc-trick .tc-at-2 { left: calc(50% - var(--cw) / 2); top: 0; }
+.trick-table .tc-trick .tc-at-3 { left: calc(100% - var(--cw)); top: calc(var(--ch) * .375); }
+
+/* Bids, passing and the round's scores use the same space, between tricks. */
+.tc-center { grid-area: trick; align-self: center; justify-self: center; z-index: 2; display: grid; gap: 10px; justify-items: center; max-width: 100%; }
+.tc-center:not(:has(button, table)) { display: none; }
+.tc-center .tc-actions { margin: 0; }
+.tc-center .btn-game { box-shadow: 0 2px 8px #08231c66; }
+.tc-center .btn-game:not(.btn-game--primary) { background: #fffdf8; color: #201713; }
+.tc-center .btn-game:disabled { opacity: 1; background: #d9ddd6; color: #3c3a33; }
+.tc-center .tc-bids { display: grid; grid-template-columns: repeat(7, 44px); gap: 5px; }
+.tc-center .tc-bids .btn-game { min-width: 0; min-height: 44px; padding: 0; justify-content: center; }
+.tc-center .tc-roundtable { margin: 0; background: #fffdf8; color: #201713; border-radius: 12px; overflow: hidden; width: auto; font-size: .88rem; }
+@media (max-width: 370px) { .tc-center .tc-bids { grid-template-columns: repeat(5, 48px); } }
+
+/* ── Your hand ────────────────────────────────────── */
+.trick-table .tc-hand {
+  --cols: var(--n, 13);
+  --step: min(calc(var(--cw) + 5px), calc((100cqw - var(--cw)) / max(1, var(--cols) - 1)));
+  grid-area: hand; justify-self: center; display: grid; grid-template-columns: repeat(var(--cols), var(--step)); gap: 5px 0;
+  min-height: var(--ch); margin: 10px 0 0; padding-right: calc(var(--cw) - var(--step));
+}
+@media (max-width: 620px) { .trick-table .tc-hand { --cols: var(--half, 7); } }
+.trick-table .tc-hand .tc-card.is-picked { transform: translateY(-11px); outline: 3px solid #ffbb32; outline-offset: -2px; }
+.trick-table .tc-hand .tc-card.is-new { outline: 3px solid #6fe3c0; outline-offset: -2px; }
+/* A solid shade, not see-through: the cards overlap. */
+.trick-table .tc-hand .tc-card:disabled { opacity: 1; }
+.trick-table .tc-hand .tc-card.is-dim { filter: brightness(.68) saturate(.7); }
+
+/* Cards leaving the table: a finished trick, or cards you passed. */
+.trick-lift { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.trick-lift .tc-card { position: absolute; margin: 0; }
+
+@media (min-width: 761px) {
+  .trick-table {
+    --cw: clamp(56px, min(10.6vh, 10vw), 104px);
+    grid-template: ". north ." auto "west trick east" auto "you you you" auto "hand hand hand" auto / 1fr auto 1fr;
+    gap: 6px 12px; padding: 12px 18px 16px;
+  }
+  .trick-table :is(.tc-west, .tc-east) { align-self: center; }
+  .trick-table .tc-north { display: flex; justify-content: center; align-items: center; gap: 14px; }
+  .trick-table .tc-seat { font-size: .95rem; }
+  .tc-fan { --bw: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trick-table .tc-hand .tc-card.is-picked { transform: none; }
+}
+@media (forced-colors: active) { .trick-table .tc-hand .tc-card.is-dim { filter: none; opacity: .5; } }
