@@ -100,7 +100,7 @@ for (const [slug, game] of Object.entries(GAMES)) {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Game settings" }).click();
     await expect(page.locator("#tb-sound")).toBeVisible();
-    await expect(page.locator("#tb-settings").getByText(/Table|suit|characters/i)).toHaveCount(0);
+    await expect(page.locator("#tb-settings").getByText(/Table settings|suits|characters/i)).toHaveCount(0);
     await expect(page.locator("#tb-settings .tb-backs")).toHaveCount(slug === "memory-match" ? 1 : 0);
     await page.keyboard.press("Escape");
     await page.locator(".tb-mode").click();

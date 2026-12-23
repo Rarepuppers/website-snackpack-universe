@@ -6,8 +6,10 @@
  *   <link rel="stylesheet" href="../table-bar.css">
  *   <script src="../table-bar.js" data-table="navy"></script>
  *
- * Board and dice games leave data-table out. They get the same toolbar and
- * panels, without the table pictures and the choices about cards.
+ * Card games paint the chosen background on the table itself. Every other game
+ * leaves data-table out: it starts on the plain page, and a chosen background
+ * goes behind the board. One choice is used for every game unless the player
+ * turns that off.
  *
  * Then, once the page's markup exists:
  *
@@ -38,36 +40,84 @@
 (function () {
   "use strict";
 
-  var ART = {
-    green: ["Green felt", "classic-felt"],
-    navy: ["Navy felt", "navy-felt"],
-    burgundy: ["Burgundy", "burgundy-baize"],
-    walnut: ["Walnut", "walnut-wood"],
-    slate: ["Slate", "slate-stone"],
-    oak: ["Oak and felt", "oak-felt-inlay"],
-    christmas: ["Christmas", "christmas-table"]
+  // name: [label, picture, "light" when dark words read better on it]
+  // Pictures in tiles/ repeat (scripts/build-table-tiles.mjs). A colour here
+  // lies under the shared felt tile.
+  var GROUPS = {
+    "Tables": {
+      mix: ["Mix it up"], plain: ["Plain page"],
+      kitchen: ["Kitchen oak", "tiles/kitchen-oak", "light"],
+      linen: ["Lace linen", "tiles/lace-linen", "light"],
+      seaside: ["Seaside blue", "tiles/seaside-blue", "light"],
+      coffee: ["Coffee table", "tiles/coffee-table"],
+      quilt: ["Snack quilt", "tiles/snack-quilt", "light"],
+      walnut: ["Walnut", "walnut-wood"],
+      slate: ["Slate", "slate-stone"],
+      oak: ["Oak and felt", "oak-felt-inlay"],
+      christmas: ["Christmas", "christmas-table"]
+    },
+    "Themes": {
+      movie: ["Movie night", "tiles/movie-night"],
+      garden: ["Garden party", "tiles/garden-party"],
+      dino: ["Dino dig", "tiles/dino-dig"],
+      space: ["Deep space", "tiles/deep-space"],
+      reef: ["Coral reef", "tiles/coral-reef"],
+      autumn: ["Autumn walk", "tiles/autumn-walk"],
+      snow: ["Snow day", "tiles/snow-day"]
+    },
+    "Plain colours": {
+      green: ["Green felt", "classic-felt"],
+      navy: ["Navy felt", "navy-felt"],
+      burgundy: ["Burgundy", "burgundy-baize"],
+      teal: ["Teal", "#1c6b68"],
+      plum: ["Plum", "#5a3a63"],
+      charcoal: ["Charcoal", "#363c44"],
+      sky: ["Sky", "#9cc7e2", "light"],
+      mint: ["Mint", "#a9d6bd", "light"],
+      coral: ["Coral", "#eda18a", "light"],
+      oat: ["Oat", "#e2d3b0", "light"]
+    }
   };
+  var ART = {};
+  Object.keys(GROUPS).forEach(function (group) { Object.assign(ART, GROUPS[group]); });
   var ICONS = {
     share: '<path d="M12 15V4M8 7.5 12 3.5l4 4M6.5 11H5v9h14v-9h-1.5"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>',
     settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+    mix: '<path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.7 0 2.8-1.1 3.7-2.6M13.3 9.6C14.2 8.1 15.3 7 17 7h3M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/>',
     restart: '<path d="M4.5 4.5v5h5M5 9.5a7.8 7.8 0 1 1-.6 4.5"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>'
   };
-  var ALL = "sp-table-all";
+  // One choice for every game, an older one for card games only, and a flag for
+  // players who would rather give each game its own.
+  var EVERY = "sp-table-every", ALL = "sp-table-all", EACH = "sp-table-each";
   var script = document.currentScript;
   var base = script.src.replace(/[^/]*$/, "");
   var OWN = "sp-table-" + location.pathname.replace(/^\/play\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/-+$/, "");
   var cards = "table" in script.dataset;
-  var preset = ART[script.dataset.table] ? script.dataset.table : "green";
+  var preset = cards ? (ART[script.dataset.table] ? script.dataset.table : "green") : "plain";
+  var now = new Date(), festive = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
 
   function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function write(key, value) {
     try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) {}
   }
+  function known(name) { return ART[name] && !(cards && name === "plain") ? name : null; }
+  function each() { return read(EACH) === "1"; }
   function current() {
-    var all = read(ALL), own = read(OWN);
-    return ART[all] ? all : ART[own] ? own : preset;
+    var shared = known(read(EVERY)) || (cards && known(read(ALL))), own = known(read(OWN));
+    return (each() ? own || shared : shared || own) || preset;
+  }
+  // "Mix it up" picks once per visit to a game, and not the same one twice.
+  var mixed;
+  function mix() {
+    if (mixed) return mixed;
+    var last = read("sp-table-last"), names = Object.keys(ART).filter(function (name) {
+      return name !== "mix" && name !== "plain" && name !== last && (festive || (name !== "christmas" && name !== "snow"));
+    });
+    mixed = names[Math.floor(Math.random() * names.length)];
+    write("sp-table-last", mixed);
+    return mixed;
   }
   // Choices that follow the player to every card game. Each is an attribute on
   // <html>: styles are in table-bar.css, timing in card-motion.js.
@@ -86,9 +136,20 @@
     document.head.appendChild(link);
   }
   function paint() {
+    var root = document.documentElement, name = current();
+    if (name === "mix") name = mix();
+    var picture = ART[name][1], felt = picture && picture[0] === "#", tile = felt || /^tiles/.test(picture);
+    root.dataset.table = name;
+    if (name === "plain") delete root.dataset.page; else if (!cards) root.dataset.page = "on";
+    if (ART[name][2]) root.dataset.tone = "light"; else delete root.dataset.tone;
+    if (felt) root.dataset.felt = "on"; else delete root.dataset.felt;
+    if (tile) root.dataset.tile = "on"; else delete root.dataset.tile;
+    if (picture) {
+      root.style.setProperty("--bg-art", 'url("' + base + "table-art/" + (felt ? "tiles/felt" : picture + (tile ? "" : "-wide")) + '.webp")');
+      root.style.setProperty("--bg-fit", felt ? "240px" : tile ? "480px" : "cover");
+      root.style.setProperty("--bg-color", felt ? picture : ART[name][2] ? "#dccbaa" : "#2c2a2e");
+    }
     if (!cards) return;
-    var root = document.documentElement;
-    root.dataset.table = current();
     Object.keys(LOOKS).forEach(function (name) {
       if (look(name)) root.dataset[name] = ON[name]; else delete root.dataset[name];
     });
@@ -100,16 +161,19 @@
     window.dispatchEvent(new Event("resize")); // tables redraw their cards
     if (name === "friends") window.dispatchEvent(new Event("sp-friends")); // and their players' names
   }
-  function choose(name) { write(ART[read(ALL)] ? ALL : OWN, name); paint(); }
-  // Turning this off keeps the table the player is looking at.
+  function choose(name) {
+    if (each()) write(OWN, name); else { write(EVERY, name); write(ALL, null); }
+    paint();
+  }
+  // Either way, this keeps the background the player is looking at.
   function shareTable(on) {
     var name = current();
-    write(ALL, on ? name : null);
-    if (!on) write(OWN, name);
+    write(EACH, on ? null : "1");
+    if (on) { write(EVERY, name); write(ALL, null); } else write(OWN, name);
     paint();
   }
   paint();
-  window.addEventListener("storage", function (e) { if (e.key === ALL || e.key === OWN || /^sp-cards-/.test(e.key || "")) paint(); });
+  window.addEventListener("storage", function (e) { if (/^sp-table-(?!last)/.test(e.key || "") || /^sp-cards-/.test(e.key || "")) paint(); });
 
   function make(tag, cls, html) {
     var el = document.createElement(tag);
@@ -207,20 +271,28 @@
     // ── Settings
     var called = cards ? "Table settings" : "Game settings";
     var settings = panel("tb-settings", called), body = settings.querySelector(".tb-body"), syncs = [];
-    var tables = make("fieldset", "tb-tables", "<legend>Table</legend>");
-    var now = new Date(), festive = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
-    if (cards) Object.keys(ART).forEach(function (name) {
-      if (name === "christmas" && !festive && current() !== name) return;
-      var label = make("label", "", '<input type="radio" name="sp-table"><img alt="" loading="lazy" width="132" height="84">');
-      var input = label.firstChild;
-      input.value = name;
-      input.onchange = function () { choose(name); };
-      label.lastChild.src = base + "table-art/" + ART[name][1] + "-swatch.webp";
-      label.appendChild(document.createTextNode(ART[name][0]));
-      tables.appendChild(label);
-      syncs.push(function () { input.checked = current() === name; });
+    Object.keys(GROUPS).forEach(function (group) {
+      var tables = make("fieldset", "tb-tables", "<legend></legend><div></div>");
+      tables.firstChild.textContent = group;
+      Object.keys(GROUPS[group]).forEach(function (name) {
+        if (name === "plain" && cards) return;
+        if (name === "christmas" && !festive && current() !== name) return;
+        var art = ART[name][1], label = make("label", "", '<input type="radio" name="sp-table">');
+        var input = label.firstChild;
+        input.value = name;
+        input.onchange = function () { choose(name); };
+        if (art) {
+          var img = make("img");
+          img.alt = ""; img.loading = "lazy"; img.width = 132; img.height = 84;
+          img.src = base + "table-art/" + (art[0] === "#" ? "tiles/" + name : art) + "-swatch.webp";
+          label.appendChild(img);
+        } else label.appendChild(make("span", "tb-" + name, name === "mix" ? svg("mix") : ""));
+        label.appendChild(document.createTextNode(ART[name][0]));
+        tables.lastChild.appendChild(label);
+        syncs.push(function () { input.checked = current() === name; });
+      });
+      body.appendChild(tables);
     });
-    if (cards) body.appendChild(tables);
 
     function toggle(item) {
       var b = make("button", "tb-switch", "<span></span><i></i>");
@@ -233,7 +305,7 @@
       body.appendChild(b);
       syncs.push(sync);
     }
-    if (cards) toggle({ id: "tb-all", label: "Use this table for every card game", get: function () { return !!ART[read(ALL)]; }, set: shareTable });
+    toggle({ id: "tb-all", label: "Use for every game", note: "Off lets each game keep its own background.", get: function () { return !each(); }, set: shareTable });
     // Audio loads with the page, so look it up when it is needed.
     toggle({
       id: "tb-sound", label: "Sound effects",
@@ -251,6 +323,20 @@
       toggle({ id: "tb-" + item[0], label: item[1], note: item[2], get: function () { return look(item[0]); }, set: function (on) { setLook(item[0], on); } });
     });
     (game.switches || []).forEach(toggle);
+    // Light or dark: the same choice as the button in the page header.
+    var shades = make("div", "tb-shades", '<span id="tb-shades-name">Page colour</span><div class="seg" role="group" aria-labelledby="tb-shades-name"></div>');
+    ["cream", "light", "dark"].forEach(function (shade) {
+      var b = make("button", "", shade[0].toUpperCase() + shade.slice(1));
+      b.type = "button";
+      b.onclick = function () {
+        var header = document.querySelector("[data-theme-toggle]"), turns = 3;
+        while (header && turns-- && document.documentElement.dataset.theme !== shade) header.click();
+        syncs.forEach(function (sync) { sync(); });
+      };
+      shades.lastChild.appendChild(b);
+      syncs.push(function () { b.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === shade)); });
+    });
+    body.appendChild(shades);
     var extra = game.extra && document.querySelector(game.extra);
     if (extra) { body.appendChild(extra); extra.hidden = false; }
 
@@ -308,7 +394,7 @@
       });
     });
     button("help", "How to play", function () { open(help); });
-    button("settings", called, function () { syncs.forEach(function (sync) { sync(); }); open(settings); });
+    button("settings", called, function () { syncs.forEach(function (sync) { sync(); }); open(settings); body.querySelectorAll(".tb-tables :checked").forEach(function (on) { on.parentNode.scrollIntoView({ block: "nearest", inline: "center" }); }); settings.scrollTop = 0; });
     if (game.restart) button("restart", "Restart game", function () { if (game.inPlay()) open(confirm); else restart(); });
     card.appendChild(bar);
   }

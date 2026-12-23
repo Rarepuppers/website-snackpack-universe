@@ -2,6 +2,14 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-23 — Backgrounds for every game
+
+- Table settings and Game settings now offer 26 backgrounds in three groups: Tables, Themes and Plain colours. Twelve pictures and seven colours are new, drawn by `scripts/build-table-tiles.mjs`. “Mix it up” picks a different one each visit.
+- One choice is used for every game with the shared toolbar. Turning off “Use for every game” lets each game keep its own. Card games, Mahjong and Memory Match show the picture on the table; other games show it around the game. Tables already chosen for card games stay as they were.
+- Settings also have the cream, light and dark page colours.
+- Sound effects now start on for new players. A saved choice is kept, class links stay silent, and 2048 is unchanged until its 27 December review.
+- The [games hub](../play/) shows how many people can play each game, and Help me pick suggests one from the games on show.
+
 ## 2026-12-23 — Card tables
 
 - Winning any of the eleven card games now sends a burst of cards over the table with a “You win!” ribbon. It lasts about two seconds, never blocks a tap and stays still when reduced motion is on. Hearts, Spades, Big Two and Thirteen series wins gained the win sound the others had. Sound still starts off; it is in Table settings.

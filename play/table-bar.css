@@ -20,6 +20,27 @@
   [data-table="christmas"] .game-stage .lit-card-table--tableau { --table-art: url("./table-art/christmas-table-tall.webp"); }
 }
 
+/* Repeating backgrounds. table-bar.js sets --bg-art, --bg-fit and --bg-color. */
+[data-tile] .game-stage .lit-card-table {
+  --table-art: var(--bg-art); --table-fit: var(--bg-fit); background-color: var(--bg-color);
+  background-image: radial-gradient(ellipse at 50% 30%, #fff2, #fff0 45%, #0003), var(--bg-art);
+}
+[data-felt] .game-stage .lit-card-table { background-blend-mode: normal, overlay; }
+/* Light backgrounds take dark words and slots. */
+[data-tone="light"] .game-stage .lit-card-table { --table-ink: #2a1c10; --table-marker: #7a2a06; }
+[data-tone="light"] .lit-card-table :is(.sol-empty, .sol-foundation, .fc-empty, .tp-slot, .py-pile:not(:has([class*="-card"]))) { color: #2a1c10; border-color: #2a1c1099; background-color: #fffdf873; }
+/* Words get a quiet backing, so a fish or a strawberry never sits under a name. */
+[data-tile]:not([data-felt]) .lit-card-table :is(.tc-info, .climb-label, .climb-by, .bt-suits, .rm-melds-empty, .py-label, .tp-label, .gs-label, .rm-pile > span:last-child:not([class])) { border-radius: 6px; background: var(--label, #10181acc); box-shadow: 0 0 0 4px var(--label, #10181acc); }
+[data-tone="light"] { --label: #fffaf0d9; }
+[data-tile]:not([data-felt]) .lit-card-table :is(.py-label, .tp-label, .gs-label, .rm-melds-empty) { width: fit-content; margin-inline: auto; }
+
+/* ── Behind every other game ── the page around the game is the table. Loose
+   pieces (.on-table) lie on it directly. */
+[data-page] :is(main > section:has(> .shell > .game-stage), .on-table) { background: radial-gradient(ellipse at 50% 20%, #fff2, #fff0 50%, #0003), var(--bg-art) center top / var(--bg-fit) var(--bg-color); }
+[data-page][data-felt] :is(main > section:has(> .shell > .game-stage), .on-table) { background-blend-mode: normal, overlay; }
+[data-page] .on-table { padding-block: 10px; border-radius: 14px; }
+@media (forced-colors: active) { [data-page] :is(main > section:has(> .shell > .game-stage), .on-table) { background: Canvas; } }
+
 /* ── Toolbar ── sits in the slim title strip, so it costs the table no height. */
 body:has(.tb-bar) .page-hero-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 52px; padding-block: 3px; }
 /* A long name wraps. The icons drop below it only when enlarged text needs the width. */
@@ -156,14 +177,25 @@ html[data-numbers="large"] [class*="-card"] > .r { scale: 1.26; transform-origin
 .tb-body ul { margin: 0 0 14px; padding-left: 1.2em; }
 .tb-body li { margin: 7px 0; }
 
-.tb-tables { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 10px; margin: 0 0 14px; padding: 0; border: 0; }
+.tb-tables { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; }
+.tb-tables:not(.tb-backs) > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 10px; }
 .tb-tables legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+@media (max-width: 560px) {
+  .tb-tables:not(.tb-backs) > div { display: flex; gap: 10px; margin-inline: -20px; padding: 6px 20px; overflow-x: auto; scrollbar-width: none; }
+  .tb-tables:not(.tb-backs) label { flex: 0 0 82px; }
+}
 .tb-tables label { position: relative; display: block; font-size: .82rem; font-weight: 600; line-height: 1.25; text-align: center; cursor: pointer; }
 .tb-tables input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tb-tables label > span { display: grid; place-items: center; aspect-ratio: 11/7; margin-bottom: 5px; border-radius: 11px; }
+.tb-mix { background: conic-gradient(#5a2130 25%, #1c6b68 0 50%, #dcb27a 0 75%, #2f5583 0); color: #fff; }
+.tb-mix svg { width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: #1b1512d9; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-plain { border: 1.5px dashed var(--line-strong); }
 .tb-tables img { display: block; width: 100%; height: auto; aspect-ratio: 11/7; margin-bottom: 5px; border-radius: 11px; }
-.tb-tables input:checked + img { box-shadow: 0 0 0 2px var(--surface-strong), 0 0 0 5px var(--accent); }
-.tb-tables input:focus-visible + img { box-shadow: 0 0 0 2px var(--surface-strong), 0 0 0 6px var(--ink); }
+.tb-tables input:checked + * { box-shadow: 0 0 0 2px var(--surface-strong), 0 0 0 5px var(--accent); }
+.tb-tables input:focus-visible + * { box-shadow: 0 0 0 2px var(--surface-strong), 0 0 0 6px var(--ink); }
 
+.tb-shades { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; border-top: 1px solid var(--line); font-weight: 600; }
+.tb-shades .seg button { min-height: 44px; }
 .tb-switch {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 54px;
   padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit;

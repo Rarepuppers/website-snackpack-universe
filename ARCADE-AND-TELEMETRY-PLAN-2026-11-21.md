@@ -80,7 +80,8 @@ Reject for the apps: the website title bar, Share and the wide-screen layout. St
 | --- | --- |
 | One settings panel that follows the player | Done with step 4. Faster animations, four-colour suits and large numbers apply to all eleven card games. |
 | Illustrated court cards | Done with existing portraits, under the optional SnackPack characters setting. Purpose-drawn courts are Codex batch 3 in the [art brief](CODEX-ASSET-BRIEF-2026-10-17.md). |
-| Help me pick, and player counts on game tiles | Yes, small hub change, ready to start. |
+| Help me pick, and player counts on game tiles | Done 23 December 2026. |
+| Backgrounds in Tables, Themes and Plain colours, shared by every game | Done 23 December 2026, in our own art. 2048 joins after its 27 December review, with sound on by default. |
 | Friends online in most games | Choose one at a time. Hearts or Spades first, only if Thirteen rooms are used at the January read. |
 | Take-turns-anytime games, badges, more languages | Not now. Large builds without evidence of demand here. |
 | A start screen before each game | No. Our games open ready to play. |

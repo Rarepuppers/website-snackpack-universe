@@ -51,15 +51,20 @@ test("lilyhook-bay: sound follows the arcade setting both ways", tag, async ({ p
   test.slow();
   const game = await open(page);
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("bobberbay_save_v1") || "{}").settings?.sound);
-  await expect.poll(saved).toBe(false);
+  const muted = () => page.evaluate(() => window.SnackPackAudio.isMuted());
+  expect(await muted()).toBe(false); // on for new players
   await page.getByRole("button", { name: "Game settings" }).click();
   await page.locator("#tb-sound").click();
   await page.keyboard.press("Escape");
-  await expect.poll(saved).toBe(true);
+  await expect.poll(saved).toBe(false);
   await expect(page.locator(".sp-pause-overlay.is-open")).toHaveCount(0); // at the pier it carries on
   await game.locator("#btn-settings").click();
   await game.locator('[data-t="sound"]').click();
-  await expect.poll(() => page.evaluate(() => window.SnackPackAudio.isMuted())).toBe(true);
+  await expect.poll(saved).toBe(true);
+  await expect.poll(muted).toBe(false);
+  await game.locator('[data-t="sound"]').click();
+  await expect.poll(saved).toBe(false);
+  await expect.poll(muted).toBe(true);
 });
 
 test("lilyhook-bay: progress shows on the page, and a new fish can be shared", tag, async ({ page, context }) => {
@@ -69,8 +74,8 @@ test("lilyhook-bay: progress shows on the page, and a new fish can be shared", t
   await page.locator("#lb-start").click();
   await expect(page.locator("#lb-cover")).toBeHidden({ timeout: 25000 });
   await other.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("bobberbay_save_v1"));
-    save.guide.koi = { n: 1, best: 1 }; save.pearls = 42; save.casts = 1;
+    const save = JSON.parse(localStorage.getItem("bobberbay_save_v1") || "{}");
+    save.guide = { ...save.guide, koi: { n: 1, best: 1 } }; save.pearls = 42; save.casts = 1;
     localStorage.setItem("bobberbay_save_v1", JSON.stringify(save));
   });
   await expect(page.locator("#lb-fish")).toHaveText("1/10");

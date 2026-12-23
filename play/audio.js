@@ -47,13 +47,16 @@
   var script = document.currentScript;
   var base = new URL(".", script ? script.src : window.location.href);
   var storageKey = "snackpack.arcade.audio.muted.v1";
-  // Quiet by default. A player must explicitly opt in once; the preference is
-  // then remembered for every arcade game.
-  var muted = true;
+  // On for new players; browsers still keep quiet until the first tap. Class
+  // links stay silent, and so does 2048 until its 27 December 2026 review, so
+  // that sound does not change what the review is measuring. Either choice is
+  // remembered for every arcade game.
+  var quiet = /[?&]classroom=1(&|$)/.test(location.search) || /^\/play\/2048\//.test(location.pathname);
+  var muted = quiet;
 
   try {
     var savedMuted = localStorage.getItem(storageKey);
-    muted = savedMuted == null ? true : savedMuted === "1";
+    muted = savedMuted == null ? quiet : savedMuted === "1";
   } catch (error) {}
 
   // Per-name pool of Audio elements, plus the timestamp of the last trigger.
