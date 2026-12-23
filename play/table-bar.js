@@ -145,7 +145,8 @@
       // Only the backdrop itself is the dialog element; content is its children.
       box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
       // Keys typed in a panel must not steer, fire or fill squares behind it.
-      box.addEventListener("keydown", function (e) { e.stopPropagation(); });
+      // Focus lingers here for a frame after closing; those keys are the game's.
+      box.addEventListener("keydown", function (e) { if (box.open) e.stopPropagation(); });
       box.addEventListener("close", function () { release(); if (game.onClose) game.onClose(); });
       document.body.appendChild(box);
       return box;
