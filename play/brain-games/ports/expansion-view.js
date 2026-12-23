@@ -1,7 +1,24 @@
+import {describe,readTallies,tally} from './record.js'
 // The app and browser render the same legal actions and positions.
+const id=document.body.dataset.game
+const recordKey='sp.port.'+id+'.record.v1'
+const keeps=['yukon-solitaire','cribbage'].includes(id)
+function records(){
+  try{return readTallies(localStorage.getItem(recordKey))}catch{return {}}
+}
 export function create({el,table,moves,stats,status,play,later,finish,button,card,portrait},engine){
+  // A finished game counts once, as its last move is played. Reloading the result does not.
+  function advance(next,human){
+    const end=keeps&&engine.view(next,()=>{}).end
+    if(end){
+      const all=records()
+      all[next.mode]=tally(id,next.mode,all[next.mode],next,end)
+      try{localStorage.setItem(recordKey,JSON.stringify(all))}catch{}
+    }
+    play(next,human)
+  }
   function draw(state){
-    const scene=engine.view(state,play)
+    const scene=engine.view(state,advance)
     const {layout,rows}=scene
     table.className='expansion '+(layout||'dice')
     if(scene.seat!=null)portrait(stats,scene.seat)
@@ -29,7 +46,12 @@ export function create({el,table,moves,stats,status,play,later,finish,button,car
       const strip=el(area,'div','strip')
       row.forEach((k,j)=>cell(strip,k,i+'-'+j))
     })
-    if(scene.end)return finish(scene.end)
+    if(scene.end){
+      finish(scene.end)
+      const results=keeps&&describe(id,records()[state.mode])
+      if(results)el(status,'small','results',results)
+      return
+    }
     scene.actions.forEach((k,i)=>cell(moves,k,'a-'+i,true))
     if(scene.cpu)later(scene.cpu,700)
   }

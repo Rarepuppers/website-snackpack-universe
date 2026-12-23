@@ -2,6 +2,12 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — Yukon and Cribbage
+
+- [Yukon Solitaire](../play/brain-games/yukon-solitaire/) has a Hint button, sends a card home on a second tap and says when no moves are left.
+- [Cribbage](../play/brain-games/cribbage/) deals your hand sorted by rank.
+- Both show your results on this device after a game: deals solved and fewest moves in Yukon, and games won in Cribbage. The rules and results come from the same source as the Brain Games apps.
+
 ## 2026-12-23 — A quiet tip line
 
 - After a finished game, the share card can carry one line offering a tip. It needs three finished games first, appears at most once a week across the arcade and never in the same week as an app suggestion. “Not now” rests it for 30 days, “Don’t ask again” ends it, and opening any arcade tip link rests it for a year on that browser.

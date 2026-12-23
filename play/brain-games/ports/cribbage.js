@@ -45,7 +45,7 @@ export function pegScore(stack) {
 }
 export function start(mode = 'cpu', dealer = 1, scores = [0, 0]) {
     const cards = deck();
-    return { mode, dealer, scores, hands: [cards.slice(0, 6), cards.slice(6, 12)], cut: cards[12], crib: [],
+    return { mode, dealer, scores, hands: [cards.slice(0, 6).sort((a, b) => a.rank - b.rank || 'CDSH'.indexOf(a.suit) - 'CDSH'.indexOf(b.suit)), cards.slice(6, 12)], cut: cards[12], crib: [],
         remaining: [], stack: [], selected: [], phase: 'discard', turn: 1 - dealer,
         passed: -1, last: -1, count: 0, note: '' };
 }
