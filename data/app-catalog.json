@@ -386,5 +386,19 @@
     "pitch": "Bank a shot past the whisks, hit the last gold peg and aim for the ×5 basket.",
     "free": "Play 12 Bakery Hills stages, Practice and the Daily Board. Beat the Clockwork Oven to earn Oven Return.",
     "extra": "Full Game adds 30 campaign stages, three more Encores to earn and Endless Rush."
+  },
+  {
+    "slug": "scribble-parade",
+    "caption": "Colour and play",
+    "name": "Scribble Parade",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/corgi.webp",
+    "searchDescription": "Colour a pal and bring it to life at a 3D picnic. Coming to iPhone, iPad and Android.",
+    "pitch": "Draw a heart on a pal and watch it jump off the page.",
+    "free": "Five pals, four gifts, twelve drawings and a daily bonus.",
+    "extra": "Full Game opens all 22 pals and portraits, 58 drawings, 13 gifts and four places."
   }
 ]
