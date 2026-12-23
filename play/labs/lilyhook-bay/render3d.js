@@ -944,8 +944,6 @@ export function createRenderer(canvas, opts = {}) {
     bowl: bowlShape,
     galleon: () => boxShape(5.6, 3.4, 2.6, "#8a5a34", (g, b) => {
       const stand = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.6, 0.35, b.d + 0.5), std("#6a4428")); stand.position.y = b.bottom - 0.18; g.add(stand);
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), std("#2a2a30", { side: THREE.DoubleSide })); flag.position.set(b.w / 2 - 0.4, b.top + 0.85, -b.d / 2); g.add(flag);
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 5), std("#6a4428")); mast.position.set(b.w / 2 - 0.05, b.top + 0.6, -b.d / 2); g.add(mast);
     }),
     zen: () => boxShape(5, 3, 2.4, "#c8b070", (g, b) => {
       const stalks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), std("#a8c060"), 6);
