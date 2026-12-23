@@ -1,3 +1,4 @@
+import {resident,residentSwim} from "./residents.js";
 import {specimen,profiles,ids} from "./specimens.js";
 import {aquarium} from "./aquarium.js";
 import {findMesh} from "./finds.js";
@@ -40,7 +41,7 @@ export function createRenderer(canvas, opts = {}) {
   /* ---------------- fish ---------------- */
   const art = lilyArt(window.LilyhookArt,low);
   const originalSwim=art.swim;
-  art.swim=id=>profiles[ids.indexOf(id)]||originalSwim(id);
+  art.swim=id=>profiles[ids.indexOf(id)]||residentSwim(id)||originalSwim(id);
   const tier=value=>typeof value==="boolean"?(value?2:0):(value??0);
   const fishGeo = {}, fishMat = {}, glowMats = [];
   function speciesKey(sp, rare) {
@@ -68,7 +69,7 @@ export function createRenderer(canvas, opts = {}) {
   }
   function geoFor(sp, rare, animate=false) {
     const k = speciesKey(sp, rare)+(animate?":tank":"");
-    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = (s?.spot || sp==="bass")?bonusGeometry(sp,tier(rare)):ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2); }
+    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = s?.spot && resident(sp,tier(rare),low,animate) || (s?.spot || sp==="bass"?bonusGeometry(sp,tier(rare)):ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2)); }
     return fishGeo[k];
   }
   // Glowing fish draw after the darkness veil, so they shine in the deep.
@@ -994,12 +995,17 @@ export function createRenderer(canvas, opts = {}) {
       }
       case "coralarch": {
         // Weathered limestone, thicker at the feet, with coral on its shoulders.
-        const rock = std("#b79a86", { flatShading: true }), pale = std("#cdb29a", { flatShading: true });
-        for (let i = 0; i <= 16; i++) {
-          const a = i / 16 * Math.PI, foot = Math.abs(Math.cos(a)), w = 0.15 + 0.12 * foot * foot + 0.03 * Math.sin(i * 5);
-          const m = add(new THREE.DodecahedronGeometry(1, 1), i % 3 ? rock : pale, Math.cos(a) * 0.56 + 0.03 * Math.sin(i * 3), 0.08 + Math.sin(a) * 0.74, 0.04 * Math.cos(i * 4), i, i * 2, 0);
-          m.scale.set(w * 1.1, w, w * 1.15);
+        const rock = std("#c3a48e"), arc = [];
+        for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; arc.push(new THREE.Vector3(Math.cos(a) * 0.56, Math.sin(a) * 0.74, 0)); }
+        const stone = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 36, 1, 14), sp = stone.attributes.position, sn = stone.attributes.normal;
+        for (let i = 0; i < sp.count; i++) {
+          const nx = sn.getX(i), ny = sn.getY(i), nz = sn.getZ(i), cx = sp.getX(i) - nx, cy = sp.getY(i) - ny, foot = 1 - Math.min(1, cy / 0.74);
+          const w = 0.165 + 0.1 * foot * foot + 0.022 * Math.sin(cx * 13 + nz * 2) + 0.014 * Math.sin(cy * 19 + nx * 3);
+          sp.setXYZ(i, cx + nx * w, cy + ny * w, nz * w * 1.05);
         }
+        stone.computeVertexNormals();
+        add(stone, rock, 0, 0.06, 0);
+        for (const [x, y, z, r] of [[-0.6, 0.04, 0.12, 0.2], [0.62, 0.03, 0.14, 0.22], [0.4, 0.0, 0.24, 0.11], [-0.36, 0.0, 0.22, 0.1]]) add(new THREE.SphereGeometry(r, 14, 9), std("#d3b8a2"), x, y, z).scale.set(1.15, 0.72, 0.9);
         const tones = [M, std("#f4b860"), std("#a98bd6"), std("#f3a9a0")];
         for (const [a, n, t, z] of [[0.35, 4, 0, 0.16], [0.95, 5, 1, 0.08], [1.5, 5, 0, -0.04], [2.05, 4, 2, 0.1], [2.75, 5, 3, 0.17]]) {
           const x = Math.cos(a) * 0.62, y = 0.12 + Math.sin(a) * 0.86;
