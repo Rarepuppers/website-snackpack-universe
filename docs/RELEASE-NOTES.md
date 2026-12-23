@@ -31,6 +31,12 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 - Clear faces, Colour patterns and SnackWords hard mode moved to Game settings. Minesweeper's middle level is now called Medium.
 - Sudoku no longer offers to resume a board nobody had started.
 
+## 2026-12-23 — Lilyhook Bay joins the arcade
+
+- [Lilyhook Bay](../play/lilyhook-bay/) now has a full arcade page: title bar, pause, full screen, sharing, how to play, questions, its own tile and share card.
+- The game loads when the player presses Go fishing. Progress saved before this change carries on.
+- Sound starts off, like the other arcade games, and follows the arcade sound setting.
+
 ## 2026-12-23 — Action, soccer and timed games
 
 - Nineteen more games have the shared title bar: share, how to play, settings and restart. They are [Pinball](../play/pinball/), [Asteroid Destroyer](../play/asteroid-destroyer/), [Brick Breaker](../play/brick-breaker/), [Cascade](../play/cascade/), [Flappy Snacky](../play/flappy-snacky/), [Snacky Worm](../play/snacky-worm/), [Table Tennis](../play/table-tennis/), the eight soccer skill games, [Soccer Trivia Sprint](../play/soccer-trivia-sprint/), [Flag Frenzy](../play/flag-frenzy/), [Fact Sprint](../play/math-facts/) and [Snack Typer](../play/typing/).
