@@ -1,0 +1,25 @@
+// The sticky site header must stay on top of the game while the page scrolls.
+//
+// The pause overlay work lifted every game's toolbar to z-index 45 so the
+// resume button stays above the overlay. With no stacking context on the stage,
+// that 45 also beat the header's 20, so on every game page the score chips and
+// option buttons slid over the header as you scrolled. `.game-stage` now
+// isolates its own stack.
+//
+// Scroll each toolbar up under the header and ask the browser which element is
+// on top at the point where the two overlap.
+
+export async function checkHeader(page, slug, bad) {
+  const r = await page.evaluate(() => {
+    const header = document.querySelector(".topbar");
+    const chip = document.querySelector(".game-stage .game-toolbar .readout-chip, .game-stage .game-toolbar button");
+    if (!header || !chip) return "skip";
+    const hh = header.getBoundingClientRect().height;
+    const c = chip.getBoundingClientRect();
+    window.scrollTo(0, c.top + window.scrollY - hh / 2);
+    const now = chip.getBoundingClientRect();
+    const el = document.elementFromPoint(now.left + now.width / 2, hh / 2);
+    return el && el.closest(".topbar") ? "ok" : (el ? el.tagName + "." + String(el.className).split(" ")[0] : "nothing");
+  });
+  if (r !== "ok" && r !== "skip") bad.push(`${slug}: ${r} drawn over the header`);
+}

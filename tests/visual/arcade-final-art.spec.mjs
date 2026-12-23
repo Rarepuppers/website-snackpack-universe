@@ -9,7 +9,10 @@ const selectors = [".bg-board", ".cs-layout", ".tc-table", ".tc-table", "#rm-han
 
 for (const [i, selector] of selectors.entries()) {
   const slug = games[i];
-  for (const width of [320, 390, 1280]) {
+  // Only the target game sets up distinct left and right edge shots.
+  // For the others, measure the active board at both phone widths in one session.
+  const edgeShots = slug === "target-shooting-arena";
+  for (const width of edgeShots ? [320, 390, 1280] : [320, 1280]) {
     test(slug + " board at " + width, { tag: "@game-" + slug }, async ({page}) => {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
@@ -73,12 +76,16 @@ for (const [i, selector] of selectors.entries()) {
         if (slug !== "target-shooting-arena") expect((await pixels()) !== before).toBe(true);
         if (slug === "crossbar-challenge") await expect(page.locator("#cb-status")).toContainText(/hit|clipped/i);
       }
-      const box = await board.boundingBox();
-      if (slug === "table-tennis" || slug === "asteroid-destroyer") {
-        expect(Math.abs(box.width - box.height * 390 / 680)).toBeLessThan(1);
+      for (const size of width === 320 && !edgeShots ? [320, 390] : [width]) {
+        if (size !== width) await page.setViewportSize({width: size, height: 900});
+        await expect(board).toBeVisible();
+        const box = await board.boundingBox();
+        if (slug === "table-tennis" || slug === "asteroid-destroyer") {
+          expect(Math.abs(box.width - box.height * 390 / 680)).toBeLessThan(1);
+        }
+        expect(box.x).toBeGreaterThanOrEqual(-1);
+        expect(box.x + box.width).toBeLessThanOrEqual(size + 1);
       }
-      expect(box.x).toBeGreaterThanOrEqual(-1);
-      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
       expect(errors).toEqual([]);
     });
   }

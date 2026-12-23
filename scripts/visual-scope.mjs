@@ -102,7 +102,7 @@ export function selection(mode) {
         (/christmas|advent/.test(name + source) || /^(reads|reads-events|reads-pdf-events|reads-discovery)$/.test(name))) return true;
     // Include shared sweeps and suites that reference a game in their fixtures,
     // even when the suite name does not mention the game (e.g. resume).
-    if (slugs.length && /^(arcade-(header|mobile|layout|daily)|brain-offer)$/.test(name)) return true;
+    if (slugs.length && /^(arcade-(mobile|layout|daily)|brain-offer)$/.test(name)) return true;
     return slugs.some(slug => (name + ' ' + source).includes(slug));
   });
   if (!files.length) throw Error('No specs selected');

@@ -180,6 +180,9 @@ jobs:
       - name: Verify generated app listings and campaign links
         run: node scripts/build-app-catalog.mjs --check
 
+      - name: Check Thirteen practice solutions
+        run: node scripts/check-thirteen-practice.mjs
+
       - name: Check browser test selection
         run: node scripts/visual-scope.test.mjs
 

@@ -1,3 +1,4 @@
+import { checkHeader } from "./helpers/header.mjs";
 import { test, expect } from "@playwright/test";
 
 // The board must start on the first screen.
@@ -33,6 +34,7 @@ for (const [label, size] of [["phone", { width: 375, height: 812 }], ["laptop", 
         const b = el.getBoundingClientRect();
         return { top: Math.round(b.top), whole: b.bottom <= innerHeight, shown: Math.round(Math.min(b.bottom, innerHeight) - b.top), vh: innerHeight };
       }, BOARD);
+      if (label === "laptop") await checkHeader(page, slug, bad);
       if (!r) { bad.push(`${slug}: no board element found`); continue; }
       if (r.top >= r.vh || (!r.whole && r.shown < 200)) bad.push(`${slug}: board starts at ${r.top}px, ${r.shown}px visible`);
     }

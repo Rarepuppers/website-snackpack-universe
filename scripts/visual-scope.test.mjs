@@ -36,7 +36,7 @@ for (const changed of ['Game', 'description', 'head']) {
   assert.ok(!metadataOnly(page, page.replace(changed,'Other')));
 }
 for (const [mode, expected] of Object.entries({
-  'game-thirteen': ['arcade-thirteen','thirteen-practice','resume','arcade-header','arcade-layout','arcade-mobile','arcade-keyboard','site-events'],
+  'game-thirteen': ['arcade-thirteen','thirteen-practice','resume','arcade-layout','arcade-mobile','arcade-keyboard','site-events'],
   'game-solitaire': ['klondike-controls','arcade-verified-deals','arcade','resume'],
   'game-2048': ['arcade-2048-art','arcade-2048-sizes','arcade-resume'],
   'game-sudoku': ['arcade-faq','arcade-keyboard'],

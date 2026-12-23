@@ -39,6 +39,8 @@ test("2048: a run survives a reload", { tag: "@game-2048" }, async ({ page }) =>
   expect(tiles.length).toBeGreaterThan(0);
 
   await waitForSave(page);
+  // Legacy 4x4 progress must keep the default variant key.
+  expect(await page.evaluate(() => localStorage.getItem("sp_2048_save_default"))).toBeTruthy();
   await page.reload();
 
   const prompt = page.locator(".sp-resume");

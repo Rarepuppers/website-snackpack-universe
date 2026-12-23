@@ -53,16 +53,6 @@ test("the daily gives everyone the same tiles, has no undo, and counts when the 
   expect(Object.keys(await page.evaluate(() => window.SnackPackDaily.state().games))).toContain("2048");
 });
 
-test("an existing 4x4 save still resumes (variant unchanged)", async ({ page }) => {
-  await page.goto("/play/2048/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  for (const k of ["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) await page.keyboard.press(k);
-  await page.waitForTimeout(1200);
-  const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("2048") && k.includes("save")));
-  expect(keys.some((k) => k.endsWith("_default"))).toBe(true);
-});
-
 test("a scoreless move saves, and switching sizes offers the old board", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.999; window.SP_EVENTS_DEBUG = []; });
   await page.goto("/play/2048/");
