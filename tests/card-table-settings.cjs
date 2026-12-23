@@ -124,14 +124,14 @@ async function check(browser, base, slug, width) {
   if (await page.locator('.tb-backs').count()) {
     await page.locator('.tb-backs input[value=snackpack-gold]').check();
     assert.match(await page.locator('.game-stage').evaluate((e) => e.style.getPropertyValue('--sp-card-back')), /snackpack-gold/);
-  } else assert(/hearts|spades/.test(slug), 'card backs offered');
+  } else assert.fail('card backs offered');
   const sound = page.locator('#tb-sound'), heard = await sound.getAttribute('aria-checked');
   await sound.click();
   assert.notEqual(await sound.getAttribute('aria-checked'), heard, 'sound switch');
   // A table chosen here stays here, until it is shared with every card game.
   const pick = game.table === 'burgundy' ? 'green' : 'burgundy', file = pick === 'green' ? 'classic-felt' : 'burgundy-baize';
   await page.locator(`.tb-tables input[value=${pick}]`).check();
-  assert.match(await art(), new RegExp(file + (width < 500 && !/hearts|spades/.test(slug) ? '-tall' : '-wide')));
+  assert.match(await art(), new RegExp(file + (width < 500 ? '-tall' : '-wide')));
   await page.keyboard.press('Escape');
   await page.reload();
   assert.equal(await table(), pick, 'table remembered');

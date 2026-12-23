@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="../lit-card-table.css">
 <link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../trick-table.css">
 <script src="../table-bar.js" data-table="burgundy"></script>
 <script type="application/ld+json">
 {
@@ -126,7 +128,7 @@
 <!-- /theme:generated -->
 <style>
 #hc-trick .tc-card:first-child { outline: 3px solid #ffd570; }
-.hc-lead { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 3px; background: #fff2c5; color: #35250e; border-radius: 8px; padding: 2px 5px; font-size: 12px; font-weight: 800; }
+.hc-lead { grid-area: trick; justify-self: start; z-index: 1; display: inline-flex; align-items: center; gap: 3px; background: #fff2c5; color: #35250e; border-radius: 8px; padding: 2px 5px; font-size: 12px; font-weight: 800; }
 .hc-lead .card-suit-icon { width: 16px; }
 </style>
 </head>
@@ -169,7 +171,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Hearts is played by choosing cards from your hand, and each card is its own button — cards you may not play are disabled — so keyboard-grid.js roving focus does not apply. Tab moves between cards and Enter or Space plays one. Every other control is reachable by Tab." style="max-width:600px;">
+      <div class="game-stage" data-no-keyboard-reason="Hearts is played by choosing cards from your hand, and each card is its own button — cards you may not play are disabled — so keyboard-grid.js roving focus does not apply. Tab moves between cards and Enter or Space plays one. Every other control is reachable by Tab.">
         <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Round</span><b id="hc-round">1</b></span>
@@ -193,16 +195,18 @@
         <p class="game-status" id="hc-status" aria-live="polite">Pick three cards to pass.</p>
 
         <div class="game-board-wrap" style="display:block;">
-          <div class="tc-table lit-card-table" id="hc-table">
-            <div class="tc-seat tc-north" id="hc-seat-2"></div>
-            <div class="tc-seat tc-west" id="hc-seat-1"></div>
+          <div class="tc-table trick-table big-table lit-card-table lit-card-table--tableau" id="hc-table">
+            <div class="tc-seat tc-north" id="hc-seat-2"><div class="tc-info"></div><div class="tc-fan" aria-hidden="true"></div></div>
+            <div class="tc-seat tc-west" id="hc-seat-1"><div class="tc-info"></div><div class="tc-fan" aria-hidden="true"></div></div>
             <div class="tc-trick" id="hc-trick" aria-label="Cards on the table" role="group"></div>
-            <div class="tc-seat tc-east" id="hc-seat-3"></div>
-            <div class="tc-seat tc-you" id="hc-seat-0"></div>
+            <div class="tc-seat tc-east" id="hc-seat-3"><div class="tc-info"></div><div class="tc-fan" aria-hidden="true"></div></div>
+            <div class="tc-center">
+              <div id="hc-summary"></div>
+              <div class="tc-actions" id="hc-actions"></div>
+            </div>
+            <div class="tc-seat tc-you" id="hc-seat-0"><div class="tc-info"></div></div>
+            <div class="tc-hand" id="hc-hand" role="group" aria-label="Your hand"></div>
           </div>
-          <div class="tc-hand" id="hc-hand" role="group" aria-label="Your hand"></div>
-          <div class="tc-actions" id="hc-actions"></div>
-          <div id="hc-summary"></div>
         </div>
       </div>
     </div>
@@ -329,6 +333,7 @@
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/hearts/braingames/";</script>
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
+<script src="../card-motion.js"></script><script src="../card-faces.js"></script><script src="../trick-table.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script>
 (function () {
@@ -583,15 +588,13 @@ function sharpHeartsPlay(state, moves) {
   }
 
   function cardName(c) { return (RANK_WORD[c.r] || c.r) + " of " + SUIT_NAME[c.s]; }
-  function cardHtml(c) { return '<span>' + (RANK[c.r] || c.r) + '</span><span class="card-suit-icon card-suit-icon--' + SUIT_ICON[c.s] + '" aria-hidden="true"></span>'; }
-  function cardEl(c, button) {
-    var el = document.createElement(button ? "button" : "div");
-    el.className = "tc-card" + (c.s === 1 || c.s === 3 ? " is-red" : "");
-    if (button) el.type = "button"; else el.setAttribute("role", "img");
-    el.setAttribute("aria-label", cardName(c));
-    el.innerHTML = cardHtml(c);
-    return el;
-  }
+  // What the next draw should show moving: a fresh deal, or cards passed.
+  var move = {};
+  var table = window.SnackPackTrick({
+    table: $("hc-table"), hand: handEl, trick: trickEl, seats: [0, 1, 2, 3].map(function (p) { return $("hc-seat-" + p); }),
+    name: cardName, seatName: function (p) { return SEAT[p]; },
+    play: function (c) { if (st.phase === "passing") togglePick(c); else humanPlay(c); }
+  });
   function setStatus(t, kind) { statusEl.textContent = t; statusEl.className = "game-status" + (kind ? " game-status--" + kind : ""); }
 
   function render() {
@@ -602,9 +605,8 @@ function sharpHeartsPlay(state, moves) {
       var seat = $("hc-seat-" + p);
       seat.className = "tc-seat " + ["tc-you", "tc-west", "tc-north", "tc-east"][p] + (st.turn === p && st.phase === "playing" ? " is-turn" : "");
       var sub = [];
-      if (st.phase !== "passing") sub.push("+" + st.roundPts[p] + " this round");
-      if (p) sub.push(st.hands[p].length + " cards");
-      seat.innerHTML = '<span class="tc-name">' + SEAT[p] + "</span><b>" + st.totals[p] + '</b><span class="tc-sub">' + sub.join(" · ") + "</span>";
+      sub.push("+" + st.roundPts[p] + " this round");
+      seat.querySelector(".tc-info").innerHTML = '<span class="tc-name">' + SEAT[p] + "</span><b>" + st.totals[p] + '</b><span class="tc-sub">' + sub.join(" · ") + "</span>";
       seat.setAttribute("aria-label", SEAT[p] + ": " + st.totals[p] + " points, " + st.roundPts[p] + " this round" + (p ? ", " + st.hands[p].length + " cards left" : ""));
     }
     var oldLead = $("hc-lead");
@@ -618,25 +620,17 @@ function sharpHeartsPlay(state, moves) {
       lead.innerHTML = 'Lead <span class="card-suit-icon card-suit-icon--' + SUIT_ICON[first.c.s] + '"></span>';
       trickEl.parentElement.appendChild(lead);
     }
-    trickEl.innerHTML = "";
-    st.trick.forEach(function (e) { var c = cardEl(e.c, false); c.classList.add("tc-at-" + e.p); c.setAttribute("aria-label", SEAT[e.p] + ": " + cardName(e.c)); trickEl.appendChild(c); });
-
-    // Hand
-    handEl.innerHTML = "";
-    var legal = st.phase === "playing" && st.turn === 0 && !busy ? legalMoves(st, 0) : [];
-    st.hands[0].forEach(function (c) {
-      var b = cardEl(c, true);
-      var isPicked = picked.some(function (x) { return same(x, c); });
-      if (st.phase === "passing") {
-        b.classList.toggle("is-picked", isPicked);
-        b.setAttribute("aria-pressed", String(isPicked));
-        b.addEventListener("click", function () { togglePick(c); });
-      } else {
-        b.disabled = !legal.some(function (x) { return same(x, c); });
-        b.addEventListener("click", function () { humanPlay(c); });
+    var yours = st.phase === "playing" && st.turn === 0 && !busy, legal = yours ? legalMoves(st, 0) : [];
+    var fresh = st.firstTrick && st.hands[0].length === 13 && st.phase === "playing" && st.received || [];
+    table.draw(Object.assign({
+      hand: st.hands[0], trick: st.trick, counts: st.hands.map(function (h) { return h.length; }), winner: st.lastTrick && st.lastTrick.winner,
+      card: function (c) {
+        function among(list) { return list.some(function (x) { return same(x, c); }); }
+        if (st.phase === "passing") return { picked: among(picked) };
+        return { disabled: !among(legal), dim: yours && !among(legal), fresh: among(fresh) };
       }
-      handEl.appendChild(b);
-    });
+    }, move));
+    move = {};
 
     actionsEl.innerHTML = "";
     if (st.phase === "passing") {
@@ -663,19 +657,23 @@ function sharpHeartsPlay(state, moves) {
   function togglePick(c) {
     var i = picked.findIndex(function (x) { return same(x, c); });
     if (i >= 0) picked.splice(i, 1); else if (picked.length < 3) picked.push(c);
+    if (window.SnackPackAudio) window.SnackPackAudio.play("pickup");
     setStatus(picked.length < 3 ? "Pick " + (3 - picked.length) + " more card" + (3 - picked.length === 1 ? "" : "s") + " to pass " + st.passDir + "." : "Ready — pass them " + st.passDir + ".");
     render();
   }
   function doPass() {
     if (picked.length !== 3) return;
+    var off = passOffset(st.passDir);
     applyPass(st, picked, Math.random);
+    move = { to: off, from: (4 - off) % 4 };
     picked = [];
-    var got = (st.received || []).map(cardName).join(", ");
+    var got = (st.received || []).map(function (c) { return (RANK[c.r] || c.r) + "♣♦♠♥"[c.s]; }).join(", ");
     setStatus("You received " + got + ". " + (st.turn === 0 ? "You lead the 2 of clubs." : SEAT[st.turn] + " leads."));
     render(); save();
     run();
   }
   function afterDeal() {
+    move = { deal: true };
     if (st.phase === "passing") setStatus("Round " + st.round + ": pick three cards to pass " + st.passDir + ".");
     else setStatus("Round " + st.round + ": no pass this time. " + (st.turn === 0 ? "You lead the 2 of clubs." : SEAT[st.turn] + " leads."));
     render(); save();
@@ -787,7 +785,7 @@ function sharpHeartsPlay(state, moves) {
       variant: function () { return daily ? "daily-" + dailyNumber() : level + "-" + target; },
       serialize: function () { return JSON.parse(JSON.stringify(st)); },
       validate: validSave,
-      restore: function (p) { clearTimeout(timer); st = p; picked = []; busy = false; setStatus("Saved game restored."); render(); return true; },
+      restore: function (p) { clearTimeout(timer); st = p; picked = []; busy = false; setStatus("Saved game restored."); move = { deal: true }; render(); return true; },
       isActive: function () {
         var anyPlayed = st.round > 1 || st.phase !== "passing" || st.totals.some(Boolean);
         return anyPlayed && !busy && (st.phase === "passing" || st.phase === "roundover" || (st.phase === "playing" && st.turn === 0));
