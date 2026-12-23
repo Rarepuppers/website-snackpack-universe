@@ -40,6 +40,35 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 
 45 main-layout pages still have the old header. Ship one step at a time with the scoped checks. Hold a step if first moves or finishes fall for the games already changed, and avoid changing 2048 or Klondike's opening again before the 27 December review.
 
+**Thirteen follow-up — accepted 23 December**
+
+Compared by playing [their Thirteen](https://mygamecloset.com/thirteen) at desktop and phone size. Ours already has more to play: online tables, eight lessons, eight challenges, a daily deal, a three-deal series and two rule sets. Theirs explains each moment better. Do this before step 5, because Thirteen is our strongest search game.
+
+| # | Change | Decision | Done when |
+| --- | --- | --- | --- |
+| T1 | Rename "Show legal move" to Hint and suggest a good play. Today it offers the first legal match | Accept | It suggests what the Sharp computer would play, and never breaks a pair or run when an equal play exists |
+| T2 | Play button names the selection, such as "Play 3-card run". An invalid selection says why | Accept | Every play type and the common mistakes have a label or reason |
+| T3 | Say "Nothing beats this" and highlight Pass when there is no legal reply | Accept | Shown without pressing Hint, in practice and online. Never passes for the player |
+| T4 | Announce chops and passes beside the player who made them | Accept | Readable at Fast speed and by screen readers |
+| T5 | Move the three-deal series into the options panel | Accept | Chosen beside level and rules. Old saves still open |
+| T6 | SnackPack characters with names instead of CPU 1, 2 and 3 | Accept, second release | Uses existing character art. Online players keep their own names |
+| T7 | Two or three players against the computer | Hold | Changes the deal, the opening rule and computer balance. Reconsider if players ask |
+| T8 | Best of 5, custom matches, start screen, music, novelty tables | Reject | The series covers matches. The rest adds choices before play without evidence of demand |
+| T9 | Their pile in the corner, single-row phone hand | Reject | Our pile is central and our two rows show more of each card |
+
+**The name.** Accept Tiến Lên as a visible second name, not the lead. Heading "Thirteen (13) · Tiến Lên", title bar "Thirteen · Tiến Lên", hub tile "Thirteen (Tiến Lên)". Keep the page title and address: the title already has the name, and changing it would spoil the search comparison. Keep the plain spelling "Tien Len" in the text, since that is what people type. Between 21 November and 20 December, searches naming Tien Len brought at least 14 of the page's 96 clicks. "13" and "thirteen" searches bring more views.
+
+**Brain Games apps.** Accept the feel, reject a straight copy. The website is HTML and the apps are React Native, so movement must be rebuilt. The apps already have the lit tables and card backs. Vol 2 Thirteen already has movement, lessons, challenges, speed and Suggest. From reading the code, not from playing on a phone:
+
+| Order | Volume | Work |
+| --- | --- | --- |
+| 1 | All | One shared card movement part and one card settings group: four-colour suits, large numbers, faster animations. Vols 2 and 3 already store large numbers |
+| 2 | Vol 1 | Dealing and card movement in Hearts, Spades, TriPeaks and Gin Rummy. Solitaire and FreeCell have some; bring them to the same feel |
+| 3 | Vol 2 | Rummy 500 and Golf Solitaire. Add T1–T4 to Thirteen |
+| 4 | Vol 3 | Pyramid, then Spider |
+
+Reject for the apps: the website title bar, Share and the wide-screen layout. Start only after Release 1 is public and items 12–14 of the [accepted app plan](https://github.com/Rarepuppers/snackpack-universe/blob/main/reports/brain-games-polish-plan-2026-12-23.md) are done, and after the 6 January website read. Keep it out of the bug-fix release. Check saves, reduced motion and speed on an older phone, then ask Mark before any store submission.
+
 **Worth adopting from the review**
 
 | Idea | Decision |
