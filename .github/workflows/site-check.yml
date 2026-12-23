@@ -69,6 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      last_bastion_browser: ${{ steps.filter.outputs.last_bastion_browser }}
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
       visual: ${{ steps.filter.outputs.visual }}
       thirteen_page: ${{ steps.filter.outputs.thirteen_page }}
@@ -98,6 +99,7 @@ jobs:
             base=$PUSH_BEFORE
             head=$SHA
           else
+            echo "last_bastion_browser=true" >> "$GITHUB_OUTPUT"
             echo "last_bastion=true" >> "$GITHUB_OUTPUT"
             echo "visual=all" >> "$GITHUB_OUTPUT"
             echo "tilt=true" >> "$GITHUB_OUTPUT"
@@ -107,6 +109,7 @@ jobs:
           files=$(git diff --no-renames --name-only "$base" "$head")
           printf '%s\n' "$files"
           lb=false
+          lb_browser=false
           visual=none
           tilt=false
           beat=false
@@ -116,9 +119,16 @@ jobs:
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
           fi
-          if grep -Eq '^(play/last-bastion/|privacy/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files"; then
+          lb_files=$(grep -E '^(play/last-bastion/|privacy/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files" || true)
+          if [ -n "$lb_files" ]; then
             lb=true
+            # The browser loads the published build. Keep unit and desktop
+            # checks for changes confined to non-browser inputs.
+            if grep -Evq '^(play/last-bastion/(desktop/.*|dev/.*\.test\.ts|.*\.md)|tests/visual/helpers/(game-pages|card-scope|focused-games)\.mjs)$' <<< "$lb_files"; then
+              lb_browser=true
+            fi
           fi
+          echo "last_bastion_browser=$lb_browser" >> "$GITHUB_OUTPUT"
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
           # A merged pull request has already passed the screenshots. A direct
           # push to main still runs them.
@@ -385,10 +395,10 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Check card test selection, Brain Games release files and offline completion events
+      - name: Check game test selection, Brain Games release files and offline completion events
         if: needs.changes.outputs.visual == 'all' && matrix.shard == 1
         run: |
-          node scripts/check-card-scopes.mjs
+          node scripts/check-game-scopes.mjs
           node scripts/build-brain-arcade.cjs --check
           node tests/arcade/release.cjs
           node tests/arcade/unified.cjs
@@ -409,7 +419,7 @@ jobs:
 
   last-bastion-browser:
     needs: changes
-    if: needs.changes.outputs.last_bastion == 'true'
+    if: needs.changes.outputs.last_bastion_browser == 'true'
     # The journeys share one file. Split independent contexts across runners,
     # keeping a single software renderer active per runner.
     strategy:

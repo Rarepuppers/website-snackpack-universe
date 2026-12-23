@@ -20,7 +20,7 @@ const BOARD = [".game-board-wrap", "canvas", "#fc-table", "#gs-cols", ".py-pyram
   "#trivia-options", "#ff-input", ".sw-board", "#sol-table", "#spi-table", "#cw-grid", "#ws-board", "#s-board", ".rm-felt", "#bp-board", "#ch-board", "#ks-board", "#pz-board", "#sk-board", "#ty-text", "#mf-board"];
 
 for (const [label, size] of [["phone", { width: 375, height: 812 }], ["laptop", { width: 1280, height: 800 }]]) {
-  test(`every board starts on the first screen (${label})`, { tag: ["@game-thirteen", "@game-solitaire"] }, async ({ page }) => {
+  test(`every board starts on the first screen (${label})`, { tag: "@game-all" }, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
     const bad = [];
@@ -41,7 +41,7 @@ for (const [label, size] of [["phone", { width: 375, height: 812 }], ["laptop", 
   });
 }
 
-test("Options shows the folded controls and names the current choice", async ({ page }) => {
+test("Options shows the folded controls and names the current choice", { tag: "@game-checkers" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/play/checkers/", { waitUntil: "load" });
   const toggle = page.locator(".sp-options-toggle");
@@ -62,7 +62,7 @@ test("Options shows the folded controls and names the current choice", async ({ 
 // wide at every width — under a comfortable tap size on a phone and tiny in a
 // 640 px desktop stage. The board now scales to its stage; a tap must still
 // select the tile under the finger.
-test("Mahjong tiles scale with the stage and taps still land", async ({ page }) => {
+test("Mahjong tiles scale with the stage and taps still land", { tag: "@game-mahjong" }, async ({ page }) => {
   for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(size);
     await page.goto("/play/mahjong/", { waitUntil: "load" });

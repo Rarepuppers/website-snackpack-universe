@@ -35,7 +35,7 @@ test('guide links and QR codes remain on desktop without JS',async({browser})=>{
 });
 
 for(const [slug,device] of [['table-tennis','Android'],['connect-4','iPhone']]) {
-  test(slug+' keeps replay first, limits store suggestions and honours hide',async({browser})=>{
+  test(slug+' keeps replay first, limits store suggestions and honours hide', { tag: "@game-" + slug }, async({browser})=>{
     const page=await browser.newPage({userAgent:device,viewport:{width:375,height:812}});
     await page.clock.setFixedTime(new Date('2026-12-13T12:00:00'));
     await page.addInitScript(()=>{window.SP_EVENTS_DEBUG=[];});

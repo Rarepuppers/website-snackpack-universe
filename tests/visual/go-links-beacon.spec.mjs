@@ -117,7 +117,7 @@ test("an iPhone visitor stays on Play for an app that is not on the App Store", 
   await context.close();
 });
 
-test("iPhone players only see compatible badges", async ({ browser }) => {
+test("iPhone players only see compatible badges", { tag: ["@game-typing", "@game-flappy-snacky"] }, async ({ browser }) => {
   const { context, page } = await device(browser, IPHONE, true);
   await page.goto("/play/typing/");
   await expect(page.locator(".brain-offer [data-store]:visible")).toHaveAttribute("href", /id6840190050/);

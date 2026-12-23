@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openOptions } from './helpers/options.mjs';
 
 for (const failure of ['suits', 'snacks', 'all']) {
-  test(`Mahjong retains native families when ${failure} artwork fails`, async ({ page }) => {
+  test(`Mahjong retains native families when ${failure} artwork fails`, { tag: "@game-mahjong" }, async ({ page }) => {
     await page.route(/sprites\/(mahjong-suits|snack-symbols)\.(png|webp)/, route => {
       const url = route.request().url();
       if (failure === 'all' || url.includes(failure === 'suits' ? 'mahjong-suits' : 'snack-symbols'))
@@ -25,7 +25,7 @@ for (const failure of ['suits', 'snacks', 'all']) {
   });
 }
 
-test('Mahjong decoded art and the saved Clear faces choice have separate ownership', async ({ page }) => {
+test('Mahjong decoded art and the saved Clear faces choice have separate ownership', { tag: "@game-mahjong" }, async ({ page }) => {
   await page.goto('/play/mahjong/');
   await expect(page.locator('html')).toHaveClass(/sp-mj-art-ready/);
   const glyph = page.locator('.mj-glyph').first();
@@ -38,7 +38,7 @@ test('Mahjong decoded art and the saved Clear faces choice have separate ownersh
 });
 
 for (const slug of ['cascade', 'asteroid-destroyer', 'table-tennis']) {
-  test(`${slug}: phone playfield and essential controls fit, with a landscape focus exit`, async ({ page }) => {
+  test(`${slug}: phone playfield and essential controls fit, with a landscape focus exit`, { tag: "@game-" + slug }, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/play/${slug}/`);
     const field = page.locator('.cs-well, #as-canvas, #tt-canvas');
@@ -81,7 +81,7 @@ for (const slug of ['cascade', 'asteroid-destroyer', 'table-tennis']) {
   });
 }
 
-test('Crossword enlargement keeps 40px cells in a local scroller and retains the active answer', async ({ page }) => {
+test('Crossword enlargement keeps 40px cells in a local scroller and retains the active answer', { tag: "@game-crossword" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/play/crossword/');
   await page.getByRole('button', { name: 'Enlarge grid', exact: true }).click();
@@ -94,7 +94,7 @@ test('Crossword enlargement keeps 40px cells in a local scroller and retains the
 });
 
 for (const slug of ['', 'crossword/']) {
-  test(`Play ${slug || 'hub'} reflows with enlarged text`, async ({ page }) => {
+  test(`Play ${slug || 'hub'} reflows with enlarged text`, { tag: slug ? "@game-crossword" : "@hub" }, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/play/${slug}`);
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -127,7 +127,7 @@ test('featured links fit on phones without a separate quick play strip', async (
   expect(box.y + box.height).toBeLessThan(812);
 });
 
-test('Backgammon enlarged points stay inside a local scroller and remain playable', async ({ page }) => {
+test('Backgammon enlarged points stay inside a local scroller and remain playable', { tag: "@game-backgammon" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/play/backgammon/');
   await page.getByRole('button', { name: 'Enlarge board', exact: true }).click();
@@ -147,7 +147,7 @@ test('Backgammon enlarged points stay inside a local scroller and remain playabl
   await expect(page.locator('.sp-backgammon-viewport')).not.toHaveClass(/sp-backgammon-zoom/);
 });
 
-test('Focus play preserves an existing pause and Escape resumes before exiting', async ({ page }) => {
+test('Focus play preserves an existing pause and Escape resumes before exiting', { tag: "@game-asteroid-destroyer" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/play/asteroid-destroyer/');
   await page.locator('#as-start').click();
@@ -164,7 +164,7 @@ test('Focus play preserves an existing pause and Escape resumes before exiting',
 });
 
 for (const width of [320, 390]) {
-  test(`compact Cascade and Asteroid controls fit at ${width}px`, async ({ page }) => {
+  test(`compact Cascade and Asteroid controls fit at ${width}px`, { tag: ["@game-cascade", "@game-asteroid-destroyer"] }, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     for (const slug of ['cascade', 'asteroid-destroyer']) {
       await page.goto(`/play/${slug}/`);

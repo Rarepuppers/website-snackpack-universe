@@ -6,7 +6,7 @@ const finish = page => page.evaluate(async () => {
   api.resetOffer?.();
   await api.roundComplete?.();
 });
-test("idle time and milestones never prompt, dismissal preserves replay and pauses for 30 days", async ({page}) => {
+test("idle time and milestones never prompt, dismissal preserves replay and pauses for 30 days", { tag: "@game-2048" }, async ({page}) => {
   await page.clock.install({time:new Date("2026-12-13T12:00:00")});
   await page.goto("/play/2048/");
   await page.evaluate(() => window.SnackPack.celebrate());
@@ -29,7 +29,7 @@ test("idle time and milestones never prompt, dismissal preserves replay and paus
   await expect(box).toBeHidden();
 });
 for (const mode of ["classroom", "blocked storage", "school hours", "previous popup"]) {
-  test(mode + " suppresses suggestions", async ({page}) => {
+  test(mode + " suppresses suggestions", { tag: "@game-2048" }, async ({page}) => {
     await page.clock.setFixedTime(new Date(mode === "school hours" ? "2026-12-14T09:00:00" : "2026-12-13T09:00:00"));
     await page.addInitScript(mode => {
       if (mode === "blocked storage") Object.defineProperty(window, "localStorage", {get(){throw Error("blocked");}});
@@ -43,7 +43,7 @@ for (const mode of ["classroom", "blocked storage", "school hours", "previous po
   });
 }
 
-test("shared cooldown survives replay and store clicks extend it to 90 days", { tag: "@game-thirteen" }, async ({page}) => {
+test("shared cooldown survives replay and store clicks extend it to 90 days", { tag: ["@game-2048", "@game-thirteen"] }, async ({page}) => {
   await page.clock.setFixedTime(new Date("2026-12-13T17:00:00"));
   await page.goto("/play/2048/");
   await finish(page);
@@ -71,7 +71,7 @@ test("shared cooldown survives replay and store clicks extend it to 90 days", { 
   await expect(box).toBeVisible();
 });
 
-test("two tabs share the limit and a quick replay cancels pending display", async ({page,context}) => {
+test("two tabs share the limit and a quick replay cancels pending display", { tag: "@game-2048" }, async ({page,context}) => {
   const other = await context.newPage();
   for (const tab of [page,other]) {
     await tab.clock.setFixedTime(new Date("2026-12-13T20:00:00"));

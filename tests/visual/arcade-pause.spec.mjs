@@ -25,7 +25,7 @@ const GAMES = [
 ];
 
 for (const slug of GAMES) {
-  test(`${slug}: pause control works`, async ({ page }) => {
+  test(`${slug}: pause control works`, { tag: "@game-" + slug }, async ({ page }) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     // The Cloudflare beacon is an external host and never resolves offline;
@@ -75,7 +75,7 @@ for (const slug of GAMES) {
 }
 
 // The real defect: a timed game must not run its clock out while paused.
-test("soccer-trivia-sprint: the question clock is held while paused", async ({ page }) => {
+test("soccer-trivia-sprint: the question clock is held while paused", { tag: "@game-soccer-trivia-sprint" }, async ({ page }) => {
   await page.goto("/play/soccer-trivia-sprint/");
   const status = page.locator("#trivia-status");
   await expect(status).toContainText("Question 1");
@@ -91,7 +91,7 @@ test("soccer-trivia-sprint: the question clock is held while paused", async ({ p
   await expect(opts.first()).toBeEnabled();
 });
 
-test("goalkeeper-hero: the shot clock is held while paused", async ({ page }) => {
+test("goalkeeper-hero: the shot clock is held while paused", { tag: "@game-goalkeeper-hero" }, async ({ page }) => {
   await page.goto("/play/goalkeeper-hero/");
   const status = page.locator("#gk-status");
   await expect(status).toContainText("Shot 1");
@@ -100,7 +100,7 @@ test("goalkeeper-hero: the shot clock is held while paused", async ({ page }) =>
   await expect(status, "shot 1 not conceded while paused").toContainText("Shot 1");
 });
 
-test("header-hero: the cross is not lost while paused", async ({ page }) => {
+test("header-hero: the cross is not lost while paused", { tag: "@game-header-hero" }, async ({ page }) => {
   await page.goto("/play/header-hero/");
   const status = page.locator("#hh-status");
   await expect(status).toContainText("Cross 1");
@@ -122,7 +122,7 @@ function watch(page) {
   return errors;
 }
 
-test("crossbar-challenge: plays 15 shots through to the finish", async ({ page }) => {
+test("crossbar-challenge: plays 15 shots through to the finish", { tag: "@game-crossbar-challenge" }, async ({ page }) => {
   const errors = watch(page);
   await page.goto("/play/crossbar-challenge/");
   const shot = page.locator("#cb-shot");
@@ -137,7 +137,7 @@ test("crossbar-challenge: plays 15 shots through to the finish", async ({ page }
   expect(errors).toEqual([]);
 });
 
-test("free-kick-curl: plays 10 kicks through to the finish", async ({ page }) => {
+test("free-kick-curl: plays 10 kicks through to the finish", { tag: "@game-free-kick-curl" }, async ({ page }) => {
   const errors = watch(page);
   await page.goto("/play/free-kick-curl/");
   const kick = page.locator("#fk-kick");
@@ -151,7 +151,7 @@ test("free-kick-curl: plays 10 kicks through to the finish", async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test("crossbar-challenge: a shot paused in mid-air still resolves", async ({ page }) => {
+test("crossbar-challenge: a shot paused in mid-air still resolves", { tag: "@game-crossbar-challenge" }, async ({ page }) => {
   const errors = watch(page);
   await page.goto("/play/crossbar-challenge/");
   await page.locator("#cb-shoot").click();
@@ -169,7 +169,7 @@ test("crossbar-challenge: a shot paused in mid-air still resolves", async ({ pag
   expect(errors).toEqual([]);
 });
 
-test("penalty-shootout: a kick paused in mid-air still resolves", async ({ page }) => {
+test("penalty-shootout: a kick paused in mid-air still resolves", { tag: "@game-penalty-shootout" }, async ({ page }) => {
   const errors = watch(page);
   await page.goto("/play/penalty-shootout/");
   await page.locator("#pk-pad button").first().click();
@@ -183,7 +183,7 @@ test("penalty-shootout: a kick paused in mid-air still resolves", async ({ page 
   expect(errors).toEqual([]);
 });
 
-test("target-shooting-arena: the target resumes moving after a pause", async ({ page }) => {
+test("target-shooting-arena: the target resumes moving after a pause", { tag: "@game-target-shooting-arena" }, async ({ page }) => {
   const errors = watch(page);
   await page.goto("/play/target-shooting-arena/");
   await page.locator("#sp-pause").click();
@@ -214,7 +214,7 @@ async function background(page, ms) {
   });
 }
 
-test("soccer-trivia-sprint: a backgrounded tab no longer auto-fails the question", async ({ page }) => {
+test("soccer-trivia-sprint: a backgrounded tab no longer auto-fails the question", { tag: "@game-soccer-trivia-sprint" }, async ({ page }) => {
   await page.goto("/play/soccer-trivia-sprint/");
   await expect(page.locator("#trivia-status")).toContainText("Question 1");
   await background(page, 9000);
@@ -227,7 +227,7 @@ test("soccer-trivia-sprint: a backgrounded tab no longer auto-fails the question
   await expect(page.locator("#trivia-options button").first()).toBeEnabled();
 });
 
-test("goalkeeper-hero: a backgrounded tab no longer concedes the shot", async ({ page }) => {
+test("goalkeeper-hero: a backgrounded tab no longer concedes the shot", { tag: "@game-goalkeeper-hero" }, async ({ page }) => {
   await page.goto("/play/goalkeeper-hero/");
   await expect(page.locator("#gk-status")).toContainText("Shot 1");
   await background(page, 7000);
@@ -237,7 +237,7 @@ test("goalkeeper-hero: a backgrounded tab no longer concedes the shot", async ({
   await expect(page.locator("#gk-status")).toContainText("Shot 1");
 });
 
-test("header-hero: a backgrounded tab no longer burns the cross", async ({ page }) => {
+test("header-hero: a backgrounded tab no longer burns the cross", { tag: "@game-header-hero" }, async ({ page }) => {
   await page.goto("/play/header-hero/");
   await background(page, 7000);
   await expect(page.locator(".sp-pause-overlay")).toHaveClass(/is-open/);

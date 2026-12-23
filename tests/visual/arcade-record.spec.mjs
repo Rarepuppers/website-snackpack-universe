@@ -11,7 +11,7 @@ import { openOptions } from "./helpers/options.mjs";
 // simply never survived a reload.
 
 // Win/loss record: it was on screen but only for the life of the tab.
-test("connect-4: the win record survives a reload and is per opponent", async ({ page }) => {
+test("connect-4: the win record survives a reload and is per opponent", { tag: "@game-connect-4" }, async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/play/connect-4/");
@@ -79,7 +79,7 @@ const total = (t) => t.split("\u2013").reduce((n, x) => n + Number(x), 0);
 for (const scenario of [
   { name: "win", red: 40, black: 33, blackPiece: -1, from: 40, to: 26, record: "1\u20130" },
   { name: "loss", red: 24, black: 10, blackPiece: -2, from: 24, to: 17, record: "0\u20131" }
-]) test("checkers: a finished " + scenario.name + " is kept in the record", async ({ page }) => {
+]) test("checkers: a finished " + scenario.name + " is kept in the record", { tag: "@game-checkers" }, async ({ page }) => {
   await fastTimers(page);
   await page.addInitScript((fixture) => {
     if (localStorage.getItem("sp_checkers_record_fixture")) return;
@@ -103,7 +103,7 @@ for (const scenario of [
   await expect(page.locator("#ck-record")).toHaveText(scenario.record);
 });
 
-test("reversi: a finished game is kept in the record", async ({ page }) => {
+test("reversi: a finished game is kept in the record", { tag: "@game-reversi" }, async ({ page }) => {
   test.setTimeout(120_000);
   await fastTimers(page);
   await page.goto("/play/reversi/");
@@ -121,7 +121,7 @@ test("reversi: a finished game is kept in the record", async ({ page }) => {
   expect(total(await page.locator("#rv-record").textContent())).toBe(expected);
 });
 
-test("penalty-shootout: a shootout result is kept in the record", async ({ page }) => {
+test("penalty-shootout: a shootout result is kept in the record", { tag: "@game-penalty-shootout" }, async ({ page }) => {
   test.setTimeout(120_000);
   await fastTimers(page);
   await page.goto("/play/penalty-shootout/");

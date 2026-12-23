@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.use({serviceWorkers: "block", viewport: {width: 390, height: 844}});
 
 for (const format of ["webp", "png", "css"]) {
-  test("Sokoban stays playable with " + format + " pieces", async ({page}) => {
+  test("Sokoban stays playable with " + format + " pieces", { tag: "@game-sokoban" }, async ({page}) => {
     if (format !== "webp") await page.route("**/game-ui/sokoban/png/*.webp", route => route.abort());
     if (format === "css") await page.route("**/game-ui/sokoban/png/*.png", route => route.abort());
     await page.goto("/play/sokoban/");
@@ -21,7 +21,7 @@ for (const format of ["webp", "png", "css"]) {
   });
 }
 
-test("Sokoban keeps all 53 rooms available with the new artwork", async ({page}) => {
+test("Sokoban keeps all 53 rooms available with the new artwork", { tag: "@game-sokoban" }, async ({page}) => {
   await page.goto("/play/sokoban/");
   await expect(page.locator("#sk-board")).toHaveClass(/has-art/);
   const count = await page.evaluate(() => {
@@ -45,7 +45,7 @@ test("Sokoban keeps all 53 rooms available with the new artwork", async ({page})
 });
 
 for (const fallback of [false, true]) {
-  test("Flag Frenzy hides the answer until the result and resets " + (fallback ? "with fallback" : "with art"), async ({page}) => {
+  test("Flag Frenzy hides the answer until the result and resets " + (fallback ? "with fallback" : "with art"), { tag: "@game-flag-frenzy" }, async ({page}) => {
     if (fallback) await page.route("**/mystery.webp", route => route.abort());
     await page.goto("/play/flag-frenzy/");
     const image = page.locator("#ff-flag-img");

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.use({viewport:{width:320,height:640}});
-test("Golf shows only ranks that can be played from exposed columns",async ({page})=>{
+test("Golf shows only ranks that can be played from exposed columns", { tag: "@game-golf-solitaire" }, async ({page})=>{
   await page.goto("/play/golf-solitaire/?daily=20801");
   for(let i=0;i<5;i++){
     const ranks=await page.locator("#gs-cols .playable .r").allTextContents();
@@ -15,7 +15,7 @@ test("Golf shows only ranks that can be played from exposed columns",async ({pag
   }
 });
 
-test("Pyramid gives the matching rank and clears it on deselect",async ({page})=>{
+test("Pyramid gives the matching rank and clears it on deselect", { tag: "@game-pyramid" }, async ({page})=>{
   await page.goto("/play/pyramid/");
   const card=page.locator('#py-pyramid .exposed:not([aria-label^="K "])').first();
   const rank=await card.locator(".r").textContent();

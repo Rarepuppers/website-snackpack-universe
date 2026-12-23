@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 
-test("Chess advanced and hard finish immediately even without search time",async()=>{
+test("Chess advanced and hard finish immediately even without search time", { tag: "@game-chess" }, async()=>{
   const html=readFileSync("play/chess/index.html","utf8");
   const engine={setTimeout};
   runInNewContext(html.slice(html.indexOf("const colorOf ="),html.indexOf("const DIFFICULTY_LABEL"))+
@@ -15,7 +15,7 @@ test("Chess advanced and hard finish immediately even without search time",async
   }
 });
 
-test("Sudoku daily level, replay, resume and credit stay separate",async({page})=>{
+test("Sudoku daily level, replay, resume and credit stay separate", { tag: "@game-sudoku" }, async({page})=>{
   await page.clock.install({time:new Date("2026-12-16T12:00:00Z")});
   const path="/play/sudoku/?daily=2026-12-16&level=expert";
   await page.goto(path);
@@ -49,7 +49,7 @@ test("Sudoku daily level, replay, resume and credit stay separate",async({page})
   expect(await cells.allTextContents()).toEqual(board);
 });
 
-test("Memory Match ignores extra taps during a mismatch",async({page})=>{
+test("Memory Match ignores extra taps during a mismatch", { tag: "@game-memory-match" }, async({page})=>{
   await page.clock.install();
   await page.goto("/play/memory-match/");
   const cards=page.locator(".mem-card");

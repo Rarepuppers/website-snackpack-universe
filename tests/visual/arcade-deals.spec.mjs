@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.use({ serviceWorkers: "block", viewport: { width: 320, height: 640 } });
 
-test("Word Search resumes a real shared-start selection and accepts the other in reverse", async ({page})=>{
+test("Word Search resumes a real shared-start selection and accepts the other in reverse", { tag: "@game-word-search" }, async ({page})=>{
   await page.goto("/play/word-search/");
   await page.getByRole("button", {name:/Options/}).click();
   await page.locator('button[data-theme="food"]').click();
@@ -19,7 +19,7 @@ test("Word Search resumes a real shared-start selection and accepts the other in
   await expect(page.locator("#ws-found")).toHaveText("2");
 });
 
-test("Pyramid restores a single King removal and keeps the next daily separate", async ({page})=>{
+test("Pyramid restores a single King removal and keeps the next daily separate", { tag: "@game-pyramid" }, async ({page})=>{
   await page.goto("/play/pyramid/?daily=2026-12-16");
   await page.locator('#py-pyramid [aria-label^="K of"][aria-label$="exposed"]').first().click();
   await page.reload();
@@ -30,7 +30,7 @@ test("Pyramid restores a single King removal and keeps the next daily separate",
   await expect(page.locator("[data-resume]")).toHaveCount(0);
 });
 
-test("Word Search scores shared starts independently across saves and 365 days", async ({ page }) => {
+test("Word Search scores shared starts independently across saves and 365 days", { tag: "@game-word-search" }, async ({ page }) => {
   await page.route("**/play/word-search/**", async route => {
     const response = await route.fetch();
     const body = (await response.text()).replace("function resumeVariant()", `
@@ -81,7 +81,7 @@ test("Word Search scores shared starts independently across saves and 365 days",
   await expect(page.locator("#ws-found")).toHaveText("2");
 });
 
-test("Pyramid Classic clears all 30 daily deals using legal hints and stock draws", async ({ page }) => {
+test("Pyramid Classic clears all 30 daily deals using legal hints and stock draws", { tag: "@game-pyramid" }, async ({ page }) => {
   test.setTimeout(120000);
   for (let day = 0; day < 30; day++) {
     const date = new Date(Date.UTC(2026, 11, 16 + day)).toISOString().slice(0, 10);

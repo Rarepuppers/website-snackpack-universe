@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [320,390,1280]) {
-  test("Weekly five uses the same five readable leans on replay at " + width, async ({ page }) => {
+  test("Weekly five uses the same five readable leans on replay at " + width, { tag: "@game-goalkeeper-hero" }, async ({ page }) => {
     await page.setViewportSize({width, height: width === 320 ? 568 : 844});
     await page.goto("/play/goalkeeper-hero/?weekly=1");
     await page.clock.runFor(3000);
@@ -100,7 +100,7 @@ for(const date of ["2026-12-16","2026-12-15"]) {
     await expect(page.locator("#sol-moves")).toHaveText("0");
   });
 }
-test("Weekly five rolls over on Monday UTC", async ({page})=>{
+test("Weekly five rolls over on Monday UTC", { tag: "@game-goalkeeper-hero" }, async ({page})=>{
   await page.clock.setSystemTime(new Date("2026-12-20T23:59:59Z"));
   await page.goto("/play/goalkeeper-hero/?weekly=1");
   await page.locator("#gk-ready").click();
@@ -119,7 +119,7 @@ for (const [scenario, kicks, result] of [
   ["CPU clinch","RLRLRL","computer wins 3–0"],
   ["sudden death allows a reply and another pair","RRRRRRRRRRLLLR","You win the shootout 2–1"]
 ]) {
-  test("Penalty Shootout " + scenario, async ({page})=>{
+  test("Penalty Shootout " + scenario, { tag: "@game-penalty-shootout" }, async ({page})=>{
     // Commit both CPU choices to the right and disable chance deflections.
     await page.addInitScript(()=>{ Math.random=()=>0.99; });
     await page.goto("/play/penalty-shootout/");

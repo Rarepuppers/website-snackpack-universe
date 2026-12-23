@@ -48,7 +48,7 @@ for (const failure of ['all-art', 'webp-only']) {
   });
 }
 
-test('FreeCell fits all eight columns at 320 pixels with standard-sized cards', async ({ page }) => {
+test('FreeCell fits all eight columns at 320 pixels with standard-sized cards', { tag: "@game-freecell" }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/play/freecell/');
   await expect(page.locator('#fc-cascades > .fc-pile')).toHaveCount(8);

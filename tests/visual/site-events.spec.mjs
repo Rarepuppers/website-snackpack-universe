@@ -20,7 +20,7 @@ async function hide(page) {
   });
 }
 
-test("a game page counts start, one time band, and a win — not the page view", async ({ page }) => {
+test("a game page counts start, one time band, and a win — not the page view", { tag: "@game-2048" }, async ({ page }) => {
   await debugPage(page);
   await page.goto("/play/2048/");
   await page.waitForFunction(() => window.__spGameEvents === true);
@@ -34,7 +34,7 @@ test("a game page counts start, one time band, and a win — not the page view",
   expect(await events(page)).toEqual(["/arcade/2048/start", "/arcade/2048/win", "/arcade/2048/time-under-1m"]);
 });
 
-test("no time band is sent for a game page that was never played", async ({ page }) => {
+test("no time band is sent for a game page that was never played", { tag: "@game-2048" }, async ({ page }) => {
   await debugPage(page);
   await page.goto("/play/2048/");
   await page.waitForFunction(() => window.__spGameEvents === true);
@@ -42,7 +42,7 @@ test("no time band is sent for a game page that was never played", async ({ page
   expect(await events(page)).toEqual([]);
 });
 
-test("today's daily puzzle is counted once", async ({ page }) => {
+test("today's daily puzzle is counted once", { tag: "@game-sudoku" }, async ({ page }) => {
   await debugPage(page);
   await page.goto("/play/sudoku/?daily=" + new Date().toISOString().slice(0, 10));
   await page.waitForFunction(() => window.__spGameEvents === true && !!window.SnackPackDaily);
@@ -50,7 +50,7 @@ test("today's daily puzzle is counted once", async ({ page }) => {
   expect(await events(page)).toEqual(["/arcade/sudoku/daily"]);
 });
 
-test("Global Privacy Control sends nothing", async ({ page }) => {
+test("Global Privacy Control sends nothing", { tag: "@game-2048" }, async ({ page }) => {
   await debugPage(page, { gpc: true });
   await page.addInitScript(() => { Math.random = () => 0.999; });
   await page.goto("/play/2048/");
@@ -112,7 +112,7 @@ test("Thirteen counts the store badge and reminder separately", { tag: "@game-th
   ]);
 });
 
-test("off the production host, nothing is sent", async ({ page }) => {
+test("off the production host, nothing is sent", { tag: "@game-2048" }, async ({ page }) => {
   const hits = [];
   page.on("request", (r) => { if (r.url().includes("goatcounter")) hits.push(r.url()); });
   await page.goto("/play/2048/");

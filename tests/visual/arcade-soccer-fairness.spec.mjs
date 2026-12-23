@@ -7,7 +7,7 @@ const bank=vm.runInNewContext(html.match(/var questions = (\[[\s\S]*?\n  \]);/)[
 test.beforeEach(async({page})=>{
  await page.route('https://static.cloudflareinsights.com/**',route=>route.fulfill({status:200,body:''}));
 });
-test('penalty-shootout: restarting during flight cancels the old result and next phase',async({page})=>{
+test('penalty-shootout: restarting during flight cancels the old result and next phase', { tag: "@game-penalty-shootout" }, async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto('/play/penalty-shootout/');
  await page.locator('#pk-pad button').first().click();
@@ -18,7 +18,7 @@ test('penalty-shootout: restarting during flight cancels the old result and next
  await expect(page.locator('#pk-round')).toHaveText('1');
  await expect(page.locator('#pk-pad button').first()).toBeEnabled();expect(errors).toEqual([]);
 });
-test('soccer-trivia-sprint: a complete category sprint keeps unique questions and correct shuffled answers',async({page})=>{
+test('soccer-trivia-sprint: a complete category sprint keeps unique questions and correct shuffled answers', { tag: "@game-soccer-trivia-sprint" }, async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto('/play/soccer-trivia-sprint/');
  // The topic has fewer Legend questions than the sprint length; its fallback
@@ -40,7 +40,7 @@ test('soccer-trivia-sprint: a complete category sprint keeps unique questions an
  await expect(page.locator('.trivia-summary')).toContainText('12 of 12 correct');
  await expect(page.locator('#trivia-streak')).toHaveText('12');expect(errors).toEqual([]);
 });
-test('soccer-trivia-sprint: expired questions cannot earn a late correct answer',async({page})=>{
+test('soccer-trivia-sprint: expired questions cannot earn a late correct answer', { tag: "@game-soccer-trivia-sprint" }, async({page})=>{
  await page.clock.install();await page.goto('/play/soccer-trivia-sprint/');
  await page.clock.runFor(15010);
  await expect(page.locator('#trivia-status')).toContainText('Time. The answer was');

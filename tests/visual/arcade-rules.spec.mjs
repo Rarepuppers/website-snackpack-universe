@@ -12,7 +12,7 @@ async function engine(page, slug, marker, names) {
   await page.goto("/play/" + slug + "/");
 }
 
-test("Backgammon forces entry, maximum dice use and the higher die", async ({page}) => {
+test("Backgammon forces entry, maximum dice use and the higher die", { tag: "@game-backgammon" }, async ({page}) => {
   await engine(page, "backgammon", "function validSave(", "initialPosition, legalMoves, applyMove, chooseTurnMoves");
   const results = await page.evaluate(() => {
     const {initialPosition, legalMoves, applyMove, chooseTurnMoves} = window.rules;
@@ -43,7 +43,7 @@ test("Backgammon forces entry, maximum dice use and the higher die", async ({pag
   expect(results).toEqual([[["bar",2]],[1]]);
 });
 
-test("Rummy keeps top-only discards and finishes the same seeded hands at both levels", async ({page}) => {
+test("Rummy keeps top-only discards and finishes the same seeded hands at both levels", { tag: "@game-rummy-500" }, async ({page}) => {
   await engine(page, "rummy-500", "function validSave(", "makeRng, webInitialState, cpuPlayTurn, drawFromDiscard, discardAndEndTurn, cardId, seed: f => rummyRandom=f");
   const scores = await page.evaluate(() => {
     const r = window.rules;
@@ -67,7 +67,7 @@ test("Rummy keeps top-only discards and finishes the same seeded hands at both l
   console.log("First-seat wins in 100 rounds, Casual and Sharp",scores);
 });
 
-test("Big Two rejects duplicate-rank runs and compares five-card classes and triples", async ({page}) => {
+test("Big Two rejects duplicate-rank runs and compares five-card classes and triples", { tag: "@game-big-two" }, async ({page}) => {
   await engine(page,"big-two","function validSave(","identifyCombo, canBeat");
   expect(await page.evaluate(() => {
     const {identifyCombo, canBeat} = window.rules;
@@ -77,7 +77,7 @@ test("Big Two rejects duplicate-rank runs and compares five-card classes and tri
   })).toEqual([null,null,true,true,false]);
 });
 
-test("Block Puzzle accepts every fixed shape at the lower right edge", async ({page}) => {
+test("Block Puzzle accepts every fixed shape at the lower right edge", { tag: "@game-block-puzzle" }, async ({page}) => {
   await engine(page,"block-puzzle","function validSave(","SHAPES, makePiece, isGameOver");
   await page.evaluate(() => {
     const {SHAPES,makePiece,isGameOver} = window.rules;
@@ -91,7 +91,7 @@ test("Block Puzzle accepts every fixed shape at the lower right edge", async ({p
   });
 });
 
-test("Dice Score CPU keeps legal dice and selects open categories", async ({page}) => {
+test("Dice Score CPU keeps legal dice and selects open categories", { tag: "@game-five-dice" }, async ({page}) => {
   await engine(page,"five-dice","function newGame(","cpuHolds, cpuBox, valueFor, totals, makeRng, openIds");
   const scores=await page.evaluate(() => {
     const r=window.rules;
