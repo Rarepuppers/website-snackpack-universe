@@ -186,7 +186,12 @@
       };
       bar.appendChild(b);
     }
-    bar.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") e.stopPropagation(); });
+    bar.addEventListener("keydown", function (e) {
+      if (e.key === " " || e.key === "Enter") { e.stopPropagation(); return; }
+      // Closing a panel leaves its icon focused. A letter, digit or arrow is
+      // meant for the game, so let go: the Enter that follows is the game's too.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.indexOf("Arrow") === 0 || e.key === "Backspace")) e.target.blur();
+    });
 
     // ── How to play
     var help = panel("tb-help", "How to play " + game.title);

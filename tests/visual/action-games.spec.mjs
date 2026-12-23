@@ -114,6 +114,6 @@ test("flappy-snacky: Space flaps again after a tap on the title bar", { tag: "@g
   await page.keyboard.press("Escape");
   await page.keyboard.press("Space");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await page.locator("#sp-pause").click();
-  await expect(page.locator(".sp-pause-overlay.is-open")).toHaveCount(1);
+  // The menu line goes once Space starts a flight, however long that flight lasts.
+  await expect(page.locator("#fl-status")).not.toContainText("to start flying");
 });
