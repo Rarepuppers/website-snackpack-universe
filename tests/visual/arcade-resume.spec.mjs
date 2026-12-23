@@ -284,6 +284,7 @@ test("connect-4: each difficulty keeps its own save", { tag: "@game-connect-4" }
   await page.locator('.seg [data-level="4"]').click();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "medium save survived the round trip").toBeVisible();
+  await page.locator("#tb-options .tb-close").click();
   await prompt.locator("[data-resume]").click();
   expect(await discs(page)).toBe(medium);
 });

@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -151,10 +155,10 @@
 </header>
 <style>
   .ch-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: min(100%, 480px, calc(100dvh - 120px)); aspect-ratio: 1; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); border: 6px solid #6b4a2f; }
-  .ch-sq { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; cursor: pointer; background: #ecd9b4; }
+  .ch-sq { position: relative; display: grid; grid-template: 100% / 100%; place-items: center; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; cursor: pointer; background: #ecd9b4; }
   .ch-sq.is-dark { background: #a7774f; }
   .ch-sq picture { display: contents; }
-  .ch-sq img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; }
+  .ch-sq img { grid-area: 1 / 1; width: 88%; height: 88%; object-fit: contain; pointer-events: none; }
   .ch-sq.is-last { box-shadow: inset 0 0 0 999px rgba(243, 210, 122, 0.45); }
   .ch-sq.is-picked { box-shadow: inset 0 0 0 4px #1f8f77, inset 0 0 0 999px rgba(31, 143, 119, 0.28); }
   .ch-sq.is-dest::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(31, 143, 119, 0.65); }
@@ -183,28 +187,36 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-daily-reason="Chess against the computer has no shared board to compare: the computer's replies depend on your moves, so a daily game would not be the same game for two players." style="max-width:600px;">
-        <div class="game-toolbar">
+      <div class="game-stage big-board" data-no-daily-reason="Chess against the computer has no shared board to compare: the computer's replies depend on your moves, so a daily game would not be the same game for two players.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>You</span><b id="ch-side">White</b></span>
             <span class="readout-chip"><span>Move</span><b id="ch-move">1</b></span>
             <span class="readout-chip" title="Wins, losses and draws against this level on this device"><span>Record</span><b id="ch-record">0–0–0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Computer level">
-              <button type="button" data-level="beginner" aria-pressed="false">Beginner</button>
-              <button type="button" data-level="casual" aria-pressed="true">Casual</button>
-              <button type="button" data-level="club" aria-pressed="false">Club</button>
-              <button type="button" data-level="intermediate" aria-pressed="false">Intermediate</button>
-              <button type="button" data-level="advanced" aria-pressed="false">Advanced</button>
-              <button type="button" data-level="hard" aria-pressed="false">Hard</button>
-            </div>
-            <div class="seg" role="group" aria-label="Play as">
-              <button type="button" data-side="w" aria-pressed="true">White</button>
-              <button type="button" data-side="b" aria-pressed="false">Black</button>
-            </div>
+            <button class="btn-game" id="ch-undo" type="button" disabled>Undo</button>
             <button class="btn-game btn-game--primary" id="ch-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Computer level</h3>
+          <div class="seg seg--rows" role="group" aria-label="Computer level" style="--cols:3">
+            <button type="button" data-level="beginner" aria-pressed="false">Beginner</button>
+            <button type="button" data-level="casual" aria-pressed="true">Casual</button>
+            <button type="button" data-level="club" aria-pressed="false">Club</button>
+            <button type="button" data-level="intermediate" aria-pressed="false">Intermediate</button>
+            <button type="button" data-level="advanced" aria-pressed="false">Advanced</button>
+            <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+          </div>
+          <h3>Play as</h3>
+          <div class="seg" role="group" aria-label="Play as">
+            <button type="button" data-side="w" aria-pressed="true">White</button>
+            <button type="button" data-side="b" aria-pressed="false">Black</button>
+          </div>
+          <button class="tb-link" id="ch-resign" type="button" data-tb-close>Resign this game</button>
         </div>
         <p class="game-status" id="ch-status" aria-live="polite">Your move. Tap a piece to see where it can go.</p>
         <div class="ch-captured" id="ch-captured-top" aria-label="Pieces you have captured"></div>
@@ -212,9 +224,7 @@
         <div class="ch-captured" id="ch-captured-bottom" aria-label="Pieces the computer has captured"></div>
         <div class="ch-promo" id="ch-promo" role="group" aria-label="Promote to" hidden></div>
         <div class="ch-actions">
-          <button class="btn-game" id="ch-undo" type="button">Take back</button>
           <button class="btn-game" id="ch-claim" type="button" style="display:none">Claim draw</button>
-          <button class="btn-game" id="ch-resign" type="button">Resign</button>
         </div>
       </div>
     </div>
@@ -244,7 +254,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>Play chess against the computer</h2>
+      <h2 id="how-to-play">Play chess against the computer</h2>
       <p>This is full chess on a standard board: castling on either side, en passant, promotion to any piece, check and checkmate. Tap one of your pieces and its legal moves light up; tap a highlighted square to move. The computer replies in under half a second. Choose White to move first, or Black to play the reply.</p>
       <h3>The six levels</h3>
       <ul>
@@ -330,6 +340,7 @@
   </div>
 </footer>
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/chess/braingames3/";</script>
+<script src="../board-motion.js"></script>
 <script src="../funnel.js"></script>
 <script src="../share-result.js"></script>
 <script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
@@ -1229,6 +1240,12 @@ function restoreChessSave(value) {
   function pieceName(p) { return (p[0] === "w" ? "white " : "black ") + NAME[p[1]]; }
   function sideName(c) { return c === "w" ? "White" : "Black"; }
 
+  var motion = window.SnackPackBoard.track(boardEl, {
+    pieces: "img",
+    cell: function (el) { return el.closest(".ch-sq").dataset.sq; },
+    kind: function (el) { return el.closest(".ch-sq").dataset.piece; }
+  });
+
   function buildBoard() {
     boardEl.innerHTML = "";
     for (var k = 0; k < 64; k++) {
@@ -1240,7 +1257,7 @@ function restoreChessSave(value) {
   function render() {
     var dests = picked != null ? legalMovesFrom(pos, picked).map(function (m) { return m.to; }) : [];
     var checkSq = inCheck(pos, pos.turn) ? kingSquare(pos.board, pos.turn) : -1;
-    Array.prototype.forEach.call(boardEl.children, function (b, k) {
+    motion.draw(function () { Array.prototype.forEach.call(boardEl.children, function (b, k) {
       var sq = +b.dataset.sq, p = pos.board[sq];
       var cls = "ch-sq" + (((sq >> 3) + (sq & 7)) % 2 ? " is-dark" : "");
       if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cls += " is-last";
@@ -1253,9 +1270,10 @@ function restoreChessSave(value) {
       var html = p ? art(p) : "";
       if (k % 8 === 0) html += '<span class="ch-coord rank" aria-hidden="true">' + name[1] + "</span>";
       if (k >= 56) html += '<span class="ch-coord file" aria-hidden="true">' + name[0] + "</span>";
-      b.innerHTML = html;
+      // An unchanged square keeps its picture, so nothing flickers.
+      if (b.drawn !== html) { b.innerHTML = b.drawn = html; b.dataset.piece = p || ""; }
       b.setAttribute("aria-label", name + ", " + (p ? pieceName(p) : "empty") + (dests.indexOf(sq) >= 0 ? ", move here" : sq === picked ? ", selected" : ""));
-    });
+    }); });
     $("ch-side").textContent = sideName(side);
     $("ch-move").textContent = pos.full;
     var r = readRecord(); $("ch-record").textContent = r.won + "–" + r.lost + "–" + r.drawn;
@@ -1452,6 +1470,20 @@ function restoreChessSave(value) {
       isActive: function () { return !over && !busy && pos.turn === side && history.length > 0; }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Chess",
+    rules: "#how-to-play",
+    help: "<p>Checkmate the computer’s king to win.</p><ul>" +
+      "<li><strong>Tap a piece</strong> to see where it can go, then tap a marked square.</li>" +
+      "<li><strong>A pawn that reaches the far side</strong> becomes a queen, rook, bishop or knight.</li>" +
+      "<li><strong>Castling</strong> is a king move of two squares towards a rook.</li>" +
+      "<li><strong>Undo</strong> takes back your last move and the computer’s reply.</li>" +
+      "<li><strong>Your colour, the level and Resign</strong> are behind the button that names the level.</li></ul>",
+    inPlay: function () { return history.length > 0 && !over; },
+    restart: function () { document.getElementById("ch-new").click(); },
+    details: function () { return level + ", " + sideName(side) + ", move " + pos.full; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

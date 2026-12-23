@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -162,39 +166,46 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span id="c-p1-label">You</span><b id="c-you">0</b></span>
             <span class="readout-chip"><span id="c-p2-label">CPU</span><b id="c-cpu">0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-level="2" aria-pressed="false">Easy</button>
-              <button type="button" data-level="4" aria-pressed="true">Medium</button>
-              <button type="button" data-level="6" aria-pressed="false">Hard</button>
-            </div>
-            <div class="seg" role="group" aria-label="Players"><button type="button" data-players="1" aria-pressed="true">1 player</button><button type="button" data-players="2" aria-pressed="false">2 players</button></div>
             <button class="btn-game btn-game--primary" id="c-new" type="button">New game</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Computer level</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-level="2" aria-pressed="false">Easy</button>
+            <button type="button" data-level="4" aria-pressed="true">Medium</button>
+            <button type="button" data-level="6" aria-pressed="false">Hard</button>
+          </div>
+          <h3>Players</h3>
+          <div class="seg" role="group" aria-label="Players">
+            <button type="button" data-players="1" data-short="" aria-pressed="true">1 player</button>
+            <button type="button" data-players="2" aria-pressed="false">2 players</button>
+          </div>
+        </div>
         <p class="game-status" id="c-status" aria-live="polite">Your move — drop a disc.</p>
-        <div class="color-pick" id="c-colors" aria-label="Disc colours">
+        <div class="color-pick" id="c-colors" hidden aria-label="Disc colours">
           <div class="cp-group"><span class="cp-label">You</span><span class="cp-swatches" id="c-you-sw"></span></div>
           <div class="cp-group"><span class="cp-label">Computer</span><span class="cp-swatches" id="c-cpu-sw"></span></div>
         </div>
-        <div class="c4-legend" aria-label="Connect 4 colour key">
-          <span class="c4-key c4-key--you" id="c-key-you">You</span>
-          <span class="c4-key c4-key--cpu" id="c-key-cpu">Computer</span>
-        </div>
-        <p class="game-hint c4-board-hint">Click a column on the board, or use the buttons above each column.</p>
         <div class="game-board-wrap">
           <div class="c4-layout">
             <div class="c4-col-btns" id="c-btns"></div>
             <div class="c4-board" id="c-board"></div>
           </div>
         </div>
-        <p class="game-hint">Drop a disc — use the buttons above each column, or click a column on the board. Pick your colours above.</p>
+        <div class="c4-legend" aria-label="Connect 4 colour key">
+          <span class="c4-key c4-key--you" id="c-key-you">You</span>
+          <span class="c4-key c4-key--cpu" id="c-key-cpu">Computer</span>
+        </div>
         <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the columns, <kbd>←</kbd> <kbd>→</kbd> to choose, <kbd>Enter</kbd> to drop.</p>
         <div class="after-game" id="after-game" role="group" aria-label="After the game" hidden>
           <button type="button" class="btn-game" data-replay="c-new">Play again</button>
@@ -246,7 +257,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Connect 4</h2>
+      <h2 id="how-to-play">How to play Connect 4</h2>
       <p>Connect 4 is played on a grid that's seven columns wide and six rows tall. Players take turns dropping a coloured disc into a column; it falls to the lowest empty slot. Choose 1 player to face the computer or 2 players to pass the device to a friend. The first player to line up four of their own discs — horizontally, vertically, or diagonally — wins. If the board fills with no four-in-a-row, it's a draw.</p>
 
       <h3>Strategy tips</h3>
@@ -402,6 +413,7 @@
 
   var cpuTimer;
   function reset() {
+    document.querySelector(".tb-game").dataset.now = localMode ? "2 players" : "";
     clearTimeout(cpuTimer);
     board = [];
     for (var r = 0; r < ROWS; r++) { board[r] = []; for (var c = 0; c < COLS; c++) board[r][c] = 0; }
@@ -825,6 +837,20 @@
     new MutationObserver(function () { if (resume) resume.changed(); })
       .observe(boardEl, { attributes: true, subtree: true, attributeFilter: ["class"] });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Connect 4",
+    rules: "#how-to-play",
+    help: "<p>Get four discs in a row before the other side does.</p><ul>" +
+      "<li><strong>Tap a column</strong> to drop a disc. It falls to the lowest free space.</li>" +
+      "<li><strong>Rows count</strong> across, up and down, and corner to corner.</li>" +
+      "<li><strong>Watch for two threats at once.</strong> Only one can be blocked.</li>" +
+      "<li><strong>Two players</strong> can share this device. Choose it behind the button that names the level.</li></ul>",
+    extra: "#c-colors",
+    inPlay: function () { return discCount() > 0 && !gameOver; },
+    restart: function () { document.getElementById("c-new").click(); },
+    details: function () { return localMode ? "2 players" : "Level " + depth; }
+  });
 })();
 </script>
 <script>

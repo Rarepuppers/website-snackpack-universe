@@ -5,21 +5,21 @@
 @media (min-width: 761px) {
   .game-stage:has(.big-table) { max-width: 1100px; padding: 14px 18px; }
   /* Give the table the screen: one slim title row. */
-  body:has(.big-table) .page-hero { padding: 8px 0 0; }
-  body:has(.big-table) .page-hero-card { padding: 4px 14px; border-radius: 14px; }
-  body:has(.big-table) .page-hero :is(.eyebrow, .lead) { display: none; }
-  body:has(.big-table) .page-hero h1 { margin: 0; font-size: 1.45rem; line-height: 1.2; }
+  body:has(.big-table, .big-board) .page-hero { padding: 8px 0 0; }
+  body:has(.big-table, .big-board) .page-hero-card { padding: 4px 14px; border-radius: 14px; }
+  body:has(.big-table, .big-board) .page-hero :is(.eyebrow, .lead) { display: none; }
+  body:has(.big-table, .big-board) .page-hero h1 { margin: 0; font-size: 1.45rem; line-height: 1.2; }
 }
 @media (max-width: 760px) {
-  body:has(.big-table) .topbar-inner .nav-links li:has(> a[href="/play/"]) { order: -1; }
-  body:has(.big-table) .topbar-inner .nav-links a[href="/play/"]::before { content: "‹ "; }
-  body:has(.big-table) .page-hero { padding: 0; }
-  body:has(.big-table) .page-hero-card { background: none; border: 0; padding: 4px; box-shadow: none; }
-  body:has(.big-table) .page-hero h1 { font-size: 1.18rem; }
-  @media (max-width: 374px) { body:has(.big-table) .page-hero-card h1 { font-size: 1.02rem; } }
-  body:has(.big-table) main > section:has(.game-stage) { padding-top: 0; }
-  main > section:has(.big-table) > .shell { width: calc(100% - 8px); }
-  body:has(.big-table) .game-stage { padding: 5px; border-radius: 16px; }
+  body:has(.big-table, .big-board) .topbar-inner .nav-links li:has(> a[href="/play/"]) { order: -1; }
+  body:has(.big-table, .big-board) .topbar-inner .nav-links a[href="/play/"]::before { content: "‹ "; }
+  body:has(.big-table, .big-board) .page-hero { padding: 0; }
+  body:has(.big-table, .big-board) .page-hero-card { background: none; border: 0; padding: 4px; box-shadow: none; }
+  body:has(.big-table, .big-board) .page-hero h1 { font-size: 1.18rem; }
+  @media (max-width: 374px) { body:has(.big-table, .big-board) .page-hero-card h1 { font-size: 1.02rem; } }
+  body:has(.big-table, .big-board) main > section:has(.game-stage) { padding-top: 0; }
+  main > section:has(.big-table, .big-board) > .shell { width: calc(100% - 8px); }
+  body:has(.big-table, .big-board) .game-stage { padding: 5px; border-radius: 16px; }
 }
 
 /* ── Full faces, sized from --cw ──────────────────── */

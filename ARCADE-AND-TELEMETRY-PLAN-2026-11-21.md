@@ -34,7 +34,8 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 | 2 | Spider, TriPeaks, Golf | Larger board, full faces and movement added to the bar, row and card backs | Done |
 | 3 | Hearts, Spades | Larger table and hands, full faces, card backs, dealing and trick movement added to the bar and row | Done |
 | 4 | Pyramid, Thirteen, Big Two, Rummy 500 | Full standard, plus online Thirteen tables and the shared settings | Done |
-| 5 | Board and dice, then puzzle and word games on the main layout | Bar and one control row. Table choices only where there is a table | Next |
+| 5a | Chess, Checkers, Reversi, Connect 4, Backgammon, Snakes & Ladders, Dice Score | Same bar and control row, without table and card choices. Boards fit the screen and pieces glide (`play/big-board.css`, `play/board-motion.js`) | Done |
+| 5b | Puzzle and word games on the main layout | Bar and one control row. Table choices only where there is a table | Next |
 | 6 | Brain Games pages | Add the same bar to their shared shells once, then rebuild. Agree timing with Codex, who is adding games there | After 5 |
 | 7 | Action and soccer games | Title bar only. Keep their pause, full-screen and touch controls | Last |
 

@@ -23,6 +23,7 @@ test("connect-4: the win record survives a reload and is per opponent", { tag: "
   // the last CPU move looks identical to a stall.
   await openOptions(page);
   await page.locator('.seg [data-level="2"]').click();
+  await page.locator("#tb-options .tb-close").click();
   const turnState = () => page.evaluate(() => ({
     open: [...document.querySelectorAll(".c4-col-btn")].filter((b) => !b.disabled).map((b) => b.dataset.col),
     over: /win|draw|four in a row/i.test(document.getElementById("c-status").textContent)

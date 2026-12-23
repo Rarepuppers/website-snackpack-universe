@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -161,21 +165,27 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Snakes & Ladders has exactly one move — rolling — so there is no grid for keyboard-grid.js roving focus to move through. The Roll button takes focus with Tab and rolls on Enter or Space. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage big-board" data-no-keyboard-reason="Snakes & Ladders has exactly one move — rolling — so there is no grid for keyboard-grid.js roving focus to move through. The Roll button takes focus with Tab and rolls on Enter or Space. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Turn</span><b id="s-turn">You</b></span>
             <span class="readout-chip"><span>Wins</span><b id="s-wins">0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Mode">
-              <button type="button" data-mode="classic" aria-pressed="true">Solo</button>
-              <button type="button" data-mode="2p" aria-pressed="false">2 Player</button>
-              <button type="button" data-mode="4p" aria-pressed="false">4 Player</button>
-              <button type="button" data-mode="chaos" aria-pressed="false">Chaos</button>
-            </div>
             <button class="btn-game btn-game--primary" id="s-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Game</h3>
+          <div class="seg seg--rows" role="group" aria-label="Mode" style="--cols:2">
+            <button type="button" data-mode="classic" aria-pressed="true">Solo</button>
+            <button type="button" data-mode="2p" aria-pressed="false">2 Player</button>
+            <button type="button" data-mode="4p" aria-pressed="false">4 Player</button>
+            <button type="button" data-mode="chaos" aria-pressed="false">Chaos</button>
+          </div>
+          <p>Solo is you against the computer. In 4 Player you meet three computer players. Chaos moves the snakes and ladders in every new game.</p>
         </div>
         <p class="game-status" id="s-status" aria-live="polite">Roll to start.</p>
 
@@ -191,7 +201,6 @@
             <div class="sl-players" id="s-playerlist"></div>
           </div>
         </div>
-        <p class="game-hint">Tap the dice (or Roll) on your turn. Ladders climb up, snakes slide down — land exactly on 100 to win.</p>
       </div>
     </div>
   </section>
@@ -224,7 +233,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Snakes &amp; Ladders</h2>
+      <h2 id="how-to-play">How to play Snakes &amp; Ladders</h2>
       <p>Snakes &amp; Ladders is a classic race game on a numbered 10×10 board, squares 1 to 100. Players take turns rolling a single die and moving their token forward that many squares. Land on the foot of a ladder and you climb to its top; land on a snake's head and you slide down to its tail. The first player to land exactly on square 100 wins — if your roll would take you past 100, you bounce back by the remainder. It's a game of pure luck, which makes it perfect for all ages.</p>
 
       <h3>Modes</h3>
@@ -307,6 +316,7 @@
 </footer>
 
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/snakes-and-ladders/braingames2/";</script>
+<script src="../board-motion.js"></script>
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
@@ -458,7 +468,13 @@
     Object.keys(snakes).forEach(function (k) { snakeHead(+k); });
   }
 
-  function renderTokens() {
+  var motion = window.SnackPackBoard.track(tokensEl, {
+    pieces: ".sl-token", follow: true,
+    cell: function (el) { return el.dataset.player; },
+    kind: function (el) { return el.dataset.player; }
+  });
+  function renderTokens(time) { motion.draw(drawTokens, { time: time || 120 }); }
+  function drawTokens() {
     tokensEl.innerHTML = "";
     // group players by square to offset overlapping tokens
     var byPos = {};
@@ -473,6 +489,7 @@
       var oy = group.length > 2 ? (i < 2 ? -1.2 : 2.9) : .9;
       var t = document.createElement("div");
       t.className = "sl-token sl-token--" + p.id + (shared ? " sl-shared" : "");
+      t.dataset.player = p.id;
       t.style.left = (xy.x * 10 + ox) + "%";
       t.style.top = (xy.y * 10 + oy) + "%";
       tokensEl.appendChild(t);
@@ -566,7 +583,7 @@
 
     setTimeout(function () {
       if (generation !== gameGeneration) return;
-      renderTokens(); renderPlayers();
+      renderTokens(msg ? 460 : 0); renderPlayers();
       if (msg) { statusEl.textContent = msg; }
       if (p.pos >= 100) { finish(p); return; }
       current = (current + 1) % players.length;
@@ -664,6 +681,25 @@
     });
     new MutationObserver(function () { if (resume) resume.changed(); }).observe(tokensEl, { childList: true, subtree: true });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Snakes & Ladders",
+    rules: "#how-to-play",
+    help: "<p>Be the first to land on square 100.</p><ul>" +
+      "<li><strong>Tap the dice or Roll</strong> on your turn.</li>" +
+      "<li><strong>Ladders take you up</strong> from their foot. <strong>Snakes slide you down</strong> from their head.</li>" +
+      "<li><strong>You need the exact number</strong> to finish. Anything over bounces back.</li></ul>",
+    inPlay: function () { return !over && players.some(function (p) { return p.pos > 0; }); },
+    restart: function () {
+      // The same snakes and ladders, also in Chaos.
+      var s = snakes, l = ladders;
+      if (resume) resume.clear();
+      newGame();
+      snakes = s; ladders = l;
+      buildBoard(); drawOverlay();
+    },
+    details: function () { return mode; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

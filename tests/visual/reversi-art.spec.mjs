@@ -15,10 +15,11 @@ for (const width of [320, 390, 1280]) {
     expect(squares).toBe(true);
     await openOptions(page);
     await page.locator('[data-players="2"]').click();
+    await page.locator("#tb-options .tb-close").click();
+    await page.getByRole("button", { name: "Game settings" }).click();
     await page.locator('#rv-you-sw [data-id="blue"]').click();
     await page.locator('#rv-cpu-sw [data-id="amber"]').click();
-    const toggle = page.locator('.sp-options-toggle[aria-expanded="true"]');
-    if (await toggle.isVisible()) await toggle.click();
+    await page.locator("#tb-settings .tb-close").click();
     await expect(page.locator(".rv-disc.b.blue")).toHaveCount(2);
     await expect(page.locator(".rv-disc.w.amber")).toHaveCount(2);
     await page.locator(".rv-sq").first().focus();

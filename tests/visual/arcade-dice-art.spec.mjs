@@ -31,7 +31,11 @@ for (const [width, theme, format] of [[320, "dark", "webp"], [390, "cream", "web
     await expect(page.locator(".fd-box.is-open.is-zero").first()).toBeEnabled();
     const last = page.locator(".fd-box.is-open").last();
     await last.evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
-    if (height > 480) {
+    if (width > 760) {
+      // Side by side: the dice and all 13 boxes are on one screen.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      for (const part of [tray, page.locator(".fd-card")]) await expect(part).toBeInViewport({ ratio: 1 });
+    } else if (height > 480) {
       const header = await page.locator(".topbar").boundingBox();
       const box = await tray.boundingBox();
       expect(box.y).toBeGreaterThanOrEqual(header.height - 1);

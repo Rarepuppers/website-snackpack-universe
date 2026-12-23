@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Reversi board (local styles). */
 .rv-board {
@@ -222,33 +226,41 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span id="rv-p1-label">You</span><b id="rv-you">2</b></span>
             <span class="readout-chip"><span id="rv-p2-label">CPU</span><b id="rv-cpu">2</b></span>
             <span class="readout-chip" title="Wins and losses against this opponent on this device"><span>Record</span><b id="rv-record">0–0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-level="1" aria-pressed="false">Easy</button>
-              <button type="button" data-level="3" aria-pressed="true">Medium</button>
-              <button type="button" data-level="5" aria-pressed="false">Hard</button>
-            </div>
-            <div class="seg" role="group" aria-label="Players"><button type="button" data-players="1" aria-pressed="true">1 player</button><button type="button" data-players="2" aria-pressed="false">2 players</button></div>
             <button class="btn-game" id="rv-undo" type="button" disabled>Undo</button>
             <button class="btn-game btn-game--primary" id="rv-new" type="button">New game</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Computer level</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-level="1" aria-pressed="false">Easy</button>
+            <button type="button" data-level="3" aria-pressed="true">Medium</button>
+            <button type="button" data-level="5" aria-pressed="false">Hard</button>
+          </div>
+          <h3>Players</h3>
+          <div class="seg" role="group" aria-label="Players">
+            <button type="button" data-players="1" data-short="" aria-pressed="true">1 player</button>
+            <button type="button" data-players="2" aria-pressed="false">2 players</button>
+          </div>
+        </div>
         <p class="game-status" id="rv-status" aria-live="polite">Your move. Rings show legal moves.</p>
-        <div class="color-pick" id="rv-colors" aria-label="Disc colours">
+        <div class="color-pick" id="rv-colors" hidden aria-label="Disc colours">
           <div class="cp-group"><span class="cp-label">You</span><span class="cp-swatches" id="rv-you-sw"></span></div>
           <div class="cp-group"><span class="cp-label">Computer</span><span class="cp-swatches" id="rv-cpu-sw"></span></div>
         </div>
         <div class="game-board-wrap">
           <div class="rv-board" id="rv-board" role="grid" aria-label="Reversi board"></div>
         </div>
-        <p class="game-hint">Pick a ringed square to place a disc and flip the trapped line · Corners can't be flipped — grab them.</p>
         <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the board, <kbd>←↑→↓</kbd> to move, <kbd>Enter</kbd> to place a disc.</p>
       </div>
     </div>
@@ -287,7 +299,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Reversi (Othello)</h2>
+      <h2 id="how-to-play">How to play Reversi (Othello)</h2>
       <p>Reversi is played on an 8×8 board. It begins with four discs in the centre — two black, two white — placed diagonally. You play black and move first. On your turn you place a disc on an empty square so that it <strong>brackets</strong> one or more of your opponent's discs in a straight line — horizontally, vertically, or diagonally — with another of your discs at the far end. Every opponent disc trapped on those lines flips to your colour. You can only play a move that flips at least one disc.</p>
       <p>If you have no legal move, your turn is skipped (a pass). The game ends when the board is full or neither player can move, and whoever has more discs on the board wins. Here the legal squares for your turn are shown as small dots — just click one to place and flip.</p>
 
@@ -376,6 +388,7 @@
 </footer>
 
 <script src="../keyboard-grid.js"></script>
+<script src="../board-motion.js"></script>
 <script src="../funnel.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
@@ -446,6 +459,7 @@
   }
 
   function reset() {
+    document.querySelector(".tb-game").dataset.now = localMode ? "2 players" : "";
     clearTimeout(cpuTimer);
     showRecord();
     board = new Array(64).fill(0);
@@ -495,7 +509,13 @@
     return { you: you, cpu: cpu };
   }
 
-  function render() {
+  var motion = window.SnackPackBoard.track(boardEl, {
+    pieces: ".rv-disc", turn: true,
+    cell: function (el) { return el.parentNode.dataset.i; },
+    kind: function (el) { return el.classList.contains("b") ? "b" : "w"; }
+  });
+  function render() { motion.draw(draw); }
+  function draw() {
     legal = gameOver ? [] : legalMoves(board, localMode ? currentSide : HUMAN);
     var legalSet = {};
     legal.forEach(function (m) { legalSet[m.idx] = true; });
@@ -826,6 +846,20 @@
     new MutationObserver(function () { if (resume) resume.changed(); })
       .observe(boardEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Reversi",
+    rules: "#how-to-play",
+    help: "<p>Finish with more discs than the other side.</p><ul>" +
+      "<li><strong>Rings show where you can play.</strong> Every line of discs you trap turns to your colour.</li>" +
+      "<li><strong>With no legal move</strong>, your turn is skipped.</li>" +
+      "<li><strong>Corners can never be turned back</strong>, so take them when you can.</li>" +
+      "<li><strong>Two players</strong> can share this device. Choose it behind the button that names the level.</li></ul>",
+    extra: "#rv-colors",
+    inPlay: function () { return undoStack.length > 0 && !gameOver; },
+    restart: function () { document.getElementById("rv-new").click(); },
+    details: function () { return localMode ? "2 players" : "Level " + depth; }
+  });
 })();
 </script>
 <script>
