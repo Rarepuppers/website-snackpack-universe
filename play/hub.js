@@ -15,7 +15,7 @@
     puzzles: ["sokoban", "chess-puzzles", "math-facts", "atlas-quest", "sudoku", "killer-sudoku", "minesweeper", "kakuro", "picross", "water-sort", "2048", "cascade", "block-puzzle", "memory-match"],
     word: ["snackwords", "crossword", "word-search", "typing"],
     board: ["mahjong", "checkers", "chess", "connect-4", "reversi", "snakes-and-ladders", "five-dice", "backgammon"],
-    arcade: ["pinball", "table-tennis", "asteroid-destroyer", "brick-breaker", "flappy-snacky", "snacky-worm"],
+    arcade: ["lilyhook-bay", "pinball", "table-tennis", "asteroid-destroyer", "brick-breaker", "flappy-snacky", "snacky-worm"],
     soccer: ["flag-frenzy", "soccer-trivia-sprint", "keepy-uppy", "target-shooting-arena", "free-kick-curl", "crossbar-challenge", "goalkeeper-hero", "penalty-shootout", "dribble-rush", "header-hero"],
     together: ["connect-4", "checkers", "reversi", "table-tennis", "backgammon", "snakes-and-ladders", "five-dice", "thirteen"],
     daily: ["pinball", "snackwords", "sudoku", "killer-sudoku", "sokoban", "chess-puzzles", "typing", "math-facts", "word-search", "freecell", "mahjong", "pyramid", "tripeaks", "solitaire", "golf-solitaire", "memory-match", "thirteen", "five-dice", "hearts", "spades", "rummy-500", "big-two", "backgammon", "minesweeper", "water-sort", "block-puzzle", "flag-frenzy", "crossword", "kakuro", "picross"]
@@ -28,7 +28,7 @@
   // Pinball's 7 in total, 6–26 Nov). Solitaire's Cloudflare views were a bot.
   var featuredFirst = ["thirteen", "2048", "connect-4", "snacky-worm", "hearts"];
   function featuredRank(record) { var i = featuredFirst.indexOf(record.slug); return i < 0 ? featuredFirst.length : i; }
-  var recentAdded = ["sevens","durak","royal-game-of-ur","forty-thieves","scopa","bulls-and-cows","canfield","mexican-train","hex","shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"];
+  var recentAdded = ["lilyhook-bay", "sevens","durak","royal-game-of-ur","forty-thieves","scopa","bulls-and-cows","canfield","mexican-train","hex","shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"];
   var library = window.arcadeLibrary;
   var extras = new Map();
   var aliases = { sevens:"fan tan parliament seven domino cards", durak:"fool russian attack defend trump", "royal-game-of-ur":"ur ancient mesopotamia dice race rosette", "forty-thieves":"40 thieves patience napoleon", scopa:"italian cards settebello primiera", "bulls-and-cows":"bulls cows codebreaker number logic digits", canfield:"demon patience solitaire", hex:"connection strategy board", "mexican-train":"mexican train dominoes dominos", thirteen:"tien len tiến lên", solitaire:"klondike patience", "connect-4":"connect four four in a row", reversi:"othello", "five-dice":"yahtzee", picross:"nonograms" };
