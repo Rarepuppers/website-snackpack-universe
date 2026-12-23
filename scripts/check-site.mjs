@@ -102,7 +102,13 @@ for (const file of htmlFiles) {
   // ── 3. JSON-LD ──
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
     try {
-      JSON.parse(m[1]);
+      JSON.parse(m[1], (key, value) => {
+        // Google rejects video dates without a time and timezone.
+        if (key === "uploadDate" && (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(value) || Number.isNaN(Date.parse(value)))) {
+          errors.push(`${name}: uploadDate needs a time and timezone -> ${value}`);
+        }
+        return value;
+      });
     } catch (e) {
       errors.push(`${name}: invalid JSON-LD (${String(e.message).slice(0, 60)})`);
     }
