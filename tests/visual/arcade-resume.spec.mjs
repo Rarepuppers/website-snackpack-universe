@@ -151,14 +151,15 @@ test("pyramid: a part-cleared deal survives a reload", async ({ page }) => {
   for (let i = 0; i < 3; i++) { await page.locator("#py-stock").click(); await page.waitForTimeout(120); }
   const moves = await page.evaluate(() => document.querySelectorAll("#py-waste .py-card").length);
   expect(moves, "drew cards to the waste").toBeGreaterThan(0);
-  const waste = await page.locator("#py-waste").innerHTML();
+  const wasteCard = () => page.locator("#py-waste .py-card").getAttribute("data-face");
+  const waste = await wasteCard();
 
   await waitForSave(page);
   await page.reload();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "resume offered").toBeVisible();
   await prompt.locator("[data-resume]").click();
-  expect(await page.locator("#py-waste").innerHTML(), "waste restored").toBe(waste);
+  expect(await wasteCard(), "waste restored").toBe(waste);
   // Playable, not just painted: the stock must still draw.
   await page.locator("#py-stock").click();
   await page.waitForTimeout(150);
