@@ -1005,8 +1005,8 @@ function cpuChoosePlay(state, playerIdx) {
     var heading = (complete ? "Series complete" : "Deal " + series.deal + " of 3") +
       " · " + (series.scoring === "cards" ? "Cards Left" : "Deals Won");
     document.getElementById("t-series-title").textContent = heading;
-    var scoreboard = scores.points.map((score, i) => gs.players[i].name + " " + score).join(" · ");
-    var leaders = scores.leaders.map(seat => gs.players[seat].name).join(", ");
+    var scoreboard = scores.points.map((score, i) => nameOf(i) + " " + score).join(" · ");
+    var leaders = scores.leaders.map(seat => nameOf(seat)).join(", ");
     document.getElementById("t-series-score").textContent = scoreboard +
       (complete ? (scores.leaders.length > 1 ? " · Shared win: " : " · Winner: ") + leaders : "");
     seriesNextOption.hidden = !complete && gs.phase !== "gameover";
@@ -1072,6 +1072,9 @@ function cpuChoosePlay(state, playerIdx) {
     });
   }
 
+  // Computer players borrow a character's name while that setting is on.
+  function nameOf(i) { return window.SnackPackTable && window.SnackPackTable.friend(i) || gs.players[i].name; }
+  window.addEventListener("sp-friends", function () { if (gs) render(); });
   function render() {
     if (!gs) return;
     document.getElementById("after-game").hidden = gs.phase !== "gameover" || !!practice || !!series;
@@ -1087,10 +1090,10 @@ function cpuChoosePlay(state, playerIdx) {
     }
     if (gs.lastCombo) {
       tableLabelEl.textContent = comboName(gs.lastCombo);
-      tableByEl.textContent = gs.lastPlayerIdx != null ? "played by " + (gs.lastPlayerIdx === 0 ? "you" : gs.players[gs.lastPlayerIdx].name) : "";
+      tableByEl.textContent = gs.lastPlayerIdx != null ? "played by " + (gs.lastPlayerIdx === 0 ? "you" : nameOf(gs.lastPlayerIdx)) : "";
     } else {
       tableLabelEl.textContent = "New trick";
-      tableByEl.textContent = gs.phase !== "playing" ? "" : gs.currentPlayer === 0 ? "You lead" : gs.players[gs.currentPlayer].name + " leads";
+      tableByEl.textContent = gs.phase !== "playing" ? "" : gs.currentPlayer === 0 ? "You lead" : nameOf(gs.currentPlayer) + " leads";
     }
     var you = gs.players[0];
     table.draw({
@@ -1098,7 +1101,7 @@ function cpuChoosePlay(state, playerIdx) {
       pile: gs.lastCombo ? gs.lastCombo.cards : [], by: gs.lastPlayerIdx,
       seats: gs.players.slice(1).map(function (p) {
         var passed = gs.passedPlayers.has(p.id), turn = !passed && gs.currentPlayer === p.id && gs.phase === "playing";
-        return { name: p.name, count: p.hand.length, turn: turn, passed: passed, note: passed ? "passed" : "" };
+        return { name: nameOf(p.id), friend: p.id, count: p.hand.length, turn: turn, passed: passed, note: passed ? "passed" : "" };
       })
     });
 
@@ -1116,7 +1119,7 @@ function cpuChoosePlay(state, playerIdx) {
         statusEl.textContent = "You win! 🏆 Hand cleared.";
         statusEl.className = "game-status game-status--win";
       } else {
-        statusEl.textContent = gs.players[gs.winner].name + " wins this deal. Try again!";
+        statusEl.textContent = nameOf(gs.winner) + " wins this deal. Try again!";
         statusEl.className = "game-status game-status--lose";
       }
       return;
@@ -1125,7 +1128,7 @@ function cpuChoosePlay(state, playerIdx) {
     if (gs.currentPlayer === 0) {
       statusEl.textContent = gs.isFirstTurn ? "Your move — open with a play that includes 3♠." : stuck ? "Your move — nothing you have beats this. Pass." : (gs.lastCombo ? "Your move — beat it or pass." : "Your move — lead the trick.");
     } else {
-      statusEl.textContent = gs.players[gs.currentPlayer].name + " is thinking…";
+      statusEl.textContent = nameOf(gs.currentPlayer) + " is thinking…";
     }
   }
 
@@ -1140,7 +1143,7 @@ function cpuChoosePlay(state, playerIdx) {
 
   // What someone just did: a word beside them, and a line for screen readers.
   function announce(seat, combo, before) {
-    var name = seat ? gs.players[seat].name : "You";
+    var name = seat ? nameOf(seat) : "You";
     if (combo && !window.SnackPackThirteenRules.chops(combo, before)) return;
     if (combo || seat) table.say(seat, combo ? "Chop!" : "Pass", !!combo);
     news.textContent = combo ? name + " chopped with " + article(combo) + "." : name + " passed.";

@@ -345,6 +345,8 @@
   var SUIT_NAME = ["clubs", "diamonds", "spades", "hearts"];
   var SUIT_ICON = ["club", "diamond", "spade", "heart"];
   var SEAT = ["You", "West", "North", "East"];
+  // Computer players borrow a character's name while that setting is on.
+  function nameOf(p) { return window.SnackPackTable && window.SnackPackTable.friend(p) || SEAT[p]; }
   var RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" };
   var RANK_WORD = { 11: "Jack", 12: "Queen", 13: "King", 14: "Ace" };
 
@@ -592,7 +594,7 @@ function sharpHeartsPlay(state, moves) {
   var move = {};
   var table = window.SnackPackTrick({
     table: $("hc-table"), hand: handEl, trick: trickEl, seats: [0, 1, 2, 3].map(function (p) { return $("hc-seat-" + p); }),
-    name: cardName, seatName: function (p) { return SEAT[p]; },
+    name: cardName, seatName: function (p) { return nameOf(p); },
     play: function (c) { if (st.phase === "passing") togglePick(c); else humanPlay(c); }
   });
   function setStatus(t, kind) { statusEl.textContent = t; statusEl.className = "game-status" + (kind ? " game-status--" + kind : ""); }
@@ -606,8 +608,8 @@ function sharpHeartsPlay(state, moves) {
       seat.className = "tc-seat " + ["tc-you", "tc-west", "tc-north", "tc-east"][p] + (st.turn === p && st.phase === "playing" ? " is-turn" : "");
       var sub = [];
       sub.push("+" + st.roundPts[p] + " this round");
-      seat.querySelector(".tc-info").innerHTML = '<span class="tc-name">' + SEAT[p] + "</span><b>" + st.totals[p] + '</b><span class="tc-sub">' + sub.join(" · ") + "</span>";
-      seat.setAttribute("aria-label", SEAT[p] + ": " + st.totals[p] + " points, " + st.roundPts[p] + " this round" + (p ? ", " + st.hands[p].length + " cards left" : ""));
+      seat.querySelector(".tc-info").innerHTML = '<span class="tc-name" data-friend="' + (p || "") + '">' + nameOf(p) + "</span><b>" + st.totals[p] + '</b><span class="tc-sub">' + sub.join(" · ") + "</span>";
+      seat.setAttribute("aria-label", nameOf(p) + ": " + st.totals[p] + " points, " + st.roundPts[p] + " this round" + (p ? ", " + st.hands[p].length + " cards left" : ""));
     }
     var oldLead = $("hc-lead");
     if (oldLead) oldLead.remove();
@@ -649,7 +651,7 @@ function sharpHeartsPlay(state, moves) {
     }
     summaryEl.innerHTML = "";
     if (st.lastDelta && (st.phase === "roundover" || st.phase === "gameover")) {
-      var rows = [0, 1, 2, 3].map(function (i) { return "<tr><td>" + SEAT[i] + "</td><td>+" + st.lastDelta[i] + "</td><td>" + st.totals[i] + "</td></tr>"; }).join("");
+      var rows = [0, 1, 2, 3].map(function (i) { return "<tr><td>" + nameOf(i) + "</td><td>+" + st.lastDelta[i] + "</td><td>" + st.totals[i] + "</td></tr>"; }).join("");
       summaryEl.innerHTML = '<table class="tc-roundtable"><thead><tr><th scope="col">Player</th><th scope="col">This round</th><th scope="col">Total</th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
   }
@@ -668,14 +670,14 @@ function sharpHeartsPlay(state, moves) {
     move = { to: off, from: (4 - off) % 4 };
     picked = [];
     var got = (st.received || []).map(function (c) { return (RANK[c.r] || c.r) + "♣♦♠♥"[c.s]; }).join(", ");
-    setStatus("You received " + got + ". " + (st.turn === 0 ? "You lead the 2 of clubs." : SEAT[st.turn] + " leads."));
+    setStatus("You received " + got + ". " + (st.turn === 0 ? "You lead the 2 of clubs." : nameOf(st.turn) + " leads."));
     render(); save();
     run();
   }
   function afterDeal() {
     move = { deal: true };
     if (st.phase === "passing") setStatus("Round " + st.round + ": pick three cards to pass " + st.passDir + ".");
-    else setStatus("Round " + st.round + ": no pass this time. " + (st.turn === 0 ? "You lead the 2 of clubs." : SEAT[st.turn] + " leads."));
+    else setStatus("Round " + st.round + ": no pass this time. " + (st.turn === 0 ? "You lead the 2 of clubs." : nameOf(st.turn) + " leads."));
     render(); save();
     run();
   }
@@ -698,7 +700,7 @@ function sharpHeartsPlay(state, moves) {
         resolveTrick(st);
         busy = false;
         var lt = st.lastTrick;
-        if (st.phase === "playing") setStatus((lt.winner === 0 ? "You take" : SEAT[lt.winner] + " takes") + " the trick" + (lt.pts ? " (+" + lt.pts + ")" : "") + ". " + (st.turn === 0 ? "Your lead." : ""));
+        if (st.phase === "playing") setStatus((lt.winner === 0 ? "You take" : nameOf(lt.winner) + " takes") + " the trick" + (lt.pts ? " (+" + lt.pts + ")" : "") + ". " + (st.turn === 0 ? "Your lead." : ""));
         render(); save();
         run();
       }, TRICK_PAUSE);
@@ -722,7 +724,7 @@ function sharpHeartsPlay(state, moves) {
 
   function finishIfNeeded() {
     if (st.phase === "roundover") {
-      var msg = st.moon != null ? (st.moon === 0 ? "You shot the moon! Everyone else takes 26." : SEAT[st.moon] + " shot the moon.") : "Round over.";
+      var msg = st.moon != null ? (st.moon === 0 ? "You shot the moon! Everyone else takes 26." : nameOf(st.moon) + " shot the moon.") : "Round over.";
       if (Math.max.apply(null, st.totals) >= st.target) msg += " Lowest scores tied. Play another round.";
       setStatus(msg + " Your total: " + st.totals[0] + ".", st.moon === 0 ? "win" : null);
       render(); save();
@@ -730,7 +732,7 @@ function sharpHeartsPlay(state, moves) {
       var won = st.winner === 0;
       var r = readRecord(); if (won) r.won++; else r.lost++;
       try { localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
-      setStatus(won ? "You win with " + st.totals[0] + " points! 🎉" : SEAT[st.winner] + " wins with " + st.totals[st.winner] + ". You finished on " + st.totals[0] + ".", won ? "win" : "lose");
+      setStatus(won ? "You win with " + st.totals[0] + " points! 🎉" : nameOf(st.winner) + " wins with " + st.totals[st.winner] + ". You finished on " + st.totals[0] + ".", won ? "win" : "lose");
       render();
       if (resume) resume.clear();
       if (won && window.SnackPack) window.SnackPack.celebrate({ title: "You won at Hearts! 🎉", body: "Lowest score: " + st.totals[0] + ". We build these calm, ad-free games as a tiny studio. A small tip helps, or grab the free app for Spades, Euchre and more, offline." });
@@ -794,6 +796,7 @@ function sharpHeartsPlay(state, moves) {
   }
 
   // ── Toolbar and table settings ───────────────────
+  window.addEventListener("sp-friends", function () { if (st) render(); });
   if (window.SnackPackTable) window.SnackPackTable.mount({
     title: "Hearts",
     rules: "#how-to-play",

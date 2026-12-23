@@ -1,0 +1,53 @@
+/* card-friends.css: the optional "SnackPack characters" setting. table-bar.js
+   adds this file only once a player turns it on, so nothing here is fetched
+   otherwise. Pictures come from scripts/build-card-friends.mjs. */
+[data-court="11-spade"] { --friend: url("card-friends/11-spade.webp"); }
+[data-court="12-spade"] { --friend: url("card-friends/12-spade.webp"); }
+[data-court="13-spade"] { --friend: url("card-friends/13-spade.webp"); }
+[data-court="11-heart"] { --friend: url("card-friends/11-heart.webp"); }
+[data-court="12-heart"] { --friend: url("card-friends/12-heart.webp"); }
+[data-court="13-heart"] { --friend: url("card-friends/13-heart.webp"); }
+[data-court="11-diamond"] { --friend: url("card-friends/11-diamond.webp"); }
+[data-court="12-diamond"] { --friend: url("card-friends/12-diamond.webp"); }
+[data-court="13-diamond"] { --friend: url("card-friends/13-diamond.webp"); }
+[data-court="11-club"] { --friend: url("card-friends/11-club.webp"); }
+[data-court="12-club"] { --friend: url("card-friends/12-club.webp"); }
+[data-court="13-club"] { --friend: url("card-friends/13-club.webp"); }
+
+/* Full faces: one friend at each end of the court panel. */
+[data-friends] .cf-court { background: #f5e8d0; }
+[data-friends] .cf-court > span { background: var(--friend) 50% 42% / cover no-repeat; }
+[data-friends] .cf-court > span + span { border-bottom: 1.5px solid; }
+[data-friends] .cf-court > span > * { display: none; }
+
+/* Small cards: the friend fills the lower part, in place of the large suit. */
+[data-friends] .cf-friend {
+  display: block; position: absolute; inset: auto 0 0; height: 56%; z-index: 0;
+  background: #f5e8d0 var(--friend) 50% 42% / cover no-repeat; border-top: 1px solid; pointer-events: none;
+}
+[data-friends] :is(.tc-card, .sol-card) > .cf-friend { height: 49%; } /* below the small suit */
+[data-friends] .cf-friend ~ .big { display: none; }
+/* Solitaire keeps its small suit in the bottom corner, so move it up out of the way. */
+[data-friends] .sol-card > .s:has(~ .cf-friend) { inset: 4% 6% auto auto; font-size: calc(var(--cw) * .32); }
+/* Golf, Spider and TriPeaks have one suit on a small card, so move it up beside the rank. */
+[data-friends] :is(.gs-card, .spi-card, .tp-card) > .cf-friend ~ .big { display: grid; bottom: auto; left: auto; top: 5%; }
+[data-friends] :is(.gs-card, .spi-card):last-child > .cf-friend ~ .big, [data-friends] .gs-card.under > .cf-friend ~ .big { right: 6%; font-size: calc(var(--cw) * .34); }
+[data-friends] .tp-card:not(.covered) > .cf-friend ~ .big { right: 6%; font-size: 34cqw; }
+[data-friends] .tp-card:not(.covered) > .cf-friend ~ .big .card-suit-icon { width: 34cqw; }
+@media (max-width: 620px) {
+  [data-friends] .tp-peaks .tp-card:not(.covered) > .cf-friend ~ .big { right: calc((1 - var(--tp-step)) * 100% + 1%); font-size: 26cqw; }
+  [data-friends] .tp-peaks .tp-card:not(.covered) > .cf-friend ~ .big .card-suit-icon { width: 26cqw; }
+}
+
+/* Computer players. */
+[data-friend="1"] { --seat: url("card-friends/fox.webp"); }
+[data-friend="2"] { --seat: url("card-friends/rabbit.webp"); }
+[data-friend="3"] { --seat: url("card-friends/squirrel.webp"); }
+[data-friends] .tc-name:is([data-friend="1"], [data-friend="2"], [data-friend="3"])::before {
+  content: ""; display: inline-block; width: 1.7em; height: 1.7em; margin: -.2em .35em -.2em -.2em; vertical-align: middle;
+  border-radius: 50%; background: #f5e8d0 var(--seat) center / cover; box-shadow: 0 0 0 1.5px #fff8;
+}
+@media (max-width: 420px) {
+  [data-friends] :is(.trick-table, .climb-table) .tc-seat .tc-name { padding-inline: 2px; }
+  [data-friends] .tc-name:is([data-friend="1"], [data-friend="2"], [data-friend="3"])::before { width: 1.4em; height: 1.4em; margin-left: 0; margin-right: .2em; }
+}

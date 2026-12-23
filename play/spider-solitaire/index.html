@@ -710,7 +710,7 @@
     if (faceUp) {
       var icon = '<span class="card-suit-icon card-suit-icon--' + SUITS[card.s] + '" aria-hidden="true"></span>';
       el.innerHTML = rich ? window.SnackPackFaces.html(card.r, SUITS[card.s]) :
-        '<span class="r">' + RANKS[card.r] + "</span>" + '<span class="big">' + icon + "</span>";
+        '<span class="r">' + RANKS[card.r] + "</span>" + window.SnackPackFaces.friend(card.r, SUITS[card.s]) + '<span class="big">' + icon + "</span>";
     }
     if (card.n >= 0) el.dataset.n = card.n;
     return el;

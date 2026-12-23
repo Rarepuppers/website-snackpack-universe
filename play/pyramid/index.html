@@ -554,7 +554,7 @@
   function cardInner(c) {
     if (rich) return window.SnackPackFaces.html(c.r, SUIT_NAME[c.s]);
     var icon = '<span class="card-suit-icon card-suit-icon--' + SUIT_NAME[c.s] + '" aria-hidden="true"></span>';
-    return '<span class="r">' + RANK[c.r] + '</span><span class="s">' + icon + '</span><span class="big">' + icon + "</span>";
+    return '<span class="r">' + RANK[c.r] + '</span><span class="s">' + icon + '</span>' + window.SnackPackFaces.friend(c.r, SUIT_NAME[c.s]) + '<span class="big">' + icon + "</span>";
   }
   function faceId(c) { return c.s + "-" + c.r; }
 

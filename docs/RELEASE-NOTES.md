@@ -10,6 +10,7 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 - When every card left can go straight home, a glowing Finish button appears in Solitaire and FreeCell. In Solitaire the cards now fly up one at a time, lowest first.
 - [Pyramid](../play/pyramid/), [Thirteen](../play/thirteen/), [Big Two](../play/big-two/) and [Rummy 500](../play/rummy-500/) have the same large table, full faces, dealing and card movement. Online Thirteen tables use it too.
 - [Thirteen (Tiến Lên)](../play/thirteen/) now explains each moment. Hint suggests a strong play, Play names the cards you picked, and cards that can’t be played say why. Passes and chops show beside the player, and Pass lights up when nothing beats the table. The three-deal series is in the options panel. Online tables have the same help, apart from Hint and the series panel.
+- All eleven card games have a new optional setting, SnackPack characters. It puts twelve friends on the jacks, queens and kings, and Foxy-Lox, Hop-Tart and Nutmeg play as the computer. It is off until you turn it on in Table settings.
 - Table settings in all eleven card games now offer faster animations, four-colour suits and large numbers. A choice made in one game applies to the rest.
 - Eleven card games share one toolbar, table settings and a single control row. FreeCell also gained one-tap moves and a fanned deal.
 - Eight new card backs replace the lattice designs in Solitaire, Spider, TriPeaks and Golf, and are offered in the other card games too.

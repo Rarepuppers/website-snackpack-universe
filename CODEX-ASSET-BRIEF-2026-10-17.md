@@ -29,13 +29,15 @@ Items 1–18 shipped. See the [web art delivery record](docs/archive/ARCADE-ART-
 ## Batch 3 — SnackPack court cards
 
 Twelve illustrated jacks, queens and kings for every web card game, then the apps.
-Today they show a plain crown or hat panel (`richFace` in `play/solitaire/index.html`).
+By default they show a plain crown or hat panel, and that stays the default. The optional
+"SnackPack characters" setting shows cropped portraits (`scripts/build-card-friends.mjs`).
+Your courts replace those crops, still under that setting and still off by default.
 
 - **Files:** `shared-assets/game-ui/card-decks/courts/` as `J-S.png`, `Q-S.png`,
   `K-S.png`, then the same for `H`, `D` and `C`. 720×1080, opaque, square corners.
 - **Picture:** one SnackPack character per card, head to waist, facing the viewer.
-  Jack in a cap, queen in a tiara, king in a full crown. Pick twelve different
-  characters from `canon/roster.yml` and match their reviewed portraits.
+  Jack in a cap, queen in a tiara, king in a full crown. Use the twelve
+  characters listed in `scripts/build-card-friends.mjs` and match their reviewed portraits.
 - **Leave out** letters, numbers and suit symbols. The page draws the corners.
 - **Suits:** one background colour each, so a suit reads at a glance. Spades slate
   blue, hearts coral, diamonds warm gold, clubs leaf green.

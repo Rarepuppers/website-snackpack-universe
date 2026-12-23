@@ -27,7 +27,7 @@
     var icon = '<span class="' + cls + '" aria-hidden="true"></span>', body;
     if (rank > 10) {
       var half = '<span><svg viewBox="0 0 100 74">' + CROWNS[rank] + "</svg>" + icon + "</span>";
-      body = '<span class="cf-court" aria-hidden="true">' + half + half + "</span>";
+      body = '<span class="cf-court" data-court="' + rank + "-" + suit + '" aria-hidden="true">' + half + half + "</span>";
     } else {
       body = PIPS[rank].map(function (at) {
         return '<span aria-hidden="true" class="' + cls + " cf-pip" + (rank === 1 ? " ace" : "") + (at[1] > 50 ? " turn" : "") +
@@ -39,7 +39,13 @@
       body + "</span>";
   }
 
+  // The place for a character on a small picture card. It stays hidden unless
+  // "SnackPack characters" is on: see card-friends.css.
+  function friend(rank, suit) {
+    return rank > 10 && rank < 14 ? '<span class="cf-friend" data-court="' + rank + "-" + suit + '" aria-hidden="true" hidden></span>' : "";
+  }
+
   // Below this width a rank and one large suit read better than counted pips.
   // "Large numbers" in Table settings asks for that simpler card at any width.
-  window.SnackPackFaces = { html: html, get minWidth() { return document.documentElement.dataset.numbers ? Infinity : 74; } };
+  window.SnackPackFaces = { html: html, friend: friend, get minWidth() { return document.documentElement.dataset.numbers ? Infinity : 74; } };
 }());

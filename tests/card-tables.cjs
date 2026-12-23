@@ -130,6 +130,9 @@ async function online(p,base,width,height){
   const serve=v=>p.evaluate(v=>window.serve(v),view={...view,...v,revision:view.revision+1})
   await serve({});assert(await flying(p)>0);await settled(p);await fits(p,height,'online '+width);await shot(p,'online-'+width)
   assert.deepEqual(await p.locator('#r-opponents .tc-name').allTextContents(),['💻 CPU 3','Cy','Ann'])
+  // Characters change the cards online, never the people.
+  const friends=()=>p.evaluate(()=>document.querySelector('#tb-friends').click())
+  await friends();await serve({});assert.deepEqual(await p.locator('#r-opponents .tc-name').allTextContents(),['💻 CPU 3','Cy','Ann']);assert.equal(await p.locator('#r-opponents [data-friend="1"]').count(),0);assert(await p.locator('html[data-friends]').count());await friends()
   await p.locator('#r-hand [data-id="4-0"]').click();await p.locator('#r-play').click()
   assert.deepEqual(await p.evaluate(()=>window.sent.at(-1).ids),['4-0'],'the play goes to the server')
   assert.equal(await p.locator('#r-hand button').count(),13,'and the hand waits for its answer')

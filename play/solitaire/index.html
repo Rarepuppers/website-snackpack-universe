@@ -632,7 +632,7 @@
       var suitIcon = '<span class="card-suit-icon card-suit-icon--' + SUITS[card.s] + '" aria-hidden="true"></span>';
       el.innerHTML = rich ? window.SnackPackFaces.html(card.r, SUITS[card.s]) :
         '<span class="r">' + RANKS[card.r] + "</span>" + '<span class="s">' + suitIcon + "</span>" +
-        '<span class="big">' + suitIcon + "</span>";
+        window.SnackPackFaces.friend(card.r, SUITS[card.s]) + '<span class="big">' + suitIcon + "</span>";
     }
     return el;
   }

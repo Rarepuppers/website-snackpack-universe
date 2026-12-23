@@ -30,7 +30,7 @@
     function fill(el, c) {
       var suit = o.suits[c.suit], icon = 'card-suit-icon card-suit-icon--' + suit + '" aria-hidden="true"></span>';
       el.innerHTML = rich ? faces.html(c.value, suit) :
-        '<span class="r">' + (RANK[c.value] || c.value) + '</span><span class="small ' + icon + '<span class="big ' + icon;
+        '<span class="r">' + (RANK[c.value] || c.value) + '</span><span class="small ' + icon + faces.friend(c.value, suit) + '<span class="big ' + icon;
     }
     function make(c, tag) {
       var el = document.createElement(tag), suit = o.suits[c.suit], red = suit === "heart" || suit === "diamond";
@@ -69,7 +69,7 @@
     function ids(cards) { return cards.map(function (c) { return c.id; }).join(); }
 
     // view: hand, pile (cards), by (0 you, 1 to 3 clockwise),
-    // seats: three of { name, note, count, turn, passed }
+    // seats: three of { name, note, count, turn, passed, friend }
     function draw(view) {
       var before = last, pile = view.pile || [];
       last = view;
@@ -83,6 +83,7 @@
         var seat = seats[i], cards = fan(i + 1);
         seat.className = "tc-seat " + SEATS[i] + (s.turn ? " is-turn" : "") + (s.passed ? " is-passed" : "");
         seat.querySelector(".tc-name").textContent = s.name;
+        seat.querySelector(".tc-name").dataset.friend = s.friend || "";
         seat.querySelector(".tc-sub").textContent = s.count + (s.count === 1 ? " card" : " cards") + (s.note ? " · " + s.note : "");
         while (cards.children.length > s.count) cards.lastElementChild.remove();
         while (cards.children.length < s.count) cards.appendChild(document.createElement("i"));

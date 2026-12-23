@@ -620,20 +620,23 @@
     el.setAttribute("aria-pressed", String(picked));
   }
 
+  // Computer players borrow a character's name while that setting is on.
+  function nameOf(i) { return window.SnackPackTable && window.SnackPackTable.friend(i) || gs.players[i].name; }
+  window.addEventListener("sp-friends", function () { if (gs) render(); });
   function render() {
     if (!gs) return;
     if (gs.lastCombo) {
       tableLabelEl.textContent = comboName(gs.lastCombo);
-      tableByEl.textContent = "played by " + (gs.lastPlayerIdx === 0 ? "you" : gs.players[gs.lastPlayerIdx].name);
+      tableByEl.textContent = "played by " + (gs.lastPlayerIdx === 0 ? "you" : nameOf(gs.lastPlayerIdx));
     } else {
       tableLabelEl.textContent = "New round";
-      tableByEl.textContent = gs.phase !== "playing" ? "" : gs.currentPlayer === 0 ? "You lead" : gs.players[gs.currentPlayer].name + " leads";
+      tableByEl.textContent = gs.phase !== "playing" ? "" : gs.currentPlayer === 0 ? "You lead" : nameOf(gs.currentPlayer) + " leads";
     }
     table.draw({
       hand: gs.players[0].hand, pile: gs.lastCombo ? gs.lastCombo.cards : [], by: gs.lastPlayerIdx,
       seats: gs.players.slice(1).map(function (p) {
         var passed = gs.passed.indexOf(p.id) >= 0, turn = !passed && gs.currentPlayer === p.id && gs.phase === "playing";
-        return { name: p.name, count: p.hand.length, turn: turn, passed: passed, note: passed ? "passed" : "" };
+        return { name: nameOf(p.id), friend: p.id, count: p.hand.length, turn: turn, passed: passed, note: passed ? "passed" : "" };
       })
     });
     [].forEach.call(handEl.children, markSelection);
@@ -644,12 +647,12 @@
   function updateStatus() {
     if (gs.phase === "gameover") {
       var left = gs.players[0].hand.length;
-      statusEl.textContent = gs.winner === 0 ? "You win! 🏆 Hand cleared." : gs.players[gs.winner].name + " wins this round, with " + left + (left === 1 ? " card" : " cards") + " left in your hand.";
+      statusEl.textContent = gs.winner === 0 ? "You win! 🏆 Hand cleared." : nameOf(gs.winner) + " wins this round, with " + left + (left === 1 ? " card" : " cards") + " left in your hand.";
       statusEl.className = "game-status game-status--" + (gs.winner === 0 ? "win" : "lose");
       return;
     }
     statusEl.className = "game-status";
-    if (gs.currentPlayer !== 0) statusEl.textContent = gs.players[gs.currentPlayer].name + " is thinking…";
+    if (gs.currentPlayer !== 0) statusEl.textContent = nameOf(gs.currentPlayer) + " is thinking…";
     else if (gs.isFirstTurn) statusEl.textContent = "Your move — you have 3♦, lead the round.";
     else statusEl.textContent = gs.lastCombo ? "Your move — beat it or pass." : "Your move — lead the round.";
   }

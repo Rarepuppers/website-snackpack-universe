@@ -348,6 +348,8 @@
   var SUIT_NAME = ["clubs", "diamonds", "spades", "hearts"];
   var SUIT_ICON = ["club", "diamond", "spade", "heart"];
   var SEAT = ["You", "West", "North", "East"];
+  // Computer players borrow a character's name while that setting is on.
+  function nameOf(p) { return window.SnackPackTable && window.SnackPackTable.friend(p) || SEAT[p]; }
   var RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" };
   var RANK_WORD = { 11: "Jack", 12: "Queen", 13: "King", 14: "Ace" };
   var TEAMS = [[0, 2], [1, 3]];
@@ -635,7 +637,7 @@ function aiPlay(state, rng = Math.random) {
   var move = {};
   var table = window.SnackPackTrick({
     table: $("sp-table"), hand: handEl, trick: trickEl, seats: [0, 1, 2, 3].map(function (p) { return $("sp-seat-" + p); }),
-    name: cardName, seatName: function (p) { return SEAT[p]; },
+    name: cardName, seatName: function (p) { return nameOf(p); },
     play: function (c) { humanPlay(c); }
   });
   function setStatus(t, kind) { statusEl.textContent = t; statusEl.className = "game-status" + (kind ? " game-status--" + kind : ""); }
@@ -661,9 +663,11 @@ function aiPlay(state, rng = Math.random) {
       seat.className = "tc-seat " + ["tc-you", "tc-west", "tc-north", "tc-east"][p] + (st.turn === p && (st.phase === "playing" || st.phase === "bidding") ? " is-turn" : "");
       var sub = ["bid " + bidText(st.bids[p])];
       if (st.phase !== "bidding") sub.push(st.tricksWon[p] + " won");
-      var name = p === 2 ? "North (partner)" : SEAT[p];
-      seat.querySelector(".tc-info").innerHTML = '<span class="tc-name">' + name + '</span><span class="tc-sub">' + sub.join(" · ") + "</span>";
-      seat.setAttribute("aria-label", name + ": bid " + bidText(st.bids[p]) + ", " + st.tricksWon[p] + " tricks won");
+      var name = nameOf(p), friend = name !== SEAT[p];
+      // A character's name and "(partner)" would not fit on one line of a phone.
+      if (p === 2 && friend) sub.unshift("partner"); else if (p === 2) name += " (partner)";
+      seat.querySelector(".tc-info").innerHTML = '<span class="tc-name" data-friend="' + (p || "") + '">' + name + '</span><span class="tc-sub">' + sub.join(" · ") + "</span>";
+      seat.setAttribute("aria-label", name + (p === 2 && friend ? " (partner)" : "") + ": bid " + bidText(st.bids[p]) + ", " + st.tricksWon[p] + " tricks won");
     }
     var yours = st.phase === "playing" && st.turn === 0 && !busy, legal = yours ? legalMoves(st, 0) : [];
     table.draw(Object.assign({
@@ -699,7 +703,7 @@ function aiPlay(state, rng = Math.random) {
 
     summaryEl.innerHTML = "";
     if (st.lastDelta && (st.phase === "roundover" || st.phase === "gameover")) {
-      var rows = [["Us (You + North)", st.lastDelta[0], st.teamScores[0]], ["Them (West + East)", st.lastDelta[1], st.teamScores[1]]].map(function (r) {
+      var rows = [["Us (You + " + nameOf(2) + ")", st.lastDelta[0], st.teamScores[0]], ["Them (" + nameOf(1) + " + " + nameOf(3) + ")", st.lastDelta[1], st.teamScores[1]]].map(function (r) {
         var d = r[1], parts = [d.tricks + "/" + d.contract + " tricks"];
         if (d.nil) parts.push("nil " + (d.nil > 0 ? "+" : "") + d.nil);
         if (d.bagPenalty) parts.push("bags " + d.bagPenalty);
@@ -735,7 +739,7 @@ function aiPlay(state, rng = Math.random) {
       busy = true; render();
       timer = setTimeout(function () {
         resolveTrick(st); busy = false;
-        if (st.phase === "playing") setStatus((st.lastTrick.winner === 0 ? "You take" : (st.lastTrick.winner === 2 ? "Your partner takes" : SEAT[st.lastTrick.winner] + " takes")) + " the trick." + (st.turn === 0 ? " Your lead." : ""));
+        if (st.phase === "playing") setStatus((st.lastTrick.winner === 0 ? "You take" : (st.lastTrick.winner === 2 ? "Your partner takes" : nameOf(st.lastTrick.winner) + " takes")) + " the trick." + (st.turn === 0 ? " Your lead." : ""));
         render(); save(); run();
       }, TRICK_PAUSE);
       return;
@@ -811,11 +815,12 @@ function aiPlay(state, rng = Math.random) {
   }
 
   // ── Toolbar and table settings ───────────────────
+  window.addEventListener("sp-friends", function () { if (st) render(); });
   if (window.SnackPackTable) window.SnackPackTable.mount({
     title: "Spades",
     rules: "#how-to-play",
-    help: "<p>You and North are partners against West and East. Win at least as many tricks as you both bid.</p><ul>" +
-      "<li><strong>Bid</strong> the number of tricks you expect to win. Your bid and North’s are added together.</li>" +
+    help: "<p>You and the player opposite are partners against the other two. Win at least as many tricks as you both bid.</p><ul>" +
+      "<li><strong>Bid</strong> the number of tricks you expect to win. Your bid and your partner’s are added together.</li>" +
       "<li><strong>Follow the suit</strong> that was led if you can. The highest card wins, but any spade beats the other suits.</li>" +
       "<li><strong>You cannot lead a spade</strong> until one has been played, unless you hold only spades.</li>" +
       "<li><strong>Making your bid</strong> scores 10 points a trick. Missing it loses the same.</li>" +
