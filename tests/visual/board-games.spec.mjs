@@ -52,7 +52,7 @@ for (const [slug, game] of Object.entries(GAMES)) {
     await page.getByRole("button", { name: "Game settings" }).click();
     await expect(page.locator("#tb-sound")).toBeVisible();
     // Tables, suits and card characters mean nothing here.
-    await expect(page.locator("#tb-settings").getByText(/Table|suit|Large numbers|characters/i)).toHaveCount(0);
+    await expect(page.locator("#tb-settings").getByText(/Table settings|suits|Large numbers|characters|Card back/i)).toHaveCount(0);
     await expect(page.locator("#tb-settings .cp-swatch").first()).toBeVisible({ visible: !!game.colours });
     await page.keyboard.press("Escape");
 

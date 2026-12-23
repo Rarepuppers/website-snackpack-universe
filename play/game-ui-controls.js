@@ -335,7 +335,7 @@
       strip.appendChild(label);
       if (input.checked) document.documentElement.style.setProperty("--sp-card-back", 'url("' + art + '")');
     });
-    var tables = settings.querySelector(".tb-tables");
+    var tables = Array.from(settings.querySelectorAll(".tb-tables")).pop();
     if (tables) tables.after(group); else settings.prepend(group);
   }
 

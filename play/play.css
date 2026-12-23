@@ -2002,6 +2002,25 @@
 .arcade-categories { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .arcade-categories button { min-height: 38px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-strong); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 750; cursor: pointer; }
 .arcade-categories button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.hub-count-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 2px 0; }
+.hub-count-row .arcade-result-count { margin: 0; }
+.hub-pick { flex: none; min-height: 44px; margin-block: -14px; padding: 0 16px; border: 5px solid #0000; border-inline-width: 0; border-radius: 99px; background: var(--accent-soft) padding-box; color: var(--ink); font: 700 .9rem/1 var(--sans); cursor: pointer; }
+.hub-pick[hidden] { display: none; }
+.hub-pick:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.game-tile { position: relative; }
+.tile-people { position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font: 600 .8rem/1 var(--sans); }
+.tile-people svg { width: 12px; height: 12px; fill: currentColor; }
+@media (max-width: 760px) { .tile-people { top: 67px; right: 10px; bottom: auto; } }
+.hub-picker { width: min(360px, calc(100vw - 32px)); max-height: 90dvh; margin: auto; padding: 24px; border: 1px solid var(--line-strong); border-radius: 22px; overflow: auto; background: var(--surface-strong); color: var(--ink); text-align: center; box-shadow: 0 24px 70px #0006; }
+.hub-picker::backdrop { background: #100a0699; }
+.hub-picker p { margin: 8px 0; }
+.hub-picker h3 { margin: 12px 0 0; font-size: 1.5rem; }
+.hub-picker img { display: block; margin-inline: auto; width: 112px; height: 112px; border-radius: 22px; }
+.hub-picker-people { color: var(--muted); font-size: .9rem; }
+.hub-picker-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.hub-picker-actions a { grid-column: 1 / -1; justify-content: center; text-align: center; }
+.hub-picker-actions [data-another][hidden] { display: none; }
+.hub-picker-actions [data-another][hidden] + [data-close] { grid-column: 1 / -1; }
 .arcade-result-count { margin: 12px 2px 0; color: var(--muted); font-size: .86rem; }
 .arcade-empty { margin: 18px 0 2px; text-align: center; color: var(--muted); }
 .arcade-empty button { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 750; text-decoration: underline; cursor: pointer; }

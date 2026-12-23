@@ -74,6 +74,12 @@
   categories.solo.push("last-bastion");
   categories.cpu = cpuTables.concat(["thirteen","big-two","spades","hearts","rummy-500","connect-4","checkers","reversi","chess","backgammon","table-tennis","snakes-and-ladders"]);
   categories.solo = categories.solo.filter(id => id==="speed" || !categories.cpu.includes(id));
+  // People at the game, not computer seats. The online table seats four.
+  function people(slug) {
+    if (categories.online.includes(slug)) return ["1–4", "1 to 4 players, online with friends"];
+    if (categories.local.includes(slug)) return ["1–2", "1 player, or 2 on one device"];
+    return ["1", categories.cpu.includes(slug) ? "1 player against the computer" : "1 player"];
+  }
   var favs = library ? library.stars() : readJSON("sp_favs", []);
   if (!Array.isArray(favs)) favs = [];
 
@@ -93,6 +99,11 @@
     fav.setAttribute("aria-label", "Add " + tile.querySelector("h3").textContent + " to favourites");
     fav.innerHTML = '<span aria-hidden="true">☆</span>';
     wrap.appendChild(fav);
+    var seated = people(slug), badge = document.createElement("span");
+    badge.className = "tile-people";
+    badge.title = seated[1];
+    badge.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 15c0-4 3-6 6-6s6 2 6 6z"/></svg><span aria-hidden="true">' + seated[0] + '</span><span class="sr-only">' + seated[1] + '</span>';
+    tile.appendChild(badge);
     records.push({ href: tile.getAttribute("href"), tile: tile, wrap: wrap, fav: fav, slug: slug, index: index, title: tile.querySelector("h3").textContent.trim(), text: [tile.querySelector("h3").textContent,slug,tile.querySelector("p")?.textContent,aliases[slug],extra && extra.aliases,extra && extra.category,extra && "Vol "+extra.volume].join(" ").toLowerCase(), cats: cats });
     fav.addEventListener("click", function () {
       if (favs.indexOf(slug) >= 0) favs = favs.filter(function (item) { return item !== slug; });
@@ -130,7 +141,7 @@
       '<button type="button" data-seats="online" aria-pressed="false">Online friends</button>' +
     '</div>' +
     '</div>' +
-    '<p class="arcade-result-count" aria-live="polite"></p>' +
+    '<div class="hub-count-row"><p class="arcade-result-count" aria-live="polite"></p><button type="button" class="hub-pick">Help me pick</button></div>' +
     '<p class="arcade-empty" hidden>No games match those filters. <button type="button">Show all games</button></p>';
   grid.parentNode.insertBefore(panel, grid);
 
@@ -260,6 +271,7 @@
        seats === "online" ? " · 2–4 people by invitation" :
        seats === "solo" ? " · 1 person, no computer opponent" : "");
     empty.hidden = visible !== 0;
+    panel.querySelector(".hub-pick").hidden = visible === 0;
     var searching = !!seats || !!query || activeCategory !== "all" || select.value !== "featured";
     var applied = Array.from(panel.querySelectorAll('#hub-options [aria-pressed="true"]'), b => b.textContent);
     toggle.querySelector("span").textContent = applied.join(" · ") || "Filters";
@@ -294,6 +306,37 @@
   select.addEventListener("change", render);
   panel.querySelector(".arcade-clear").addEventListener("click", clearFilters);
   empty.querySelector("button").addEventListener("click", clearFilters);
+  // ── Help me pick ── one game from those on show, ones not played lately first.
+  var picker = document.createElement("dialog"), offered = [];
+  picker.className = "hub-picker";
+  picker.setAttribute("aria-labelledby", "hub-picker-title");
+  picker.innerHTML = '<p class="eyebrow">How about</p><div class="hub-picker-art"></div><h3 id="hub-picker-title" aria-live="polite"></h3><p class="hub-picker-text"></p><p class="hub-picker-people"></p>' +
+    '<div class="hub-picker-actions"><a class="btn-game btn-game--primary">Play</a><button type="button" class="btn-game" data-another>Another</button><button type="button" class="btn-game" data-close>Close</button></div>';
+  document.body.appendChild(picker);
+  function pick() {
+    var played = (library ? library.recent() : []).map(function (item) { return item.slug; });
+    var shown = records.filter(function (record) { return !record.wrap.hidden; });
+    if (!shown.length) return;
+    if (offered.length >= shown.length || shown.every(function (record) { return offered.includes(record.slug); })) offered = offered.slice(-1);
+    var left = shown.filter(function (record) { return !offered.includes(record.slug) || shown.length === 1; });
+    var fresh = left.filter(function (record) { return !played.includes(record.slug); });
+    var from = fresh.length ? fresh : left, choice = from[Math.floor(Math.random() * from.length)];
+    offered.push(choice.slug);
+    var img = choice.tile.querySelector("img"), art = picker.querySelector(".hub-picker-art");
+    art.innerHTML = "";
+    if (img) { img = img.cloneNode(); img.loading = "eager"; var source = choice.tile.querySelector("source"); if (source) img.src = source.srcset.split(" ")[0]; art.appendChild(img); }
+    picker.querySelector("h3").textContent = choice.title;
+    picker.querySelector(".hub-picker-text").textContent = (choice.tile.querySelector("p") || {}).textContent || "";
+    picker.querySelector(".hub-picker-people").textContent = people(choice.slug)[1];
+    picker.querySelector("a").href = choice.tile.href;
+    picker.querySelector("[data-another]").hidden = shown.length === 1;
+    if (!picker.open) picker.showModal();
+  }
+  panel.querySelector(".hub-pick").addEventListener("click", function () { offered = []; pick(); });
+  picker.querySelector("[data-another]").addEventListener("click", pick);
+  picker.querySelector("[data-close]").addEventListener("click", function () { picker.close(); });
+  picker.addEventListener("click", function (e) { if (e.target === picker) picker.close(); });
+
   function rememberView() {
     try {
       sessionStorage.setItem("sp.hub.view", JSON.stringify({
