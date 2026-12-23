@@ -24,7 +24,7 @@ test("Solitaire can reopen and restart deal 2167 in either draw mode", { tag: "@
   await expect(page.locator("#sol-waste .sol-card")).toHaveCount(0);
 });
 
-test("FreeCell checks the board for the chosen difficulty and keeps the four-cell Daily", async ({ page }) => {
+test("FreeCell checks the board for the chosen difficulty and keeps the four-cell Daily", { tag: "@game-freecell" }, async ({ page }) => {
   // Daily 0 was deal 1 for every mode before reduced-cell verification.
   await page.goto("/play/freecell/?daily=0");
   const deal = page.locator("#fc-deal");
@@ -67,7 +67,7 @@ test("Jump back in restores the saved Solitaire draw mode", { tag: "@game-solita
   await expect(page.locator("#sol-waste .sol-card")).toHaveCount(3);
 });
 
-test("Jump back in opens the saved FreeCell Daily and ignores expired saves", async ({ page }) => {
+test("Jump back in opens the saved FreeCell Daily and ignores expired saves", { tag: "@game-freecell" }, async ({ page }) => {
   await page.goto("/play/freecell/?daily=0&cells=1");
   await page.locator('#fc-cascades [data-type="cascade"][data-i="0"] .fc-card').last().click();
   await expect(page.locator("#fc-moves")).toHaveText("1");

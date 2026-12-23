@@ -8,7 +8,7 @@ const site = /^(homepage-events|homepage-reflow|guide-stores|site-events|go-link
 const reads = /^(reads.*|character-board|arcade-typing|arcade-math-facts)$/;
 // Only individually hosted games. Hubs, shared libraries, new games and
 // generated Brain Games releases must continue to run the full suite.
-const games = new Set(('2048 asteroid-destroyer backgammon big-two block-puzzle brick-breaker cascade checkers chess chess-puzzles connect-4 crossbar-challenge crossword ' +
+export const games = new Set(('2048 asteroid-destroyer backgammon big-two block-puzzle brick-breaker cascade checkers chess chess-puzzles connect-4 crossbar-challenge crossword ' +
   'dribble-rush five-dice flag-frenzy flappy-snacky free-kick-curl freecell goalkeeper-hero golf-solitaire header-hero hearts kakuro keepy-uppy killer-sudoku ' +
   'mahjong math-facts memory-match minesweeper penalty-shootout picross pinball pyramid reversi rummy-500 snackwords snacky-worm snakes-and-ladders ' +
   'soccer-trivia-sprint sokoban solitaire spades spider-solitaire sudoku table-tennis target-shooting-arena thirteen tripeaks typing water-sort word-search').split(' '));
@@ -58,14 +58,23 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
 }
 
+const owners = {
+  'arcade-backgammon': 'backgammon',
+  'arcade-golf-art': 'golf-solitaire',
+  'arcade-spider-art': 'spider-solitaire',
+  'arcade-killer-sudoku': 'killer-sudoku',
+  'arcade-rummy': 'rummy-500',
+  'arcade-thirteen': 'thirteen',
+  'thirteen-practice': 'thirteen',
+};
+
 export function selection(mode) {
   const groups = mode.split(',');
   const slugs = groups.filter(g => g.startsWith('game-')).map(g => g.slice(5));
   if (slugs.some(s => !games.has(s)) || groups.some(g =>
     !g.startsWith('game-') && !['site','reads','book','christmas','seo'].includes(g))) throw Error('Unknown visual scope');
-  // Narrow only isolated edits to the audited games. For mixed changes, keep
-  // the normal union so a guide or another game never inherits a card filter.
-  const cards = groups.every(g => g === 'game-thirteen' || g === 'game-solitaire');
+  // Site, reading and SEO changes still need their complete suites.
+  const focused = groups.length === slugs.length;
   const tagged = [];
   const specs = readdirSync('tests/visual').filter(f => f.endsWith('.spec.mjs') && !f.startsWith('last-bastion-'));
   const files = specs.filter(file => {
@@ -75,13 +84,16 @@ export function selection(mode) {
     if (groups.includes('seo') && /^(site-events|reads-polish)$/.test(name)) return true;
     if (groups.includes('book') && /^(reads.*|character-board|discovery|teachers-links|site-events)$/.test(name)) return true;
     const source = readFileSync('tests/visual/' + file, 'utf8').toLowerCase();
-    if (cards) {
-      // These suites mention a game in a campaign, a hub or another variant.
-      // None of them loads the changed game. Site and full runs still cover them.
-      if (/^(discovery|go-links-beacon|reads-pdf-events)$/.test(name)) return false;
+    if (focused) {
+      // Dedicated suites sometimes mention other games in examples or fixtures.
+      if (/^(discovery|reads-pdf-events)$/.test(name)) return false;
+      const owner = owners[name];
+      if (name === 'arcade-verified-rotation') return slugs.some(g => ['golf-solitaire','minesweeper'].includes(g));
+      if (owner) return slugs.includes(owner);
       if (source.includes('@game-')) {
-        const relevant = slugs.some(slug => source.includes('@game-' + slug)) ||
-          name === 'arcade-webp' || (name === 'arcade' && slugs.includes('solitaire'));
+        // Literal tags and parameterized tests (slug lists in the same file).
+        const relevant = source.includes('@game-all') || name === 'arcade-daily' ||
+          slugs.some(slug => new RegExp('(?:@game-|[^a-z0-9-])' + slug + '(?![a-z0-9-])').test(source));
         if (relevant) tagged.push(file);
         return relevant;
       }
@@ -91,12 +103,15 @@ export function selection(mode) {
     // Include shared sweeps and suites that reference a game in their fixtures,
     // even when the suite name does not mention the game (e.g. resume).
     if (slugs.length && /^(arcade-(header|mobile|layout|daily)|brain-offer)$/.test(name)) return true;
-    // Match Klondike separately from Spider and Golf Solitaire.
-    const text = cards ? source.replace(/(?:golf|spider)[ _-]solitaire/g, '') : source;
-    return slugs.some(slug => (name + ' ' + text).includes(slug));
+    return slugs.some(slug => (name + ' ' + source).includes(slug));
   });
   if (!files.length) throw Error('No specs selected');
-  return { files, slugs, tagged };
+  const whole = files.filter(f => !tagged.includes(f)).map(escapeRegex);
+  const grep = tagged.length ? [
+    '@game-(all|' + slugs.join('|') + ')(?: |$)',
+    ...whole.map(f => '(?:^|[ /\\\\])' + f + ' ')
+  ].join('|') : undefined;
+  return { files, slugs, tagged, grep };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -106,18 +121,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else {
     const args = ['test'];
     delete process.env.SP_VISUAL_GAMES;
-    delete process.env.SP_CARD_GAMES;
+    delete process.env.SP_FOCUSED_GAMES;
     if (mode !== 'all') {
-      const { files, slugs, tagged } = selection(mode);
+      const { files, slugs, grep } = selection(mode);
       // Playwright accepts regexes. Escape every test filename.
       args.push(...files.map(file => 'tests/visual/' + escapeRegex(file) + '$'));
       if (slugs.length) process.env.SP_VISUAL_GAMES = slugs.join(',');
-      if (tagged.length) {
-        process.env.SP_CARD_GAMES = slugs.join(',');
-        // Playwright matches the file, test title and tags together. Keep every
-        // test in dedicated game files and the matching cases in shared files.
-        const whole = files.filter(f => !tagged.includes(f)).map(escapeRegex);
-        args.push('--grep', ['@game-(' + slugs.join('|') + ')(?: |$)', ...whole.map(f => '(?:^|[ /\\\\])' + f + ' ')].join('|'));
+      if (grep) {
+        process.env.SP_FOCUSED_GAMES = slugs.join(',');
+        args.push('--grep', grep);
       }
     }
     const child = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', ...args, ...process.argv.slice(3)], { stdio: 'inherit' });

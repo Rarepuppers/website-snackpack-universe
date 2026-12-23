@@ -47,7 +47,7 @@ async function coldLoad(slug, baseURL) {
 }
 
 for (const slug of SOCCER) {
-  test(`${slug}: stays inside the first-load budget`, async ({ baseURL }) => {
+  test(`${slug}: stays inside the first-load budget`, { tag: "@game-" + slug }, async ({ baseURL }) => {
     test.slow();
     const { kb, pitches } = await coldLoad(slug, baseURL);
     console.log(`${slug}: ${kb} KB cold, pitches=[${pitches.join(",")}]`);

@@ -36,7 +36,7 @@ test("reading history needs opt-in and can be cleared",async({page})=>{
   await expect(page.locator(".reading-list li")).toHaveCount(0);
 });
 
-test("Connect 4 replay clears suggestions without changing players",async({page})=>{
+test("Connect 4 replay clears suggestions without changing players", { tag: "@game-connect-4" }, async({page})=>{
   await page.addInitScript(()=>{window.SP_EVENTS_DEBUG=[];});
   await page.goto("/play/connect-4/");
   if (!await page.locator("[data-players='2']").isVisible()) await page.locator(".sp-options-toggle").click();
@@ -52,7 +52,7 @@ test("Connect 4 replay clears suggestions without changing players",async({page}
   expect(await page.evaluate(()=>window.SP_EVENTS_DEBUG)).toContain("/arcade/connect-4/replay");
 });
 
-test("2048 game over, undo and replay use the original board controls",async({page})=>{
+test("2048 game over, undo and replay use the original board controls", { tag: "@game-2048" }, async({page})=>{
   await page.goto("/play/2048/");
   await page.locator("[data-size='3']").click();
   const finish = ()=>page.evaluate(()=>{
@@ -70,7 +70,7 @@ test("2048 game over, undo and replay use the original board controls",async({pa
   await expect(page.locator(".g2048-tile")).toHaveCount(2);
 });
 
-test("Table Tennis finishes a match and can start another",async({page})=>{
+test("Table Tennis finishes a match and can start another", { tag: "@game-table-tennis" }, async({page})=>{
   await page.clock.install();
   await page.goto("/play/table-tennis/");
   // A win may open the optional support dialog just before the replay click.

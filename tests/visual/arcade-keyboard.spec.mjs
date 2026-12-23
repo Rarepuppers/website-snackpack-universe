@@ -1,4 +1,4 @@
-import { cardGames } from "./helpers/card-scope.mjs";
+import { focusedGames, gameTags } from "./helpers/focused-games.mjs";
 import { test, expect } from "@playwright/test";
 
 // Keyboard coverage for the arcade.
@@ -25,11 +25,10 @@ const MARKED = ["2048","asteroid-destroyer","cascade","crossbar-challenge","cros
   "snackwords","snacky-worm","snakes-and-ladders","soccer-trivia-sprint","sudoku",
   "table-tennis","target-shooting-arena","thirteen","tripeaks"];
 
-test("every marked game carries a reason that names real bindings", { tag: "@game-thirteen" }, async ({ page }) => {
+test("every marked game carries a reason that names real bindings", { tag: gameTags(MARKED) }, async ({ page }) => {
   const missing = [];
-  if (cardGames) expect(MARKED).toContain("thirteen");
   for (const slug of MARKED) {
-    if (cardGames && !cardGames.includes(slug)) continue;
+    if (focusedGames && !focusedGames.includes(slug)) continue;
     await page.goto(`/play/${slug}/`);
     const reason = await page.getAttribute(".game-stage", "data-no-keyboard-reason");
     if (!reason || reason.length < 80 || !/Tab/.test(reason)) missing.push(slug);
@@ -70,7 +69,7 @@ const observable = [
 ];
 
 for (const c of observable) {
-  test(`${c.slug}: responds to its documented keys`, async ({ page }) => {
+  test(`${c.slug}: responds to its documented keys`, { tag: "@game-" + c.slug }, async ({ page }) => {
     await page.goto(`/play/${c.slug}/`);
     const read = () => c.html ? page.locator(c.watch).innerHTML() : page.locator(c.watch).first().textContent();
     if (c.focus) { expect(await tabTo(page, c.focus), "Tab reaches the play area").toBe(true); }
@@ -86,13 +85,13 @@ const cancels = [
   { slug: "snacky-worm",        key: "ArrowUp" }
 ];
 for (const c of cancels) {
-  test(`${c.slug}: consumes its documented movement key`, async ({ page }) => {
+  test(`${c.slug}: consumes its documented movement key`, { tag: "@game-" + c.slug }, async ({ page }) => {
     await page.goto(`/play/${c.slug}/`);
     expect(await consumes(page, c.key), `${c.key} is bound`).toBe(true);
   });
 }
 
-test("table-tennis: consumes its paddle keys once play has started", async ({ page }) => {
+test("table-tennis: consumes its paddle keys once play has started", { tag: "@game-table-tennis" }, async ({ page }) => {
   await page.goto("/play/table-tennis/");
   // It only claims the keys while a rally is live, so start one by keyboard.
   expect(await tabTo(page, "#tt-start"), "Tab reaches Start").toBe(true);
@@ -102,7 +101,7 @@ test("table-tennis: consumes its paddle keys once play has started", async ({ pa
 });
 
 // ── Grid games that need a selected cell before digits mean anything ─────────
-test("sudoku: arrows move the selection and digits fill it", async ({ page }) => {
+test("sudoku: arrows move the selection and digits fill it", { tag: "@game-sudoku" }, async ({ page }) => {
   await page.goto("/play/sudoku/");
   expect(await tabTo(page, "#su-board .su-cell, #su-board [tabindex]"), "Tab reaches the grid").toBe(true);
   await page.keyboard.press("Enter");
@@ -111,7 +110,7 @@ test("sudoku: arrows move the selection and digits fill it", async ({ page }) =>
   await expect.poll(() => page.locator("#su-board").innerHTML(), { timeout: 6000 }).not.toBe(before);
 });
 
-test("kakuro: digits fill the selected cell", async ({ page }) => {
+test("kakuro: digits fill the selected cell", { tag: "@game-kakuro" }, async ({ page }) => {
   await page.goto("/play/kakuro/");
   expect(await tabTo(page, "#k-grid button, #k-grid [tabindex]"), "Tab reaches the grid").toBe(true);
   await page.keyboard.press("Enter");
@@ -130,7 +129,7 @@ for (const [slug, cardSel, stockSel] of [
   ["pyramid",        "#py-pyramid button", "#py-draw"],
   ["tripeaks",       "#tp-peaks button", "#tp-draw"]
 ]) {
-  test(`${slug}: the playable cards and the stock are keyboard-reachable`, async ({ page }) => {
+  test(`${slug}: the playable cards and the stock are keyboard-reachable`, { tag: "@game-" + slug }, async ({ page }) => {
     await page.goto(`/play/${slug}/`);
     const counts = await page.evaluate((sel) => {
       const all = [...document.querySelectorAll(sel)];
@@ -163,7 +162,7 @@ const cases = [
 ];
 
 for (const c of cases) {
-  test(`${c.slug}: playable with the keyboard alone`, async ({ page }) => {
+  test(`${c.slug}: playable with the keyboard alone`, { tag: "@game-" + c.slug }, async ({ page }) => {
     await page.goto(`/play/${c.slug}/`);
     const before = await page.locator(c.watch).first().textContent();
     const reached = await tabTo(page, c.move);
@@ -178,7 +177,7 @@ for (const c of cases) {
 
 // Flag Frenzy is a typed-answer game: the input and its submit button are the
 // whole interface, so it is keyboard-native by construction.
-test("flag-frenzy: playable with the keyboard alone", async ({ page }) => {
+test("flag-frenzy: playable with the keyboard alone", { tag: "@game-flag-frenzy" }, async ({ page }) => {
   await page.goto("/play/flag-frenzy/");
   const before = await page.locator("#ff-guess-count").textContent();
   expect(await tabTo(page, "#ff-input"), "Tab reaches the answer box").toBe(true);

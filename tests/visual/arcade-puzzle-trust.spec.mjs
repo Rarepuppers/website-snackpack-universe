@@ -10,7 +10,7 @@ function extract(game, start, end, names) {
 
 const kakuro = extract("kakuro", "var TEMPLATES =", "// ════ UI", "createPuzzle,isSolved,fillCells,completeBoard");
 for (const mode of ["starter", "classic", "expert"]) {
-  test("Kakuro " + mode + " has 24 different valid boards", () => {
+  test("Kakuro " + mode + " has 24 different valid boards", { tag: "@game-kakuro" }, () => {
     const layouts = new Set();
     for (let day = 21000; day < 21024; day++) {
       const e = kakuro(day);
@@ -28,7 +28,7 @@ for (const mode of ["starter", "classic", "expert"]) {
   });
 }
 
-test("Kakuro accepts an alternate, preserves it on Hint and flags a duplicate", async ({ page }) => {
+test("Kakuro accepts an alternate, preserves it on Hint and flags a duplicate", { tag: "@game-kakuro" }, async ({ page }) => {
   await page.goto("/play/kakuro/?daily=10");
   const digit = async (id, value) => {
     await page.locator('#k-grid [data-id="' + id + '"]').click();
@@ -49,7 +49,7 @@ test("Kakuro accepts an alternate, preserves it on Hint and flags a duplicate", 
 
 const mahjong = extract("mahjong", "var LAYOUTS =", "  var UX =", "createBoard,availablePairs,remaining,shuffleRemaining");
 for (const layout of ["classic", "garden", "fortress"]) {
-  test("Mahjong " + layout + " clears across two years and after a rescue", () => {
+  test("Mahjong " + layout + " clears across two years and after a rescue", { tag: "@game-mahjong" }, () => {
     const start = Date.UTC(2025,11,14) / 86400000;
     for (let day = start; day < start + 730; day++) {
       const e = mahjong(day);
@@ -82,10 +82,10 @@ function solution(puzzle) {
   const pos = chess.fromFen(puzzle.fen);
   return chess.legalMoves(pos).find(m => chess.forcesMate(pos,m,puzzle.mateIn || 1));
 }
-test("Every free chess puzzle has a move that wins against all replies", () => {
+test("Every free chess puzzle has a move that wins against all replies", { tag: "@game-chess-puzzles" }, () => {
   for (const set of sets) for (const p of set.puzzles) expect(solution(p), p.id).toBeTruthy();
 });
-test("A clean retry retires a hinted puzzle without adding first-solve credit", async ({page}) => {
+test("A clean retry retires a hinted puzzle without adding first-solve credit", { tag: "@game-chess-puzzles" }, async ({page}) => {
   const first = sets[0].puzzles[0];
   await page.addInitScript(id => localStorage.setItem("sp_chesspz_done_" + id, "hint"), first.id);
   await page.goto("/play/chess-puzzles/");
@@ -97,7 +97,7 @@ test("A clean retry retires a hinted puzzle without adding first-solve credit", 
   await expect(page.locator("#pz-clean")).toHaveText("0");
 });
 
-test("Sokoban shows an improved room record", async ({page}) => {
+test("Sokoban shows an improved room record", { tag: "@game-sokoban" }, async ({page}) => {
   await page.goto("/play/sokoban/");
   await page.locator(".sp-options-toggle").click();
   await page.locator("#sk-corner").click();
@@ -112,7 +112,7 @@ test("Sokoban shows an improved room record", async ({page}) => {
 
 test.describe("Touch starts", () => {
   test.use({hasTouch:true, viewport:{width:390,height:844}});
-  test("2048 dismisses swipe help on a successful slide", async ({page}) => {
+  test("2048 dismisses swipe help on a successful slide", { tag: "@game-2048" }, async ({page}) => {
     await page.goto("/play/2048/");
     const board = page.locator("#g-board");
     await expect(board).toHaveAttribute("data-swipe","");
@@ -125,7 +125,7 @@ test.describe("Touch starts", () => {
     });
     await expect(board).not.toHaveAttribute("data-swipe","");
   });
-  test("Cascade buttons fit below the board on short and tall screens", async ({page}) => {
+  test("Cascade buttons fit below the board on short and tall screens", { tag: "@game-cascade" }, async ({page}) => {
     await page.goto("/play/cascade/");
     for (const [width,height] of [[320,568],[375,812],[390,844]]) {
       await page.setViewportSize({width,height});
@@ -133,7 +133,7 @@ test.describe("Touch starts", () => {
       expect(pad.y + pad.height).toBeLessThanOrEqual(height);
     }
   });
-  test("Worm retries from a tap after a wall collision", async ({page}) => {
+  test("Worm retries from a tap after a wall collision", { tag: "@game-snacky-worm" }, async ({page}) => {
     await page.addInitScript(() => { window.SP_EVENTS_DEBUG = []; });
     await page.goto("/play/snacky-worm/");
     await page.waitForFunction(() => window.SnackPack?.countFirstMove);
@@ -157,7 +157,7 @@ test("Thirteen retains old practice results alongside the expanded curriculum", 
 });
 
 // Exercise the real move chooser before any search or Easy randomness.
-test("Connect 4 takes immediate wins and blocks single threats at each depth", () => {
+test("Connect 4 takes immediate wins and blocks single threats at each depth", { tag: "@game-connect-4" }, () => {
   const html = fs.readFileSync("play/connect-4/index.html", "utf8");
   const engine = new Function(
     "var ROWS=6, COLS=7, HUMAN=1, CPU=2, board, depth;" +
@@ -188,7 +188,7 @@ test("Connect 4 takes immediate wins and blocks single threats at each depth", (
 const pictures = extract("picross","var PUZZLES =","var CELL =", "PUZZLES,OLD_DAILY")();
 const picross = extract("picross","function clues(line)", "function hint()", "solutions,forcedHint")();
 const asGrid = strings => strings.map(row => [...row].map(x => x === "1"));
-test("Every new Picross board has one solution and old daily hints respect alternatives", () => {
+test("Every new Picross board has one solution and old daily hints respect alternatives", { tag: "@game-picross" }, () => {
   const all = Object.values(pictures.PUZZLES).flat();
   expect(all).toHaveLength(55);
   for (const {t,g} of all) expect(picross.solutions(asGrid(g)), t).toEqual([g]);
@@ -203,7 +203,7 @@ test("Every new Picross board has one solution and old daily hints respect alter
     }
   }
 });
-test("Picross zoom preserves the board and a hint can be undone", async ({page}) => {
+test("Picross zoom preserves the board and a hint can be undone", { tag: "@game-picross" }, async ({page}) => {
   await page.setViewportSize({width:390, height:844});
   await page.goto("/play/picross/?daily=12");
   await page.locator("#p-hint").click();

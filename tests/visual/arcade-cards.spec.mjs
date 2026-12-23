@@ -4,6 +4,10 @@ import { test, expect } from "@playwright/test";
 // own buttons — pass, bid, legal cards only — to a result, and require the
 // result to land in the per-difficulty record. Timers are sped up.
 
+// Each full match owns its browser context and record. Let available
+// workers play the independent levels and games at the same time.
+test.describe.configure({ mode: "parallel" });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const st = window.setTimeout;
@@ -33,7 +37,7 @@ async function playToEnd(page, prefix, endRe) {
 const total = (t) => t.split("–").reduce((n, x) => n + Number(x), 0);
 
 for (const level of ["standard", "sharp"]) {
-test(`Hearts: a ${level} quick game plays to a result and is recorded`, async ({ page }) => {
+test(`Hearts: a ${level} quick game plays to a result and is recorded`, { tag: "@game-hearts" }, async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("/play/hearts/");
   await page.locator(`.seg [data-level="${level}"]`).evaluate((b) => b.click());
@@ -49,7 +53,7 @@ test(`Hearts: a ${level} quick game plays to a result and is recorded`, async ({
 });
 }
 
-test("Spades: a quick game plays to a result and is recorded", async ({ page }) => {
+test("Spades: a quick game plays to a result and is recorded", { tag: "@game-spades" }, async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto("/play/spades/");
   await page.locator('.seg [data-target="250"]').evaluate((b) => b.click());
@@ -59,7 +63,7 @@ test("Spades: a quick game plays to a result and is recorded", async ({ page }) 
   expect(total(await page.locator("#sp-record").textContent())).toBe(1);
 });
 
-test("Hearts and Spades daily games deal the same hands to everyone", async ({ browser }) => {
+test("Hearts and Spades daily games deal the same hands to everyone", { tag: ["@game-hearts", "@game-spades"] }, async ({ browser }) => {
   for (const slug of ["hearts", "spades"]) {
     const hands = [];
     for (let i = 0; i < 2; i++) {

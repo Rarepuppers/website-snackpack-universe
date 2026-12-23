@@ -18,13 +18,13 @@ test("Solitaire offers a saved game after drawing", { tag: "@game-solitaire" }, 
   await expectResumeAfterReload(page);
 });
 
-test("Spider Solitaire offers a saved game after dealing", async ({ page }) => {
+test("Spider Solitaire offers a saved game after dealing", { tag: "@game-spider-solitaire" }, async ({ page }) => {
   await fresh(page, "/play/spider-solitaire/");
   await page.locator("#spi-stock").click();
   await expectResumeAfterReload(page);
 });
 
-test("FreeCell offers a saved game after a legal move", async ({ page }) => {
+test("FreeCell offers a saved game after a legal move", { tag: "@game-freecell" }, async ({ page }) => {
   await fresh(page, "/play/freecell/");
   await page.locator('#fc-cascades [data-type="cascade"][data-i="0"] .fc-card').last().click();
   await expect(page.locator("#fc-moves")).toHaveText("1");
@@ -39,7 +39,7 @@ test("Thirteen offers a saved game after play advances", { tag: "@game-thirteen"
   await expectResumeAfterReload(page);
 });
 
-test("Water Sort saves a legal pour and restores the exact board", async ({ page }) => {
+test("Water Sort saves a legal pour and restores the exact board", { tag: "@game-water-sort" }, async ({ page }) => {
   await fresh(page, "/play/water-sort/?daily=2026-08-29");
   const source = page.locator("#ws-board .ws-tube:not(.is-complete)").first();
   await source.click();
@@ -56,7 +56,7 @@ test("Water Sort saves a legal pour and restores the exact board", async ({ page
   await expect(page.locator("#ws-moves")).toHaveText("0");
 });
 
-test("Water Sort daily board is deterministic and patterns are available", async ({ page }) => {
+test("Water Sort daily board is deterministic and patterns are available", { tag: "@game-water-sort" }, async ({ page }) => {
   await fresh(page, "/play/water-sort/?daily=2026-08-29");
   const first = await page.locator("#ws-board .ws-tube").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -68,7 +68,7 @@ test("Water Sort daily board is deterministic and patterns are available", async
   await expect(page.getByRole("button", { name: "Colour patterns" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("Water Sort verifies a solution and builds every difficulty", async ({ page }) => {
+test("Water Sort verifies a solution and builds every difficulty", { tag: "@game-water-sort" }, async ({ page }) => {
   await fresh(page, "/play/water-sort/?daily=2026-08-29");
   await openOptions(page);
   const sizes = { Easy: 6, Classic: 8, Hard: 11, Expert: 14 };

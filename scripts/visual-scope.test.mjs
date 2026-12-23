@@ -61,6 +61,6 @@ assert.deepEqual([...both.files].sort(), [...new Set([
 ])].sort());
 assert.deepEqual(mixed.tagged, []);
 assert.deepEqual(selection('game-thirteen,site').tagged, []);
-assert.deepEqual(selection('game-spider-solitaire').tagged, []);
+assert.ok(selection('game-spider-solitaire').tagged.includes('resume.spec.mjs'));
 assert.ok(!selection('game-solitaire').files.some(f => /golf|spider|rotation/.test(f)));
 assert.ok(selection('game-rummy-500').files.includes('klondike-controls.spec.mjs'));

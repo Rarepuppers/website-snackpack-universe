@@ -14,7 +14,7 @@ test("Thirteen says 'You lead' when the player opens the deal", { tag: "@game-th
 // slides to 6.", "Ladder! You climbs to 38." Whether the player meets a snake
 // or wins is down to the dice. Supply legal rolls for one short ladder route
 // and speed up timers, while reading the real game's status mutations.
-test("Snakes & Ladders conjugates for 'You'", async ({ page }) => {
+test("Snakes & Ladders conjugates for 'You'", { tag: "@game-snakes-and-ladders" }, async ({ page }) => {
   test.setTimeout(30_000);
   await page.addInitScript(() => {
     // Choose inputs from the visible turn/position rather than relying on a
@@ -61,7 +61,7 @@ test("Snakes & Ladders conjugates for 'You'", async ({ page }) => {
 
 // Word Search's only sign of a find was the strike-through in the word list,
 // which sits below the board and off-screen on a phone.
-test("Word Search says which word was found and how many are left", async ({ page }) => {
+test("Word Search says which word was found and how many are left", { tag: "@game-word-search" }, async ({ page }) => {
   await page.goto("/play/word-search/");
   const found = await page.evaluate(() => {
     const cells = [...document.querySelectorAll("#ws-board .ws-cell")];
@@ -83,7 +83,7 @@ test("Word Search says which word was found and how many are left", async ({ pag
 
 // Flag Frenzy kept its progress under snackpack-flag-frenzy-*, outside the sp_
 // namespace /stats/ shows and clears. Existing players' data must move across.
-test("Flag Frenzy moves legacy progress into the sp_ namespace", async ({ page }) => {
+test("Flag Frenzy moves legacy progress into the sp_ namespace", { tag: "@game-flag-frenzy" }, async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");

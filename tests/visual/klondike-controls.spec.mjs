@@ -55,7 +55,7 @@ test("Klondike leaves ambiguous kings selected and undoes the entire finish", { 
   await expect(page.locator("#sol-moves")).toHaveText("80");
 });
 
-test("Rummy 500 prevents immediately discarding a pickup", async ({page}) => {
+test("Rummy 500 prevents immediately discarding a pickup", { tag: "@game-rummy-500" }, async ({page}) => {
   await page.goto("/play/rummy-500/");
   const discard = page.locator("#rm-discard");
   await expect(discard).toBeEnabled();

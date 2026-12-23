@@ -10,7 +10,7 @@ const selectors = [".bg-board", ".cs-layout", ".tc-table", ".tc-table", "#rm-han
 for (const [i, selector] of selectors.entries()) {
   const slug = games[i];
   for (const width of [320, 390, 1280]) {
-    test(slug + " board at " + width, async ({page}) => {
+    test(slug + " board at " + width, { tag: "@game-" + slug }, async ({page}) => {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
       await page.setViewportSize({width, height: 900});

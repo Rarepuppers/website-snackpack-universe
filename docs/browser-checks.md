@@ -7,16 +7,24 @@ Run commands from the website root with the locked dependencies and Playwright C
 - Run all general checks with `node scripts/visual-scope.mjs all`. The weekly and manual Check website jobs split that suite across two runners. Dedicated workflows cover Last Bastion and game labs. Use `npm run review:last-bastion` for the dense layout evidence.
 - Run `node scripts/check-game-faq.mjs` and `node scripts/visual-scope.test.mjs` for the static claims and selection checks. CI runs both in the integrity job.
 
-## Thirteen and Klondike Solitaire
+## Updating on macOS
 
-For isolated changes, use game-thirteen, game-solitaire or game-thirteen,game-solitaire with the runner above. A combined run visits both games and runs shared cases once. Mixed site or other game changes keep the broader selection.
+The website has its own Git checkout. From the parent SnackPack repository, with the website on `main`, run `git -C website-snackpack-universe pull --ff-only`. Then change into `website-snackpack-universe`. For a fresh install or after a dependency update, run `npm ci` and `npx playwright install chromium`.
 
-In shared specs with game tags, label each case that actually exercises these games with `@game-thirteen` or `@game-solitaire`. The runner includes untagged dedicated files in full. Daily links, store badges and keyboard checks still sweep every applicable game on full runs. Run `node scripts/check-card-scopes.mjs` to verify selection against Playwright’s actual test list.
+Use the scope runner below for focused checks. The `npm run test:visual` command runs the full general suite.
+
+## Game changes
+
+Use the directory name under `play/`, for example `node scripts/visual-scope.mjs game-checkers` or `node scripts/visual-scope.mjs game-2048,game-sudoku`. A combined run includes the union of both sets and runs shared cases once. Header, mobile, layout and offer checks visit the selected pages. Keyboard bindings, store analytics and daily links run for applicable games. Mixed site and game changes keep the broader selection. Full checks still visit every applicable page.
+
+Run `node scripts/check-game-scopes.mjs` to check all game selections against the Playwright inventory. This needs the locked dependencies but does not launch Chromium.
 
 Run `node scripts/check-thirteen-difficulty.mjs` for the seeded opponent simulation when editing the engine or difficulty settings in `play/thirteen/index.html`. CI runs it independently for Thirteen page changes and full checks. Changes confined to artwork or the room client do not rerun the simulation.
 
+Last Bastion keeps its own browser journeys and layout checks for web changes, scheduled runs and manual runs. Changes limited to its desktop directory, Markdown or development unit test files still run the dedicated build and test job.
+
 ## Adding coverage
 
-Game scopes include the mobile, header, layout, daily and offer checks plus files mentioning the game slug. If a new spec uses indirect routes or generated data, add it to the shared selection or include the relevant slug in the spec. Add a selection assertion for each new dependency. Add new game slugs only after checking their cross-game dependencies. Shared changes and unknown paths default to the full suite.
+Dedicated specs that mention the game slug run in full. In shared specs that use tags, tag each case that exercises a game with `{ tag: "@game-checkers" }`, an array of relevant tags or `"@game-" + slug` for parameterized tests. Use `@game-all` for checks that loop over every selected game. Untagged cases in these shared specs remain in broader runs. If a new spec uses indirect routes or generated data, add it to the shared selection or include the relevant slug in the spec. Add a selection assertion for each new dependency. Add new game slugs only after checking their cross-game dependencies. Shared changes and unknown paths default to the full suite.
 
 The SEO shortcut compares both Git revisions. It only applies to listing titles and descriptions in the HTML head. Changes to visible copy, structured data or functionality follow normal path selection. Only superseded runs for the same pull request cancel. Direct pushes each retain their own changed files.
