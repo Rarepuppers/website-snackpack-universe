@@ -20,7 +20,7 @@ const BOARD = [".game-board-wrap", "canvas", "#fc-table", "#gs-cols", ".py-pyram
   "#trivia-options", "#ff-input", ".sw-board", "#sol-table", "#spi-table", "#cw-grid", "#ws-board", "#s-board", ".rm-felt", "#bp-board", "#ch-board", "#ks-board", "#pz-board", "#sk-board", "#ty-text", "#mf-board"];
 
 for (const [label, size] of [["phone", { width: 375, height: 812 }], ["laptop", { width: 1280, height: 800 }]]) {
-  test(`every board starts on the first screen (${label})`, async ({ page }) => {
+  test(`every board starts on the first screen (${label})`, { tag: ["@game-thirteen", "@game-solitaire"] }, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
     const bad = [];

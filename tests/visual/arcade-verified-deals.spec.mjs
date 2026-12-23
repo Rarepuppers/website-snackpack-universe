@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://**/*", route => route.abort());
 });
 
-test("Solitaire can reopen and restart deal 2167 in either draw mode", async ({ page }) => {
+test("Solitaire can reopen and restart deal 2167 in either draw mode", { tag: "@game-solitaire" }, async ({ page }) => {
   await page.goto("/play/solitaire/?deal=2167");
   const deal = page.locator("#sol-deal");
   const board = page.locator("#sol-tableau-row");
@@ -47,7 +47,7 @@ test("FreeCell checks the board for the chosen difficulty and keeps the four-cel
   await expect(deal).toHaveText("1");
 });
 
-test("Jump back in restores the saved Solitaire draw mode", async ({ page }) => {
+test("Jump back in restores the saved Solitaire draw mode", { tag: "@game-solitaire" }, async ({ page }) => {
   await page.goto("/play/solitaire/?deal=2167&draw=3");
   await page.locator('#sol-stock [data-act="draw"]').click();
   await expect(page.locator("#sol-waste .sol-card")).toHaveCount(3);

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openOptions } from './helpers/options.mjs';
 
 for (const failure of ['all-art', 'webp-only']) {
-  test(`Solitaire remains playable with ${failure} failure`, async ({ page }, testInfo) => {
+  test(`Solitaire remains playable with ${failure} failure`, { tag: "@game-solitaire" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // This verified opening has all four suits face up in the tableau.
     await page.addInitScript(() => { Math.random = () => 0.2; });

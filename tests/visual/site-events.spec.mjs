@@ -88,7 +88,7 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
   expect(await events(page)).toEqual(["/arcade/thirteen/guide-to-play"]);
 });
 
-test("Thirteen counts the store badge and reminder separately", async ({ page }) => {
+test("Thirteen counts the store badge and reminder separately", { tag: "@game-thirteen" }, async ({ page }) => {
   await debugPage(page);
   await page.goto("/play/thirteen/");
   await page.waitForFunction(() => window.__spGameEvents === true);

@@ -43,7 +43,7 @@ for (const mode of ["classroom", "blocked storage", "school hours", "previous po
   });
 }
 
-test("shared cooldown survives replay and store clicks extend it to 90 days", async ({page}) => {
+test("shared cooldown survives replay and store clicks extend it to 90 days", { tag: "@game-thirteen" }, async ({page}) => {
   await page.clock.setFixedTime(new Date("2026-12-13T17:00:00"));
   await page.goto("/play/2048/");
   await finish(page);

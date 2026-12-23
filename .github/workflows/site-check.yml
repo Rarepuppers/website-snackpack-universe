@@ -71,6 +71,7 @@ jobs:
     outputs:
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
       visual: ${{ steps.filter.outputs.visual }}
+      thirteen_page: ${{ steps.filter.outputs.thirteen_page }}
       tilt: ${{ steps.filter.outputs.tilt }}
       beat: ${{ steps.filter.outputs.beat }}
     steps:
@@ -129,6 +130,30 @@ jobs:
           echo "beat=$beat" >> "$GITHUB_OUTPUT"
           echo "last_bastion=$lb" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
+          if grep -Fxq 'play/thirteen/index.html' <<< "$files"; then
+            echo "thirteen_page=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # This check runs the page's actual CPU code without starting Chromium.
+  # A sparse, independent job keeps it off the browser critical path.
+  thirteen-difficulty:
+    needs: changes
+    if: >-
+      needs.changes.outputs.visual == 'all' ||
+      (needs.changes.outputs.thirteen_page == 'true' && contains(needs.changes.outputs.visual, 'game-thirteen'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/check-thirteen-difficulty.mjs
+            /play/thirteen/index.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node scripts/check-thirteen-difficulty.mjs
 
   integrity:
     runs-on: ubuntu-latest
@@ -360,9 +385,10 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Check Brain Games release files and offline completion events
+      - name: Check card test selection, Brain Games release files and offline completion events
         if: needs.changes.outputs.visual == 'all' && matrix.shard == 1
         run: |
+          node scripts/check-card-scopes.mjs
           node scripts/build-brain-arcade.cjs --check
           node tests/arcade/release.cjs
           node tests/arcade/unified.cjs

@@ -54,3 +54,13 @@ for (const mode of ['game-thirteen', 'game-solitaire', 'reads']) {
 }
 assert.equal(new Set(mixed.files).size, mixed.files.length);
 assert.ok(!selection('game-thirteen').files.includes('reads-christmas.spec.mjs'));
+
+const both = selection('game-solitaire,game-thirteen');
+assert.deepEqual([...both.files].sort(), [...new Set([
+  ...selection('game-solitaire').files, ...selection('game-thirteen').files
+])].sort());
+assert.deepEqual(mixed.tagged, []);
+assert.deepEqual(selection('game-thirteen,site').tagged, []);
+assert.deepEqual(selection('game-spider-solitaire').tagged, []);
+assert.ok(!selection('game-solitaire').files.some(f => /golf|spider|rotation/.test(f)));
+assert.ok(selection('game-rummy-500').files.includes('klondike-controls.spec.mjs'));

@@ -1,3 +1,4 @@
+import { cardGames } from "./helpers/card-scope.mjs";
 import { test, expect } from "@playwright/test";
 
 // Keyboard coverage for the arcade.
@@ -24,9 +25,11 @@ const MARKED = ["2048","asteroid-destroyer","cascade","crossbar-challenge","cros
   "snackwords","snacky-worm","snakes-and-ladders","soccer-trivia-sprint","sudoku",
   "table-tennis","target-shooting-arena","thirteen","tripeaks"];
 
-test("every marked game carries a reason that names real bindings", async ({ page }) => {
+test("every marked game carries a reason that names real bindings", { tag: "@game-thirteen" }, async ({ page }) => {
   const missing = [];
+  if (cardGames) expect(MARKED).toContain("thirteen");
   for (const slug of MARKED) {
+    if (cardGames && !cardGames.includes(slug)) continue;
     await page.goto(`/play/${slug}/`);
     const reason = await page.getAttribute(".game-stage", "data-no-keyboard-reason");
     if (!reason || reason.length < 80 || !/Tab/.test(reason)) missing.push(slug);
@@ -188,7 +191,7 @@ test("flag-frenzy: playable with the keyboard alone", async ({ page }) => {
 // dealt the 3 of spades — so neither the legal card nor the opening status is
 // fixed. What is always true, and is the thing the marker claims, is that the
 // hand is real buttons: Tab reaches one and Enter selects it.
-test("thirteen: playable with the keyboard alone", async ({ page }) => {
+test("thirteen: playable with the keyboard alone", { tag: "@game-thirteen" }, async ({ page }) => {
   await page.goto("/play/thirteen/");
   // Selection is ignored while the computer is mid-turn, so wait for the move.
   await expect(page.locator("#t-status")).toContainText("Your move", { timeout: 10000 });

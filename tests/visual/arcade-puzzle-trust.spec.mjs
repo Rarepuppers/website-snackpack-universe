@@ -147,7 +147,7 @@ test.describe("Touch starts", () => {
   });
 });
 
-test("Thirteen retains old practice results alongside the expanded curriculum", async ({page}) => {
+test("Thirteen retains old practice results alongside the expanded curriculum", { tag: "@game-thirteen" }, async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("sp_thirteen_practice", JSON.stringify({opening:"complete","shed-run":"solo"})));
   await page.goto("/play/thirteen/");
   await expect(page.locator("#t-lessons button")).toHaveCount(8);
