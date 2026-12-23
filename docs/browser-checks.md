@@ -7,11 +7,17 @@ Run commands from the website root with the locked dependencies and Playwright C
 - Run all general checks with `node scripts/visual-scope.mjs all`. The weekly and manual Check website jobs split that suite across two runners. Dedicated workflows cover Last Bastion and game labs. Use `npm run review:last-bastion` for the dense layout evidence.
 - Run `node scripts/check-game-faq.mjs` and `node scripts/visual-scope.test.mjs` for the static claims and selection checks. CI runs both in the integrity job.
 
+## Updating on macOS
+
+The website has its own Git checkout. From the parent SnackPack repository, with the website on `main`, run `git -C website-snackpack-universe pull --ff-only`. Then change into `website-snackpack-universe`. For a fresh install or after a dependency update, run `npm ci` and `npx playwright install chromium`.
+
+Use the scope runner below for focused checks. The `npm run test:visual` command runs the full general suite.
+
 ## Game changes
 
 Use the directory name under `play/`, for example `node scripts/visual-scope.mjs game-checkers` or `node scripts/visual-scope.mjs game-2048,game-sudoku`. A combined run includes the union of both sets and runs shared cases once. Header, mobile, layout and offer checks visit the selected pages. Keyboard bindings, store analytics and daily links run for applicable games. Mixed site and game changes keep the broader selection. Full checks still visit every applicable page.
 
-Run `node scripts/check-game-scopes.mjs` to check all game selections against Playwright’s inventory. This needs the locked dependencies but does not launch Chromium.
+Run `node scripts/check-game-scopes.mjs` to check all game selections against the Playwright inventory. This needs the locked dependencies but does not launch Chromium.
 
 Run `node scripts/check-thirteen-difficulty.mjs` for the seeded opponent simulation when editing the engine or difficulty settings in `play/thirteen/index.html`. CI runs it independently for Thirteen page changes and full checks. Changes confined to artwork or the room client do not rerun the simulation.
 
