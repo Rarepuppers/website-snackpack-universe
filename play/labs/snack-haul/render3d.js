@@ -134,6 +134,192 @@ function canvasTex(w, h, paint) {
   return t;
 }
 
+// The approach board is on the far verge, where the whole name is visible
+// before the building enters the side camera. Keep UNLOAD HERE independent.
+const DEPOT_COLOURS = {
+  bakery: "#9a3828", dunes: "#08675e", harbour: "#17476d", frost: "#275d94",
+  chilli: "#962928", market: "#562964", northpole: "#126052"
+};
+const SHOP_NAMES = {
+  mabel: "Mabel’s Bakery", dot: "Dot’s Dairy", comb: "The Harbour Office",
+  yolanda: "Frost’s Parlour", pepper: "Pete’s Popcorn Cart", nora: "Nora’s Night Market",
+  crust: "Crust’s Mill", brie: "Brie’s Creamery"
+};
+
+// The roadside board carries the portrait and business name. The smaller
+// storefront pairs the owner's name with the trade, even on shared routes.
+const SHOP_SIGNS = {
+  mabel:   { icon: "goal_bakery",    colour: "#a33429", width: 3.80, radius: 60 },
+  dot:     { icon: "cargo_milk",     colour: "#1b547b", width: 3.50, radius: 14, tile: true },
+  comb:    { icon: "goal_harbour",   colour: "#163a58", width: 4.00, radius: 16 },
+  yolanda: { icon: "cargo_icecream", colour: "#963c68", width: 3.95, radius: 60, trim: "#aff6dd" },
+  pepper:  { icon: "cargo_popcorn",  colour: "#98271b", width: 3.70, radius: 18, lights: true },
+  nora:    { icon: "goal_market",    colour: "#48235c", width: 4.05, radius: 38, lights: true },
+  crust:   { icon: "cargo_baguette", colour: "#674226", width: 3.45, radius: 10, tile: true },
+  brie:    { icon: "cargo_cheese",   colour: "#075e56", width: 3.75, radius: 30, trim: "#ffcb4e" }
+};
+
+function shopSign(customer) {
+  const style = SHOP_SIGNS[customer.id];
+  const art = texture("ui/" + style.icon + ".webp");
+  const trim = style.trim || "#ffda88";
+  const map = canvasTex(Math.round(style.width * 144), 184, (c, w, h) => {
+    const start = art ? 70 : 0;
+    const inset = style.lights ? 21 : 28;
+    function frame(pad, fill) {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(start + pad, inset + pad, w - start - 2 * pad, h - 2 * (inset + pad), style.radius - pad);
+      c.fill();
+    }
+    frame(0, "#512914");
+    frame(5, trim);
+    frame(10, style.colour);
+    if (style.lights) {
+      c.fillStyle = "#fff3b5";
+      c.shadowColor = "#ffb42b";
+      c.shadowBlur = 9;
+      for (let x = 186; x < w - 24; x += 32) {
+        for (const y of [39, h - 39]) {
+          c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill();
+        }
+      }
+      c.shadowBlur = 0;
+    }
+    const left = art ? 172 : 18;
+    c.font = "900 73px sans-serif";
+    c.fillStyle = "#fff8dc";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(customer.name, (left + w - 20) / 2, h / 2 + 3, w - left - 20);
+  });
+  if (art) whenReady(art, () => {
+    const c = map.image.getContext("2d");
+    for (const [pad, fill] of [[0, "#512914"], [6, trim], [12, "#fff2cc"]]) {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(pad, 9 + pad, 166 - 2 * pad, 166 - 2 * pad, style.tile ? 23 - pad : 83 - pad);
+      c.fill();
+    }
+    c.drawImage(art.image, 16, 25, 134, 134);
+    map.needsUpdate = true;
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(style.width, 184 / 144),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+}
+
+// The gable always identifies the depot. Only some regions have a second
+// trade sign hanging from the striped awning.
+const TRADE_SIGNS = {
+  bakery: { icon: "cargo_baguette", label: "BAKERY", width: 2.12, height: .83 },
+  dunes: { icon: "cargo_cheese", width: 1.24, height: 1.24 },
+  frost: { icon: "cargo_icecream", width: 1, height: 1.32 },
+  chilli: { icon: "cargo_popcorn", label: "POPCORN", width: 2.22, height: .9 },
+  market: { icon: "goal_market", width: 1.38, height: 1.38, round: true }
+};
+
+function depotPlaque(theme, { icon, label, width, height, round = false }) {
+  const art = texture("ui/" + icon + ".webp");
+  if (!art && !label) return null;
+  const map = canvasTex(Math.round(128 * width), Math.round(128 * height), (c, w, h) => {
+    const panel = (pad, fill) => {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(pad, pad, w - 2 * pad, h - 2 * pad, round ? w / 2 - pad : 16 - pad);
+      c.fill();
+    };
+    panel(0, "#552819");
+    panel(4, "#ffcf79");
+    panel(10, DEPOT_COLOURS[theme.id]);
+    if (label) {
+      const left = art ? h * (label === "DEPOT" ? 1.85 : 1) : 14;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = "900 " + Math.round(h * .58) + "px sans-serif";
+      c.fillStyle = "#fff8dc";
+      c.fillText(label, (left + w - 14) / 2, h / 2 + 3, w - left - 20);
+    }
+  });
+  if (art) whenReady(art, () => {
+    const canvas = map.image, c = canvas.getContext("2d");
+    const size = Math.min(canvas.width, canvas.height) - 22;
+    const left = label ? 12 : (canvas.width - size) / 2;
+    if (theme.night) { c.shadowColor = "#ffcb61"; c.shadowBlur = 13; }
+    c.drawImage(art.image, left, (canvas.height - size) / 2, label === "DEPOT" ? size * 2 : size, size);
+    map.needsUpdate = true;
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+}
+
+function dressDepot(scene, depot, theme, x, y) {
+  // Match the fixed DEPOT lettering on road/depot.glb, just proud of the paint.
+  const gable = depotPlaque(theme, {
+    icon: "goal_" + (theme.id === "northpole" ? "presents" : theme.id),
+    label: "DEPOT", width: 4.55, height: .85
+  });
+  gable.rotation.y = -Math.PI / 2;
+  gable.position.set(x - 2.86, y + 5.4, 0);
+  scene.add(gable);
+  const trade = TRADE_SIGNS[theme.id];
+  const plaque = trade && depotPlaque(theme, trade);
+  if (plaque) {
+    // The side wall runs offscreen at the deep parking spot. Hang the
+    // sign across the near end of the awning, clear of the shutter.
+    const cx = x - 3.12;
+    plaque.position.set(cx, y + 3.85 - trade.height / 2, 5.61);
+    for (const side of [-1, 1]) {
+      const hook = cx + side * Math.min(.25, trade.width * .16);
+      depot.add(box(.065, .42, .08), "#583321", m(hook, y + 3.87, 5.56));
+    }
+    scene.add(plaque);
+  }
+}
+
+function destinationSign(game, theme, customer) {
+  const workshop = game.delivery.orderKind === "workshop" && game.delivery.customer;
+  const name = customer ? SHOP_NAMES[customer.id] || customer.name
+    : workshop ? workshop + "’s Workshop" : game.region.name + " Depot";
+  const badge = customer ? "art/customer_" + customer.id
+    : workshop ? "art/customer_" + workshop.toLowerCase()
+    : "ui/goal_" + (theme.id === "northpole" ? "presents" : theme.id);
+  const colour = DEPOT_COLOURS[theme.id] || DEPOT_COLOURS.bakery;
+  const icon = texture(badge + ".webp");
+  const map = canvasTex(768, 208, (c, w, h) => {
+    function panel(inset, radius, fill) {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(inset, inset, w - inset * 2, h - inset * 2, radius);
+      c.fill();
+    }
+    panel(0, 38, "#502a20");
+    panel(7, 32, "#cf8346");
+    panel(17, 24, "#ffdb91");
+    panel(23, 18, colour);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "900 72px sans-serif";
+    c.fillStyle = "#fff8dc";
+    if (theme.night) {
+      c.shadowBlur = 10;
+      c.shadowColor = "#ffb530";
+    }
+    c.fillText(name, icon ? 466 : w / 2, h / 2 + 4, icon ? 525 : w - 86);
+  });
+  if (icon) whenReady(icon, () => {
+    const c = map.image.getContext("2d");
+    c.shadowBlur = 0;
+    c.fillStyle = "#ffe5a4";
+    c.beginPath(); c.arc(110, 104, 74, 0, Math.PI * 2); c.fill();
+    c.drawImage(icon.image, 36, 30, 148, 148);
+    map.needsUpdate = true;
+  });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 1.6),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+  board.name = "Destination: " + name;
+  return board;
+}
+
 // ════ Trucks ══════════════════════════════════════════════════════
 const PAINT = { rooute: ["#1f7a4d", "#f5b82e"], sleigh: ["#d6342c", "#f2c14e"], tuktuk: ["#3fb7a6", "#fff3d6"], monster: ["#7a3fb8", "#f4c21f"], pickup: ["#d8452e", "#f2e2c4"], van: ["#f2ead8", "#e7a23c"], buggy: ["#f4c21f", "#2d2d33"], hauler: ["#2f6fb8", "#f2f2ee"] };
 
@@ -157,6 +343,65 @@ function kitMesh(kit, shadows, glowing = false) {
   const mesh = new THREE.Mesh(kit.build(), material);
   mesh.castShadow = shadows;
   return mesh;
+}
+
+// A quality rebuild must bring back the same shift, even if it adds a worker.
+const crowdIds = "abcdef";
+const shifts = new WeakMap();
+function crowdShift(game, customer) {
+  if (!shifts.has(game)) {
+    // Keep each shop's greeter, including Mabel on Duncan's Forty Eggs route.
+    const guide = customer ? crowdIds[(game.delivery.shop ?? game.delivery.customer) % crowdIds.length] : "duncan";
+    const pool = [...crowdIds].filter(id => id !== guide);
+    const pick = () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    shifts.set(game, [guide, pick(), pick()]);
+  }
+  return shifts.get(game);
+}
+
+// Coat, waist trim, headwear and hat colour. Shop colours echo the approach boards.
+const uniforms = {
+  mabel:   ["#fff1d3", "#ba3930", "toque", "#fff8ed"],
+  dot:     ["#286ba3", "#fff5da", "straw", "#edb446"],
+  comb:    ["#143657", "#f8c654", "sailor", "#fff5db"],
+  yolanda: ["#86e5cd", "#cf406e", "paper", "#fff6eb"],
+  pepper:  ["#cb3123", "#ffc435", "paper", "#ffdb68"],
+  nora:    ["#67377e", "#ffbc50", "cap", "#be4378"],
+  crust:   ["#b58348", "#57362c", "cap", "#693c28"],
+  brie:    ["#0b7668", "#ffcd53", "beret", "#ffcb4e"],
+  road:    ["#ff791b", "#fffbd3", "helmet", "#ffcd20"],
+  garage:  ["#28547b", "#162e48", "cap", "#be3631"],
+  loading: ["#ffcf26", "#fff9d8", "cap", "#13675e"]
+};
+
+function workUniform(role) {
+  const [coat, trim, hat, cap] = uniforms[role];
+  const kit = new Kit()
+    .add(cyl(.228, .26, .36), coat, m(0, .48, 0, 0, 0, 0, 1, 1, .7))
+    .add(cyl(.258, .264, .057), trim, m(0, .395, 0, 0, 0, 0, 1, 1, .71));
+  if (role === "pepper" || role === "dot" || role === "road") {
+    for (const side of [-1, 1]) kit.add(box(.052, .25, .038), "#fff7df", m(side * .103, .536, .15));
+  } else if (role === "garage" || role === "loading") {
+    kit.add(box(.026, .36, .025), trim, m(0, .48, .175));
+    kit.add(box(.095, .06, .04), "#fffbe8", m(.108, .566, .154));
+  }
+  if (hat === "toque") {
+    for (const x of [-.12, 0, .12]) kit.add(blob(.119), cap, m(x, 1.18 - Math.abs(x) * .3, 0));
+  } else if (hat === "paper") {
+    kit.add(box(.39, .142, .29), cap, m(0, 1.116, 0));
+    kit.add(box(.4, .038, .3), trim, m(0, 1.072, 0));
+  } else if (hat === "beret") {
+    kit.add(blob(.25), cap, m(-.03, 1.11, 0, 0, 0, .19, 1, .41, .9));
+  } else {
+    kit.add(cyl(hat === "sailor" ? .235 : .155, .21, .115, 14), cap, m(0, 1.111, 0));
+    if (hat === "helmet" || hat === "straw") {
+      kit.add(cyl(.25, .25, .039, 14), cap, m(0, 1.06, 0));
+      if (hat === "helmet") kit.add(box(.061, .04, .28), cap, m(0, 1.177, 0));
+    } else {
+      kit.add(cyl(.17, .17, .032, 14), hat === "sailor" ? coat : cap, m(0, 1.056, .144, 0, 0, 0, 1, 1, .8));
+    }
+  }
+  return kitMesh(kit, false);
 }
 
 function sleighFallback(spec, look) {
@@ -1506,6 +1751,8 @@ export class World3D {
     if (scenery.fencing) {
       const list = [];
       for (let x = x0; x < x1; x += 3) {
+        // Leave an opening at the loading bay so rails never cross the waiting crowd.
+        if (!theme.id.startsWith("north") && Math.abs(x + 1.5 - terrain.total) < 4) continue;
         if (noise(x * 0.02, 9) < -0.2) continue;
         const y0 = surface(x, -3.4), y1 = surface(x + 3, -3.4);
         list.push(m(x + 1.5, (y0 + y1) / 2, -3.4, 0, 0, Math.atan2(y1 - y0, 3)));
@@ -1868,6 +2115,14 @@ export class World3D {
       for (let i=-6;i<=6;i++) depot.add(new THREE.ConeGeometry(.32,.63,4),i%2 ? "#e54c34" : "#ffce58",m(t.zoneStart+i*.55,zy+4.35+.014*i*i,-3.8,0,0,Math.PI));
     }
     const customer = game.delivery.order ? SH.CUSTOMERS[game.delivery.shop ?? game.delivery.customer] : null;
+    const destination = destinationSign(game, theme, customer);
+    destination.position.set(t.total - 5.75, zy + 3.92, -2.8);
+    scene.add(destination);
+    for (const side of [-1, 1]) {
+      const postX = destination.position.x + side * 2.55;
+      depot.add(box(.18, 4.75, .18), "#76432b", m(postX, zy + 2.35, -3));
+      depot.add(box(.28, .12, .28), "#efb44e", m(postX, zy + 4.78, -3));
+    }
     const shop = customer && authoredModel("road/shop_" + customer.id);
     const doorway = shop && shop.getObjectByName("doorway");
     if (doorway) {
@@ -1875,20 +2130,19 @@ export class World3D {
       shop.traverse((o) => { if (o.isMesh) o.castShadow = q.shadows; });
       scene.add(shop);
       const board = shop.getObjectByName("sign");
-      if (board) {
-        const map = canvasTex(512, 128, (x, w, h) => {
-          x.clearRect(0, 0, w, h);
-          x.fillStyle = "#fff1d9"; x.font = "800 56px sans-serif";
-          x.textAlign = "center"; x.textBaseline = "middle";
-          x.fillText(customer.name, w / 2, h / 2, w - 38);
-        });
-        const lettering = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
-        lettering.position.copy(board.getWorldPosition(new THREE.Vector3()));
-        lettering.position.z += 0.09;
-        scene.add(lettering);
+      if (board && SHOP_SIGNS[customer.id]) {
+        // Replace only the blank board on this clone. Keep its authored anchor.
+        const plaque = shopSign(customer);
+        board.visible = false;
+        plaque.position.copy(board.position);
+        plaque.position.x -= .78;
+        plaque.position.y += .16;
+        plaque.position.z += .10;
+        shop.add(plaque);
       }
     }
     const authoredDepot = doorway || place("road/depot", t.total + 4.5, zy, 0);
+    if (authoredDepot && !doorway) dressDepot(scene, depot, theme, t.total + 4.5, zy);
     if (!authoredDepot) {
       depot.add(box(12, 6.4, 10), "#efe2c6", m(dx, zy + 3.2, 0));
       depot.add(box(12.6, 0.5, 10.6), "#b5482f", m(dx, zy + 6.6, 0));
@@ -1947,20 +2201,30 @@ export class World3D {
   }
 
   buildCrowd(game, doorway, customer) {
-    const count = this.quality.level + 1, bothSides = [-1, 1];
+    const count = this.quality.level + 1;
+    const shift = crowdShift(game, customer);
     for (let i = 0; i < count; i++) {
       const guide = i === 0;
-      const ordinal = (customer ? game.delivery.customer : game.regionIndex) + i;
-      // Duncan Rusk meets the truck at his own depots. Customers' shops keep their usual crowd.
-      let figure = (guide && !customer && model("props/crowd_duncan")) || model("props/crowd_" + "abcdef"[ordinal % 6]);
+      const id = shift[i];
+      let figure = model("props/crowd_" + id);
+      if (!figure && id === "duncan") figure = model("props/crowd_" + crowdIds[game.regionIndex % crowdIds.length]);
       if (!figure) {
         const shade = ["#dc9660", "#779f72", "#9b8fb9"][i];
         figure = kitMesh(new Kit().add(blob(0.23, 1), shade, m(0, 0.47, 0, 0, 0, 0, 1, 1.3, 0.83))
           .add(blob(0.22, 1), "#e1b78b", m(0, 0.97, 0))
           .add(box(0.37, 0.14, 0.26), "#67534b", m(0, 0.09, 0)), false);
       }
-      const x = doorway.x - (guide ? 0.35 : 2.4), z = doorway.z + (guide ? 1.52 : bothSides[i - 1] * 3.4);
-      const ground = SH.heightAt(game.terrain, x);
+      if (customer) figure.add(workUniform(customer.id));
+      else if (!guide) {
+        const jobs = ["loading", "road", "garage"];
+        const first = crowdIds.indexOf(shift[1]) % jobs.length;
+        figure.add(workUniform(jobs[(first + i - 1) % jobs.length]));
+      }
+      // Leave the guide's full walk clear. At medium quality keep the depot worker in view.
+      const near = i === (customer ? 2 : 1);
+      const x = doorway.x - (guide ? .35 : near ? 3.65 : .55);
+      const z = doorway.z + (guide ? 1.52 : near ? 3.4 : -4.15);
+      const ground = guide || near ? SH.heightAt(game.terrain, x) : this.surface(x, z);
       figure.position.set(x, ground, z);
       this.scene.add(figure);
       this.crowd.push({ figure, arms: ["arm_l", "arm_r"].map((name) => figure.getObjectByName(name)),
