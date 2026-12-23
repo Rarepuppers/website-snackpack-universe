@@ -57,6 +57,7 @@ for (const name of ["sparkle", "puff", "dust", "glaze_shine", "levelup_burst", "
   const sizes = name === "dust" ? [256] : [128, 256];
   add(3, `art/fx/${name}.webp`, 24000, { sizes, alpha: true });
 }
+art(3, "fx/corgi_bump", 192, 186, 24000);
 const cameos = {
   "cameo_corgi-on-the-cob": ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail", "ear_l", "ear_r", "eyelids"],
   "cameo_belgian-waffle": ["body", "head", "wing_l", "wing_r"],
@@ -82,6 +83,7 @@ art(6, "card_frame", 1080, 1350, 150000);
 add(8, "art/menu/storefront.webp", 120000, { width: 1254, height: 1254, alpha: false });
 art(8, "menu/pantry-display", 640, 640, 70000);
 art(8, "menu/garland", 1170, 252, 90000);
+art(8, "menu/nell-nougat", 256, 256, 30000);
 
 function meshData(root) {
   const data = [];

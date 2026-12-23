@@ -482,6 +482,17 @@ body.arming #view { cursor: crosshair; }
   overflow:hidden;
   color:#57391f;
 }
+.shop-keeper {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:10px 10px 0;
+  text-align:left;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.shop-keeper img { display:block; width:60px; height:60px; }
+.shop-keeper span:empty { display:none; }
 .shop-case.berry { --trim:#913854; }
 .shop-case.gilded { box-shadow:0 0 0 3px #eeac36; }
 .shop-case strong {

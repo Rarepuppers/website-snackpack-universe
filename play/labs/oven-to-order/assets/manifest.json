@@ -2100,6 +2100,22 @@
       "maxBytes": 30000,
       "milestone": 3
     },
+    "webp/owners/tilly-malt.webp": {
+      "size": [
+        256,
+        256
+      ],
+      "maxBytes": 30000,
+      "milestone": 3
+    },
+    "webp/owners/rhoda-rye.webp": {
+      "size": [
+        256,
+        256
+      ],
+      "maxBytes": 30000,
+      "milestone": 3
+    },
     "webp/owners/duncan-rusk.webp": {
       "size": [
         256,
@@ -2212,6 +2228,8 @@
     "drivers": "webp/owners/drivers.webp",
     "belgianWaffle": "webp/owners/belgian-waffle.webp",
     "crispin": "webp/owners/crispin-zest.webp",
-    "duncan-rusk": "webp/owners/duncan-rusk.webp"
+    "duncan-rusk": "webp/owners/duncan-rusk.webp",
+    "tilly-malt": "webp/owners/tilly-malt.webp",
+    "rhoda-rye": "webp/owners/rhoda-rye.webp"
   }
 }

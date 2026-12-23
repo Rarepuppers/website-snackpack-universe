@@ -7,7 +7,7 @@ export const briefs={
       goals:[['butter',1,'Deliver butter to the pastry bench'],['dough',1,'Deliver dough to the pastry bench'],['croissant',1,'Then stock a croissant yourself']]},
     {id:'picnic',pad:13,guest:'Mabel Crumb',portrait:'mabel',title:'Picnic for four',stamp:'Picnic basket',note:'I keep a little dough for the bread shelf before starting pastries.',
       goals:[['bread',2,'Sell loaves'],['croissant',2,'Sell croissants']]},
-    {id:'cafe',pad:16,guest:'Café regular',title:'A slice for later',stamp:'Table flowers',note:'A full shelf means there’s enough for the next neighbour, too.',
+    {id:'cafe',pad:16,guest:'Old Crust',title:'A slice for later',stamp:'Table flowers',note:'A full shelf means there’s enough for the next neighbour, too.',
       goals:[['cake',1,'Stock a decorated cake yourself'],['reserve',1,'Then sell bread with bread left on its shelf at pickup']]},
   ],
   diner:[
@@ -15,7 +15,7 @@ export const briefs={
       goals:[['burger',1,'Sell a burger on its own'],['meal',1,'Sell an assembled meal']]},
     {id:'critic',pad:13,guest:'Crispin Zest',portrait:'crispin-zest',title:'The crunch test',stamp:'Signed menu',note:'A warm burger and crisp fries. Worth the trip!',
       goals:[['critic',1,'Serve the critic a meal from the drive-thru trays']]},
-    {id:'courier',pad:15,guest:'Shake courier',title:'Cold drinks, hot lunch',stamp:'Striped sleeve',note:'I grab the cold drinks last. That keeps the ice from melting.',
+    {id:'courier',pad:15,guest:'Tilly Malt',portrait:'tilly-malt',title:'Cold drinks, hot lunch',stamp:'Striped sleeve',note:'I grab the cold drinks last. That keeps the ice from melting.',
       goals:[['shake',2,'Stock shakes yourself'],['window',1,'Sell a meal to a drive-thru driver']]},
   ],
   depot:[
@@ -23,7 +23,7 @@ export const briefs={
       goals:[['sorted_bakery',1,'Start a pallet of Bakery boxes'],['sorted_popcorn',1,'Start a pallet of Diner boxes']]},
     {id:'lift',pad:14,guest:'Duncan Rusk',portrait:'duncan-rusk',title:'Room for two',stamp:'Dock pennant',note:'Two pallets on one truck add $28. My first run was forty eggs. One arrived.',
       goals:[['double',1,'Send at least two pallets on one truck']]},
-    {id:'convoy',pad:22,guest:'Convoy lead',title:'Both lanes rolling',stamp:'Route postcard',note:'One crew, two docks and a road full of snacks.',
+    {id:'convoy',pad:22,guest:'Rhoda Rye',portrait:'rhoda-rye',title:'Both lanes rolling',stamp:'Route postcard',note:'One crew, two docks and a road full of snacks.',
       goals:[['dock',1,'Dispatch from the first dock'],['dock2',1,'Dispatch from the second dock']]},
   ],
 };
