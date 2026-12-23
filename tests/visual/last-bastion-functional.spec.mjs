@@ -129,12 +129,7 @@ test.describe("event result summaries", () => {
         scene.outcome.resolution.resultText="Recovered transmission. ".repeat(150);
         scene.render();
       });
-      const press=async index=>{
-        await page.evaluate(index=>{window.__testPad.buttons[index]={pressed:true,touched:true,value:1};},index);
-        await page.waitForTimeout(120);
-        await page.evaluate(index=>{window.__testPad.buttons[index]={pressed:false,touched:false,value:0};},index);
-        await page.waitForTimeout(80);
-      };
+      const press = index => padPress(page, index);
       await press(15);
       expect(await page.evaluate(()=>window.__expeditionEvent.result.page)).toBe(1);
       await press(1);
@@ -967,12 +962,7 @@ for (const action of ["evade", "pause"]) {
     }, action);
     await page.goto("/play/last-bastion/?screen=game&pausepreview=build");
     await page.waitForFunction(() => window.__buildInspection?.page === 0);
-    const button = async (index) => {
-      await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: true, touched: true, value: 1 }; window.__testPad.timestamp++; }, index);
-      await page.waitForTimeout(120);
-      await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: false, touched: false, value: 0 }; window.__testPad.timestamp++; }, index);
-      await page.waitForTimeout(120);
-    };
+    const button = index => padPress(page, index);
     await button(15);
     await page.waitForFunction(() => window.__buildInspection?.page === 1);
     await button(1);
@@ -1167,12 +1157,7 @@ test("menu gamepad selection follows native focus and B returns exactly once", a
     Object.defineProperty(navigator, "getGamepads", { value: () => { pad.timestamp = performance.now(); return [pad]; } });
   });
   await page.goto("/play/last-bastion/?flow=menu");
-  const button = async index => {
-    await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: true, touched: true, value: 1 }; }, index);
-    await page.waitForTimeout(120);
-    await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: false, touched: false, value: 0 }; }, index);
-    await page.waitForTimeout(120);
-  };
+  const button = index => padPress(page, index);
   const quick = page.getByRole("button", { name: /QUICK DROP/ });
   await expect(quick).toBeFocused();
   await button(13); // Quick Drop -> Records -> Settings, retaining three-column order.
@@ -1295,12 +1280,7 @@ test("help gamepad page controls preserve confirm and back behavior", async ({ p
   await page.goto("/play/last-bastion/?flow=menu");
   const help = page.getByRole("button", { name: /HOW TO PLAY/ });
   await help.click();
-  const press = async index => {
-    await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: true, touched: true, value: 1 }; }, index);
-    await page.waitForTimeout(120);
-    await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: false, touched: false, value: 0 }; }, index);
-    await page.waitForTimeout(120);
-  };
+  const press = index => padPress(page, index);
   await press(15);
   await expect(page.getByRole("heading", { name: "YOUR ARSENAL", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Next page", exact: true })).toBeFocused();
@@ -1321,11 +1301,18 @@ async function installShellTestPad(page) {
   });
 }
 
-async function shellPadPress(page, index) {
-  await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: true, touched: true, value: 1 }; }, index);
-  await page.waitForTimeout(120);
-  await page.evaluate(i => { window.__testPad.buttons[i] = { pressed: false, touched: false, value: 0 }; }, index);
-  await page.waitForTimeout(120);
+// Each mock updates its timestamp when the game calls getGamepads().
+// Keep both edges visible through a real input poll and the following frame.
+async function padPress(page, index) {
+  for (const pressed of [true, false]) {
+    const previous = await page.evaluate(({ index, pressed }) => {
+      const pad = window.__testPad;
+      pad.buttons[index] = { pressed, touched: pressed, value: Number(pressed) };
+      return pad.timestamp;
+    }, { index, pressed });
+    await page.waitForFunction(t => window.__testPad.timestamp !== t, previous);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  }
 }
 
 test("native rebinding swaps duplicates, owns capture input, persists and resets", async ({ page }) => {
@@ -1356,7 +1343,7 @@ test("native rebinding swaps duplicates, owns capture input, persists and resets
   await expect(dialog).toBeFocused();
   await expect(up).toHaveAttribute("inert", "");
   expect(await sampleBack()).toBeLessThan(backBefore * 0.7);
-  await shellPadPress(page, 1); // Pad B must not navigate during keyboard capture.
+  await padPress(page, 1); // Pad B must not navigate during keyboard capture.
   await expect(dialog).toBeVisible();
   expect(await page.evaluate(() => window.__shellState.screen)).toBe("controls");
   await page.keyboard.press("r"); // Swap existing ultimate binding with evade.
@@ -1408,13 +1395,13 @@ test("controller capture ignores keyboard navigation, cancels safely and swaps a
   await expect(page.getByRole("button", { name: "Cancel capture", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(evade).toBeFocused();
-  await shellPadPress(page, 0); // Physical A opens capture once.
+  await padPress(page, 0); // Physical A opens capture once.
   await expect(page.getByRole("dialog")).toBeVisible();
-  await shellPadPress(page, 1); // Physical B is a bindable button here, not menu Back.
+  await padPress(page, 1); // Physical B is a bindable button here, not menu Back.
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ROLL / EVADE: B", exact: true })).toBeFocused();
   await expect(page.getByRole("button", { name: "USE KIT: A", exact: true })).toBeVisible();
-  await shellPadPress(page, 1); // Once capture ends, B resumes its physical menu meaning.
+  await padPress(page, 1); // Once capture ends, B resumes its physical menu meaning.
   await expect(page.getByRole("heading", { name: "SETTINGS", exact: true })).toBeVisible();
 });
 
@@ -1489,11 +1476,11 @@ test("native records exposes empty and populated history, clamps navigation and 
   await list.focus();
   await page.keyboard.press("ArrowDown"); // Native list scrolling does not skip history entries.
   await expect(page.getByRole("status")).toHaveText("2–7 of 8");
-  await shellPadPress(page, 13);
+  await padPress(page, 13);
   await expect(page.getByRole("status")).toHaveText("3–8 of 8");
   await expect(page.getByRole("button", { name: "Back", exact: true })).toBeFocused();
   expect(await page.evaluate(() => localStorage.getItem("last-bastion-save"))).toBe(saved);
-  await shellPadPress(page, 1);
+  await padPress(page, 1);
   expect(await page.evaluate(() => window.__shellState.screen)).toBe("menu");
   expect(failures).toEqual([]);
 });
@@ -1536,7 +1523,8 @@ test("4K native foreground leaves the canvas background intact", async ({ page }
   await page.setViewportSize({ width: 3840, height: 2160 });
   await page.goto("/play/last-bastion/?flow=settings");
   await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.__shellState?.screen === "settings" && window.__shellAssetsReady);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   // Chromium previously painted an opaque black copy of Back's bounds into
   // the vertically mirrored canvas area. Inspect real composed pixels, not CSS.
   const screenshot = (await page.screenshot()).toString("base64");

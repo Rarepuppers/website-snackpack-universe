@@ -39,7 +39,11 @@ test("a quick game plays to a result through the page and is recorded", async ({
     if (await page.locator("#rm-stock").isEnabled()) { await page.locator("#rm-stock").click(); continue; }
     const hand = page.locator("#rm-hand button.tc-card:not([disabled])");
     const labels = await hand.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
-    if (!labels.length) { await page.waitForTimeout(10); continue; }
+    if (!labels.length) {
+      await page.waitForFunction(() => /You win|wins with/.test(document.querySelector("#rm-status").textContent)
+        || !!document.querySelector("#rm-next, #rm-stock:enabled, #rm-hand button.tc-card:enabled"));
+      continue;
+    }
     const meld = findMeld(labels.map(parse));
     if (meld) {
       for (const j of meld) await hand.nth(j).click();

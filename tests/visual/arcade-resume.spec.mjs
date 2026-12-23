@@ -26,7 +26,6 @@ test("2048: a run survives a reload", { tag: "@game-2048" }, async ({ page }) =>
   // Play until the score is non-zero (merges are what score).
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press(["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"][i % 4]);
-    await page.waitForTimeout(60);
     if (await page.locator("#g-score").textContent() !== "0") break;
   }
   const score = await page.locator("#g-score").textContent();
@@ -55,19 +54,19 @@ test("2048: starting fresh retires the save", { tag: "@game-2048" }, async ({ pa
   await page.goto("/play/2048/");
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press(["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"][i % 4]);
-    await page.waitForTimeout(60);
     if (await page.locator("#g-score").textContent() !== "0") break;
   }
   await waitForSave(page);
   await page.locator("#g-new").click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
   await page.reload();
   await expect(page.locator(".sp-resume"), "no stale offer after New game").toHaveCount(0);
 });
 
 test("2048: a fresh board is not offered back", { tag: "@game-2048" }, async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/2048/");
-  await page.waitForTimeout(800);
+  await page.clock.runFor(800);
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -151,7 +150,7 @@ test("pyramid: a part-cleared deal survives a reload", { tag: "@game-pyramid" },
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/play/pyramid/");
   // Draw from the stock a few times: always legal, always changes state.
-  for (let i = 0; i < 3; i++) { await page.locator("#py-stock").click(); await page.waitForTimeout(120); }
+  for (let i = 0; i < 3; i++) await page.locator("#py-stock").click();
   const moves = await page.evaluate(() => document.querySelectorAll("#py-waste .py-card").length);
   expect(moves, "drew cards to the waste").toBeGreaterThan(0);
   const wasteCard = () => page.locator("#py-waste .py-card").getAttribute("data-face");
@@ -165,16 +164,16 @@ test("pyramid: a part-cleared deal survives a reload", { tag: "@game-pyramid" },
   expect(await wasteCard(), "waste restored").toBe(waste);
   // Playable, not just painted: the stock must still draw.
   await page.locator("#py-stock").click();
-  await page.waitForTimeout(150);
+  await expect(page.locator("#py-waste [data-face]")).not.toHaveAttribute("data-face", waste);
   expect(errors).toEqual([]);
 });
 
 test("pyramid: a new deal retires the save", { tag: "@game-pyramid" }, async ({ page }) => {
   await page.goto("/play/pyramid/");
-  for (let i = 0; i < 3; i++) { await page.locator("#py-stock").click(); await page.waitForTimeout(120); }
+  for (let i = 0; i < 3; i++) await page.locator("#py-stock").click();
   await waitForSave(page);
   await page.locator("#py-new").click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -183,7 +182,7 @@ test("tripeaks: a scored run survives a reload", { tag: "@game-tripeaks" }, asyn
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/play/tripeaks/");
-  for (let i = 0; i < 3; i++) { await page.locator("#tp-stock").click(); await page.waitForTimeout(140); }
+  for (let i = 0; i < 3; i++) await page.locator("#tp-stock").click();
   const waste = await page.locator("#tp-waste [data-face]").getAttribute("data-face");
   const stock = await page.locator("#tp-stock").textContent();
 
@@ -195,7 +194,7 @@ test("tripeaks: a scored run survives a reload", { tag: "@game-tripeaks" }, asyn
   expect(await page.locator("#tp-waste [data-face]").getAttribute("data-face"), "waste restored").toBe(waste);
   expect(await page.locator("#tp-stock").textContent(), "stock count restored").toBe(stock);
   await page.locator("#tp-stock").click();
-  await page.waitForTimeout(150);
+  await expect(page.locator("#tp-waste [data-face]")).not.toHaveAttribute("data-face", waste);
   expect(errors).toEqual([]);
 });
 
@@ -203,7 +202,7 @@ test("golf-solitaire: a run survives a reload", { tag: "@game-golf-solitaire" },
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/play/golf-solitaire/");
-  for (let i = 0; i < 3; i++) { await page.locator("#gs-stock").click(); await page.waitForTimeout(140); }
+  for (let i = 0; i < 3; i++) await page.locator("#gs-stock").click();
   const waste = await page.locator("#gs-waste [data-face]").getAttribute("data-face");
 
   await waitForSave(page);
@@ -213,7 +212,7 @@ test("golf-solitaire: a run survives a reload", { tag: "@game-golf-solitaire" },
   await prompt.locator("[data-resume]").click();
   expect(await page.locator("#gs-waste [data-face]").getAttribute("data-face"), "waste restored").toBe(waste);
   await page.locator("#gs-stock").click();
-  await page.waitForTimeout(150);
+  await expect(page.locator("#gs-waste [data-face]")).not.toHaveAttribute("data-face", waste);
   expect(errors).toEqual([]);
 });
 
@@ -269,7 +268,7 @@ test("connect-4: a new match retires the save", { tag: "@game-connect-4" }, asyn
   await expect(page.locator("#c-status")).toContainText("Your move", { timeout: 5000 });
   await waitForSave(page);
   await page.locator("#c-new").click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -293,8 +292,9 @@ test("connect-4: each difficulty keeps its own save", { tag: "@game-connect-4" }
 });
 
 test("connect-4: an empty board is not offered back", { tag: "@game-connect-4" }, async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/connect-4/");
-  await page.waitForTimeout(800);
+  await page.clock.runFor(800);
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -348,8 +348,9 @@ test("checkers: a match against the CPU survives a reload", { tag: "@game-checke
 });
 
 test("checkers: the opening position is not offered back", { tag: "@game-checkers" }, async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/checkers/");
-  await page.waitForTimeout(800);
+  await page.clock.runFor(800);
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -394,8 +395,9 @@ test("reversi: a match against the CPU survives a reload", { tag: "@game-reversi
 });
 
 test("reversi: the opening four discs are not offered back", { tag: "@game-reversi" }, async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/reversi/");
-  await page.waitForTimeout(800);
+  await page.clock.runFor(800);
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -405,12 +407,14 @@ test("reversi: the opening four discs are not offered back", { tag: "@game-rever
 // check the tokens are where they were and the Roll button works.
 test("snakes-and-ladders: a game survives a reload", { tag: "@game-snakes-and-ladders" }, async ({ page }) => {
   test.setTimeout(90_000);
+  await page.clock.install();
   await page.goto("/play/snakes-and-ladders/");
   const roll = page.locator("#s-roll");
   const positions = () => page.locator(".sl-ppos").allTextContents();
   for (let i = 0; i < 6; i++) {
     await expect(roll).toBeEnabled({ timeout: 15_000 });
     await roll.click();
+    await page.clock.runFor(5000);
   }
   await expect(roll).toBeEnabled({ timeout: 15_000 });
   const before = await positions();
@@ -428,14 +432,19 @@ test("snakes-and-ladders: a game survives a reload", { tag: "@game-snakes-and-la
 
 test("snakes-and-ladders: New game retires the save", { tag: "@game-snakes-and-ladders" }, async ({ page }) => {
   test.setTimeout(60_000);
+  await page.clock.install();
   await page.goto("/play/snakes-and-ladders/");
   const roll = page.locator("#s-roll");
-  for (let i = 0; i < 2; i++) { await expect(roll).toBeEnabled({ timeout: 15_000 }); await roll.click(); }
+  for (let i = 0; i < 2; i++) {
+    await expect(roll).toBeEnabled({ timeout: 15_000 });
+    await roll.click();
+    await page.clock.runFor(5000);
+  }
   await expect(roll).toBeEnabled({ timeout: 15_000 });
   await waitForSave(page);
   await page.locator("#s-new").click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
   await page.reload();
-  await page.waitForTimeout(500);
+  await expect(roll).toBeEnabled();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });

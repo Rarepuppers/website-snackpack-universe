@@ -9,10 +9,11 @@ test.beforeEach(async({page})=>{
 });
 test('penalty-shootout: restarting during flight cancels the old result and next phase', { tag: "@game-penalty-shootout" }, async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.clock.install();
  await page.goto('/play/penalty-shootout/');
  await page.locator('#pk-pad button').first().click();
  await page.locator('#pk-new').click();
- await page.waitForTimeout(1800);
+ await page.clock.runFor(1800);
  await expect(page.locator('#pk-status')).toHaveText("You're shooting first — pick a corner.");
  await expect(page.locator('#pk-you')).toHaveText('0');await expect(page.locator('#pk-cpu')).toHaveText('0');
  await expect(page.locator('#pk-round')).toHaveText('1');

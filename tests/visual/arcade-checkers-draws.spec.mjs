@@ -19,7 +19,11 @@ test('checkers: repetition survives reload and undo without recording a loss', a
   await page.locator('.sp-resume [data-resume]').click();
   const cycle=[[56,49],[7,14],[49,56],[14,7]];
   for(const [from,to] of cycle)await move(from,to);
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => Object.keys(localStorage).some(key => {
+    if (!key.startsWith("sp_checkers_save_")) return false;
+    const save = JSON.parse(localStorage.getItem(key)).payload;
+    return save.undoStack?.length === 4;
+  }));
   await page.reload();
   await page.locator('.sp-resume [data-resume]').click();
   for(const [from,to] of cycle)await move(from,to);

@@ -112,7 +112,8 @@ test("reversi: a finished game is kept in the record", { tag: "@game-reversi" },
     const st = await page.locator("#rv-status").textContent();
     if (/wins|tie/i.test(st)) break;
     const legal = page.locator("#rv-board .rv-sq.legal");
-    if (await legal.count()) await legal.first().click(); else await page.waitForTimeout(30);
+    if (await legal.count()) await legal.first().click(); else await page.waitForFunction(() => /wins|tie/i.test(document.querySelector("#rv-status").textContent)
+      || !!document.querySelector("#rv-board .rv-sq.legal"));
   }
   const st = await page.locator("#rv-status").textContent();
   expect(st).toMatch(/wins|tie/i);
@@ -129,7 +130,8 @@ test("penalty-shootout: a shootout result is kept in the record", { tag: "@game-
   for (let k = 0; k < 200; k++) {
     if (/win/i.test(await page.locator("#pk-status").textContent())) break;
     const b = page.locator("#pk-pad button:not([disabled])");
-    if (await b.count()) await b.first().click(); else await page.waitForTimeout(40);
+    if (await b.count()) await b.first().click(); else await page.waitForFunction(() => /win/i.test(document.querySelector("#pk-status").textContent)
+      || !!document.querySelector("#pk-pad button:enabled"));
   }
   await expect(page.locator("#pk-status")).toContainText(/win/i);
   expect(total(await page.locator("#pk-record").textContent())).toBe(1);

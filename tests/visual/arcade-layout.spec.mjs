@@ -1,3 +1,4 @@
+import { waitForPaint } from "./helpers/paint.mjs";
 import { checkHeader } from "./helpers/header.mjs";
 import { test, expect } from "@playwright/test";
 
@@ -27,7 +28,7 @@ for (const [label, size] of [["phone", { width: 375, height: 812 }], ["laptop", 
     const bad = [];
     for (const slug of games) {
       await page.goto(`/play/${slug}/`, { waitUntil: "load" });
-      await page.waitForTimeout(250);
+      await waitForPaint(page);
       const r = await page.evaluate((sel) => {
         const el = sel.map(q => document.querySelector(q)).find(Boolean);
         if (!el) return null;

@@ -30,7 +30,11 @@ async function playToEnd(page, prefix, endRe) {
     }
     const legal = page.locator(".tc-hand button.tc-card:not([disabled])");
     const n = await legal.count();
-    if (n) await legal.nth(Math.floor(Math.random() * n)).click(); else await page.waitForTimeout(10);
+    if (n) await legal.nth(Math.floor(Math.random() * n)).click();
+    else await page.waitForFunction(({ prefix, pattern }) =>
+      new RegExp(pattern).test(document.querySelector("#" + prefix + "-status").textContent)
+      || !!document.querySelector("#" + prefix + "-next, #hc-pass, .tc-bids button, .tc-hand button.tc-card:enabled"),
+      { prefix, pattern: endRe.source });
   }
   throw new Error("game did not finish");
 }

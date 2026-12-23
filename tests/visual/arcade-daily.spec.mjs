@@ -1,3 +1,4 @@
+import { waitForPaint } from "./helpers/paint.mjs";
 import { focusedGames, gameTags } from "./helpers/focused-games.mjs";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
@@ -32,7 +33,7 @@ test("daily hub: every card reaches a working daily puzzle", { tag: gameTags(dai
     const onErr = (e) => errors.push(String(e));
     page.on("pageerror", onErr);
     const resp = await page.goto(`/play/daily/${c.href.replace("../", "../")}`.replace("/play/daily/../", "/play/"), { waitUntil: "load" });
-    await page.waitForTimeout(350);
+    await waitForPaint(page);
     const ok = await page.evaluate(() => {
       const stage = document.querySelector(".game-stage");
       return !!stage && stage.getBoundingClientRect().height > 100;
@@ -49,7 +50,7 @@ test("daily hub: every card reaches a working daily puzzle", { tag: gameTags(dai
 for (const [slug, id] of [["crossword", "#cw-grid"], ["kakuro", "#k-grid"], ["picross", "#pc-grid, #p-grid, .pc-grid"]]) {
   test(`${slug}: the hub's daily link opens a daily puzzle`, { tag: "@game-" + slug }, async ({ page }) => {
     await page.goto(`/play/${slug}/?daily`, { waitUntil: "load" });
-    await page.waitForTimeout(400);
+    await waitForPaint(page);
     const boardCells = await page.evaluate((sel) => {
       const el = document.querySelector(sel.split(",")[0].trim()) ||
         document.querySelector(sel.split(",")[1]?.trim() || "nope") ||

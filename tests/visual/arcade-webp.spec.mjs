@@ -1,3 +1,4 @@
+import { waitForPaint } from "./helpers/paint.mjs";
 import { test, expect, chromium } from "@playwright/test";
 
 // Shared game art reaches the site through the derivative pipeline
@@ -30,10 +31,11 @@ async function coldLoad(slug, baseURL) {
       if (/\/shared-assets\/game-ui\/(?!pinball\/).*\.png$/.test(u)) pngs.push(u.split("/shared-assets/game-ui/")[1]);
       pending.push(res.body().then((b) => b.length).catch(() => 0));
     });
-    await page.goto(`${baseURL}/play/${slug}/`, { waitUntil: "networkidle" });
+    await page.goto(`${baseURL}/play/${slug}/`, { waitUntil: "load" });
     // Draw at least one frame of art in the canvas games and show card backs.
     await page.mouse.move(10, 10);
-    await page.waitForTimeout(400);
+    await waitForPaint(page);
+    await page.waitForLoadState("networkidle");
     const bytes = (await Promise.all(pending)).reduce((n, b) => n + b, 0);
     return { kb: Math.round(bytes / 1024), pngs };
   } finally {

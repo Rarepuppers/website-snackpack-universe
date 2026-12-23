@@ -12,9 +12,9 @@ test("a game really does play with the network cut", async ({ page, context }) =
   });
   expect(ready, "the service worker registers and becomes ready").toBe(true);
 
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.reload({ waitUntil: "load" });
-  await page.waitForTimeout(600);
+  await page.waitForFunction(async () => Boolean(await caches.match(location.href)));
 
   await context.setOffline(true);
   try {

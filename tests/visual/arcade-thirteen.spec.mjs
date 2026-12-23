@@ -27,7 +27,8 @@ test("a game on Easy plays to a result, lands in Easy's record, and the level is
       if (!(await page.locator("#t-play").isDisabled())) await page.locator("#t-play").click();
       continue;
     }
-    await page.waitForTimeout(10);
+    await page.waitForFunction(() => /win|Your move/.test(document.querySelector("#t-status").textContent)
+      || !!document.querySelector("#t-play:enabled, #t-pass:enabled"));
   }
   await expect(status).toContainText(/win/);
   const rec = await page.evaluate(() => JSON.parse(localStorage.getItem("sp_thirteen_record_easy")));

@@ -27,7 +27,8 @@ test("a game against the computer plays to a result and is recorded", async ({ p
     if (await dst.count()) { await dst.first().click(); continue; }
     const src = page.locator(".bg-board .is-source:not(.is-picked)");
     if (await src.count()) { await src.first().click(); continue; }
-    await page.waitForTimeout(10);
+    await page.waitForFunction(() => /wins|You win/.test(document.querySelector("#bg-status").textContent)
+      || !!document.querySelector("#bg-roll:enabled, .bg-board .is-dest, .bg-board .is-source:not(.is-picked)"));
   }
   await expect(page.locator("#bg-status")).toContainText(/wins|You win/);
   const [won, lost] = (await page.locator("#bg-record").textContent()).split("–").map(Number);

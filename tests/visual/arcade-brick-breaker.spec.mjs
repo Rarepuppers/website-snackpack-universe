@@ -22,18 +22,19 @@ const paddleSide = (page) => page.locator("#bb-canvas").evaluate((c) => {
 });
 
 test("the arrow keys move the paddle and Pause freezes the field", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/brick-breaker/");
   await page.locator("#bb-start").click();
   const centred = await paddleSide(page);
   await page.keyboard.down("ArrowRight");
-  await page.waitForTimeout(600);
+  await page.clock.runFor(600);
   await page.keyboard.up("ArrowRight");
   expect(await paddleSide(page)).toBeGreaterThan(centred);
   await page.keyboard.press("Space");
-  await page.waitForTimeout(300);
+  await page.clock.runFor(300);
   await page.locator("#sp-pause").click();
   const a = await frame(page);
-  await page.waitForTimeout(700);
+  await page.clock.runFor(700);
   expect(await frame(page)).toBe(a);
 });
 

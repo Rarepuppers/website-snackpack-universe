@@ -87,14 +87,15 @@ test("the daily puzzle deals the same blocks to everyone", async ({ browser }) =
 });
 
 test("Timed counts down and stops while paused", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/block-puzzle/");
   await page.locator('.seg [data-mode="timed"]').evaluate((b) => b.click());
   await expect(page.locator("#bp-time-chip")).toBeVisible();
-  await page.waitForTimeout(1600);
+  await page.clock.runFor(1600);
   const running = await page.locator("#bp-time").textContent();
   expect(running).not.toBe("2:00");
   await page.locator("#sp-pause").click();
   const frozen = await page.locator("#bp-time").textContent();
-  await page.waitForTimeout(1600);
+  await page.clock.runFor(1600);
   await expect(page.locator("#bp-time")).toHaveText(frozen);
 });

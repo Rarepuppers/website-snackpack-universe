@@ -141,7 +141,7 @@ test.describe("Last Bastion performance profile", () => {
     for (let cycle = 0; cycle < 4; cycle += 1) {
       await page.goto("/play/last-bastion/?screen=map");
       await page.waitForSelector("#game-root canvas", { state: "visible", timeout: 60_000 });
-      await page.waitForTimeout(500);
+      await page.waitForFunction(() => Boolean(window.__expeditionState));
       await bootCombat(page);
       cycles.push(await page.evaluate(() => ({
         textures: window.__displayPresentationAudit?.textures ?? null,

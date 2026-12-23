@@ -134,7 +134,11 @@ test("an unfinished practice round resumes", async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   for (let i = 0; i < 3; i++) await page.keyboard.type(await answer(page));
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => Object.keys(localStorage).some(key => {
+    if (!key.startsWith("sp_math_facts_save_")) return false;
+    const save = JSON.parse(localStorage.getItem(key)).payload;
+    return save.correct === 3;
+  }));
   const q = await page.locator("#mf-question").textContent();
   await page.reload();
   const prompt = page.getByRole("button", { name: /resume|continue/i }).first();

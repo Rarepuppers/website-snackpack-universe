@@ -141,7 +141,11 @@ test("an unfinished lesson resumes where it stopped", async ({ page }) => {
   const text = await page.locator("#ty-chars").textContent();
   await page.locator("#ty-text").click();
   await page.keyboard.type(text.slice(0, 6), { delay: 5 });
-  await page.waitForTimeout(1200); // resume saves on a short debounce
+  await page.waitForFunction(() => Object.keys(localStorage).some(key => {
+    if (!key.startsWith("sp_typing_save_")) return false;
+    const save = JSON.parse(localStorage.getItem(key)).payload;
+    return save.pos === 6;
+  }));
   await page.reload();
   const prompt = page.getByRole("button", { name: /resume|continue/i }).first();
   if (await prompt.count()) await prompt.click();

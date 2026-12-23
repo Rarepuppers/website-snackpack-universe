@@ -74,7 +74,7 @@ for (const c of observable) {
     const read = () => c.html ? page.locator(c.watch).innerHTML() : page.locator(c.watch).first().textContent();
     if (c.focus) { expect(await tabTo(page, c.focus), "Tab reaches the play area").toBe(true); }
     const before = await read();
-    for (const k of c.keys) { await page.keyboard.press(k); await page.waitForTimeout(220); }
+    for (const k of c.keys) await page.keyboard.press(k);
     await expect.poll(read, { timeout: 8000 }).not.toBe(before);
   });
 }
@@ -96,7 +96,6 @@ test("table-tennis: consumes its paddle keys once play has started", { tag: "@ga
   // It only claims the keys while a rally is live, so start one by keyboard.
   expect(await tabTo(page, "#tt-start"), "Tab reaches Start").toBe(true);
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(300);
   expect(await consumes(page, "ArrowUp"), "ArrowUp moves the paddle").toBe(true);
 });
 
@@ -106,7 +105,7 @@ test("sudoku: arrows move the selection and digits fill it", { tag: "@game-sudok
   expect(await tabTo(page, "#su-board .su-cell, #su-board [tabindex]"), "Tab reaches the grid").toBe(true);
   await page.keyboard.press("Enter");
   const before = await page.locator("#su-board").innerHTML();
-  for (const k of ["ArrowRight","ArrowDown","5"]) { await page.keyboard.press(k); await page.waitForTimeout(150); }
+  for (const k of ["ArrowRight","ArrowDown","5"]) await page.keyboard.press(k);
   await expect.poll(() => page.locator("#su-board").innerHTML(), { timeout: 6000 }).not.toBe(before);
 });
 

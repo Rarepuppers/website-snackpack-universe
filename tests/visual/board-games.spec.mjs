@@ -1,3 +1,4 @@
+import { waitForPaint } from "./helpers/paint.mjs";
 import { test, expect } from "@playwright/test";
 
 // Board and dice games share the card games' toolbar and fill the screen.
@@ -87,7 +88,7 @@ for (const [slug, game] of Object.entries(GAMES)) {
 
 test("chess: a piece glides from its square and Undo sends it back", { tag: "@game-chess" }, async ({ page }) => {
   await page.goto("/play/chess/");
-  await page.waitForLoadState("networkidle");
+  await waitForPaint(page);
   // Read in the same task as the click, so a slow machine cannot miss it.
   const start = await page.evaluate(() => {
     const at = (n) => document.querySelector('[data-sq="' + n + '"]');
@@ -107,7 +108,7 @@ test("chess: a piece glides from its square and Undo sends it back", { tag: "@ga
 
 test("reversi: trapped discs turn over", { tag: "@game-reversi" }, async ({ page }) => {
   await page.goto("/play/reversi/");
-  await page.waitForLoadState("networkidle");
+  await waitForPaint(page);
   expect(await page.evaluate(() => {
     document.querySelector(".rv-sq.legal").click();
     return document.querySelectorAll(".rv-disc.is-moving").length;

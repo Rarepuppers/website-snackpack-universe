@@ -1,3 +1,4 @@
+import { waitForPaint } from "./helpers/paint.mjs";
 import { test, expect } from "@playwright/test";
 
 const surfaces = [
@@ -22,7 +23,8 @@ for (const surface of surfaces) for (const theme of themes) for (const [viewport
       Math.random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
       Date.now = () => Date.UTC(2026, 7, 29, 2, 0, 0);
     }, { selectedTheme: theme });
-    await page.goto(surface.path, { waitUntil: "networkidle" });
+    await page.goto(surface.path, { waitUntil: "load" });
+    await waitForPaint(page);
     await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}.topbar{position:static!important}" });
     // Chromium only paints fixed backgrounds inside the viewport during a
     // tall element capture. Scroll the wash for hub captures so offscreen

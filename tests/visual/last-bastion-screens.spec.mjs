@@ -1,4 +1,5 @@
-import { test } from "@playwright/test";
+import { waitForPaint } from "./helpers/paint.mjs";
+import { test, expect } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -39,7 +40,7 @@ const SCREENS = [
   { id: "settings", route: "/play/last-bastion/?flow=settings", note: "Grouped settings fit above footer" },
   { id: "build", route: "/play/last-bastion/?screen=game&theme=bastion-standard&seed=61061&pausepreview=build", note: "Paged build inspection" },
   { id: "affinity", route: "/play/last-bastion/?screen=game&theme=bastion-standard&seed=61061&pausepreview=build", keys: ["ArrowLeft"], note: "Affinity thresholds and consequences" },
-  { id: "title", route: "/play/last-bastion/", note: "LB-05 menu title inside its plate" },
+  { id: "title", route: "/play/last-bastion/?screen=title", note: "LB-05 menu title inside its plate" },
   { id: "menu", route: "/play/last-bastion/?flow=menu", note: "three ways to play, player-facing card copy" },
   { id: "map", route: "/play/last-bastion/?screen=map&mapseed=2026", note: "LB-07 map quality, LB-08 armed route; fixed seed for comparable captures" },
   { id: "gallery-marine", route: "/play/last-bastion/?mode=gallery", note: "LB-04 Marine helmet registration across 12 poses" },
@@ -56,7 +57,7 @@ const SCREENS = [
   // on the menu's first-visit focus (Quick Drop).
   {
     id: "character-select",
-    route: "/play/last-bastion/",
+    route: "/play/last-bastion/?screen=title",
     keys: ["Enter", "Enter"],
     note: "LB-06 perk tiles inside their container",
   },
@@ -64,7 +65,7 @@ const SCREENS = [
   // §5.4 overflow audit caught running 51px past the PERK heading.
   {
     id: "character-select-tactician",
-    route: "/play/last-bastion/",
+    route: "/play/last-bastion/?screen=title",
     keys: ["Enter", "Enter", "ArrowRight", "ArrowRight", "ArrowRight"],
     note: "longest hero dossier, locked",
   },
@@ -88,31 +89,42 @@ test.describe("Last Bastion screenshot matrix", () => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.goto(screen.route);
         await page.waitForSelector("#game-root canvas", { state: "visible", timeout: 60_000 });
-        if (screen.id === "build" || screen.id === "affinity" || screen.id === "affinity-details") {
-          await page.waitForFunction(() => window.__buildInspection !== undefined);
-        }
-        for (const key of screen.keys ?? []) {
-          // Each press changes shell state and redraws; a short settle between
-          // them keeps the capture off a half-built screen.
-          await page.waitForTimeout(700);
-          await page.keyboard.press(key, { delay: 80 });
-        }
-        if (screen.id === "affinity" || screen.id === "affinity-details") {
-          await page.waitForFunction(() => window.__buildInspection?.title.startsWith("TRANSFORMATION AFFINITY"));
-        }
-        // Settle: wait for the asset queue to go quiet rather than a fixed sleep,
-        // so a heavy route is not photographed mid-load and a light one is not
-        // padded with dead time.
-        await page.evaluate(async () => {
-          let last = performance.getEntriesByType("resource").length;
-          let stableFor = 0;
-          while (stableFor < 1500) {
-            await new Promise((resolve) => setTimeout(resolve, 250));
-            const now = performance.getEntriesByType("resource").length;
-            stableFor = now === last ? stableFor + 250 : 0;
-            last = now;
+        // Wait for the actual scene. The canvas exists while assets are still loading.
+        if (screen.id.startsWith("character-select")) {
+          await page.waitForFunction(() => window.__shellState?.screen === "title");
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(() => window.__shellState?.screen === "menu" && window.__shellAssetsReady);
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(() => window.__shellState?.screen === "character-select" && window.__shellAssetsReady);
+          const hero = page.getByLabel("Hero", { exact: true });
+          for (const key of screen.keys.slice(2)) {
+            const before = await hero.inputValue();
+            await page.keyboard.press(key);
+            await expect(hero).not.toHaveValue(before);
           }
-        });
+        } else if (["title", "menu", "settings"].includes(screen.id)) {
+          await page.waitForFunction(id => window.__shellState?.screen === id && window.__shellAssetsReady, screen.id);
+        } else if (screen.id === "map") {
+          await page.waitForFunction(() => window.__expeditionState?.seed === 2026);
+        } else if (screen.id === "gallery-marine") {
+          await page.waitForFunction(() => window.__galleryReview?.pageCount > 0);
+        } else if (screen.id === "debrief-empty") {
+          // The empty scene returns before the summary navigation hook exists.
+          await page.waitForLoadState("networkidle");
+        } else if (screen.id.startsWith("debrief")) {
+          await page.waitForFunction(() => Number.isInteger(window.__runSummaryNavigation?.selectedIndex));
+        } else if (screen.id === "event") {
+          await page.waitForFunction(() => window.__encounterEventLab);
+        } else if (screen.id === "build" || screen.id.startsWith("affinity")) {
+          await page.waitForFunction(() => window.__buildInspection?.page === 0);
+          if (screen.keys) {
+            await page.keyboard.press(screen.keys[0]);
+            await page.waitForFunction(() => window.__buildInspection?.title.startsWith("TRANSFORMATION AFFINITY"));
+          }
+        } else {
+          await page.waitForFunction(() => window.__combatAccessibilityAudit);
+        }
+        await waitForPaint(page);
         mkdirSync(OUT_ROOT, { recursive: true });
         await page.screenshot({
           path: join(OUT_ROOT, `${screen.id}-${viewport.name}.png`),

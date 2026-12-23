@@ -1,3 +1,4 @@
+import { waitForPaint } from "./helpers/paint.mjs";
 import { checkHeader } from "./helpers/header.mjs";
 import { test, expect } from "@playwright/test";
 
@@ -20,7 +21,7 @@ test("phone games fit horizontally and keep the header above the toolbar", async
   const bad = [];
   for (const slug of games) {
     await page.goto(`/play/${slug}/`, { waitUntil: "load" });
-    await page.waitForTimeout(220);
+    await waitForPaint(page);
     const m = await page.evaluate(() => {
       const de = document.documentElement;
       const over = de.scrollWidth - de.clientWidth;

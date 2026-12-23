@@ -155,12 +155,11 @@ test("a book counts start, finish, read-to-me and the PDF, each once", async ({ 
   expect(await events(page)).toEqual([]); // opening the hero is not reading
 
   await page.locator("#page-1").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(900);
-  expect(await events(page)).toEqual(["/books/pip-sits/start"]);
+  await expect.poll(() => events(page)).toEqual(["/books/pip-sits/start"]);
 
   await page.locator("#page-2 .read-aloud-btn").click();
   await page.locator(".story-finish-card").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(900);
+  await expect.poll(() => events(page)).toContain("/books/pip-sits/finish");
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
   await page.locator('a[href$=".pdf"]').first().click();
   await page.locator('a[href$=".pdf"]').first().click();
@@ -170,9 +169,8 @@ test("a book counts start, finish, read-to-me and the PDF, each once", async ({ 
 test("the shelf measures visible covers separately from reading", async ({ page }) => {
   await debugPage(page);
   await page.goto("/read/");
-  await page.waitForTimeout(900);
+  await expect.poll(() => events(page)).toContain("/library/pip-sits/popular-view");
   expect(await page.evaluate(() => window.__spReadEvents)).toBeUndefined();
-  expect(await events(page)).toContain("/library/pip-sits/popular-view");
   expect((await events(page)).some(e=>e.startsWith("/books/"))).toBe(false);
 });
 
