@@ -727,6 +727,26 @@ function boot() {
     });
   }
 
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) {
+    window.SnackPackTable.mount({
+      title: 'Pinball',
+      rules: '#how-to-play',
+      help: '<p>Keep the ball alive and hit the lit shots.</p><ul>'
+        + '<li><strong>Hold the plunger</strong> to charge it, then let go. Use Space or Up on a keyboard.</li>'
+        + '<li><strong>Tap the left or right side</strong> for the flippers, or press Z and /.</li>'
+        + '<li><strong>Nudge</strong> with the comma, full stop and N keys. Too much will tilt the table.</li></ul>',
+      inPlay: () => state.running,
+      restartNote: 'This ends the current game and starts a new one in the same mode.',
+      restart: () => {
+        if (!state.running) { el('pb-again').click(); return; }
+        if (state.resume) state.resume.clear();
+        start(state.mode);
+      },
+      details: () => `Mode: ${state.mode}`,
+    });
+  }
+
   // Saved progress. The world itself is NOT serialised: restoring a ball
   // mid-flight would drop the player into a physics state they did not
   // create, mid-air and mid-shot. Resuming instead returns the ball to the

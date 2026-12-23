@@ -365,7 +365,7 @@
     var summary = toggle.querySelector(".sp-options-summary");
     function describe() {
       var picked = Array.prototype.map.call(controls.querySelectorAll(".seg [aria-pressed='true'], [role=group] [aria-pressed='true'], .fc-seg [aria-pressed='true']"), function (b) { return b.textContent.trim(); }).filter(Boolean);
-      summary.textContent = picked.length ? "· " + picked.slice(0, 2).join(" · ") : "";
+      summary.textContent = picked.length ? (stage.matches(".bar-only") ? "" : "· ") + picked.slice(0, 2).join(" · ") : "";
     }
     toggle.addEventListener("click", function () {
       var open = !stage.classList.contains("sp-options-open");

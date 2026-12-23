@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Penalty Shootout canvas (local styles). */
 .pk-stage { display: grid; place-items: center; }
@@ -220,8 +222,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage pk-game" data-no-keyboard-reason="Penalty Shootout is played with three buttons — Left, Centre and Right — rather than a grid, so keyboard-grid.js roving focus does not apply. Those buttons take focus with Tab and fire on Enter or Space, for both shooting and saving. Every other control is reachable by Tab." style="max-width:520px;">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only pk-game" data-no-keyboard-reason="Penalty Shootout is played with three buttons — Left, Centre and Right — rather than a grid, so keyboard-grid.js roving focus does not apply. Those buttons take focus with Tab and fire on Enter or Space, for both shooting and saving. Every other control is reachable by Tab." style="max-width:520px;">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>You</span><b id="pk-you">0</b></span>
             <span class="readout-chip"><span>CPU</span><b id="pk-cpu">0</b></span>
@@ -288,7 +290,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Penalty Shootout</h2>
+      <h2 id="how-to-play">How to play Penalty Shootout</h2>
       <p>It's you against the computer in a classic football penalty shootout. Each side gets up to five kicks. The shootout ends as soon as one side can no longer catch up. First you <strong>take a kick</strong>, then you <strong>try to save</strong> the computer's kick.</p>
       <p>When you're shooting, choose a corner — left, centre, or right. The goalkeeper picks a direction before you shoot. Even if you beat the keeper, you might hit the post or crossbar. When you're saving, pick which way to dive — guess the same direction the striker shoots and you'll keep it out. After five kicks each, if the score is level, it goes to sudden death: one kick each per round until someone comes out ahead.</p>
 
@@ -827,6 +829,16 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Penalty Shootout",
+    rules: "#how-to-play",
+    help: "<p>Five kicks each, then sudden death.</p><ul><li><strong>When you shoot</strong>, pick a corner.</li><li><strong>When you save</strong>, pick which way to dive.</li><li><strong>Mix up your corners</strong>, because harder keepers learn your favourite.</li></ul>",
+    inPlay: function () { return phase !== "over" && (busy || youResults.length > 0); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("pk-new").click(); },
+    details: function () { return "Round: " + round; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

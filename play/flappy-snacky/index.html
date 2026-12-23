@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Flappy Snacky canvas (local styles). */
 .fl-stage { display: grid; place-items: center; }
@@ -183,8 +185,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Flappy Snacky is a one-button real-time game with no grid, so keyboard-grid.js roving focus does not apply. Space or Up flaps. Every other control is reachable by Tab." style="max-width:460px;">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only" data-no-keyboard-reason="Flappy Snacky is a one-button real-time game with no grid, so keyboard-grid.js roving focus does not apply. Space or Up flaps. Every other control is reachable by Tab." style="max-width:460px;">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="fl-score">0</b></span>
             <span class="readout-chip"><span>Best</span><b id="fl-best">0</b></span>
@@ -239,7 +241,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Flappy Snacky</h2>
+      <h2 id="how-to-play">How to play Flappy Snacky</h2>
       <p>Flappy Snacky is a one-button arcade game. Snacky is constantly pulled down by gravity, so you tap, click, or press the space bar to make him flap upward. Each tap gives a quick lift; let go and he falls again. The whole game is finding the rhythm of taps that keeps Snacky level as pipes scroll toward you from the right. Steer him through the gap in each pair of pipes — every pair you clear scores a point. Touch a pipe, the ground, or the ceiling and the run ends. It's simple to pick up and very hard to put down.</p>
 
       <h3>Tips for a higher score</h3>
@@ -668,6 +670,16 @@
       resume: function () { st.phase = "playing"; startLoop(); }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Flappy Snacky",
+    rules: "#how-to-play",
+    help: "<p>Fly through the gaps for as long as you can.</p><ul><li><strong>Tap, click or press Space</strong> to flap.</li><li><strong>Small, steady taps</strong> are easier to control than big ones.</li><li><strong>Touching</strong> a pipe, the ground or the ceiling ends the run.</li></ul>",
+    inPlay: function () { return window.SnackPackPause.current && window.SnackPackPause.current.isActive(); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("fl-new").click(); },
+    details: function () { return "Mode: " + mode; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

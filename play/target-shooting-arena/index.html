@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .ts-stage { max-width: 720px; }
 .ts-canvas {
@@ -253,8 +255,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage ts-stage" data-no-keyboard-reason="Target Shooting Arena is aimed on a canvas rather than a grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead, once the goal itself has focus (it is a Tab stop): the arrow keys to move the aim, Enter or Space to shoot. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only ts-stage" data-no-keyboard-reason="Target Shooting Arena is aimed on a canvas rather than a grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead, once the goal itself has focus (it is a Tab stop): the arrow keys to move the aim, Enter or Space to shoot. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="ts-score">0</b></span>
             <span class="readout-chip"><span>Shot</span><b id="ts-shot">1/12</b></span>
@@ -317,7 +319,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Target Shooting Arena</h2>
+      <h2 id="how-to-play">How to play Target Shooting Arena</h2>
       <p>You get 12 shots. Tap or drag inside the goal to aim, set power, and shoot at the moving target. A normal target hit scores points. A bullseye scores more. Consecutive hits raise your combo multiplier.</p>
       <p>Rookie mode gives larger, slower targets. Pro and Legend make targets smaller, faster, and less forgiving, so timing and power matter more.</p>
       <p>The 12 shots are all you get per round, so treat power as the setting you commit to before you refine aim — not the other way around. A rushed high-power shot at a fast-moving target usually costs more than a calmer, lower-power hit that keeps your combo alive. Because a bullseye scores more than a normal hit but a miss breaks your streak entirely, the highest scores in Legend mode come from players who take the safe hit rather than force every shot into the centre ring.</p>
@@ -887,6 +889,16 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Target Shooting Arena",
+    rules: "#how-to-play",
+    help: "<p>You have 12 shots at a moving target.</p><ul><li><strong>Tap or drag in the goal</strong> to aim, set the power, then shoot.</li><li><strong>A bullseye</strong> scores more.</li><li><strong>Hits in a row</strong> raise your combo.</li></ul>",
+    inPlay: function () { return shot <= 12 && (shot > 1 || busy); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("ts-new").click(); },
+    details: function () { return "Level: " + difficulty + ", shot " + shot; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

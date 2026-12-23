@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .gk-stage {
   max-width: 720px;
@@ -301,8 +303,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage gk-stage" data-no-keyboard-reason="Goalkeeper Hero is played with three dive buttons — Left, Centre and Right — rather than a grid, so keyboard-grid.js roving focus does not apply. Those buttons take focus with Tab and fire on Enter or Space, which is the whole game. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only gk-stage" data-no-keyboard-reason="Goalkeeper Hero is played with three dive buttons — Left, Centre and Right — rather than a grid, so keyboard-grid.js roving focus does not apply. Those buttons take focus with Tab and fire on Enter or Space, which is the whole game. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="gk-score">0</b></span>
             <span class="readout-chip"><span>Shot</span><b id="gk-shot">1/12</b></span>
@@ -372,7 +374,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Goalkeeper Hero</h2>
+      <h2 id="how-to-play">How to play Goalkeeper Hero</h2>
       <p>You face 12 shots. Before each kick, the striker leans toward a likely side. Choose left, centre, or right before the timer runs down. If your dive matches the shot, you make the save and score points. Quick saves and long streaks are worth more.</p>
       <p>Rookie mode gives clearer tells and more time. Pro and Legend shrink the reaction window, hide some tells, and make the striker less predictable.</p>
       <p>The lean is a tell, not a guarantee — good strikers, especially on Pro and Legend, will lean one way and shoot the other often enough that pure pattern-matching stops working. Reading the lean gets you most of the way there on Rookie, but at higher difficulty the game deliberately mixes in feints, so the skill shifts from spotting a tell to judging how much to trust it. A quick, confident dive scores a bonus over a hesitant correct guess, which rewards committing rather than waiting to see more of the wind-up.</p>
@@ -976,6 +978,16 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Goalkeeper Hero",
+    rules: "#how-to-play",
+    help: "<p>Save as many shots as you can.</p><ul><li><strong>Watch the striker lean</strong>, then dive left, centre or right before time runs out.</li><li><strong>The lean can be a trick</strong>, more often on harder levels.</li><li><strong>Quick saves</strong> and saves in a row score more.</li></ul>",
+    inPlay: function () { return shot <= total && (shot > 1 || busy); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("gk-new").click(); },
+    details: function () { return "Level: " + difficulty + (weekly ? ", weekly five" : "") + ", shot " + shot; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

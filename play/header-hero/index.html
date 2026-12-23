@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .hh-stage { max-width: 720px; }
 .hh-canvas {
@@ -248,8 +250,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage hh-stage" data-no-keyboard-reason="Header Hero is a timing game on a canvas, not a grid, so keyboard-grid.js roving focus does not apply. Space or Enter heads the ball; aim is chosen with the Left, Centre and Right buttons, which take focus with Tab. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only hh-stage" data-no-keyboard-reason="Header Hero is a timing game on a canvas, not a grid, so keyboard-grid.js roving focus does not apply. Space or Enter heads the ball; aim is chosen with the Left, Centre and Right buttons, which take focus with Tab. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="hh-score">0</b></span>
             <span class="readout-chip"><span>Cross</span><b id="hh-cross">1/12</b></span>
@@ -312,7 +314,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Header Hero</h2>
+      <h2 id="how-to-play">How to play Header Hero</h2>
       <p>You face 12 crosses. Before each one arrives, choose where you want to aim — left, centre, or right — using the pad below the pitch. You can change your mind right up until you jump. Watch the ball arc in from the wing and tap the pitch, press space, or hit the Head It button at the exact moment it reaches the striker. A perfectly timed header is unstoppable, no matter which way the keeper dives. A good-but-not-perfect header only goes in if the keeper guesses wrong, and a mistimed header drifts wide before the keeper even needs to move.</p>
       <p>Rookie mode gives a longer run-up and a generous timing window. Pro and Legend shrink both, and the keeper starts reading your aim if you keep going back to the same corner.</p>
       <h3>Tips for more goals</h3>
@@ -841,6 +843,16 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Header Hero",
+    rules: "#how-to-play",
+    help: "<p>You face 12 crosses.</p><ul><li><strong>Pick your aim</strong>: left, centre or right.</li><li><strong>Head the ball</strong> as it reaches the striker. Tap the pitch, press Space or use the button.</li><li><strong>Mix up your aim</strong>, because the keeper learns.</li></ul>",
+    inPlay: function () { return cross <= 12 && (cross > 1 || busy); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("hh-new").click(); },
+    details: function () { return "Level: " + difficulty + ", cross " + cross; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

@@ -37,9 +37,9 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 | 5a | Chess, Checkers, Reversi, Connect 4, Backgammon, Snakes & Ladders, Dice Score | Same bar and control row, without table and card choices. Boards fit the screen and pieces glide (`play/big-board.css`, `play/board-motion.js`) | Done |
 | 5b | Block Puzzle, Chess Puzzles, Crossword, Kakuro, Killer Sudoku, Mahjong, Memory Match, Minesweeper, Picross, SnackWords, Sokoban, Sudoku, Water Sort and Word Search | Same toolbar and one control row. Boards fill the first screen, with number pads and pieces beside them on wide screens. Restart brings back the same puzzle. Left out: 2048, which waits for the 27 December review | Done 23 December |
 | 6 | Brain Games pages | Add the same bar to their shared shells once, then rebuild. Agree timing with Codex, who is adding games there | Next, once timing is agreed |
-| 7 | Action and soccer games, plus Cascade, Snack Typer, Fact Sprint, Flag Frenzy and Soccer Trivia Sprint, which run against a clock | Title bar only. Keep their pause, full-screen and touch controls | Last |
+| 7 | Pinball, Asteroid Destroyer, Brick Breaker, Cascade, Flappy Snacky, Snacky Worm, Table Tennis, the eight soccer games, Flag Frenzy, Fact Sprint and Snack Typer | Same title bar, plain scores and one row of controls. Their pause, full-screen and touch controls are unchanged. Opening a panel holds the game | Done 23 December |
 
-20 game pages still have the old header: 2048 and step 7's 19. Ship one step at a time with the scoped checks. Hold a step if first moves or finishes fall for the games already changed, and avoid changing 2048 or Klondike's opening again before the 27 December review.
+2048 is the only main-layout game still on the old header. Ship one step at a time with the scoped checks. Hold a step if first moves or finishes fall for the games already changed, and avoid changing 2048 or Klondike's opening again before the 27 December review.
 
 **Thirteen follow-up — accepted 23 December**
 
