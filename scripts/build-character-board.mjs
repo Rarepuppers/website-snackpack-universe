@@ -241,17 +241,18 @@ const gameLinks = ids => ids.map(id => {
 const landmarkList = places => places.map(({name, landmarks}) => landmarks.map(landmark =>
   `<li>${escape(landmark)} · ${escape(name)}</li>`).join("")).join("\n");
 const alsoCalled = id => snackverse.alsoKnownAs[id] ? `<br>Also called ${snackverse.alsoKnownAs[id].map(escape).join(", ")}` : "";
+const gameNames = id => Object.entries(snackverse.gameNames?.[id] ?? {}).map(([game, name]) => `<br>Known as ${escape(name)} in ${escape(snackverse.games[game])}`).join("");
 // Optional portrait: snackverse/crew/<id>.webp.
 const personPortrait = person => fs.existsSync(local("snackverse/crew/"+person.id+".webp")) ? `<img src="/snackverse/crew/${person.id}.webp" alt="" width="96" height="96" loading="lazy"><br>` : "";
 const worldCharacter = person => {
   const place = placeById.get(person.place);
   assert(place, person.id);
-  return `<li id="${escape(person.id)}">${personPortrait(person)}<strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}${alsoCalled(person.id)}${person.look ? `<br>${escape(person.look)}` : ""}${person.bio ? `<br>${escape(person.bio)}` : ""}<br>${gameLinks(person.appearances)}</li>`;
+  return `<li id="${escape(person.id)}">${personPortrait(person)}<strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}${alsoCalled(person.id)}${gameNames(person.id)}${person.look ? `<br>${escape(person.look)}` : ""}${person.bio ? `<br>${escape(person.bio)}` : ""}<br>${gameLinks(person.appearances)}</li>`;
 };
 for (const id of Object.keys(snackverse.animalAppearances)) assert(byId.has(id), id);
 const worldAnimal = record => {
   const games = snackverse.animalAppearances[record.id];
-  return `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}${alsoCalled(record.id)}${games ? `<br>${gameLinks(games)}` : ""}</li>`;
+  return `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}${alsoCalled(record.id)}${gameNames(record.id)}${games ? `<br>${gameLinks(games)}` : ""}</li>`;
 };
 const residents = [...snackverse.people, ...snackverse.otherCharacters];
 const villains = residents.filter(person => person.villain), humans = residents.filter(person => person.kind === "human" && !person.villain);
@@ -268,7 +269,7 @@ const routeGuide = snackverse.parkingTour.map(({place, landmark, host, icon, tin
 <h3>${escape(landmark)}</h3><p>${link("#"+place,region.name)} · ${link(byId.has(host)?profileHref(host):"#"+host,guide.name)}</p><p>“${escape(request)}”</p></article>`;
 }).join("\n");
 // Derive the game index from appearances so a local can become a return visitor.
-const bayCrew=residents.filter(p=>p.appearances.includes("lilyhook-bay")).map(p=>{
+const bayCrew=residents.filter(p=>p.appearances.includes("lilyhook-bay") && !p.role.startsWith("Legendary fish")).map(p=>{
   const icon="snackverse/crew/"+p.id+".svg";
   assert(fs.existsSync(local(icon)),icon);
   return `<article class="cast-detail"><img width="96" height="96" src="/${icon}" alt="" loading="lazy">

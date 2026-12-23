@@ -148,7 +148,9 @@
         "whos-hiding",
         "good-luck-parking"
       ],
-      "kind": "human"
+      "kind": "human",
+      "bio": "Pam knows every letterbox in Snackville by its squeak. She keeps a biscuit in her satchel for each dog on the round.",
+      "look": "Blue postal cap and a red satchel."
     },
     {
       "id": "night-owl-nora",
@@ -207,7 +209,8 @@
         "snack-haul",
         "oven-to-order"
       ],
-      "kind": "human"
+      "kind": "human",
+      "bio": "Brie ages her cheese in the dunes and talks to it. The best wheels answer, she says."
     },
     {
       "id": "duncan-rusk",
@@ -215,7 +218,8 @@
       "role": "Depot manager",
       "place": "snack-haul-depot",
       "appearances": [
-        "snack-haul"
+        "snack-haul",
+        "good-luck-parking"
       ],
       "bio": "Duncan drove the first Snack Haul truck. On his first run he set off for Mabel Crumb’s bakery with forty eggs and arrived with one. Mabel baked a very small cake and they shared it. After twenty-two years on the road he gave his keys to Corgi-on-the-Cob and took over the depot. The empty egg box is still on his shelf. “Bring the snacks back in one piece and I’ll keep the kettle on.”",
       "kind": "human",
@@ -350,7 +354,9 @@
       "appearances": [
         "whos-hiding"
       ],
-      "kind": "human"
+      "kind": "human",
+      "bio": "Bea is Corgi’s picnic friend. She grew the sunflower on her hat from a seed Corgi buried by mistake.",
+      "look": "A hat with a sunflower on it."
     },
     {
       "id": "rosie-pop",
@@ -372,6 +378,17 @@
         "oven-to-order"
       ],
       "bio": "Hugo stops at Pete’s Popcorn Diner before opening night. His order is always cocoa crunch.",
+      "kind": "human"
+    },
+    {
+      "id": "dash-dalloway",
+      "name": "Dash Dalloway",
+      "role": "Rival driver",
+      "place": "bakery-hills",
+      "appearances": [
+        "snack-haul"
+      ],
+      "bio": "Dash races you on roads you have already delivered. Beat his time with two stars and a clean stop, or he says it doesn’t count. He has never once said well done.",
       "kind": "human"
     }
   ],
@@ -452,7 +469,8 @@
         "good-luck-parking"
       ],
       "kind": "snack",
-      "villain": true
+      "villain": true,
+      "bio": "It rolled off the plate before the icing set. It still hasn’t stopped."
     },
     {
       "id": "rat-king",
@@ -464,7 +482,9 @@
         "peg-pop-pinball"
       ],
       "kind": "animal",
-      "villain": true
+      "villain": true,
+      "bio": "He calls every pantry the royal pantry, and has the crown on before anyone can argue.",
+      "look": "A brown rat in a spiky gold crown with a ruby, a purple cape and a sceptre with a green stone."
     },
     {
       "id": "captain-gullbeak",
@@ -472,10 +492,13 @@
       "role": "Harbour boss",
       "place": "honey-harbour",
       "appearances": [
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "whos-hiding"
       ],
       "kind": "animal",
-      "villain": true
+      "villain": true,
+      "bio": "He charges a toll in chips for a harbour he doesn’t own. On quiet days he only sits on a post and shouts orders at the boats.",
+      "look": "A white gull with an orange beak and a captain’s hat."
     },
     {
       "id": "stale-baron",
@@ -487,7 +510,9 @@
         "peg-pop-pinball"
       ],
       "kind": "snack",
-      "villain": true
+      "villain": true,
+      "bio": "He was once the finest loaf on the Ridge. Nobody came to buy him.",
+      "look": "A dark loaf in a gold crown and a plum cape, with a green stone on his chest and a sword at his side."
     },
     {
       "id": "fern",
@@ -498,7 +523,8 @@
         "little-jar-worlds",
         "good-luck-parking"
       ],
-      "kind": "animal"
+      "kind": "animal",
+      "bio": "Fern measures the day by how damp the moss is. So far, today is a good one."
     },
     {
       "id": "pip",
@@ -508,7 +534,8 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "kind": "animal"
+      "kind": "animal",
+      "bio": "Pip reads the last page first, then acts surprised."
     },
     {
       "id": "crumbs",
@@ -518,7 +545,8 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "kind": "animal"
+      "kind": "animal",
+      "bio": "Crumbs visits Bakery Hills for the view, and stays for whatever falls off the table."
     },
     {
       "id": "luna",
@@ -528,7 +556,8 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "kind": "animal"
+      "kind": "animal",
+      "bio": "Luna lights the hollow one lantern at a time and says goodnight to each."
     },
     {
       "id": "bix-bounce",
@@ -550,7 +579,8 @@
         "pantry-ramparts"
       ],
       "kind": "animal",
-      "villain": true
+      "villain": true,
+      "bio": "It follows the lamps at Drawbridge Pass and lands where it shouldn’t."
     },
     {
       "id": "lantern-sapper",
@@ -561,7 +591,8 @@
         "pantry-ramparts"
       ],
       "kind": "animal",
-      "villain": true
+      "villain": true,
+      "bio": "It can’t stand a bright tower, so it puts them out."
     },
     {
       "id": "giant-meatball",
@@ -572,7 +603,8 @@
         "tilt-survivors"
       ],
       "kind": "snack",
-      "villain": true
+      "villain": true,
+      "bio": "It started as leftovers. Nobody cleared the table."
     },
     {
       "id": "pip-puppy",
@@ -655,15 +687,136 @@
       "villain": true
     },
     {
-      "id": "maple-stretch",
-      "name": "Maple Stretch",
-      "role": "Picnic decorator",
-      "place": "snack-village",
+      "id": "licorice-centipede",
+      "name": "Licorice Centipede",
+      "role": "Picnic Blanket boss",
+      "place": "picnic-blanket",
       "appearances": [
-        "scribble-parade"
+        "tilt-survivors"
       ],
-      "bio": "Look for a tall giraffe with a teal scarf and warm brown spots. Maple Stretch hangs the children’s drawings from the high branches above the picnic blanket.",
-      "kind": "animal"
+      "bio": "It takes the long way round everything, because all of it has to come too.",
+      "kind": "snack",
+      "villain": true
+    },
+    {
+      "id": "noodle-tangle",
+      "name": "Noodle Tangle",
+      "role": "Final boss of the Picnic Blanket",
+      "place": "picnic-blanket",
+      "appearances": [
+        "tilt-survivors"
+      ],
+      "bio": "Somebody stirred the pasta once and walked away. It has been tying itself in knots since.",
+      "kind": "snack",
+      "villain": true
+    },
+    {
+      "id": "jelly-mould",
+      "name": "Jelly Mould",
+      "role": "Frosty Freezer boss",
+      "place": "frosty-freezer",
+      "appearances": [
+        "tilt-survivors"
+      ],
+      "bio": "It set overnight and woke up wobbling. The ice makes it worse.",
+      "kind": "snack",
+      "villain": true
+    },
+    {
+      "id": "popcorn-machine",
+      "name": "Popcorn Machine",
+      "role": "Final boss of the Frosty Freezer",
+      "place": "frosty-freezer",
+      "appearances": [
+        "tilt-survivors"
+      ],
+      "bio": "Nobody knows who left it in the freezer. It is still trying to warm up.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-toaster",
+      "name": "The Toaster",
+      "role": "Overwound popping machine",
+      "place": "honey-harbour",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "It only knows one setting. Break the slot on each side and the middle opens.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-grater",
+      "name": "The Grater",
+      "role": "Overwound shredding machine",
+      "place": "chilli-ridge",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Two blades hang over the quarry road and never quite line up. It has been cross about that for years.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-lamplighter",
+      "name": "The Lamplighter",
+      "role": "Overwound lantern machine",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "It was built to light the market lamps at dusk. Now it can’t stop, and it carries three lamps of its own.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "old-marigold",
+      "name": "Old Marigold",
+      "role": "Legendary fish of Lily Pond",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "The pond’s oldest fish turns up when the water goes quiet. Anglers wave first.",
+      "kind": "animal",
+      "look": "Golden, with white patches and a veil tail."
+    },
+    {
+      "id": "old-kelpbeard",
+      "name": "Old Kelpbeard",
+      "role": "Legendary fish of Kelp Cove",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "He stays so still that the kelp has started growing on him.",
+      "kind": "animal",
+      "look": "Moss green with yellow fins."
+    },
+    {
+      "id": "lady-lanternfin",
+      "name": "Lady Lanternfin",
+      "role": "Legendary fish of Lantern Garden",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "She follows the teahouse lanterns and leaves when they are put out.",
+      "kind": "animal",
+      "look": "Pale apricot with orange-red fins."
+    },
+    {
+      "id": "grandmother-glow",
+      "name": "Grandmother Glow",
+      "role": "Legendary fish of Midnight Deep",
+      "place": "lilyhook-bay",
+      "appearances": [
+        "lilyhook-bay"
+      ],
+      "bio": "She lights the way for the little fish and has never lost one.",
+      "kind": "animal",
+      "look": "Deep indigo with pale yellow lights."
     }
   ],
   "places": [
@@ -909,7 +1062,9 @@
       "id": "north-pole",
       "name": "North Pole",
       "description": "The seasonal Winter Haul deliveries bring sacks, presents and pudding to Santa and Tinsel.",
-      "landmarks": [],
+      "landmarks": [
+        "Candy cane arch"
+      ],
       "appearances": [
         "snack-haul"
       ],
@@ -1029,7 +1184,10 @@
       "appearances": [
         "tilt-survivors"
       ],
-      "landmarks": [],
+      "landmarks": [
+        "Cold Corners",
+        "Frost Rings"
+      ],
       "world": "tabletop"
     },
     {
@@ -1053,7 +1211,10 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": [],
+      "landmarks": [
+        "Reading chair",
+        "Bookshelf"
+      ],
       "world": "jar-worlds"
     },
     {
@@ -1063,7 +1224,10 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": [],
+      "landmarks": [
+        "Old roots",
+        "Reed perch"
+      ],
       "world": "jar-worlds"
     },
     {
@@ -1097,7 +1261,11 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": [],
+      "landmarks": [
+        "High branch",
+        "Mist garden",
+        "Rain pool"
+      ],
       "world": "jar-worlds"
     },
     {
@@ -1244,14 +1412,12 @@
       "snackpack-brain-games-vol-2"
     ],
     "french-toast": [
-      "snack-karts",
-      "scribble-parade"
+      "snack-karts"
     ],
     "captain-beakon": [
       "snack-karts",
       "snackpack-brain-games",
-      "snackpack-brain-games-vol-2",
-      "scribble-parade"
+      "snackpack-brain-games-vol-2"
     ],
     "octo-pop": [
       "snack-karts",
@@ -1379,17 +1545,10 @@
       "snackpack-brain-games"
     ],
     "professor-hooten": [
-      "snackpack-brain-games-vol-2",
-      "scribble-parade"
+      "snackpack-brain-games-vol-2"
     ],
     "polly-roger": [
       "snackpack-brain-games-vol-2"
-    ],
-    "vincent-van-mouse": [
-      "scribble-parade"
-    ],
-    "lionnaise": [
-      "scribble-parade"
     ]
   },
   "alsoKnownAs": {
@@ -1443,6 +1602,11 @@
     "duncan-rusk": [
       "Duncan"
     ]
+  },
+  "gameNames": {
+    "captain-gullbeak": {
+      "whos-hiding": "Captain Gull"
+    }
   },
   "gamePaths": {
     "pawsitivedose": "/apps/pawsitive-dose/"
@@ -1537,10 +1701,10 @@
     {
       "place": "snack-haul-depot",
       "landmark": "Dispatch dock",
-      "host": "corgi-on-the-cob",
+      "host": "duncan-rusk",
       "tint": "#296885",
       "icon": "M4 10l12-6 12 6v13l-12 6-12-6zM4 10l12 6 12-6M16 16v13M10 7l12 6v5",
-      "request": "Bakery crates on one side, diner boxes on the other. Keep the loading aisle clear."
+      "request": "Bakery crates on one side, diner boxes on the other. Corgi-on-the-Cob has the keys, so keep the aisle clear. Kettle’s on."
     },
     {
       "place": "fountain-plaza",
