@@ -542,15 +542,6 @@ async function expectHealthyCanvas(page, failures) {
 }
 
 test.describe("Last Bastion executable acceptance", () => {
-  test("title reaches the main menu by keyboard", async ({ page }) => {
-    const failures = watchRuntime(page);
-    await page.goto("/play/last-bastion/?screen=title");
-    await page.waitForFunction(() => window.__shellState?.screen === "title");
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(() => window.__shellState?.screen === "menu");
-    await expectHealthyCanvas(page, failures);
-  });
-
   test("the menu offers Daily, Quick Drop and Expedition, hides LAB, and starts today's Daily", async ({ page }) => {
     const failures = watchRuntime(page);
     await page.goto("/play/last-bastion/?flow=menu");
@@ -584,32 +575,6 @@ test.describe("Last Bastion executable acceptance", () => {
       await page.waitForFunction(() => window.__shellState?.screen === "menu");
       expect(await page.evaluate(() => window.__shellState.menuCards.map((card) => card.id))).toContain("lab");
     }
-  });
-
-  test("map and combat routes create their runtime state", async ({ page }) => {
-    const failures = watchRuntime(page);
-    await page.goto("/play/last-bastion/?screen=map&mapseed=2026&threat=2");
-    await page.waitForFunction(() => window.__expeditionState?.seed === 2026);
-    expect(await page.evaluate(() => window.__expeditionState)).toMatchObject({
-      seed: 2026,
-      threatTier: 2,
-      complete: false,
-      armedNodeId: null,
-    });
-    const mapUrl = page.url();
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(() => Number.isInteger(window.__expeditionState?.armedNodeId));
-    expect(page.url()).toBe(mapUrl);
-    const armedNodeId = await page.evaluate(() => window.__expeditionState.armedNodeId);
-    await page.keyboard.press("Enter");
-    await page.waitForURL((url) => url.searchParams.get("screen") === "game" || url.searchParams.get("screen") === "event");
-    const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")));
-    expect(persisted.expedition.currentNodeId).toBe(armedNodeId);
-
-    await page.goto("/play/last-bastion/?scenario=powerup-identity&seed=61061");
-    await page.waitForFunction(() => Number(window.__combatAssetAudit?.count) > 0);
-    expect(await page.evaluate(() => window.__combatAssetAudit?.runSeed)).toBe(61061);
-    await expectHealthyCanvas(page, failures);
   });
 
   test("the Scrap Shop does not preload unrelated encounter art", async ({ page }) => {
@@ -659,20 +624,7 @@ test.describe("Last Bastion executable acceptance", () => {
     await expect(page.getByRole("heading", { name: "Last Bastion privacy policy" })).toBeVisible();
   });
 
-  test("debrief keyboard navigation updates the selected action", async ({ page }) => {
-    const failures = watchRuntime(page);
-    await page.goto("/play/last-bastion/?screen=summary&summarydemo=1");
-    await page.waitForFunction(() => window.__runSummaryNavigation?.selectedIndex === 1);
-    await page.keyboard.press("ArrowLeft");
-    await page.waitForFunction(() => window.__runSummaryNavigation?.selectedIndex === 0);
-    expect(await page.evaluate(() => window.__runSummaryNavigation)).toEqual({
-      selectedIndex: 0,
-      selectedShortcut: "Q",
-    });
-    await expectHealthyCanvas(page, failures);
-  });
-
-  test("run details remain selectable when clipboard access is blocked", async ({ page }) => {
+  test("debrief keyboard navigation and clipboard fallbacks for run details and game link", async ({ page }) => {
     const failures = watchRuntime(page);
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "clipboard", {
@@ -682,6 +634,13 @@ test.describe("Last Bastion executable acceptance", () => {
     });
     await page.goto("/play/last-bastion/?screen=summary&summarydemo=1");
     await page.waitForFunction(() => window.__runSummary?.provenance?.combatSeed === 61061);
+    await page.waitForFunction(() => window.__runSummaryNavigation?.selectedIndex === 1);
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(() => window.__runSummaryNavigation?.selectedIndex === 0);
+    expect(await page.evaluate(() => window.__runSummaryNavigation)).toEqual({
+      selectedIndex: 0,
+      selectedShortcut: "Q",
+    });
     await page.keyboard.press("c");
     await page.waitForFunction(() => window.__runSummaryCopy?.fallback === true);
     const details = page.locator("#run-details-fallback textarea");
@@ -692,18 +651,7 @@ test.describe("Last Bastion executable acceptance", () => {
     await expect(page.locator("#run-details-fallback")).toHaveCount(0);
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("CANVAS");
     await expectHealthyCanvas(page, failures);
-  });
 
-  test("debrief game link remains selectable when clipboard access is blocked", async ({ page }) => {
-    const failures = watchRuntime(page);
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: { writeText: () => Promise.reject(new DOMException("Clipboard blocked", "NotAllowedError")) },
-      });
-    });
-    await page.goto("/play/last-bastion/?screen=summary&summarydemo=1");
-    await page.waitForFunction(() => Boolean(window.__runSummary));
     await page.keyboard.press("l");
     const link = page.locator("#run-details-fallback textarea");
     await expect(link).toHaveValue("https://www.snackpackuniverse.com/play/last-bastion/");
@@ -837,16 +785,28 @@ test.describe("Last Bastion executable acceptance", () => {
       await page.waitForFunction(() => window.__shellState?.screen === "menu");
       await expectHealthyCanvas(page, failures);
 
-      await page.goto(`/play/last-bastion/?screen=map&mapseed=${7000 + cycle}&threat=1`);
-      await page.waitForFunction(() => Boolean(window.__expeditionState));
+      const seed = cycle === 0 ? 2026 : 7001;
+      const threatTier = cycle === 0 ? 2 : 1;
+      await page.goto(`/play/last-bastion/?screen=map&mapseed=${seed}&threat=${threatTier}`);
+      await page.waitForFunction(value => window.__expeditionState?.seed === value, seed);
+      expect(await page.evaluate(() => window.__expeditionState)).toMatchObject({
+        seed, threatTier, complete: false, armedNodeId: null,
+      });
+      const mapUrl = page.url();
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => Number.isInteger(window.__expeditionState?.armedNodeId));
+      expect(page.url()).toBe(mapUrl);
+      const armedNodeId = await page.evaluate(() => window.__expeditionState.armedNodeId);
       await page.keyboard.press("Enter");
       await page.waitForURL((url) => url.searchParams.get("screen") === "game" || url.searchParams.get("screen") === "event");
+      const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")));
+      expect(persisted.expedition.currentNodeId).toBe(armedNodeId);
       await expectHealthyCanvas(page, failures);
 
-      await page.goto("/play/last-bastion/?scenario=powerup-identity");
+      const query = cycle === 0 ? "&seed=61061" : "";
+      await page.goto("/play/last-bastion/?scenario=powerup-identity" + query);
       await page.waitForFunction(() => Number(window.__combatAssetAudit?.count) > 0);
+      if (cycle === 0) expect(await page.evaluate(() => window.__combatAssetAudit.runSeed)).toBe(61061);
       await expectHealthyCanvas(page, failures);
 
       await page.goto("/play/last-bastion/?screen=summary&summarydemo=1");

@@ -30,7 +30,7 @@ for (const spec of [daily, bindings, stores]) {
 }
 for (const game of games) {
   const tests = selected('game-' + game);
-  for (const suite of ['arcade-mobile','arcade-layout','arcade-header','brain-offer']) {
+  for (const suite of ['arcade-mobile','arcade-layout','brain-offer']) {
     assert.ok(tests.some(t => t.file === suite + '.spec.mjs'), game + ' missed ' + suite);
   }
   if (tests.includes(bindings)) {
@@ -62,7 +62,7 @@ const both = list('game-thirteen,game-solitaire');
 assert.deepEqual(new Set(both), new Set([...thirteen, ...solitaire]));
 
 for (const tests of [thirteen, solitaire]) {
-  for (const suite of ['arcade-header', 'arcade-layout', 'arcade-mobile', 'arcade-daily',
+  for (const suite of ['arcade-layout', 'arcade-mobile', 'arcade-daily',
     'arcade-webp', 'brain-offer', 'resume']) {
     assert.ok(tests.some(t => t.trimStart().startsWith(suite + '.spec.mjs:')), 'Missing ' + suite);
   }

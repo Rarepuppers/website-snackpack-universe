@@ -19,6 +19,8 @@ Use the directory name under `play/`, for example `node scripts/visual-scope.mjs
 
 Run `node scripts/check-game-scopes.mjs` to check all game selections against the Playwright inventory. This needs the locked dependencies but does not launch Chromium.
 
+Run `node scripts/check-thirteen-practice.mjs` to verify all authored practice solutions directly against the engine. CI runs these in the integrity job. The phone and laptop layout checks also verify the header while scrolling.
+
 Run `node scripts/check-thirteen-difficulty.mjs` for the seeded opponent simulation when editing the engine or difficulty settings in `play/thirteen/index.html`. CI runs it independently for Thirteen page changes and full checks. Changes confined to artwork or the room client do not rerun the simulation.
 
 Last Bastion keeps its own browser journeys and layout checks for web changes, scheduled runs and manual runs. Changes limited to its desktop directory, Markdown or development unit test files still run the dedicated build and test job.

@@ -1,3 +1,4 @@
+import { checkHeader } from "./helpers/header.mjs";
 import { test, expect } from "@playwright/test";
 
 // Horizontal overflow at phone width.
@@ -13,7 +14,8 @@ import { test, expect } from "@playwright/test";
 // is worth a guard.
 
 import { games } from "./helpers/game-pages.mjs";
-test("no game overflows horizontally on a phone", async ({ page }) => {
+test("phone games fit horizontally and keep the header above the toolbar", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const bad = [];
   for (const slug of games) {
@@ -30,6 +32,7 @@ test("no game overflows horizontally on a phone", async ({ page }) => {
       return { over, first };
     });
     if (m.over > 1) bad.push(`${slug}: ${m.over}px (${m.first})`);
+    await checkHeader(page, slug, bad);
   }
   console.log(bad.length ? bad.join("\n") : "no overflow anywhere");
   expect(bad).toEqual([]);

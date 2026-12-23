@@ -182,12 +182,6 @@ test("the rules table's Classic claims match the engine", () => {
 });
 
 // Search leaders first (Thirteen, 2048), then what classes open, then Hearts (R1, 26 Nov).
-test("the hub's Featured order leads with the games people search for and play", async ({ page }) => {
-  await page.goto("/play/");
-  const first = await page.locator(".game-grid .game-tile").evaluateAll((ts) => ts.filter((t) => !t.closest("[hidden]")).slice(0, 5).map((t) => t.getAttribute("href")));
-  expect(first.map((h) => h.replace(/^\.?\/?(play\/)?|\/$/g, ""))).toEqual(["thirteen", "2048", "connect-4", "snacky-worm", "hearts"]);
-});
-
 test("leaving a linked Daily switches to the casual save without discarding the Daily", async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.999;

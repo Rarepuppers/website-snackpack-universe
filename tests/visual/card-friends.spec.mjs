@@ -6,15 +6,15 @@ const withPlayers = { hearts: 3, spades: 3, "rummy-500": 1, thirteen: 3, "big-tw
 const names = ["Foxy-Lox", "Hop-Tart", "Nutmeg"];
 const NARROW = 320;
 
-for (const slug of games) for (const width of [1280, NARROW]) {
-  test(`${slug} shows SnackPack characters only when asked, at ${width}`, { tag: "@game-" + slug }, async ({ page }) => {
+for (const slug of games) {
+  test(`${slug} shows SnackPack characters only when asked on phone and desktop`, { tag: "@game-" + slug }, async ({ page }) => {
     const fetched = [], errors = [];
     page.on("request", (r) => { if (r.url().includes("card-friends")) fetched.push(r.url()); });
     page.on("pageerror", (e) => errors.push(e.message));
     await page.emulateMedia({ reducedMotion: "reduce" });
     // A fixed shuffle, with picture cards in view for every game.
     await page.addInitScript(() => { let s = 7; Math.random = () => ((s = (1664525 * s + 1013904223) >>> 0) / 4294967296); });
-    await page.setViewportSize({ width, height: 800 });
+    await page.setViewportSize({ width: NARROW, height: 800 });
     await page.goto(`/play/${slug}/`);
     const court = page.locator("[data-court]").first(), seats = page.locator(".tc-seat:not(.tc-you) .tc-name");
     await expect(court).toBeAttached();
@@ -30,7 +30,7 @@ for (const slug of games) for (const width of [1280, NARROW]) {
     const check = async () => {
       if (withPlayers[slug]) await expect.poll(async () => (await seats.allTextContents()).sort()).toEqual(names.slice(0, withPlayers[slug]).sort());
       await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-court]")).getPropertyValue("--friend").includes("card-friends"));
-      const found = await page.evaluate(async () => {
+      const inspect = () => page.evaluate(async () => {
         const seen = [...document.querySelectorAll("[data-court]")].filter((el) => el.checkVisibility());
         const urls = new Set(seen.map((el) => getComputedStyle(el.matches(".cf-court") ? el.firstElementChild : el).backgroundImage.match(/url\("([^"]+)/)?.[1]));
         const loads = await Promise.all([...urls].map((u) => { const i = new Image(); i.src = u; return i.decode().then(() => true, () => false); }));
@@ -44,15 +44,24 @@ for (const slug of games) for (const width of [1280, NARROW]) {
           });
         }).map((el) => el.dataset.court);
         const clipped = [...document.querySelectorAll(".tc-name")].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent);
-        return { cards: seen.length, loads, suitless, clipped, sideways: document.documentElement.scrollWidth > innerWidth };
+        return { hasCards: seen.length > 0, loads, suitless, clipped, sideways: document.documentElement.scrollWidth > innerWidth };
       });
-      expect(found.cards).toBeGreaterThan(0);
-      expect(found.loads).not.toContain(false);
-      expect(found).toMatchObject({ suitless: [], clipped: [], sideways: false });
+      // The table adjusts seat widths on the next render after a resize.
+      await expect.poll(inspect).toMatchObject({
+        hasCards: true, loads: expect.not.arrayContaining([false]),
+        suitless: [], clipped: [], sideways: false,
+      });
     };
+    // Exercise the switch on the narrow screen, then verify that the same
+    // choice survives both a live resize and a desktop reload.
+    await check();
+    await page.setViewportSize({ width: 1280, height: 800 });
     await check();
     await page.reload();
     await check();
+    await page.setViewportSize({ width: NARROW, height: 800 });
+    await check();
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.getByRole("button", { name: "Table settings" }).click();
     await choice.click();

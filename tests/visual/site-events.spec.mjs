@@ -200,7 +200,7 @@ test("the hub leads with the played games and offers a friend row", async ({ pag
   await page.goto("/play/");
   await page.waitForFunction(() => window.__spGameEvents === true);
   const featured = await page.locator("#games .game-grid a.game-tile").evaluateAll((tiles) =>
-    tiles.slice(0, 5).map((t) => new URL(t.href).pathname));
+    tiles.filter(t => !t.closest("[hidden]")).slice(0, 5).map((t) => new URL(t.href).pathname));
   expect(featured).toEqual(["/play/thirteen/", "/play/2048/", "/play/connect-4/", "/play/snacky-worm/", "/play/hearts/"]);
 
   const row = page.locator(".arcade-together-grid a");
