@@ -1947,6 +1947,21 @@
 }
 .sp-share-fallback[hidden] { display: none; }
 
+/* A quiet, occasional tip line inside the finished-game card. */
+.sp-tip-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line);
+  font-size: 0.85rem; color: var(--muted);
+}
+.sp-tip-line[hidden] { display: none; }
+.sp-tip-line span { flex: 1 0 100%; }
+.sp-tip-line a, .sp-tip-line button {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 0.2em;
+}
+.sp-tip-line a { color: var(--ink); font-weight: 700; }
+
 /* Visually hidden, but announced — the button's own label changes too, which
    some screen readers won't re-read on their own. */
 .sp-share-live {

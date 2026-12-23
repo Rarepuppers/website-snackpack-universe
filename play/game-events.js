@@ -139,7 +139,8 @@
     window.SnackPack = window.SnackPack || {};
     window.SnackPack.offerEvent = function (action) {
       if (!["offer-eligible", "offer-shown", "offer-dismiss", "offer-hide", "offer-replay",
-          "tip-footer-view", "tip-footer-click", "tip-return-click"].includes(action) || seen.has(action)) return;
+          "tip-footer-view", "tip-footer-click", "tip-return-click",
+          "tip-line-shown", "tip-line-click", "tip-line-dismiss", "tip-line-hide"].includes(action) || seen.has(action)) return;
       seen.add(action);
       send(placement + "/" + action, placement + " " + action, true);
     };

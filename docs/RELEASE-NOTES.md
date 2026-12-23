@@ -2,6 +2,11 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-23 — A quiet tip line
+
+- After a finished game, the share card can carry one line offering a tip. It needs three finished games first, appears at most once a week across the arcade and never in the same week as an app suggestion. “Not now” rests it for 30 days, “Don’t ask again” ends it, and opening any arcade tip link rests it for a year on that browser.
+- It stays away from class links, weekday school hours, Snack Typer, Fact Sprint, and 2048 until its 27 December review. The [arcade privacy page](../privacy/arcade/) covers what it stores and counts.
+
 ## 2026-12-23 — Backgrounds for every game
 
 - Table settings and Game settings now offer 26 backgrounds in three groups: Tables, Themes and Plain colours. Twelve pictures and seven colours are new, drawn by `scripts/build-table-tiles.mjs`. “Mix it up” picks a different one each visit.
