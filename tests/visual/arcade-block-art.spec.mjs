@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openOptions } from "./helpers/options.mjs";
 
 for (const width of [320, 390, 1280]) {
   test("Block Puzzle shows the anchor and collisions at " + width, async ({ page }) => {
@@ -34,7 +35,7 @@ test.describe("Block Puzzle touch", () => {
   test("Big board stays playable with the PNG fallback", async ({ page }) => {
     await page.route("**/block-orange.webp", route => route.abort());
     await page.goto("/play/block-puzzle/");
-    await page.getByRole("button", { name: /^Options/ }).tap();
+    await openOptions(page);
     await page.locator('[data-mode="10"]').tap();
     await expect(page.locator(".bp-cell")).toHaveCount(100);
     await expect(page.locator(".bp-wrap")).toHaveCSS("--block-face", /block-orange\.png/);

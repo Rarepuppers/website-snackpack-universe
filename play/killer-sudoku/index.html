@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -187,26 +191,33 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:560px;">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Puzzle</span><b id="ks-num">1/24</b></span>
             <span class="readout-chip"><span>Time</span><b id="ks-time">0:00</b></span>
             <span class="readout-chip" title="Best time at this level on this device"><span>Best</span><b id="ks-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Level">
-              <button type="button" data-level="easy" aria-pressed="true">Easy</button>
-              <button type="button" data-level="medium" aria-pressed="false">Medium</button>
-              <button type="button" data-level="hard" aria-pressed="false">Hard</button>
-              <button type="button" data-level="trail" aria-pressed="false">Cage Trail</button>
-            </div>
-            <button class="btn-game" id="ks-daily" type="button">Daily</button>
             <button class="btn-game btn-game--primary" id="ks-new" type="button">Next puzzle</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Level</h3>
+          <div class="seg" role="group" aria-label="Level">
+            <button type="button" data-level="easy" aria-pressed="true">Easy</button>
+            <button type="button" data-level="medium" aria-pressed="false">Medium</button>
+            <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+            <button type="button" data-level="trail" aria-pressed="false">Cage Trail</button>
+          </div>
+          <button class="tb-pick" id="ks-daily" type="button" aria-pressed="false" data-tb-close><span>Daily puzzle<small>Everyone gets the same puzzle today.</small></span></button>
+        </div>
         <p class="game-status" id="ks-status" aria-live="polite">Pick a square, then a digit. Cage digits add up to the small number.</p>
-        <div class="ks-board" id="ks-board"></div>
+        <div class="bb-play">
+        <div class="game-board-wrap"><div class="ks-board" id="ks-board"></div></div>
+        <div class="bb-side">
         <div class="ks-pad" id="ks-pad">
           <button type="button" data-num="1">1</button><button type="button" data-num="2">2</button><button type="button" data-num="3">3</button>
           <button type="button" data-num="4">4</button><button type="button" data-num="5">5</button><button type="button" data-num="6">6</button>
@@ -215,7 +226,8 @@
           <button type="button" class="ks-util" data-act="notes" aria-pressed="false">Notes</button>
           <button type="button" class="ks-util" data-act="undo">Undo</button>
         </div>
-        <p class="game-hint">Arrows move · 1–9 fill · 0 or Backspace clears · N toggles Notes.</p>
+        </div>
+        </div>
       </div>
     </div>
   </section>
@@ -244,7 +256,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Killer Sudoku</h2>
+      <h2 id="how-to-play">How to play Killer Sudoku</h2>
       <p>Killer Sudoku keeps every rule of ordinary Sudoku — each row, column and 3×3 box holds the digits 1 to 9 once — and adds <strong>cages</strong>: dotted outlines around groups of squares, each with a small number in its corner. The digits in a cage must add up to that number, and a digit cannot repeat inside a cage. On the Hard puzzles no digits are given at all; the cage sums are the only clues.</p>
       <p><strong>Try a cage of 4 with two squares.</strong> It must contain 1 and 3, because 2 and 2 would repeat a digit. If one square already has a 1 in its column, put the 3 there.</p>
       <h3>Levels</h3>
@@ -673,6 +685,8 @@ function completedDigits(st, conflicts = new Set()) {
   }
   function fresh(p) {
     load(p);
+    document.querySelector(".tb-game").dataset.now = daily ? "Daily puzzle" : "";
+    $("ks-daily").setAttribute("aria-pressed", String(daily));
     if (daily) {
       setStatus(isToday() ? "Daily Killer Sudoku #" + dailyNumber() + ": the same puzzle for everyone today." : "Daily practice · Puzzle #" + dailyNumber() + ". Pick a square, then a digit.");
       return;
@@ -699,7 +713,10 @@ function completedDigits(st, conflicts = new Set()) {
     try { localStorage.setItem(indexKey(), String(i)); } catch (e) {}
     fresh(bank[i]);
   });
-  $("ks-daily").addEventListener("click", function () { location.search = "?daily=" + new Date().toISOString().slice(0, 10); });
+  $("ks-daily").addEventListener("click", function () {
+    if (daily) { if (resume) resume.save(); leaveDaily(); fresh(choose()); if (resume) resume.variantChanged(); return; }
+    location.search = "?daily=" + new Date().toISOString().slice(0, 10);
+  });
   function syncSegs() { document.querySelectorAll(".seg [data-level]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.level === level)); }); }
   document.querySelectorAll(".seg [data-level]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -749,6 +766,21 @@ function completedDigits(st, conflicts = new Set()) {
       isActive: hasProgress
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Killer Sudoku",
+    rules: "#how-to-play",
+    help: "<p>Fill every row, column and 3×3 box with 1 to 9.</p>" +
+      "<ul><li><strong>Dotted cages</strong> add up to the small number in their corner. A digit cannot repeat inside a cage.</li>" +
+      "<li><strong>Tap a square</strong>, then a digit. <strong>Notes</strong> adds small pencil marks instead.</li>" +
+      "<li><strong>On a keyboard</strong>, use the arrows to move, 1 to 9 to fill, 0 or Backspace to clear, and N for Notes.</li>" +
+      "<li><strong>Levels and the daily puzzle</strong> are behind the button that names the level.</li>" +
+      "</ul>",
+    inPlay: hasProgress,
+    restartNote: "This clears your numbers and notes and starts the same puzzle again.",
+    restart: function () { if (resume) resume.clear(); fresh(puzzle); },
+    details: function () { return "Puzzle " + puzzle.id; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

@@ -99,7 +99,6 @@ test("A clean retry retires a hinted puzzle without adding first-solve credit", 
 
 test("Sokoban shows an improved room record", { tag: "@game-sokoban" }, async ({page}) => {
   await page.goto("/play/sokoban/");
-  await page.locator(".sp-options-toggle").click();
   await page.locator("#sk-corner").click();
   await expect(page.locator("#sk-status")).toContainText("No crates");
   await page.keyboard.press("ArrowRight");

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openOptions } from "./helpers/options.mjs";
 
 test.use({ serviceWorkers: "block" });
 
@@ -7,7 +8,7 @@ for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/play/word-search/");
     const food = page.locator('button[data-theme="food"]');
-    if (!await food.isVisible()) await page.getByRole("button", { name: /Options/ }).click();
+    await openOptions(page);
     await food.click();
     await page.goto("/play/word-search/?daily=2027-01-16");
     const board = page.locator("#ws-board");
@@ -47,7 +48,7 @@ test.describe("Word Search input and fallbacks", () => {
     await page.route("**/trail-start-blank.webp", route => route.abort());
     await page.route("**/found-highlight.*", route => route.abort());
     await page.goto("/play/word-search/");
-    await page.getByRole("button", { name: /Options/ }).tap();
+    await openOptions(page);
     await page.locator('button[data-theme="food"]').tap();
     await page.goto("/play/word-search/?daily=2027-01-16");
     await expect(page.locator(".ws-wrap")).toHaveCSS("--trail-start-blank", /trail-start-blank\.png/);

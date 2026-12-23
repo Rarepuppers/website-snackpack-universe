@@ -138,6 +138,7 @@ test("mahjong: each layout keeps its own save", { tag: "@game-mahjong" }, async 
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 
   // Switching back offers the Classic board again.
+  await openOptions(page);
   await page.locator('[data-layout="classic"]').click();
   const prompt = page.locator(".sp-resume");
   await expect(prompt, "classic save survived the round trip").toBeVisible();

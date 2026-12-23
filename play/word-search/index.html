@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Word Search board (local styles). */
 .ws-wrap { display: grid; gap: 18px; }
@@ -239,21 +243,26 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:760px;">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
-            <span class="readout-chip"><span>Found</span><b id="ws-found">0</b>/<b id="ws-total">0</b></span>
+            <span class="readout-chip"><span>Found</span><b><bdi id="ws-found">0</bdi>/<bdi id="ws-total">0</bdi></b></span>
             <span class="readout-chip"><span>Time</span><b id="ws-time">0:00</b></span>
             <span class="readout-chip"><span>Best</span><b id="ws-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Theme">
-              <button type="button" data-theme="animals" aria-pressed="true">Animals</button>
-              <button type="button" data-theme="food" aria-pressed="false">Food</button>
-              <button type="button" data-theme="nature" aria-pressed="false">Nature</button>
-              <button type="button" data-theme="space" aria-pressed="false">Space</button>
-            </div>
             <button class="btn-game btn-game--primary" id="ws-new" type="button">New game</button>
+          </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Theme</h3>
+          <div class="seg" role="group" aria-label="Theme">
+            <button type="button" data-theme="animals" aria-pressed="true">Animals</button>
+            <button type="button" data-theme="food" aria-pressed="false">Food</button>
+            <button type="button" data-theme="nature" aria-pressed="false">Nature</button>
+            <button type="button" data-theme="space" aria-pressed="false">Space</button>
           </div>
         </div>
         <p class="game-status" id="ws-status" aria-live="polite">Drag across the letters to find a word.</p>
@@ -264,7 +273,6 @@
             <div class="ws-list" id="ws-list"></div>
           </div>
         </div>
-        <p class="game-hint">Drag from the first letter to the last · or tap the first letter, then the last.</p>
         <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the grid, <kbd>←↑→↓</kbd> to move, <kbd>Enter</kbd> on the first and last letter of a word.</p>
       </div>
     </div>
@@ -303,7 +311,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Word Search</h2>
+      <h2 id="how-to-play">How to play Word Search</h2>
       <p>A word search hides a list of words inside a grid of letters. The words can run in any straight line — horizontally, vertically, or diagonally — and they may read forwards or backwards. Your goal is to find and mark every word on the list. To select a word, drag your cursor or finger from its first letter to its last; on a touchscreen you can also tap the first letter and then the last. When the line matches a word, it locks in and gets crossed off the list.</p>
 
       <h3>Tips for finding words faster</h3>
@@ -555,6 +563,7 @@
   function reset(fresh) {
     // A user-initiated new puzzle leaves daily mode.
     if (fresh) dailyActive = false;
+    document.querySelector(".tb-game").dataset.now = dailyActive ? "Daily " + theme : "";
     seededRnd = dailyActive ? mulberry32(dailySeed) : null;
     themeLabelEl.textContent = THEMES[theme].label;
     generate();
@@ -792,6 +801,25 @@
       isActive: function () { return !solved && (foundCount > 0 || seconds > 2); }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Word Search",
+    rules: "#how-to-play",
+    help: "<p>Find every word in the list.</p>" +
+      "<ul><li><strong>Drag</strong> from the first letter to the last, or tap the first letter and then the last.</li>" +
+      "<li><strong>Words run</strong> across, down and along the diagonals, forwards or backwards.</li>" +
+      "<li><strong>Choose a theme</strong> with the button that names the current one.</li>" +
+      "</ul>",
+    inPlay: function () { return !solved && foundCount > 0; },
+    restartNote: "This hides the words again on the same grid.",
+    restart: function () {
+      if (resume) resume.clear();
+      anchor = -1; solved = false;
+      build(); renderList(); startTimer();
+      statusEl.textContent = "Drag across the letters to find a word."; statusEl.className = "game-status";
+    },
+    details: function () { return "Theme: " + resumeVariant(); }
+  });
 })();
 </script>
 <script>

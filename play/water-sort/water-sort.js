@@ -117,8 +117,8 @@
     });
     timeEl.textContent=formatTime(elapsed); movesEl.textContent=String(moves); var best=readBest(); bestEl.textContent=best?formatTime(best):"—";
     undoBtn.disabled=!history.length||won; stage.classList.toggle("is-patterned",patterns);
-    document.getElementById("ws-patterns").setAttribute("aria-pressed",String(patterns));
     document.getElementById("ws-daily").setAttribute("aria-pressed",String(daily));
+    document.querySelector(".tb-game").dataset.now=daily?"Daily "+MODES[mode].label.toLowerCase():"";
     document.querySelectorAll("[data-mode]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.mode===mode));});
   }
   function choose(index) {
@@ -157,14 +157,12 @@
     for(var from=0;from<tubes.length&&!choice;from++)for(var to=0;to<tubes.length;to++)if(canPour(from,to,tubes)&&tubes[to].length&&tubes[from][tubes[from].length-1]===tubes[to][tubes[to].length-1]){choice=[from,to];break;}
     if(!choice)for(var a=0;a<tubes.length&&!choice;a++)for(var b=0;b<tubes.length;b++)if(canPour(a,b,tubes)&&!tubes[b].length&&topRun(tubes[a])<tubes[a].length){choice=[a,b];break;}
     if(!choice)for(var x=0;x<tubes.length&&!choice;x++)for(var y=0;y<tubes.length;y++)if(canPour(x,y,tubes)){choice=[x,y];break;}
-    status.textContent=choice?"Hint: try tube "+(choice[0]+1)+" → tube "+(choice[1]+1)+".":"No useful pour found — undo or reset this board.";play(choice?"success":"invalid");
+    status.textContent=choice?"Hint: try tube "+(choice[0]+1)+" → tube "+(choice[1]+1)+".":"No useful pour found — undo or restart this puzzle.";play(choice?"success":"invalid");
   }
 
   board.addEventListener("click",function(e){var button=e.target.closest(".ws-tube");if(button)choose(Number(button.dataset.index));});
   document.getElementById("ws-new").addEventListener("click",function(){if(resume)resume.clear();newGame();});
-  document.getElementById("ws-reset").addEventListener("click",resetGame);
   undoBtn.addEventListener("click",undo);document.getElementById("ws-hint").addEventListener("click",hint);
-  document.getElementById("ws-patterns").addEventListener("click",function(){patterns=!patterns;try{localStorage.setItem("sp_water_sort_patterns",patterns?"1":"0");}catch(e){}render();status.textContent=patterns?"Colour patterns on.":"Colour patterns off.";});
   document.getElementById("ws-daily").addEventListener("click",function(){if(resume)resume.save();daily=!daily;dailyParam=daily?new Date().toISOString().slice(0,10):null;if(resume)resume.variantChanged();newGame();});
   document.querySelectorAll("[data-mode]").forEach(function(button){button.addEventListener("click",function(){if(button.dataset.mode===mode)return;if(resume)resume.save();mode=button.dataset.mode;if(window.SnackPackStore)window.SnackPackStore.set("water-sort","mode",mode);if(resume)resume.variantChanged();newGame();});});
 
@@ -186,4 +184,23 @@
   if(window.SnackPackResume)resume=window.SnackPackResume.attach({game:"water-sort",gameVersion:1,variant:variant,serialize:serialize,validate:validState,restore:restore,isActive:function(){return moves>0&&!won;},onRestore:function(){status.textContent="Saved Water Sort puzzle restored.";}});
   if(window.SnackPackKeyboard)window.SnackPackKeyboard.attachGrid({container:board,cellSelector:".ws-tube",label:"Water Sort tubes"});
   if(window.SnackPackAudio)window.SnackPackAudio.preload(["pickup","place","invalid","success","win","tick"]);
+
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Water Sort",
+    rules: "#how-to-play",
+    help: "<p>Sort the colours so each tube holds only one.</p>" +
+      "<ul><li><strong>Tap a tube</strong> to pick it up, then tap where to pour.</li>" +
+      "<li><strong>You can pour</strong> into an empty tube, or onto the same colour if there is room.</li>" +
+      "<li><strong>Every puzzle can be solved</strong> without an extra tube. Hint shows a useful pour.</li>" +
+      "<li><strong>Levels and the daily puzzle</strong> are behind the button that names the level. Colour patterns are in Game settings.</li>" +
+      "</ul>",
+    switches: [{ id: "ws-patterns", label: "Colour patterns", note: "Adds a pattern to each colour.",
+      get: function () { return patterns; },
+      set: function (on) { patterns = on; try { localStorage.setItem("sp_water_sort_patterns", on ? "1" : "0"); } catch (e) {} render(); } }],
+    inPlay: function () { return moves > 0 && !won; },
+    restartNote: "This goes back to the start of the same puzzle.",
+    restart: resetGame,
+    details: function () { return "Puzzle: " + variant() + ", " + seed; }
+  });
 }());

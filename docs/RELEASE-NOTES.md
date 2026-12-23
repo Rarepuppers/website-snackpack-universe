@@ -22,6 +22,15 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 - Pieces glide to their squares, trapped Reversi discs turn over, and Snakes & Ladders tokens slide. This is off for players who ask for reduced motion.
 - Piece colours moved to Game settings, and Resign in Chess to the options panel. Large pieces is gone from Checkers, Reversi and Connect 4, because every board is now that size or bigger where the screen allows.
 
+## 2026-12-23 — Puzzle and word games
+
+- [Block Puzzle](../play/block-puzzle/), [Chess Puzzles](../play/chess-puzzles/), [Crossword](../play/crossword/), [Kakuro](../play/kakuro/), [Killer Sudoku](../play/killer-sudoku/), [Mahjong](../play/mahjong/), [Memory Match](../play/memory-match/), [Minesweeper](../play/minesweeper/), [Picross](../play/picross/), [SnackWords](../play/snackwords/), [Sokoban](../play/sokoban/), [Sudoku](../play/sudoku/), [Water Sort](../play/water-sort/) and [Word Search](../play/word-search/) now share the same toolbar, with levels, themes and the daily behind one button.
+- Boards are larger and fit the first screen. On a wide screen, number pads, blocks and word lists sit beside the board.
+- Restart brings back the same puzzle in Crossword, Kakuro, Killer Sudoku, Mahjong, Picross, Sokoban, Sudoku, Water Sort and Word Search. It asks first when there is progress to lose.
+- Chess Puzzles pieces and Sokoban crates glide. This is off for players who ask for reduced motion.
+- Clear faces, Colour patterns and SnackWords hard mode moved to Game settings. Minesweeper's middle level is now called Medium.
+- Sudoku no longer offers to resume a board nobody had started.
+
 ## 2026-12-19 — Good Luck Parking store links
 
 - [Good Luck Parking](../apps/good-luck-parking/) now links to the App Store and Google Play, with QR codes, a Smart App Banner and the standard newsletter form. It joins the apps directory, the driving games guide and the sitemap.

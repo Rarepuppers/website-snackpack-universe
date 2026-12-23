@@ -21,10 +21,11 @@
 }
 
 /* ── Toolbar ── sits in the slim title strip, so it costs the table no height. */
-body:has(.tb-bar) .page-hero-card { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding-block: 3px; }
-body:has(.tb-bar) .page-hero-card h1 { text-align: left; }
+body:has(.tb-bar) .page-hero-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 52px; padding-block: 3px; }
+/* A long name wraps. The icons drop below it only when enlarged text needs the width. */
+body:has(.tb-bar) .page-hero-card h1 { flex: 1 1 0; width: auto; min-width: min-content; text-align: left; }
 @media (max-width: 560px) { body:has(.tb-bar) .page-hero-card h1 { font-size: 1.15rem; line-height: 1.15; letter-spacing: -.01em; } }
-.tb-bar { display: flex; gap: 2px; margin-right: -8px; }
+.tb-bar { display: flex; gap: 2px; margin: 0 -8px 0 auto; }
 .tb-icon {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer;

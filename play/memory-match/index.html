@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -162,27 +166,33 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Moves</span><b id="m-moves">0</b></span>
             <span class="readout-chip"><span>Time</span><b id="m-time">0:00</b></span>
             <span class="readout-chip"><span>Best</span><b id="m-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Board size">
-              <button type="button" data-size="quick" aria-pressed="false">Quick</button>
-              <button type="button" data-size="classic" aria-pressed="true">Classic</button>
-              <button type="button" data-size="challenge" aria-pressed="false">Challenge</button>
-              <button type="button" data-size="expert" aria-pressed="false">Expert</button>
-            </div>
-            <div class="seg" role="group" aria-label="Card faces">
-              <button type="button" data-faces="squad" aria-pressed="true">Snack Squad</button>
-              <button type="button" data-faces="snacks" aria-pressed="false">Snacks</button>
-            </div>
-            <button class="btn-game" id="m-daily" type="button" aria-pressed="false" title="Everyone gets the same board today">Daily</button>
             <button class="btn-game btn-game--primary" id="m-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Board</h3>
+          <div class="seg" role="group" aria-label="Board size">
+            <button type="button" data-size="quick" aria-pressed="false">Quick</button>
+            <button type="button" data-size="classic" aria-pressed="true">Classic</button>
+            <button type="button" data-size="challenge" aria-pressed="false">Challenge</button>
+            <button type="button" data-size="expert" aria-pressed="false">Expert</button>
+          </div>
+          <h3>Cards</h3>
+          <div class="seg" role="group" aria-label="Card faces">
+            <button type="button" data-faces="squad" data-short="" aria-pressed="true">Snack Squad</button>
+            <button type="button" data-faces="snacks" data-short="" aria-pressed="false">Snacks</button>
+          </div>
+          <button class="tb-pick" id="m-daily" type="button" aria-pressed="false" data-tb-close><span>Daily board<small>Everyone gets the same board today.</small></span></button>
         </div>
         <p class="game-status" id="m-status" aria-live="polite">Flip two cards to find a matching pair.</p>
         <div class="game-board-wrap">
@@ -227,7 +237,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Memory Match</h2>
+      <h2 id="how-to-play">How to play Memory Match</h2>
       <p>Memory Match — also known as Concentration, Pairs or Pelmanism — is a game of pure recall. All the cards start face down in a grid, each one hiding a symbol that appears exactly twice. On your turn you flip two cards: if their symbols match, the pair stays face up; if they don't, both flip back over and you try again. The aim is to clear the whole board, and the challenge is remembering where each symbol was so you can pair it up later. Fewer moves and a faster time mean a better score.</p>
 
       <p>Choose Snack Squad to match animals or Snacks to match treats. Each deck keeps its own progress and best scores. For the same daily puzzle as a friend, choose the same deck and board size.</p>
@@ -463,6 +473,7 @@
   function reset() {
     stopTimer();
     var cfg = SIZES[size];
+    document.querySelector(".tb-game").dataset.now = dailyMode ? "Daily " + size : "";
     moves = 0; matched = 0; flipped = []; busy = false; started = false; elapsed = 0;
     movesEl.textContent = "0";
     timeEl.textContent = "0:00";
@@ -482,6 +493,7 @@
     clearTimeout(flipTimer);
     layout = cards.map(function (sym) { return sym.id; });
     boardEl.style.setProperty("--cols", String(SIZES[size].cols));
+    boardEl.style.setProperty("--rows", String(SIZES[size].pairs * 2 / SIZES[size].cols));
     boardEl.innerHTML = "";
     cards.forEach(function (sym, idx) {
       var card = document.createElement("button");
@@ -684,6 +696,21 @@
       });
       return true;
     }
+  });
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Memory Match",
+    rules: "#how-to-play",
+    help: "<p>Find every matching pair in as few moves as you can.</p>" +
+      "<ul><li><strong>Tap two cards</strong> to turn them over. A pair stays up. Two that differ turn back.</li>" +
+      "<li><strong>Each pair of cards</strong> you turn counts as one move.</li>" +
+      "<li><strong>Board sizes, card pictures and the daily board</strong> are behind the button that names the size.</li>" +
+      "<li><strong>Card backs</strong> are in Game settings.</li>" +
+      "</ul>",
+    inPlay: function () { return moves > 0 && matched < SIZES[size].pairs; },
+    restartNote: "This turns every card face down and clears your moves. Outside the daily board, the cards are shuffled again.",
+    restart: function () { if (resume) resume.clear(); reset(); },
+    details: function () { return "Board: " + variant(); }
   });
 })();
 </script>

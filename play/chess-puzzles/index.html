@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -162,16 +166,10 @@
   .ch-sq.is-check { box-shadow: inset 0 0 0 999px rgba(214, 60, 60, 0.5); }
   .ch-coord { position: absolute; font-size: 0.6rem; font-weight: 800; opacity: 0.7; pointer-events: none; color: #3b2716; }
   .ch-coord.file { right: 3px; bottom: 1px; } .ch-coord.rank { left: 3px; top: 1px; }
-  .pz-sets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
   .pz-lesson { max-width: 480px; margin: 12px auto 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-strong); border: 1px solid var(--line); font-size: 0.95rem; line-height: 1.5; }
   #pz-review[hidden], .pz-actions:has(#pz-review[hidden]), .pz-lesson[hidden] { display: none; }
   .pz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
   @media (prefers-reduced-motion: reduce) { .ch-sq { transition: none; } }
-  @media (max-width: 500px) {
-    .game-stage .game-readout { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); width: 100%; gap: 5px; }
-    .game-readout .readout-chip { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-align: center; }
-    .game-readout .readout-chip span { font-size: .74rem; letter-spacing: .02em; }
-  }
 </style>
 <main>
   <section class="page-hero">
@@ -186,27 +184,31 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:600px;">
-        <div class="pz-sets seg" role="group" aria-label="Puzzle set" id="pz-sets">
-          <button type="button" data-set="daily" aria-pressed="false">Daily</button>
-          <button type="button" data-set="starter" aria-pressed="false">Starter</button>
-          <button type="button" data-set="fresh-mates" aria-pressed="false">Spot the Net</button>
-          <button type="button" data-set="traps" aria-pressed="false">Opening traps</button>
-          <button type="button" data-set="mate-two" aria-pressed="false">Mate in two</button>
-          <button type="button" data-set="mate-three" aria-pressed="false">Mate in three</button>
-          <button type="button" data-set="tactics-forcing" aria-pressed="false">Forcing Moves</button>
-          <button type="button" data-set="tactics-quiet" aria-pressed="false">Quiet Threats</button>
-        </div>
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Puzzle</span><b id="pz-num">1</b></span>
             <span class="readout-chip" title="Puzzles in this set you have solved on this device"><span>Solved</span><b id="pz-solved">0</b></span>
-            <span class="readout-chip" title="Puzzles you have solved without a hint, across every set, on this device"><span>No-hint solves</span><b id="pz-clean">0</b></span>
+            <span class="readout-chip" title="Puzzles you have solved without a hint, across every set, on this device"><span>No hints</span><b id="pz-clean">0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
             <button class="btn-game" id="pz-hint" type="button">Hint</button>
-            <button class="btn-game" id="pz-retry" type="button">Retry</button>
             <button class="btn-game btn-game--primary" id="pz-next" type="button">Next puzzle</button>
+          </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Puzzle set</h3>
+          <div class="seg seg--rows" role="group" aria-label="Puzzle set" id="pz-sets" style="--cols:2">
+            <button type="button" data-set="daily" aria-pressed="false">Daily</button>
+            <button type="button" data-set="starter" aria-pressed="false">Starter</button>
+            <button type="button" data-set="fresh-mates" aria-pressed="false">Spot the Net</button>
+            <button type="button" data-set="traps" aria-pressed="false">Opening traps</button>
+            <button type="button" data-set="mate-two" aria-pressed="false">Mate in two</button>
+            <button type="button" data-set="mate-three" aria-pressed="false">Mate in three</button>
+            <button type="button" data-set="tactics-forcing" aria-pressed="false">Forcing Moves</button>
+            <button type="button" data-set="tactics-quiet" aria-pressed="false">Quiet Threats</button>
           </div>
         </div>
         <p class="game-status" id="pz-status" aria-live="polite">Find the checkmate.</p>
@@ -243,7 +245,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How chess puzzles work</h2>
+      <h2 id="how-to-play">How chess puzzles work</h2>
       <p>Each puzzle is a position where one side can force checkmate. The banner tells you who is to move and how many moves you have. In a <strong>mate in one</strong>, a single move ends the game. In a <strong>mate in two</strong> or <strong>mate in three</strong>, you play a key move, the computer answers with its most stubborn defence, and you carry on until it is mate. Only a first move that wins against every defence counts, so a check that lets the king escape is marked as not quite right.</p>
       <p>Tap one of your pieces to see where it can go, then tap a highlighted square. Hint lights up the piece that starts the winning idea. After each solve you get a short explanation of why it works, which is how these patterns stick.</p>
       <h3>The puzzles</h3>
@@ -335,7 +337,7 @@
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
 <script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
-<script src="../keyboard-grid.js"></script>
+<script src="../keyboard-grid.js"></script><script src="../board-motion.js"></script>
 <script>
 (function () {
   "use strict";
@@ -2247,7 +2249,16 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
       boardEl.appendChild(b);
     }
   }
+  // Pieces glide to their new square; board-motion.js skips it for reduced motion.
+  var motion = window.SnackPackBoard && window.SnackPackBoard.track(boardEl, {
+    pieces: ".ch-sq img",
+    cell: function (el) { return el.closest(".ch-sq").dataset.sq; },
+    kind: function (el) { return el.getAttribute("src").split("/").pop().slice(0, 2); }
+  });
   function render(hintSq) {
+    if (motion) motion.draw(function () { paint(hintSq); }); else paint(hintSq);
+  }
+  function paint(hintSq) {
     var dests = picked != null ? legalMovesFrom(pos, picked).map(function (m) { return m.to; }) : [];
     var checkSq = inCheck(pos, pos.turn) ? kingSquare(pos.board, pos.turn) : -1;
     Array.prototype.forEach.call(boardEl.children, function (b, k) {
@@ -2354,9 +2365,8 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
     }
     updateReview();
   });
-  $("pz-retry").addEventListener("click", function () { load(); });
   $("pz-next").addEventListener("click", function () {
-    if (setKey === "daily" && index === list.length - 1) { setStatus("That's today's pair. Come back tomorrow, or try a set below."); return; }
+    if (setKey === "daily" && index === list.length - 1) { setStatus("That's today's pair. Come back tomorrow, or choose another set."); return; }
     index = (index + 1) % list.length; load();
   });
   document.querySelectorAll("#pz-sets [data-set]").forEach(function (b) {
@@ -2397,6 +2407,22 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
     boardEl.setAttribute("data-kbd-grid", "");
     window.SnackPackKeyboard.attachGrid({ container: boardEl, cellSelector: "button.ch-sq", label: "Chess board" });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Chess Puzzles",
+    rules: "#how-to-play",
+    help: "<p>Find the moves that force checkmate.</p>" +
+      "<ul><li><strong>Tap a piece</strong>, then the square it should move to.</li>" +
+      "<li><strong>The line above the board</strong> says who moves and how many moves you have.</li>" +
+      "<li><strong>A move that lets the king escape</strong> is explained and taken back, so you can try again.</li>" +
+      "<li><strong>Hint</strong> marks the piece that starts the mate.</li>" +
+      "<li><strong>Choose a set</strong> with the button that names the current one. Two new puzzles arrive every day.</li>" +
+      "</ul>",
+    inPlay: function () { return played.length > 0 && !done; },
+    restartNote: "This goes back to the start of the same puzzle.",
+    restart: function () { if (resume) resume.clear(); load(); },
+    details: function () { return "Puzzle " + puzzle.id; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

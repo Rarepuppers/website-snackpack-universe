@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -162,29 +166,37 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="The Kakuro grid is typed into rather than tabbed through, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: 1 to 9 to fill the selected cell, Backspace, Delete or 0 to clear it. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage big-board" data-no-keyboard-reason="The Kakuro grid is typed into rather than tabbed through, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: 1 to 9 to fill the selected cell, Backspace, Delete or 0 to clear it. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="k-time">0:00</b></span>
             <span class="readout-chip"><span>Filled</span><b id="k-filled">0/0</b></span>
             <span class="readout-chip"><span>Best</span><b id="k-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Grid size">
-              <button type="button" data-mode="starter" aria-pressed="true">Starter</button>
-              <button type="button" data-mode="classic" aria-pressed="false">Classic</button>
-              <button type="button" data-mode="expert" aria-pressed="false">Expert</button>
-            </div>
-            <button class="btn-game" id="k-daily" type="button" aria-pressed="false" title="Everyone gets the same grid today">Daily</button>
-            <button class="btn-game btn-game--primary" id="k-new" type="button">New</button>
+            <button class="btn-game" id="k-undo" type="button" disabled>Undo</button>
+            <button class="btn-game" id="k-hint" type="button">Hint</button>
+            <button class="btn-game btn-game--primary" id="k-new" type="button">New puzzle</button>
           </div>
         </div>
-        <p class="game-status" id="k-status" aria-live="polite">Match each sum without repeating a digit in a run.</p>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Grid</h3>
+          <div class="seg" role="group" aria-label="Grid size">
+            <button type="button" data-mode="starter" aria-pressed="true">Starter</button>
+            <button type="button" data-mode="classic" aria-pressed="false">Classic</button>
+            <button type="button" data-mode="expert" aria-pressed="false">Expert</button>
+          </div>
+          <button class="tb-pick" id="k-daily" type="button" aria-pressed="false" data-tb-close><span>Daily puzzle<small>Everyone gets the same grid today.</small></span></button>
+        </div>
+        <p class="game-status" id="k-status" aria-live="polite">Match each sum. No repeats in a run.</p>
 
+        <div class="bb-play">
         <div class="game-board-wrap">
           <div class="kk-grid" id="k-grid"></div>
         </div>
-
+        <div class="bb-side">
         <div class="kk-pad" id="k-pad">
           <button type="button" data-d="1">1</button>
           <button type="button" data-d="2">2</button>
@@ -198,12 +210,11 @@
           <button type="button" data-d="0" class="kk-erase">⌫</button>
         </div>
 
-        <div class="th-actions" style="margin-top:14px;">
-          <button class="btn-game" id="k-undo" type="button" disabled>Undo</button>
+        <div class="th-actions">
             <button class="btn-game" id="k-check" type="button">Check</button>
-          <button class="btn-game" id="k-hint" type="button">Hint</button>
         </div>
-        <p class="game-hint">Tap a white cell, then a number. Top-right clue = sum across → · bottom-left clue = sum down ↓.</p>
+        </div>
+        </div>
       </div>
     </div>
   </section>
@@ -241,7 +252,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Kakuro</h2>
+      <h2 id="how-to-play">How to play Kakuro</h2>
       <p>Kakuro — sometimes called cross-sums — is a number logic puzzle that looks like a crossword grid. Instead of letters you place the digits 1 to 9, and instead of word clues you have sums. Each "run" of white cells (horizontal or vertical) has a target total shown in the clue cell at its start: the number in the top-right is the total for the run going across to the right, and the number in the bottom-left is the total for the run going down. Use each digit at most once per run. Every arrangement that fits all the clues counts.</p>
 
       <h3>Tips</h3>
@@ -644,7 +655,6 @@
   var checkBtn = document.getElementById("k-check");
   var hintBtn = document.getElementById("k-hint");
 
-  var CELL = { starter: 50, classic: 44, expert: 39 };
   var preferredMode = window.SnackPackStore && window.SnackPackStore.get("kakuro", "mode");
   var mode = TEMPLATES[preferredMode] ? preferredMode : "starter";
   var puzzle, selectedId, solved, started, elapsed, timerId;
@@ -665,11 +675,12 @@
     forcedPuzzle = null;
     selectedId = null; solved = false; started = false; elapsed = 0;
     timeEl.textContent = "0:00";
-    statusEl.textContent = "Match each sum without repeating a digit in a run.";
+    statusEl.textContent = "Match each sum. No repeats in a run.";
     statusEl.className = "game-status";
     showBest();
 
-    gridEl.style.setProperty("--cell", CELL[mode] + "px");
+    gridEl.style.setProperty("--n", String(puzzle.size));
+    document.querySelector(".tb-game").dataset.now = dailyMode ? "Daily " + mode : "";
     gridEl.style.gridTemplateColumns = "repeat(" + puzzle.size + ", var(--cell))";
     gridEl.innerHTML = "";
     puzzle.cells.forEach(function (cell) {
@@ -751,7 +762,7 @@
     snapshot();
     cell.value = v;
     paint(); updateCompletion();
-    statusEl.textContent = "Match each sum without repeating a digit in a run.";
+    statusEl.textContent = "Match each sum. No repeats in a run.";
     if (isSolved(puzzle)) finish();
     else if (resume) resume.changed();
   }
@@ -933,6 +944,26 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Kakuro",
+    rules: "#how-to-play",
+    help: "<p>Fill the white squares with 1 to 9 so every run adds up to its clue.</p>" +
+      "<ul><li><strong>Tap a white square</strong>, then a number.</li>" +
+      "<li><strong>The top-right number</strong> in a dark square is the sum of the run to its right. <strong>The bottom-left number</strong> is the sum of the run below it.</li>" +
+      "<li><strong>A digit</strong> can appear only once in a run.</li>" +
+      "<li><strong>Grid sizes and the daily puzzle</strong> are behind the button that names the size.</li>" +
+      "</ul>",
+    inPlay: function () { return !solved && puzzle.cells.some(function (c) { return c.kind === "fill" && !c.locked && c.value != null; }); },
+    restartNote: "This clears your numbers and starts the same puzzle again.",
+    restart: function () {
+      if (resume) resume.clear();
+      forcedPuzzle = JSON.parse(JSON.stringify(puzzle));
+      forcedPuzzle.cells.forEach(function (c) { if (c.kind === "fill" && !c.locked) c.value = null; });
+      build();
+    },
+    details: function () { return "Grid: " + resumeVariant(); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

@@ -1,9 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { openOptions } from "./helpers/options.mjs";
 
 async function choose(page, selector) {
   const option = page.locator(selector);
-  if (!await option.isVisible()) await page.getByRole("button", { name: /Options/ }).click();
+  if (!await option.isVisible()) await openOptions(page);
   await option.click();
+  // Two groups of choices keep the panel open.
+  await page.keyboard.press("Escape");
 }
 
 for (const [size, pairs, width] of [["quick", 6, 390], ["classic", 8, 1280], ["challenge", 10, 390], ["expert", 15, 320]]) {

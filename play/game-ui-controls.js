@@ -268,9 +268,15 @@
     var button = document.createElement('button');
     button.className = 'btn-game'; button.type = 'button'; button.textContent = 'Clear faces';
     button.title = 'Use simple family symbols and larger tile ranks';
-    function apply() { stage.classList.toggle('sp-clear-faces', on); button.setAttribute('aria-pressed', String(on)); }
+    function apply() { stage.classList.toggle('sp-clear-faces', on); button.setAttribute(button.matches('.tb-switch') ? 'aria-checked' : 'aria-pressed', String(on)); }
     button.addEventListener('click', function () { on = !on; try { localStorage.setItem(key, on ? '1' : '0'); } catch (error) {} apply(); });
-    controls.insertBefore(button, controls.lastElementChild); apply();
+    var settings = document.querySelector("#tb-settings .tb-body");
+    if (settings) {
+      button.className = 'tb-switch'; button.id = 'mj-clear'; button.setAttribute('role', 'switch');
+      button.innerHTML = '<span>Clear faces<small>Simple symbols and larger numbers.</small></span><i></i>';
+      settings.insertBefore(button, settings.lastElementChild);
+    } else controls.insertBefore(button, controls.lastElementChild);
+    apply();
   }());
 
   (function addDeckPicker() {
@@ -278,8 +284,8 @@
     var controls = document.querySelector(".game-controls");
     var stage = document.querySelector(".game-stage");
     if (!controls || !stage) return;
-    var tables = document.querySelector("#tb-settings .tb-tables");
-    if (tables) { pickFromPictures(tables); return; }
+    var settings = document.querySelector("#tb-settings .tb-body");
+    if (settings) { pickFromPictures(settings); return; }
     var label = document.createElement("label");
     label.className = "sp-deck-picker";
     label.innerHTML = '<span class="sr-only">Card back</span><select aria-label="Card back"></select>';
@@ -304,7 +310,7 @@
   }());
 
   // Games with table settings choose a card back by its picture.
-  function pickFromPictures(tables) {
+  function pickFromPictures(settings) {
     var current = null;
     try { current = localStorage.getItem("sp_cards_back"); } catch (error) {}
     if (!cardBacks.some(function (back) { return back.key === current; })) current = "emerald-arcade";
@@ -329,7 +335,8 @@
       strip.appendChild(label);
       if (input.checked) document.documentElement.style.setProperty("--sp-card-back", 'url("' + art + '")');
     });
-    tables.after(group);
+    var tables = settings.querySelector(".tb-tables");
+    if (tables) tables.after(group); else settings.prepend(group);
   }
 
   // Phones: fold the options row behind one button so the board is on the

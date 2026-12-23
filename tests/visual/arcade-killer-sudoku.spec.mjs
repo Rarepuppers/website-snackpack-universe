@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openOptions } from "./helpers/options.mjs";
 import fs from "node:fs";
 
 // Killer Sudoku (2026-10-22). The puzzle banks and rules engine are generated
@@ -91,8 +92,7 @@ test("only actual edits get undo steps, and resumed progress survives another vi
   await notes.click();
   await page.keyboard.press(digit);
   expect(await events()).toEqual(["/arcade/killer-sudoku/start", "/arcade/killer-sudoku/first-move"]);
-  const options = page.locator('.sp-options-toggle');
-  if (await options.isVisible()) await options.click();
+  await openOptions(page);
   await page.locator('.seg [data-level="easy"]').click();
   await expect(cell(page, i).locator(".ks-val")).toHaveText(digit);
   for (let visit = 0; visit < 2; visit++) {

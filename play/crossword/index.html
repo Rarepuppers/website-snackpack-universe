@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <style>
   @media (max-width: 700px) and (min-height: 480px) {
     .cw-cluebar {
@@ -175,22 +179,27 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage cw-stage" data-no-keyboard-reason="The crossword grid is typed into rather than tabbed through, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: A to Z to fill the selected square, Backspace or Delete to clear it, the arrow keys to move between squares, Space to switch between across and down. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage big-board cw-stage" data-no-keyboard-reason="The crossword grid is typed into rather than tabbed through, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: A to Z to fill the selected square, Backspace or Delete to clear it, the arrow keys to move between squares, Space to switch between across and down. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="cw-time">0:00</b></span>
             <span class="readout-chip"><span>Best</span><b id="cw-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Theme" data-game-options-managed>
-              <button type="button" data-mode="general" aria-pressed="true">General</button>
-              <button type="button" data-mode="animals" aria-pressed="false">Animals</button>
-              <button type="button" data-mode="movies" aria-pressed="false">Movies</button>
-              <button type="button" data-mode="space" aria-pressed="false">Space</button>
-              <button type="button" data-mode="winter" aria-pressed="false">Winter</button>
-              <button type="button" data-mode="daily" aria-pressed="false">Daily</button>
-            </div>
-            <button class="btn-game btn-game--primary" id="cw-new" type="button">New</button>
+            <button class="btn-game btn-game--primary" id="cw-new" type="button">New puzzle</button>
+          </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Theme</h3>
+          <div class="seg seg--rows" style="--cols:3" role="group" aria-label="Theme" data-game-options-managed>
+            <button type="button" data-mode="general" aria-pressed="true">General</button>
+            <button type="button" data-mode="animals" aria-pressed="false">Animals</button>
+            <button type="button" data-mode="movies" aria-pressed="false">Movies</button>
+            <button type="button" data-mode="space" aria-pressed="false">Space</button>
+            <button type="button" data-mode="winter" aria-pressed="false">Winter</button>
+            <button type="button" data-mode="daily" aria-pressed="false">Daily</button>
           </div>
         </div>
         <p class="game-status" id="cw-status" aria-live="polite">Tap a selected crossing to switch direction.</p>
@@ -204,6 +213,7 @@
           <button class="cw-navbtn" id="cw-next" type="button" aria-label="Next clue">›</button>
         </div>
 
+        <div class="cw-play">
         <div class="cw-board-wrap">
           <div class="cw-grid" id="cw-grid"></div>
           <div class="cw-victory" id="cw-victory" hidden>
@@ -221,7 +231,7 @@
 
         <div class="cw-keys" id="cw-keys"></div>
 
-        <div class="th-actions" style="margin-top:14px;">
+        <div class="th-actions">
           <button class="btn-game" id="cw-check" type="button">Check</button>
           <button class="btn-game" id="cw-reveal" type="button">Reveal cell</button>
           <button class="btn-game" id="cw-revealword" type="button">Reveal word</button>
@@ -230,6 +240,7 @@
         <div class="cw-cluelists">
           <div><h3>Across</h3><ul id="cw-across"></ul></div>
           <div><h3>Down</h3><ul id="cw-down"></ul></div>
+        </div>
         </div>
       </div>
     </div>
@@ -263,7 +274,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play a crossword</h2>
+      <h2 id="how-to-play">How to play a crossword</h2>
       <p>A crossword is a word puzzle on a grid of white and black squares. Each white square belongs to an across word and/or a down word, and every word has a numbered clue. Read the clue, work out the answer, and type it into the grid — where two words cross, the shared letter has to satisfy both clues, which is how you check yourself as you go. Our mini crosswords are quick, themed grids you can finish in a few minutes.</p>
 
       <h3>Tips</h3>
@@ -579,7 +590,7 @@
   }
 
   function renderGrid() {
-    gridEl.style.setProperty("--cols", String(meta.cols));
+    gridEl.style.setProperty("--cols", String(meta.cols)); gridEl.style.setProperty("--rows", String(meta.rows));
     gridEl.style.gridTemplateColumns = "repeat(" + meta.cols + ", 1fr)";
     gridEl.style.maxWidth = "min(100%, " + (meta.cols * 42) + "px)";
     gridEl.innerHTML = "";
@@ -931,6 +942,21 @@
       if (started) startTimer();
     },
     isActive: function () { return !!puzzle && !solved && (started || userGrid.some(function (row) { return row.some(Boolean); })); }
+  });
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Crossword",
+    rules: "#how-to-play",
+    help: "<p>Fill the grid from the clues.</p>" +
+      "<ul><li><strong>Tap a square</strong>, then type. Tap it again to switch between across and down.</li>" +
+      "<li><strong>The arrows beside the clue</strong> step through every clue.</li>" +
+      "<li><strong>Check</strong> marks letters that are right or wrong. <strong>Reveal</strong> fills in one square or the whole word.</li>" +
+      "<li><strong>Themes and the daily puzzle</strong> are behind the button that names the theme.</li>" +
+      "</ul>",
+    inPlay: function () { return !solved && userGrid.some(function (row) { return row.some(Boolean); }); },
+    restartNote: "This empties the grid and starts the same puzzle again.",
+    restart: function () { if (resume) resume.clear(); build(puzzle); },
+    details: function () { return "Puzzle " + puzzle.id; }
   });
 })();
 </script>

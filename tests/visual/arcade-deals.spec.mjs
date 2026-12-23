@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { openOptions } from "./helpers/options.mjs";
 
 test.use({ serviceWorkers: "block", viewport: { width: 320, height: 640 } });
 
 test("Word Search resumes a real shared-start selection and accepts the other in reverse", { tag: "@game-word-search" }, async ({page})=>{
   await page.goto("/play/word-search/");
-  await page.getByRole("button", {name:/Options/}).click();
+  await openOptions(page);
   await page.locator('button[data-theme="food"]').click();
   await page.goto("/play/word-search/?daily=2027-01-16");
   const tap = i => page.locator('.ws-cell[data-i="'+i+'"]').click();

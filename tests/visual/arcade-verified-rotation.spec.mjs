@@ -46,6 +46,7 @@ test("daily links resume the matching rule and board, and restart stays playable
   await page.reload();
   await page.getByRole("button",{name:"Resume game"}).click();
   await expect(page.locator(".is-open")).toHaveCount(count);
+  await page.locator(".tb-mode").click();
   await page.locator("#ms-logic").click();
   await expect(page.locator(".logic-start")).toBeVisible();
   await page.locator("#ms-new").click();

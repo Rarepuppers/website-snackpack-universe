@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -202,29 +206,33 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:560px;">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="bp-score">0</b></span>
             <span class="readout-chip" title="Best score in this mode on this device"><span>Best</span><b id="bp-best">0</b></span>
             <span class="readout-chip" id="bp-time-chip" style="display:none"><span>Time</span><b id="bp-time">2:00</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Mode">
-              <button type="button" data-mode="8" aria-pressed="true">Classic 8×8</button>
-              <button type="button" data-mode="10" aria-pressed="false">Big 10×10</button>
-              <button type="button" data-mode="timed" aria-pressed="false">Timed</button>
-            </div>
-            <button class="btn-game" id="bp-daily" type="button">Daily</button>
             <button class="btn-game btn-game--primary" id="bp-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Board</h3>
+          <div class="seg" role="group" aria-label="Mode">
+            <button type="button" data-mode="8" aria-pressed="true">Classic 8×8</button>
+            <button type="button" data-mode="10" aria-pressed="false">Big 10×10</button>
+            <button type="button" data-mode="timed" aria-pressed="false">Timed</button>
+          </div>
+          <button class="tb-pick" id="bp-daily" type="button" aria-pressed="false" data-tb-close><span>Daily blocks<small>Everyone gets the same blocks today.</small></span></button>
         </div>
         <p class="game-status" id="bp-status" aria-live="polite">Pick a block, then tap the board.</p>
         <div class="bp-wrap">
           <div class="bp-board" id="bp-board"></div>
           <div class="bp-tray" id="bp-tray" role="group" aria-label="Your blocks"></div>
         </div>
-        <p class="game-hint">Pick a block (or press 1, 2, 3), then tap where the white ring should go. The ring marks the top-left corner, even when it’s empty. Fill a row or column to clear it.</p>
       </div>
     </div>
   </section>
@@ -253,7 +261,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Block Puzzle</h2>
+      <h2 id="how-to-play">How to play Block Puzzle</h2>
       <p>Block Puzzle is a calm placement game. You are given three blocks — single squares, bars, corners, squares and a few bigger shapes — and you place them anywhere they fit on the board. When a row or a column is completely filled it clears, freeing the space again. Once all three blocks are down you get three more. There is no gravity and nothing falls: the only way to lose is to be left with three blocks that fit nowhere.</p>
       <p>Blocks cannot be rotated, so the puzzle is in where you put them. Every square you place scores a point, and clearing lines scores much more — clearing two or three lines with a single block is worth several times as much as clearing them one at a time.</p>
       <h3>Modes</h3>
@@ -592,6 +600,9 @@
 
   function newGame() {
     clearInterval(timer);
+    document.querySelector(".tb-game").dataset.now = daily ? "Daily blocks" : "";
+    $("bp-daily").setAttribute("aria-pressed", String(daily));
+    document.querySelector(".game-stage").classList.toggle("is-timed", mode === "timed");
     st = { mode: mode, size: sizeFor(mode), grid: emptyGrid(sizeFor(mode)), tray: [], score: 0, lines: 0, over: false, draws: 0, timeLeft: mode === "timed" ? TIMED_SECONDS : null };
     rng = seededRng(0);
     st.tray = randomTray(rng);
@@ -619,7 +630,15 @@
     if (daily) { daily = false; urlDaily = null; history.replaceState(null, "", location.pathname); }
     newGame();
   });
-  $("bp-daily").addEventListener("click", function () { location.search = "?daily=" + new Date().toISOString().slice(0, 10); });
+  $("bp-daily").addEventListener("click", function () {
+    if (daily) {
+      if (resume) resume.save();
+      daily = false; urlDaily = null; history.replaceState(null, "", location.pathname);
+      if (resume) resume.variantChanged();
+      newGame(); return;
+    }
+    location.search = "?daily=" + new Date().toISOString().slice(0, 10);
+  });
   function syncSegs() { document.querySelectorAll(".seg [data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); }); }
   document.querySelectorAll(".seg [data-mode]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -668,6 +687,21 @@
       isActive: function () { return st && !st.over && st.score > 0; }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Block Puzzle",
+    rules: "#how-to-play",
+    help: "<p>Fit the three blocks on the board. Fill a row or a column to clear it.</p>" +
+      "<ul><li><strong>Pick a block</strong>, or press 1, 2 or 3.</li>" +
+      "<li><strong>Tap the board</strong> where the white ring should go. The ring marks the top-left corner of the block, even when that corner is empty.</li>" +
+      "<li><strong>The game ends</strong> when none of your blocks fit.</li>" +
+      "<li><strong>Daily blocks</strong> are behind the button that names the board.</li>" +
+      "</ul>",
+    inPlay: function () { return !!st && !st.over && st.score > 0; },
+    restartNote: "This clears the board and your score.",
+    restart: function () { if (resume) resume.clear(); newGame(); },
+    details: function () { return "Board: " + mode + (daily ? ", daily " + dailyNumber() : ""); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

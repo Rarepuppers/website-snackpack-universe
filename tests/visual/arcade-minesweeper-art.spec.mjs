@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openOptions } from "./helpers/options.mjs";
 
 for (const [width, theme] of [[320, "dark"], [390, "cream"], [1280, "light"]]) {
   test("Minesweeper flags and result at " + width, async ({ page }) => {
@@ -40,7 +41,7 @@ test.describe("Minesweeper on a narrow touchscreen", () => {
     await page.goto("/play/minesweeper/");
     for (const [level, cols] of [["intermediate", 16], ["expert", 30]]) {
       const mode = page.locator('[data-diff="' + level + '"]');
-      if (!await mode.isVisible()) await page.getByRole("button", { name: /^Options/ }).tap();
+      await openOptions(page);
       await mode.tap();
       const grid = page.locator("#ms-grid");
       const cells = grid.locator(".ms-cell");
