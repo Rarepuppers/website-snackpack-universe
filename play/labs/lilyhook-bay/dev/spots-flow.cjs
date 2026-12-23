@@ -64,7 +64,7 @@ const {chromium}=require((process.env.PLAYWRIGHT_HOME||site)+'/node_modules/play
       await p.evaluate(id=>{
         const b=__bb,f=b.g.fish.find(f=>f.sp===id)
         b.g.caught=[f];b.g.phase='done';b.showResults()
-        document.querySelector('[data-c=keep]').click();b.results()
+        const keep=document.querySelector('[data-c=keep]');if(!/room/i.test(keep.textContent))keep.click();b.results()
       },id)
       const state=await p.evaluate(([reward,spot])=>[!!__bb.save.decos[reward],__bb.save.journal.trips.cards[spot]],[reward,spot])
       assert.equal(state[0],i===fish.length-1,'reward after '+id)
