@@ -31,7 +31,7 @@
 - [Space Math](https://www.snackpackuniverse.com/apps/snackpack-9-space-math/) (Google Play). Learn geometry and measurement on a space adventure. Explore Geometry, five games and two stories.
 - [Badgify](https://www.snackpackuniverse.com/apps/badgify/) (Google Play). Turn a name and an award into a keepsake. Export 65 templates as PNGs without a watermark.
 - [Pawsitive Dose](https://www.snackpackuniverse.com/apps/pawsitive-dose/) (Google Play). Enjoy cute animal photos, positive quotes and animal facts twice a day. Save seven favourites for a letter from Pip. Free on Android. No ads or subscriptions.
-- [Lilyhook Bay: Cozy Fishing](https://www.snackpackuniverse.com/apps/lilyhook-bay/) (App Store). Catch a Lily Koi, fill your fishing journal and decorate a home for your favourites. Play Lily Pond free with no ads or subscriptions. Keep five favourites in the Round Bowl. Find all ten Lily Pond species to earn the eight-fish Large Bowl for free.
+- [Lilyhook Bay: Cozy Fishing](https://www.snackpackuniverse.com/apps/lilyhook-bay/) (Google Play and App Store). Catch a Lily Koi, fill your fishing journal and decorate a home for your favourites. Play Lily Pond free with no ads or subscriptions. Keep five favourites in the Round Bowl. Find all ten Lily Pond species to earn the eight-fish Large Bowl for free.
 - [Tiny Tracks](https://www.snackpackuniverse.com/apps/tiny-tracks/) (Google Play and App Store). Build a wooden railway across islands, bridge gaps and deliver apples in Tiny Tracks. Play 12 offline 3D train puzzles free with no ads or subscriptions.
 - [Peg Pop Pinball](https://www.snackpackuniverse.com/apps/peg-pop-pinball/) (Coming soon). Aim for gold, save the ball with a flipper and land in the ×5 basket. Play 12 free offline pinball stages with no ads. Coming to iPhone, iPad and Android.
 - [Scribble Parade](https://www.snackpackuniverse.com/apps/scribble-parade/) (Coming soon). Colour a pal and bring it to life at a 3D picnic. Coming to iPhone, iPad and Android.
@@ -76,7 +76,7 @@
 
 [Atlas Quest](https://www.snackpackuniverse.com/atlas-quest/) is SnackPack Studios' free, ad-free world geography game. It uses an interactive physical and political globe for country, capital, flag, border, landmark and sourced world-fact challenges. It requires no account, keeps learning progress on the device, supports export and import, and can be installed for offline play. The linked page contains the permanent Atlas Quest FAQ, privacy, support and troubleshooting information; the game itself is at https://atlas.snackpackuniverse.com/.
 
-126 classic games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. A taster for the Brain Games apps above. Selected highlights:
+127 classic games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. A taster for the Brain Games apps above. Selected highlights:
 
 - [Play Sudoku](https://www.snackpackuniverse.com/play/sudoku/): Free browser Sudoku with Easy/Medium/Hard/Expert puzzles (unique solutions), pencil notes, hints and mistake checking that never ends your game. Includes rules, strategy, and history.
 - [Play Solitaire](https://www.snackpackuniverse.com/play/solitaire/): Free browser Klondike Solitaire with Draw 1 and Draw 3 modes, click-to-move, undo, timer and move counter. Includes rules, strategy, and history.

@@ -436,7 +436,7 @@ function openStore(preview) {
   openSheet(`<h2>Full Game</h2>
     <p class="sub">Explore Kelp Cove, Lantern Garden and Midnight Deep, plus Coral Atoll and River Bend. Find 35 more fish, earn four more tanks and unlock 19 decorations.</p>
     <p class="lockline">One purchase · no ads · no subscription</p>
-    <p class="sub">Lilyhook Bay is coming to the App Store and Google Play. This web version is the free Lily Pond.</p>${closeRow}`);
+    <p class="sub">Play Lily Pond free here. <a href="/apps/lilyhook-bay/">Find the mobile game</a> for the other waters.</p>${closeRow}`);
 }
 
 // Size and rarity tags carry a shape as well as a colour.
