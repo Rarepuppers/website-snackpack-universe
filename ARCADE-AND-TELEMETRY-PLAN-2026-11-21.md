@@ -35,11 +35,11 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 | 3 | Hearts, Spades | Larger table and hands, full faces, card backs, dealing and trick movement added to the bar and row | Done |
 | 4 | Pyramid, Thirteen, Big Two, Rummy 500 | Full standard, plus online Thirteen tables and the shared settings | Done |
 | 5a | Chess, Checkers, Reversi, Connect 4, Backgammon, Snakes & Ladders, Dice Score | Same bar and control row, without table and card choices. Boards fit the screen and pieces glide (`play/big-board.css`, `play/board-motion.js`) | Done |
-| 5b | Puzzle and word games on the main layout | Bar and one control row. Table choices only where there is a table | Next |
-| 6 | Brain Games pages | Add the same bar to their shared shells once, then rebuild. Agree timing with Codex, who is adding games there | After 5 |
-| 7 | Action and soccer games | Title bar only. Keep their pause, full-screen and touch controls | Last |
+| 5b | Block Puzzle, Chess Puzzles, Crossword, Kakuro, Killer Sudoku, Mahjong, Memory Match, Minesweeper, Picross, SnackWords, Sokoban, Sudoku, Water Sort and Word Search | Same toolbar and one control row. Boards fill the first screen, with number pads and pieces beside them on wide screens. Restart brings back the same puzzle. Left out: 2048, which waits for the 27 December review | Done 23 December |
+| 6 | Brain Games pages | Add the same bar to their shared shells once, then rebuild. Agree timing with Codex, who is adding games there | Next, once timing is agreed |
+| 7 | Action and soccer games, plus Cascade, Snack Typer, Fact Sprint, Flag Frenzy and Soccer Trivia Sprint, which run against a clock | Title bar only. Keep their pause, full-screen and touch controls | Last |
 
-45 main-layout pages still have the old header. Ship one step at a time with the scoped checks. Hold a step if first moves or finishes fall for the games already changed, and avoid changing 2048 or Klondike's opening again before the 27 December review.
+20 game pages still have the old header: 2048 and step 7's 19. Ship one step at a time with the scoped checks. Hold a step if first moves or finishes fall for the games already changed, and avoid changing 2048 or Klondike's opening again before the 27 December review.
 
 **Thirteen follow-up — accepted 23 December**
 

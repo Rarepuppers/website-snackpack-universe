@@ -911,7 +911,10 @@
         notesBtn.setAttribute("aria-pressed", String(notesMode)); notesBtn.innerHTML = "Notes<br>" + (notesMode ? "On" : "Off");
         paint(); renderTime(); renderBest(); timer = setInterval(function () { seconds++; renderTime(); }, 1000);
       },
-      isActive: function () { return !!solution && !solved; }
+      isActive: function () {
+        // An untouched board is not a game to come back to.
+        return !!solution && !solved && (value.some(function (v, i) { return v && !given[i]; }) || notes.some(function (set) { return set.size > 0; }));
+      }
     });
   }, 40);
   // The shared toolbar: share, how to play, settings and restart.

@@ -178,3 +178,16 @@
 .big-board.ws-stage { --tube-w: clamp(37px, min(11vw, (100dvh - 420px) / 5.6), 74px); }
 .big-board .ws-board-wrap { padding: 4px 0 0; }
 .big-board .ws-board-wrap .ws-board { flex: 1; }
+
+/* A tall crossword is narrowed to fit the phone's height, never below 24px a
+   square. Enlarge grid still opens it up. */
+@media (max-width: 760px) {
+  .big-board:not(.sp-cw-zoom) .cw-grid { width: min(100%, max(var(--cols) * 24px, (100dvh - 372px) * var(--cols) / var(--rows))); margin-inline: auto; }
+}
+
+/* Enlarged text: let the buttons wrap and shrink instead of widening the page. */
+@media (max-width: 760px) {
+  .big-board .tb-row .game-controls { flex-wrap: wrap; }
+  .big-board .tb-row .btn-game { white-space: normal; }
+  .big-board :is(.su-pad, .ks-pad, .kk-pad) button { min-width: 0; overflow: hidden; }
+}

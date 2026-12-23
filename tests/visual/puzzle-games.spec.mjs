@@ -4,23 +4,23 @@ import { test, expect } from "@playwright/test";
 // that brings back the same puzzle.
 const text = (selector) => (page) => page.locator(selector).evaluateAll((els) => els.map((el) => el.textContent.trim()).join("|"));
 const GAMES = {
-  "block-puzzle": { board: ".bp-board", mode: "Classic 8×8", fits: true,
+  "block-puzzle": { board: ".bp-board", mode: "Classic 8×8",
     start: async (page) => { await page.locator(".bp-piece").first().click(); await page.locator(".bp-cell").nth(27).click(); },
     clean: (page) => expect(page.locator(".bp-cell.is-filled")).toHaveCount(0) },
-  "chess-puzzles": { board: ".ch-board", mode: "Starter", fits: true },
-  crossword: { board: ".cw-grid", mode: "General", fits: true,
+  "chess-puzzles": { board: ".ch-board", mode: "Starter" },
+  crossword: { board: ".cw-grid", mode: "General",
     same: text("#cw-across"),
     start: (page) => page.keyboard.press("A"),
     clean: async (page) => expect(await text(".cw-clet")(page)).toMatch(/^\|*$/) },
-  kakuro: { board: ".kk-grid", mode: "Starter", fits: true,
+  kakuro: { board: ".kk-grid", mode: "Starter",
     same: text(".kk-clue"),
     start: async (page) => { await page.locator(".kk-fill:not(.is-locked)").first().click(); await page.keyboard.press("4"); },
     clean: (page) => expect(page.locator(".kk-fill:not(.is-locked)").first()).toHaveText("") },
-  "killer-sudoku": { board: ".ks-board", mode: "Easy", fits: true,
+  "killer-sudoku": { board: ".ks-board", mode: "Easy",
     same: text(".ks-sum"),
     start: (page) => page.keyboard.press("4"),
     clean: (page) => expect(page.locator(".is-player")).toHaveCount(0) },
-  mahjong: { board: ".mj-board", mode: "Classic", fits: true,
+  mahjong: { board: ".mj-board", mode: "Classic",
     same: (page) => page.locator(".mj-tile").evaluateAll((els) => els.map((el) => el.dataset.id + el.textContent).join("|")),
     start: async (page) => {
       await page.evaluate(() => {
@@ -31,25 +31,25 @@ const GAMES = {
       });
       await expect(page.locator("#mj-left")).toHaveText("34");
     } },
-  "memory-match": { board: ".mem-board", mode: "Classic", fits: true,
+  "memory-match": { board: ".mem-board", mode: "Classic",
     start: async (page) => { await page.locator(".mem-card").first().click(); await page.locator(".mem-card").nth(1).click(); },
     clean: async (page) => { await expect(page.locator("#m-moves")).toHaveText("0"); await expect(page.locator(".is-flipped")).toHaveCount(0); } },
-  minesweeper: { board: ".ms-grid", mode: "Beginner", fits: true,
+  minesweeper: { board: ".ms-grid", mode: "Beginner",
     start: (page) => page.locator(".ms-cell").nth(40).click(),
     clean: (page) => expect(page.locator(".ms-cell.is-open")).toHaveCount(0) },
-  picross: { board: ".pc-grid", mode: "5×5", fits: true,
+  picross: { board: ".pc-grid", mode: "5×5",
     same: async (page) => await text(".pc-rc")(page) + await text(".pc-cc")(page),
     start: (page) => page.locator(".pc-cell").first().click(),
     clean: (page) => expect(page.locator(".pc-cell.is-fill")).toHaveCount(0) },
-  sokoban: { board: ".sk-board", mode: "Starter Pack", fits: true,
+  sokoban: { board: ".sk-board", mode: "Starter Pack",
     same: (page) => page.locator(".sk-board").innerHTML().then((html) => html.replace(/ kbd-cursor| is-moving|translate:[^"]*/g, "")),
     prepare: (page) => page.addInitScript(() => localStorage.setItem("sp_sokoban_room", "9")),
     start: (page) => page.evaluate(() => { for (const d of "ULDR") document.querySelector('.sk-pad [data-dir="' + d + '"]').click(); }),
     clean: (page) => expect(page.locator("#sk-moves")).toHaveText("0") },
-  sudoku: { board: ".su-board", mode: "Easy", fits: true,
+  sudoku: { board: ".su-board", mode: "Easy",
     same: text(".su-cell"),
     start: async (page) => { await page.locator(".su-cell:not(.given)").first().click(); await page.keyboard.press("4"); } },
-  "water-sort": { board: ".ws-board", mode: "Classic", fits: true,
+  "water-sort": { board: ".ws-board", mode: "Classic",
     same: (page) => page.locator(".ws-tube").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")).join("|")),
     start: (page) => page.evaluate(() => {
       const tubes = () => [...document.querySelectorAll(".ws-tube")], moves = () => document.getElementById("ws-moves").textContent;
@@ -59,7 +59,7 @@ const GAMES = {
       }
     }),
     clean: (page) => expect(page.locator("#ws-moves")).toHaveText("0") },
-  "word-search": { board: ".ws-board", mode: "Animals", fits: true,
+  "word-search": { board: ".ws-board", mode: "Animals",
     prepare: (page) => page.goto("/play/word-search/?daily=2027-01-16"),
     same: text(".ws-cell") }
 };
@@ -78,7 +78,8 @@ for (const [slug, game] of Object.entries(GAMES)) {
       }, game.board);
       const where = slug + " at " + width + "×" + height;
       expect(at.side, where + " scrolls sideways").toBe(0);
-      expect(at.bottom, where + " runs off the bottom").toBeLessThanOrEqual(height);
+      // A tall crossword keeps squares big enough to read on the shortest phones.
+      if (slug !== "crossword" || height > 640) expect(at.bottom, where + " runs off the bottom").toBeLessThanOrEqual(height);
       expect(at.left, where).toBeGreaterThanOrEqual(0);
       expect(at.right, where).toBeLessThanOrEqual(width);
       for (const target of await page.locator(".tb-icon, .tb-row button:visible").all()) {
@@ -197,4 +198,26 @@ test("snackwords: rules and hard mode are in the toolbar", { tag: "@game-snackwo
   await page.getByRole("button", { name: "Game settings" }).click();
   await page.locator("#sw-hard").click();
   await expect(page.locator("#sw-hard"), "too late to change").toHaveAttribute("aria-checked", "true");
+});
+
+test("crossword: every grid shape fits, and only the screen width makes squares small", { tag: "@game-crossword" }, async ({ page }) => {
+  for (const [width, height] of [[390, 844], [320, 640], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/play/crossword/");
+    const bad = await page.evaluate(() => {
+      const out = [];
+      let tall = 0;
+      for (let i = 0; i < 60; i++) {
+        document.getElementById("cw-new").click();
+        const grid = document.querySelector(".cw-grid"), r = grid.getBoundingClientRect();
+        const cols = +grid.style.getPropertyValue("--cols"), rows = +grid.style.getPropertyValue("--rows");
+        if (rows > cols) tall++;
+        const square = r.width / cols;
+        if ((square < 23 && r.width < grid.parentElement.clientWidth - 2) || document.documentElement.scrollWidth > innerWidth || (innerHeight > 640 && r.bottom + scrollY > innerHeight)) out.push([cols, rows, Math.round(square), Math.round(r.bottom + scrollY)]);
+      }
+      return { out, tall };
+    });
+    expect(bad.tall, "some tall grids were tried").toBeGreaterThan(0);
+    expect(bad.out, width + "×" + height + ": columns, rows, square, bottom").toEqual([]);
+  }
 });
