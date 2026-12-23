@@ -4,6 +4,10 @@ import { test, expect } from "@playwright/test";
 // own buttons — pass, bid, legal cards only — to a result, and require the
 // result to land in the per-difficulty record. Timers are sped up.
 
+// Each full match owns its browser context and record. Let available
+// workers play the independent levels and games at the same time.
+test.describe.configure({ mode: "parallel" });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const st = window.setTimeout;

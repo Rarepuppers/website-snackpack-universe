@@ -6,9 +6,11 @@ const root = path.resolve(".");
 const port = Number(process.env.PORT || 4173);
 const types = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".mjs":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".jpg":"image/jpeg", ".webp":"image/webp", ".woff2":"font/woff2", ".wav":"audio/wav", ".mp3":"audio/mpeg", ".ogg":"audio/ogg" };
 
+const id = process.env.SP_TEST_SERVER_ID;
+const shutdownPath = id ? "/__playwright_shutdown__/" + id : "/__playwright_shutdown__";
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, `http://${req.headers.host}`).pathname);
-  if (pathname === "/__playwright_shutdown__" && req.socket.remoteAddress?.includes("127.0.0.1")) {
+  if (pathname === shutdownPath && (!id || req.method === "POST") && req.socket.remoteAddress?.includes("127.0.0.1")) {
     res.writeHead(204).end(() => setImmediate(() => process.exit(0)));
     return;
   }
