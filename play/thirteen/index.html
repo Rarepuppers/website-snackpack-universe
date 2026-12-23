@@ -1213,6 +1213,10 @@ function cpuChoosePlay(state, playerIdx) {
       updateSeries();
       saveSeries();
       seriesNext.focus();
+      if (gs.winner === 0) {
+        if (window.SnackPackAudio) window.SnackPackAudio.play("win");
+        SnackPackCards.party();
+      }
       return;
     }
     if (resume) resume.clear();

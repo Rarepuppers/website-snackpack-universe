@@ -239,7 +239,10 @@
   // opening or reconnecting to a table stays silent.
   function soundChange(before) {
     if (!before || !before.counts || !view.counts || view.hand.length > before.hand.length) return;
-    if (before.playing && !view.playing && view.winner != null) playSound(view.winner === view.seat ? "win" : "invalid");
+    if (before.playing && !view.playing && view.winner != null) {
+      playSound(view.winner === view.seat ? "win" : "invalid");
+      if (view.winner === view.seat && window.SnackPackCards) window.SnackPackCards.party();
+    }
     else if (view.counts.join() !== before.counts.join()) playSound("place");
     else if (view.turn !== before.turn) playSound("tick");
   }

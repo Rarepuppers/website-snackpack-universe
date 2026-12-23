@@ -170,5 +170,59 @@
     fly(els, before);
   }
 
-  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, flip: flip, shake: shake, spots: spots, glide: glide, away: away, timed: timed };
+  // A short burst of cards over the table and a ribbon, for a win. The game
+  // plays its own sound. It never takes a tap, and the next tap or key clears it. Reduced motion keeps the ribbon still.
+  var partyAt = 0, clearParty = null;
+  function party() {
+    if (Date.now() - partyAt < 1500) return;
+    partyAt = Date.now();
+    if (clearParty) clearParty();
+    var stage = document.querySelector(".game-stage"), box = stage ? stage.getBoundingClientRect() : null;
+    var top = box ? Math.max(0, box.top) : 0, bottom = box ? Math.min(innerHeight, box.bottom) : innerHeight;
+    if (bottom - top < 160) { top = 0; bottom = innerHeight; }
+    var x = box ? box.left + box.width / 2 : innerWidth / 2, y = top + (bottom - top) * .42;
+    var wide = Math.min(box ? box.width : innerWidth, 900), life = enabled() ? 2300 * pace() : 2300;
+    var holder = document.createElement("div"), ribbon = document.createElement("div");
+    holder.className = "win-party"; holder.setAttribute("aria-hidden", "true");
+    ribbon.className = "win-ribbon"; ribbon.textContent = "You win!";
+    ribbon.style.left = x + "px"; ribbon.style.top = y + "px";
+    if (enabled()) for (var i = 0; i < 30; i++) {
+      var card = document.createElement("i"), side = (i * 53 % 101) / 50 - 1, high = .35 + (i * 37 % 60) / 100;
+      var dx = side * wide * .5, up = high * (bottom - top) * .55, turn = side * 380 + (i % 2 ? 90 : -90);
+      card.textContent = "♠♥♣♦"[i % 4]; card.className = i % 2 ? "red" : "";
+      card.style.left = x + "px"; card.style.top = y + "px";
+      card.animate([
+        { transform: "translate(-50%,-50%) scale(.3)", opacity: 0, easing: "cubic-bezier(.15,.7,.4,1)" },
+        { transform: "translate(calc(-50% + " + dx * .6 + "px),calc(-50% - " + up + "px)) rotate(" + turn * .5 + "deg)", opacity: 1, offset: .38, easing: "cubic-bezier(.5,0,.9,.6)" },
+        { opacity: 1, offset: .8 },
+        { transform: "translate(calc(-50% + " + dx + "px),calc(-50% + " + (bottom - y) + "px)) rotate(" + turn + "deg)", opacity: 0 }
+      ], timed({ duration: 1750 + i * 37 % 300, delay: i * 9, fill: "both" }));
+      holder.appendChild(card);
+    }
+    holder.appendChild(ribbon);
+    document.body.appendChild(holder);
+    if (enabled()) ribbon.animate([
+      { transform: "translate(-50%,-50%) scale(.6)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(1.06)", opacity: 1, offset: .12 },
+      { transform: "translate(-50%,-50%)", opacity: 1, offset: .2 },
+      { transform: "translate(-50%,-50%)", opacity: 1, offset: .85 },
+      { transform: "translate(-50%,-50%)", opacity: 0 }
+    ], { duration: life, fill: "both" });
+    var timer = setTimeout(done, life);
+    function done() {
+      clearTimeout(timer); holder.remove(); clearParty = null;
+      removeEventListener("pointerdown", done, true); removeEventListener("keydown", done, true);
+    }
+    addEventListener("pointerdown", done, true); addEventListener("keydown", done, true);
+    clearParty = done;
+  }
+
+  // Every card game already calls celebrate() when the player wins.
+  var pack = window.SnackPack = window.SnackPack || {}, earlier = pack.celebrate;
+  pack.celebrate = function () {
+    party();
+    if (earlier) return earlier.apply(this, arguments);
+  };
+
+  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, flip: flip, shake: shake, spots: spots, glide: glide, away: away, timed: timed, party: party };
 }());

@@ -4,6 +4,7 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 
 ## 2026-12-23 — Card tables
 
+- Winning any of the eleven card games now sends a burst of cards over the table with a “You win!” ribbon. It lasts about two seconds, never blocks a tap and stays still when reduced motion is on. Hearts, Spades, Big Two and Thirteen series wins gained the win sound the others had. Sound still starts off; it is in Table settings.
 - [Solitaire](../play/solitaire/) has a board that fills the screen, full card faces, and cards that fly in, turn over when drawn and glide when moved.
 - [Spider](../play/spider-solitaire/), [TriPeaks](../play/tripeaks/) and [Golf](../play/golf-solitaire/) now match it: the same large board, full faces and movement. A finished Spider run flies to its marker, and long columns close up to stay on screen.
 - [Hearts](../play/hearts/) and [Spades](../play/spades/) have a larger table with your hand on it. Hands are dealt in, cards fly to each trick and then to its winner, and passed cards travel across the table. Bidding, passing and round scores now sit in the middle of the table.

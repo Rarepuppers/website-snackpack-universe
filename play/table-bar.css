@@ -226,3 +226,17 @@ body:has(.bar-only) .page-hero h1 { margin: 0; font-size: 1.45rem; line-height: 
   .h1-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 374px) { body:has(.bar-only) .page-hero-card h1 { font-size: 1.02rem; } }
+
+/* A win: cards burst from the table under a ribbon. See party() in card-motion.js. */
+.win-party { position: fixed; inset: 0; z-index: 80; overflow: hidden; pointer-events: none; }
+.win-party i {
+  position: absolute; display: grid; place-items: center; width: 30px; height: 42px;
+  border: 1px solid #d9cdb4; border-radius: 5px; background: #fffaf0; color: #1b2430;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .28); font: 700 20px/1 Georgia, serif; will-change: transform, opacity;
+}
+.win-party i.red { color: #b3202c; }
+.win-ribbon {
+  position: absolute; transform: translate(-50%, -50%); padding: 12px 30px; border: 2px solid #f3d27a; border-radius: 999px;
+  background: #14352a; color: #fff6dc; box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+  font-size: clamp(1.4rem, 5vw, 2.1rem); font-weight: 800; white-space: nowrap;
+}
