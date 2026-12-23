@@ -20,6 +20,11 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="./play.css?v=13">
+<style>
+/* A second name stays together, on its own line in the two-column phone grid. */
+.tile-also { white-space: nowrap; }
+@media (max-width: 440px) { .tile-also { display: block; } }
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -1189,7 +1194,7 @@
         </a>
         <a class="game-tile" href="./thirteen/">
           <picture><source srcset="./tiles/thirteen.webp" type="image/webp"><img class="game-icon" src="./tiles/thirteen.png" alt="" aria-hidden="true" loading="lazy" width="72" height="72"></picture>
-          <h3>Thirteen <span style="white-space:nowrap">(Tiến Lên)</span></h3>
+          <h3>Thirteen <span class="tile-also">(Tiến Lên)</span></h3>
           <p>The Vietnamese card game Tien Len. Beat three computer players with singles, pairs, sequences and bombs.</p>
           <span class="game-play">Play now →</span>
         </a>
