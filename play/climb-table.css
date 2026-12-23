@@ -17,7 +17,18 @@
   grid-area: 2 / 1; display: grid; grid-template-columns: repeat(var(--n, 1), var(--step)); min-height: var(--ch); padding-right: calc(var(--cw) - var(--step));
 }
 .climb-table .tc-hand .tc-card.is-selected { transform: translateY(-11px); outline: 3px solid #ffbb32; outline-offset: -2px; }
+/* "Pass" and "Chop!" beside whoever did it, over their cards. */
+.climb-table .tc-seat, .climb-center { position: relative; }
+.climb-say {
+  position: absolute; z-index: 6; left: 50%; bottom: 2px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px;
+  background: #fffdf6; color: #1d2b26; box-shadow: 0 2px 8px #0007; font: 700 .86rem/1.3 var(--sans, system-ui); white-space: nowrap; pointer-events: none;
+  animation: climb-say .18s ease-out;
+}
+.climb-say--big { background: #ffcf5a; font-size: 1rem; }
+.climb-center > .climb-say { top: 0; bottom: auto; }
+@keyframes climb-say { from { opacity: 0; scale: .8; } }
 .climb-actions { margin-top: 12px; }
+.climb-actions .is-best { border-color: #a86a00; background: #ffcf5a; color: #2b1c00; }
 .climb-actions .btn-game { min-height: 46px; }
 .climb-actions .btn-game--primary { min-width: 104px; justify-content: center; }
 @media (max-width: 560px) {

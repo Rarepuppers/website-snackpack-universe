@@ -48,7 +48,7 @@ test("solo players can select cards by keyboard and preview a legal opening", as
   await page.goto("/play/thirteen/");
   const hand = page.locator("#t-hand button");
   const opener = page.getByRole("button", { name: "3 of spades", exact: true });
-  const suggest = page.getByRole("button", { name: "Show legal move" });
+  const suggest = page.getByRole("button", { name: "Hint" });
   await expect(opener).toHaveAttribute("aria-pressed", "false");
   await opener.focus();
   await page.keyboard.press("Enter");
@@ -60,6 +60,7 @@ test("solo players can select cards by keyboard and preview a legal opening", as
   await expect(opener).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#t-play")).toBeEnabled();
   await expect(page.locator("#t-combohint")).toContainText("Suggested:");
+  await expect(page.locator("#t-play")).toHaveText(/^Play ./);
   await expect(hand).toHaveCount(13);
   await page.goto("/play/thirteen/?daily=2026-11-18");
   await expect(page.locator("#t-suggest")).toBeHidden();

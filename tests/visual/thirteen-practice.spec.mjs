@@ -98,14 +98,14 @@ test("a series saves its score and resumes between deals", async ({ page }) => {
     if (!localStorage.getItem("sp_thirteen_series")) localStorage.setItem("sp_thirteen_series", JSON.stringify(finishable));
   });
   await page.goto("/play/thirteen/");
-  await page.locator("#t-series-menu summary").click();
+  await page.locator(".tb-mode").click();
   await page.locator("#t-series-resume").click();
   await expect(page.locator("#t-series-title")).toHaveText("Deal 1 of 3 · Cards Left");
   await page.getByRole("button", { name: "6 of spades" }).click();
   await page.locator("#t-play").click();
   await expect(page.locator("#t-series-score")).toHaveText("You 0 · CPU 1 1 · CPU 2 1 · CPU 3 1");
   await page.reload();
-  await page.locator("#t-series-menu summary").click();
+  await page.locator(".tb-mode").click();
   await page.locator("#t-series-resume").click();
   await expect(page.locator("#t-series-score")).toHaveText("You 0 · CPU 1 1 · CPU 2 1 · CPU 3 1");
   await page.locator("#t-series-next").click();
@@ -134,4 +134,104 @@ test("cached Thirteen loads a featured Daily and its lessons offline", async ({ 
   await page.locator("#t-learn summary").click();
   await page.locator("#t-practice-opening").click();
   await expect(page.locator("#t-hand button")).toHaveCount(13);
+});
+
+// A saved deal with the hands and table under test. Cards are "value-suit".
+async function openDeal(page, { hands, table = [], by = null, turn = 0, mode = "standard" }) {
+  const cards = (ids) => ids.map((id) => ({ value: +id.split("-")[0], suit: +id.split("-")[1], id }));
+  await page.addInitScript((payload) => {
+    localStorage.setItem("sp_thirteen_pace", "fast");
+    localStorage.setItem("sp_thirteen_save_random_" + payload.mode + "_normal", JSON.stringify({
+      schemaVersion: 1, gameVersion: 1, updatedAt: Date.now(), variant: "random-" + payload.mode + "-normal", payload,
+    }));
+  }, {
+    phase: "playing", mode, currentPlayer: turn, winner: null, lastPlayerIdx: by, isFirstTurn: false, roundStarter: 0, passed: [], selected: [],
+    lastCombo: table.length ? { type: { 1: "single", 2: "pair", 3: "sequence" }[table.length], cards: cards(table), rankKey: ((+table.at(-1).split("-")[0] + 10) % 13) * 4 + +table.at(-1).split("-")[1] } : null,
+    players: hands.map((hand, id) => ({ id, name: id ? "CPU " + id : "You", hand: cards(hand) })),
+  });
+  await page.goto("/play/thirteen/");
+  await page.getByRole("button", { name: "Resume game" }).click();
+}
+const rest = [["8-1", "9-1", "10-1"], ["8-2", "9-2", "10-2"], ["8-3", "9-3", "10-3"]];
+
+test("Play names the picked cards and says why others can't be played", async ({ page }) => {
+  await openDeal(page, { hands: [["4-0", "5-0", "5-1", "6-1", "6-2", "7-3", "11-0", "2-0"], ...rest], table: ["5-2", "6-3", "7-0"], by: 3 });
+  const play = page.locator("#t-play"), hint = page.locator("#t-combohint");
+  const pick = async (...ids) => { for (const id of ids) await page.locator(`#t-hand [data-id="${id}"]`).click(); };
+  await pick("5-0", "6-1", "7-3");
+  await expect(play).toHaveText("Play 3-card run");
+  await expect(play).toBeEnabled();
+  await pick("7-3", "4-0");
+  await expect(hint).toHaveText("Too low. Beat 7♠.");
+  await expect(play).toHaveText("Play");
+  await pick("4-0");
+  await expect(hint).toHaveText("A run needs at least 3 cards.");
+  await pick("6-1", "5-1");
+  await expect(hint).toHaveText("That’s a pair. You need a 3-card run.");
+  await pick("6-1", "6-2");
+  await expect(hint).toHaveText("Pairs in a row need at least 3 pairs.");
+  await pick("5-0", "5-1", "6-2", "2-0", "7-3");
+  await expect(hint).toHaveText("A 2 can’t be part of a run.");
+  await expect(play).toBeDisabled();
+});
+
+test("Pass is highlighted when nothing beats the table, and never pressed for you", async ({ page }) => {
+  await openDeal(page, { hands: [["4-0", "5-1"], ...rest], table: ["13-0"], by: 3 });
+  await expect(page.locator("#t-pass")).toHaveClass(/is-best/);
+  await expect(page.locator("#t-suggest")).toBeDisabled();
+  await page.waitForTimeout(1000);
+  await expect(page.locator("#t-hand button")).toHaveCount(2);
+  await expect(page.locator("#t-pass")).toBeEnabled();
+  await page.locator("#t-pass").click();
+  await expect(page.locator("#t-pass")).not.toHaveClass(/is-best/);
+  await expect(page.locator("#t-news")).toHaveText(/passed/);
+  await expect(page.locator(".climb-say").first()).toHaveText("Pass");
+});
+
+test("Hint plays like Sharp and can suggest saving a 2", async ({ page }) => {
+  await openDeal(page, { hands: [["4-0", "5-1", "7-2", "9-0", "10-0", "2-0"], ...rest.map((hand, i) => [...hand, "12-" + (i + 1), "13-" + (i + 1)])], table: ["1-3"], by: 3 });
+  await page.locator("#t-suggest").click();
+  await expect(page.locator("#t-combohint")).toHaveText("Suggested: Pass, and save your strongest cards for later.");
+  await expect(page.locator("#t-pass")).toHaveClass(/is-best/);
+  await expect(page.locator("#t-play")).toBeDisabled();
+});
+
+test("a chop is announced beside the player and to screen readers", async ({ page }) => {
+  await openDeal(page, { hands: [["4-0", "4-1", "4-2", "4-3", "9-0"], ...rest], table: ["2-1"], by: 3 });
+  for (const id of ["4-0", "4-1", "4-2", "4-3"]) await page.locator(`#t-hand [data-id="${id}"]`).click();
+  await expect(page.locator("#t-play")).toHaveText("Play four of a kind");
+  await page.locator("#t-play").click();
+  await expect(page.locator(".climb-center .climb-say")).toHaveText("Chop!");
+  await expect(page.locator("#t-news")).toHaveText("You chopped with four of a kind.");
+});
+
+test("the online table's advice agrees with the server's rules", async ({ page }) => {
+  const server = await import("../../workers/arcade-rooms/src/thirteen.js");
+  await page.goto("/play/thirteen/");
+  const cases = await page.evaluate(() => {
+    let a = 20261223;
+    const random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const R = window.SnackPackThirteenRules, out = [];
+    // Few ranks at a time, so pairs, runs and bombs all come up.
+    const some = () => {
+      const from = Math.floor(random() * 13), width = 1 + Math.floor(random() * 4), n = 1 + Math.floor(random() * 8), cards = new Map();
+      for (let i = 0; i < n; i++) { const value = (from + Math.floor(random() * width)) % 13 + 1, suit = Math.floor(random() * 4); cards.set(value + "-" + suit, { value, suit, id: value + "-" + suit }); }
+      return [...cards.values()];
+    };
+    for (let i = 0; i < 20000; i++) {
+      const mode = i % 2 ? "classic" : "standard", picked = some(), against = i % 3 ? some() : [{ value: 2, suit: i % 4, id: "2-" + i % 4 }];
+      const x = R.combo(picked, mode), y = R.combo(against, mode);
+      out.push([mode, picked, against, x && [x.type, x.rankKey], y && [y.type, y.rankKey], !!x && !!y && R.beats(x, y, mode)]);
+    }
+    return out;
+  });
+  const kinds = new Set(), differ = [];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [mode, picked, against, x, y, beats] of cases) {
+    const p = server.identifyCombo(picked, mode), q = server.identifyCombo(against, mode);
+    if (!same(p && [p.type, p.rankKey], x) || !same(q && [q.type, q.rankKey], y) || (!!p && !!q && server.canBeat(p, q, mode)) !== beats) differ.push([mode, picked, against]);
+    if (p) kinds.add(p.type);
+  }
+  expect(differ).toEqual([]);
+  expect([...kinds].sort()).toEqual(["pair", "pair-sequence", "quad", "sequence", "single", "triple"]);
 });

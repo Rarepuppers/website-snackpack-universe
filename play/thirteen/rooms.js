@@ -122,7 +122,7 @@
     '<div class="climb-center"><div class="climb-label" id="r-tablelabel">Table</div><div class="climb-pile" id="r-tablecards"></div><div class="climb-by" id="r-tableby"></div></div>' +
     '<div class="tc-hand" id="r-hand" aria-label="Your hand"></div></div>' +
     '<div class="th-actions climb-actions"><button class="btn-game btn-game--primary" id="r-play" type="button" disabled>Play</button><button class="btn-game" id="r-pass" type="button" disabled>Pass</button><button class="btn-game" id="r-sort" type="button">Sort</button></div></div>' +
-    '<p class="game-hint" id="r-timer" aria-live="off"></p><p class="game-hint" id="r-hint"></p>' +
+    '<p class="game-hint" id="r-timer" aria-live="off"></p><p class="game-hint" id="r-hint" role="status"></p><div class="sr-only" id="r-news" role="log"></div>' +
     '<div class="th-chat" id="r-chat-log" aria-live="polite"></div>' +
     '<div class="th-quick-chat" role="group" aria-label="Quick chat" id="r-quick"></div>';
   stage.parentNode.insertBefore(panel, stage);
@@ -133,6 +133,7 @@
   var statusEl = el("r-status"), lobbyEl = el("r-lobby"), gameEl = el("r-game"), handEl = el("r-hand");
   var view = null, selected = [], socket = null, retries = 0, closed = false, counted = false, togetherCounted = false;
   var table = window.SnackPackClimb({ table: handEl.parentNode, seats: el("r-opponents"), pile: el("r-tablecards"), hand: handEl, suits: SUIT_SYMBOLS });
+  var stuck = false, refused = false; // nothing beats the table; the server's reason is showing
   var turnKey = "", turnStarted = 0, shownSays = {}, sending = false;
 
   SAYINGS.forEach(function (s) {
@@ -170,7 +171,8 @@
   function seatName(seat) {
     if (seat === view.seat) return "You";
     var w = who(seat);
-    return w.kind === "player" ? w.name : w.name + " " + (seat + 1);
+    // Short for computers, so the seat number always fits at the table.
+    return w.kind === "player" ? w.name : (w.kind === "computer" ? "CPU" : w.name) + " " + (seat + 1);
   }
   function seatLabel(seat) {
     var w = who(seat);
@@ -242,9 +244,32 @@
     else if (view.turn !== before.turn) playSound("tick");
   }
 
+  // The page's own rules, with this player as seat 0. See index.html.
+  var rules = window.SnackPackThirteenRules;
+  function seen(v) {
+    var mode = v.mode || "standard", t = v.table;
+    return { mode: mode, players: [{ hand: v.hand || [] }], lastCombo: t ? rules.combo(t.cards, mode) : null, lastPlayerIdx: t ? (t.seat - v.seat + 4) % 4 : null, isFirstTurn: !!v.firstTurn };
+  }
+  // A word beside whoever just passed or chopped, worked out from what changed.
+  function announce(before) {
+    if (!before || !before.playing || !view.counts || (view.hand || []).length > (before.hand || []).length) return;
+    var was = seen(before), now = seen(view), seat = null, text = "";
+    if (now.lastCombo && was.lastCombo && now.lastCombo.cards[0].id !== was.lastCombo.cards[0].id && rules.chops(now.lastCombo, was.lastCombo)) {
+      seat = view.table.seat; text = "chopped with " + rules.name(now.lastCombo).toLowerCase();
+    } else if (view.playing && ((!view.table && before.table) || view.passed.length > before.passed.length)) {
+      // The last pass clears the table, and that player is no longer listed.
+      seat = view.table ? view.passed.find(function (s) { return before.passed.indexOf(s) < 0; }) : before.turn;
+      text = "passed";
+    }
+    if (seat == null) return;
+    var rel = (seat - view.seat + 4) % 4, chop = text !== "passed";
+    if (chop || rel) table.say(rel, chop ? "Chop!" : "Pass", chop);
+    el("r-news").textContent = seatName(seat) + " " + text + ".";
+  }
+
   function renderGame() {
     if (view.table) {
-      el("r-tablelabel").textContent = view.table.name;
+      el("r-tablelabel").textContent = rules.name(seen(view).lastCombo) || view.table.name;
       el("r-tableby").textContent = "played by " + seatName(view.table.seat).replace("You", "you");
     } else {
       el("r-tablelabel").textContent = "New trick";
@@ -254,8 +279,7 @@
       hand: view.hand || [], pile: view.table ? view.table.cards : [], by: view.table ? (view.table.seat - view.seat + 4) % 4 : null,
       seats: [1, 2, 3].map(function (i) {
         var seat = (view.seat + i) % 4, turn = view.playing && view.turn === seat, passed = view.passed.indexOf(seat) >= 0;
-        // A short name for computers, so the seat number always fits.
-        return { name: who(seat).kind === "computer" ? "💻 CPU " + (seat + 1) : seatLabel(seat), count: view.counts[seat], turn: turn, passed: passed,
+        return { name: seatLabel(seat), count: view.counts[seat], turn: turn, passed: passed,
           note: view.seats[seat] === "joining" ? "joins next deal" : passed ? "passed" : "" };
       })
     });
@@ -269,7 +293,12 @@
       button.setAttribute("aria-pressed", String(pressed));
     });
     var mine = !view.resigned && view.playing && view.turn === view.seat && !view.pending && !sending;
-    el("r-play").disabled = !mine || !selected.length;
+    var picked = (view.hand || []).filter(function (c) { return selected.includes(c.id); }), state = seen(view), advice = rules.coach(state, picked);
+    stuck = mine && rules.stuck(state);
+    el("r-play").disabled = !mine || !advice.valid;
+    el("r-play").textContent = rules.playLabel(mine && advice.valid ? advice.combo : null);
+    el("r-pass").classList.toggle("is-best", stuck);
+    if (mine && !refused) el("r-hint").textContent = advice.why;
     el("r-pass").disabled = !mine || !view.table || view.table.seat === view.seat;
   }
 
@@ -322,7 +351,7 @@
       statusEl.textContent = view.winner === view.seat ? "You win! 🏆 Hand cleared." : seatName(view.winner) + " wins this deal.";
       statusEl.className = "game-status game-status--" + (view.winner === view.seat ? "win" : "lose");
     } else if (!view.playing) statusEl.textContent = view.open ? "Dealing soon. Other online players can join this table." : view.seat === view.host ? "Share the invite link or code, then start when everyone's here." : "Waiting for the host to start.";
-    else if (view.turn === view.seat) statusEl.textContent = view.firstTurn ? "Your move — you have 3♠, lead the round." : view.table ? "Your move — beat it or pass." : "Your move — lead the round.";
+    else if (view.turn === view.seat) statusEl.textContent = view.firstTurn ? "Your move — you have 3♠, lead the round." : stuck ? "Your move — nothing you have beats this. Pass." : view.table ? "Your move — beat it or pass." : "Your move — lead the round.";
     else statusEl.textContent = seatName(view.turn) + " is playing…";
 
     if (view.playing && !togetherCounted) {
@@ -355,11 +384,12 @@
   function receive(next) {
     var before = view;
     // Someone else's chat or reconnection must not wipe the reason a play was refused.
-    if (!before || next.revision !== before.revision || next.turn !== before.turn) el("r-hint").textContent = "";
+    if (!before || next.revision !== before.revision || next.turn !== before.turn) { el("r-hint").textContent = ""; refused = false; }
     view = next;
     sending = false;
     selected = view.playing ? selected.filter(function (id) { return (view.hand || []).some(function (c) { return c.id === id; }); }) : [];
     render();
+    announce(before);
     trackTurn();
     soundChange(before);
   }
@@ -376,6 +406,7 @@
       var message = JSON.parse(event.data);
       if (message.t === "error") {
         el("r-hint").textContent = message.message;
+        refused = true;
         sending = false;
         if (view) syncSelection();
         if (message.fatal) { closed = true; statusEl.textContent = message.message; }
@@ -409,6 +440,8 @@
     var id = card.dataset.id, at = selected.indexOf(id);
     if (at >= 0) selected.splice(at, 1); else selected.push(id);
     playSound("pickup");
+    refused = false;
+    if (view.turn !== view.seat) el("r-hint").textContent = "";
     syncSelection();
   });
   // Keep the picked cards until the server answers, so a refused play can be changed

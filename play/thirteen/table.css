@@ -5,7 +5,17 @@
 
 .th-is-hidden { display: none; }
 /* The daily deal has one set of rules, so there is nothing to choose. */
-.th-featured :is(h3, .seg, p) { display: none; }
+.th-featured > :is(h3, .seg, p) { display: none; }
+/* The win message grows for a moment, wider than a small phone. */
+.game-stage.thirteen-table { overflow-x: clip; }
+.th-name { white-space: nowrap; }
+/* These start a series, so they point onward instead of showing a switch. */
+#t-series-menu .tb-pick::after { content: "›"; width: auto; height: auto; background: none; box-shadow: none; color: var(--ink); font: 400 1.7rem/1 var(--sans); }
+#t-series-menu .tb-pick::before { content: none; }
+#t-series-resume:disabled { display: none; }
+/* Play names the cards you picked, so leave room for the longest name. */
+.thirteen-table .climb-actions .btn-game--primary { min-width: 196px; }
+@media (max-width: 560px) { .thirteen-table .climb-actions .btn-game--primary { flex: 1 1 60%; min-width: 0; } .thirteen-table .climb-actions #t-pass, .thirteen-table .climb-actions #r-pass { flex: 1 1 22%; justify-content: center; } }
 .th-online .tb-icon[aria-label="Restart game"] { display: none; }
 
 .th-practice-banner {

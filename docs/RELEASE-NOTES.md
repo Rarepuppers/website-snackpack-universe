@@ -9,6 +9,7 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 - [Hearts](../play/hearts/) and [Spades](../play/spades/) have a larger table with your hand on it. Hands are dealt in, cards fly to each trick and then to its winner, and passed cards travel across the table. Bidding, passing and round scores now sit in the middle of the table.
 - When every card left can go straight home, a glowing Finish button appears in Solitaire and FreeCell. In Solitaire the cards now fly up one at a time, lowest first.
 - [Pyramid](../play/pyramid/), [Thirteen](../play/thirteen/), [Big Two](../play/big-two/) and [Rummy 500](../play/rummy-500/) have the same large table, full faces, dealing and card movement. Online Thirteen tables use it too.
+- [Thirteen (Tiến Lên)](../play/thirteen/) now explains each moment. Hint suggests a strong play, Play names the cards you picked, and cards that can’t be played say why. Passes and chops show beside the player, and Pass lights up when nothing beats the table. The three-deal series is in the options panel. Online tables have the same help, apart from Hint and the series panel.
 - Table settings in all eleven card games now offer faster animations, four-colour suits and large numbers. A choice made in one game applies to the rest.
 - Eleven card games share one toolbar, table settings and a single control row. FreeCell also gained one-tap moves and a fanned deal.
 - Eight new card backs replace the lattice designs in Solitaire, Spider, TriPeaks and Golf, and are offered in the other card games too.
