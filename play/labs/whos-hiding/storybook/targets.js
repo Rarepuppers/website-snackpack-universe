@@ -11,7 +11,7 @@ export const target = (id, name, clue, points, width=WIDTH, height=HEIGHT) => ({
 });
 
 export const targets = [
-  target(1,'Mabel Crumb','Silver bun, white apron and a basket of rolls.',[[262,389],[283,361],[330,365],[357,394],[350,445],[395,452],[402,505],[357,514],[370,548],[275,554],[262,524]]),
+  target(1,'Granny Crumb','Silver bun, white apron and a basket of rolls.',[[262,389],[283,361],[330,365],[357,394],[350,445],[395,452],[402,505],[357,514],[370,548],[275,554],[262,524]]),
   target(2,'Corgi-on-the-Cob','Orange and cream fur, with corn-cob earmuffs.',[[610,624],[649,599],[648,569],[671,537],[709,533],[747,560],[753,608],[745,641],[738,685],[682,699],[633,690],[610,670]]),
   target(3,'Panda-Cake','Black and white, tucked into a stack of pancakes.',[[590,343],[614,323],[666,323],[689,350],[692,395],[710,425],[690,451],[603,452],[579,429],[583,397]]),
   target(4,'Honey-Beats','Blue cap and broad stripes across his shirt.',[[1350,344],[1370,322],[1418,315],[1463,328],[1479,353],[1466,385],[1478,443],[1456,471],[1477,496],[1451,510],[1405,501],[1365,503],[1350,473],[1359,425],[1342,398]]),

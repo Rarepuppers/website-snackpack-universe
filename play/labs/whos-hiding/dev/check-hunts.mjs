@@ -332,7 +332,7 @@ if (mode==='art') {
   p.on('pageerror',e=>errors.push(e.message));
   const shot=name=>p.screenshot({path:path.join(out,name+'.png')});
   for (const [place,id,labels] of [
-    ['bakery-hills',1,[]],['snackville',3,['Mail bundle','Parade marshal']],['snackville',4,['Tall gift']]
+    ['bakery-hills',1,[]],['snackville',3,['Mail bundle','Major Marzipan']],['snackville',4,['Tall gift']]
   ]) {
     await p.goto(base+'g3a.html?art=1&place='+place+'&hunt='+id);
     await p.waitForFunction(()=>window.WhosHiding?.state().playing);

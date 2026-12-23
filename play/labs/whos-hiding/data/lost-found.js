@@ -10,7 +10,7 @@ const figures=[
   {...base,id:5,kind:'npc',x:6.9,z:.6,head:'beanie',shirt:10},
 ];
 export const practiceClues=[
-  'Find Mabel beside the market stall.',
+  'Find Granny Crumb beside the market stall.',
   'Drag to look right of the bandstand. Find the parcel by the crates.',
   'Look near the hay for corn-cob earmuffs. Hint can show you where to search.',
 ];

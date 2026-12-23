@@ -2,7 +2,7 @@ import { BAKERY_HILLS } from './bakery-hills.js';
 import { HONEY_HARBOUR, CHILLI_RIDGE, SNACKVILLE } from './paid-places.js';
 
 export const PLACES = [
-  {...BAKERY_HILLS,short:'Bakery Hills',host:'Mabel Crumb',hostId:'mabel',cover:'bakery-hills',theme:'harvest-theme'},
+  {...BAKERY_HILLS,short:'Bakery Hills',host:'Granny Crumb',hostId:'mabel',cover:'bakery-hills',theme:'harvest-theme'},
   HONEY_HARBOUR,CHILLI_RIDGE,SNACKVILLE,
 ];
 export const bakery = PLACES[0];

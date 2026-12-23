@@ -15,7 +15,7 @@ export function adventure(id,hunt) {
     const line=blanket && basket ? 'Picnic packed! The apples and blanket are ready.'
       : blanket ? 'Where’s the apple basket in the orchard?'
       : basket || secret('counter-bell') ? 'Find the red-check blanket on the hay wagon.'
-      : 'Help Mabel pack a picnic. Ring the little bell!';
+      : 'Help Granny Crumb pack a picnic. Ring the little bell!';
     return {title,line,earned:blanket && basket,landmarks:['bakery','orchard']};
   }
   if (id==='honey-harbour-grand') {

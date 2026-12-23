@@ -5,7 +5,7 @@ export const scenes = {
     id:'bakery-hills:lost-spoon', place:'bakery-hills', gag:'duckpond', parts:'pondParts', pose:posePond,
     details:['spoon'], completed:'returned', tones:[390,590,1120,1680],
     clue:'What’s shining by the pond?', kidClue:'Something shiny!',
-    short:'Spoon returned!', result:'Spoon returned! Mabel can serve her pie.',
+    short:'Spoon returned!', result:'Spoon returned! Granny Crumb can serve her pie.',
     again:'The spoon is back beside the pie!', picture:'pie',
   },
   jetty: {

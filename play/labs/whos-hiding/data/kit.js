@@ -39,7 +39,7 @@ export const CAST = [
   { id: 'foxy', name: 'Foxy-Lox', clue: 'A red fox in blue overalls with a paintbrush', fur: '#d9572b', belly: '#fff4e8', ears: 'point' },
   { id: 'panda', name: 'Panda-Cake', clue: 'Black-and-white panda with a pancake body', fur: '#f6f3ee', belly: '#ffffff', ears: 'round' },
   { id: 'pork', name: 'Pork-ulele', clue: 'A pink pig with a ukulele', fur: '#f3a3b1', belly: '#fbcdd4', ears: 'flop' },
-  { id: 'mabel', name: 'Mabel Crumb', clue: 'The baker, in a white apron', fur: '#f0c39f', belly: '#ffffff', ears: 'bun' },
+  { id: 'mabel', name: 'Granny Crumb', clue: 'Silver bun and a white apron', fur: '#f0c39f', belly: '#ffffff', ears: 'bun' },
   { id:'comb', name:'Captain Comb', clue:'Navy cap and a honey-gold beard', fur:'#dba676', belly:'#385c70', ears:'host' },
   { id:'pepper', name:'Pepper Pete', clue:'Striped waistcoat and a tiny chilli brooch', fur:'#c58e66', belly:'#7f4a52', ears:'host' },
   { id:'pam', name:'Postie Pam', clue:'Blue postal cap and a red satchel', fur:'#a96d50', belly:'#617b9b', ears:'host' },

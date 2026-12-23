@@ -957,7 +957,8 @@ function showSkins(tab = "rim") {
       <button type="button" data-skin-tab="face" aria-pressed="${tab === "face"}">Face</button>
     </div>
     ${tab === "rim" ? `<div class="skin-grid">${rimTiles()}</div>` :
-      `${eyesVisible() ? "" : '<p class="how">Mascot eyes are off in Settings.</p>'}
+      `<p class="how">Meet Gulp, the very polite hole. Pick a face to wear.</p>
+       ${eyesVisible() ? "" : '<p class="how">Mascot eyes are off in Settings.</p>'}
        <ul class="skin-grid face-grid">${faceTiles()}</ul>`}
     <div class="actions"><button class="btn primary" id="skin-done">Done</button></div>`);
   sheet.querySelectorAll("[data-skin-tab]").forEach(button => button.addEventListener("click", () => {

@@ -58,7 +58,7 @@ const server=http.createServer((q,r)=>{
       const {x,y}=await pointOn(card,chapter);
       await page.touchscreen.tap(x,y);
     }
-    await page.getByRole('button',{name:/Mabel Crumb/}).tap();
+    await page.getByRole('button',{name:/Granny Crumb/}).tap();
     assert.match(await page.locator('#notice').textContent(),/Silver bun/);
     await page.locator('#hint').tap();
     assert.ok(await page.locator('#region').isVisible());

@@ -31,9 +31,9 @@ function catalog(place){
   return list;
 }
 function category(name){
-  if(/^(Mabel|Corgi|Panda|Honey-Beats|Captain Comb|Foxy|Pork-)/.test(name))return 1;
-  if(/goose|gull|cat$|goat|rooster|pup|rabbit|sheepdog|piglet|horse|birds/i.test(name))return 3;
-  if(/carrier|seller|judge$|painter|angler|violinist|champion|drummer|picker|passengers|dancer|helper|shearer|child|watcher|tender|brass|twins|rider|guard|shepherd/i.test(name))return 2;
+  if(/^(Granny|Corgi|Panda|Honey-Beats|Captain Comb|Foxy|Pork-)/.test(name))return 1;
+  if(/goose|Tuppence|Nana Naan|gull|cat$|goat|rooster|pup|rabbit|sheepdog|piglet|horse|birds/i.test(name))return 3;
+  if(/^Judge |^Major |carrier|seller|judge$|painter|angler|violinist|champion|drummer|picker|passengers|dancer|helper|shearer|child|watcher|tender|brass|twins|rider|guard|shepherd/i.test(name))return 2;
   return 4;
 }
 export function rowsFor(index,save,book,slot){
