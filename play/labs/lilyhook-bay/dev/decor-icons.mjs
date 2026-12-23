@@ -1,4 +1,4 @@
-// Bake the live models at menu scale once. Never render thirty thumbnails on first edit.
+// Bake the live models at menu scale once. Shipped icons stay as they are unless you pass --all. Never render thirty thumbnails on first edit.
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -31,6 +31,10 @@ try {
     }
     return icons
   })
-  if(Object.keys(icons).length!==30)throw Error('Check decoration catalogue')
+  if(!process.argv.includes('--all')){
+    const shipped=JSON.parse(fs.readFileSync(path.join(root,'assets/decor-icons.js'),'utf8').match(/=(\{.*\});/s)[1])
+    Object.assign(icons,shipped)
+  }
+  if(Object.keys(icons).length!==32)throw Error('Check decoration catalogue')
   fs.writeFileSync(path.join(root,'assets/decor-icons.js'),'window.LilyhookDecor='+JSON.stringify(icons)+';\n')
 } finally {await browser.close()}

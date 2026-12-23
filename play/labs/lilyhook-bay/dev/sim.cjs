@@ -153,9 +153,10 @@ if (mode === "free") {
   for (const [w, d] of Object.entries(BB.RELIC_DECO)) decoSources[d] = `relics:${w}`;
   for (const [n, d] of Object.entries(BB.DAILY_REWARDS)) decoSources[d] = `daily:${n}`;
   decoSources.pebbles = "guide:lily";
+  for (const [k, s] of Object.entries(BB.SPOTS)) if (s.reward) decoSources[s.reward] = `spot:${k}`;
   for (const d of BB.DECOS) if (decoSources[d.id] !== d.from) fail(`deco ${d.id} from ${d.from} but given by ${decoSources[d.id]}`);
   const sets = {}; BB.DECOS.forEach((d) => { sets[d.set] = (sets[d.set] || 0) + 1; });
-  if (Object.values(sets).some((n) => n !== 5) || BB.DECOS.length !== 30) fail("decoration sets " + JSON.stringify(sets));
+  if (Object.values(sets).some((n) => n < 5) || BB.DECOS.length !== 32) fail("decoration sets " + JSON.stringify(sets));
   const lures = new Set(Object.values(BB.ORDERS).flat().map((o) => o.lure).filter(Boolean));
   if (lures.size !== 6) fail("lures earned " + [...lures]);
   for (const s of BB.SPECIES) {
@@ -185,6 +186,6 @@ if (mode === "free") {
   const saved=BB.migrateSave(JSON.parse(JSON.stringify(upgraded)));
   if(saved.tank!=="abyss" || saved.frame!=="lily" || !saved.tanks.abyss.fish[0]?.rare ||
      saved.orders.lily!==6 || saved.pearls!==4321 || saved.settings.sound)fail("Lost v3 progress");
-  if (!failed) console.log(`data OK: 40 fish, 24 orders, 30 decorations in ${Object.keys(sets).length} sets, 6 lures, daily spots, v1–v3 save migration`);
+  if (!failed) console.log(`data OK: 40 fish, 24 orders, 32 decorations in ${Object.keys(sets).length} sets, 6 lures, daily spots, v1–v3 save migration`);
 }
 if (failed) process.exit(1);

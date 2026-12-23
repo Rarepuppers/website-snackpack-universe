@@ -983,6 +983,34 @@ export function createRenderer(canvas, opts = {}) {
       case "kelp": for (let i = 0; i < 4; i++) add(new THREE.PlaneGeometry(0.18, 1.4 + i * 0.2), std(c, { side: THREE.DoubleSide }), (i - 1.5) * 0.15, 0.7 + i * 0.1, 0, 0, i * 0.7); break;
       case "pile": for (let i = 0; i < 7; i++) add(new THREE.IcosahedronGeometry(0.13 + (i % 3) * 0.04, 0), std(c, { flatShading: true, roughness: id === "seaglass" ? 0.15 : 0.7 }), Math.cos(i * 2.4) * 0.3 * (i % 2 + 0.5), 0.1 + (i > 4 ? 0.15 : 0), Math.sin(i * 2.4) * 0.25); break;
       case "rock": add(new THREE.DodecahedronGeometry(0.45, 0), std(id === "starfish" ? "#8d9a8f" : c, { flatShading: true }), 0, 0.3, 0); if (id === "starfish") for (let k = 0; k < 5; k++) add(new THREE.ConeGeometry(0.06, 0.22, 4), M, Math.cos(k * 1.256) * 0.11, 0.72, 0.25 + Math.sin(k * 1.256) * 0.11, Math.PI / 2, 0, k * 1.256 - Math.PI / 2); break;
+      case "boulder": {
+        const moss = std("#7f9f4e", { roughness: 1 });
+        for (const [x, y, z, w, h, t] of [[-0.08, 0.3, 0, 0.5, 0.36, 0.38], [0.36, 0.17, 0.12, 0.25, 0.2, 0.22], [-0.45, 0.11, 0.18, 0.17, 0.13, 0.16]]) {
+          const stone = add(new THREE.IcosahedronGeometry(1, 2), t === 0.22 ? std("#a79c84") : M, x, y, z); stone.scale.set(w, h, t);
+          add(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, 1.05), moss, x, y + 0.012, z).scale.set(w * 1.03, h * 1.03, t * 1.03);
+        }
+        for (let i = 0; i < 7; i++) add(new THREE.SphereGeometry(0.06, 7, 5), std(["#d8b48c", "#8fa1a0", "#c98d6a"][i % 3]), -0.6 + i * 0.2, 0.03, 0.33 + (i % 2) * 0.07).scale.set(1.2, 0.6, 1);
+        break;
+      }
+      case "coralarch": {
+        // Weathered limestone, thicker at the feet, with coral on its shoulders.
+        const rock = std("#b79a86", { flatShading: true }), pale = std("#cdb29a", { flatShading: true });
+        for (let i = 0; i <= 16; i++) {
+          const a = i / 16 * Math.PI, foot = Math.abs(Math.cos(a)), w = 0.15 + 0.12 * foot * foot + 0.03 * Math.sin(i * 5);
+          const m = add(new THREE.DodecahedronGeometry(1, 1), i % 3 ? rock : pale, Math.cos(a) * 0.56 + 0.03 * Math.sin(i * 3), 0.08 + Math.sin(a) * 0.74, 0.04 * Math.cos(i * 4), i, i * 2, 0);
+          m.scale.set(w * 1.1, w, w * 1.15);
+        }
+        const tones = [M, std("#f4b860"), std("#a98bd6"), std("#f3a9a0")];
+        for (const [a, n, t, z] of [[0.35, 4, 0, 0.16], [0.95, 5, 1, 0.08], [1.5, 5, 0, -0.04], [2.05, 4, 2, 0.1], [2.75, 5, 3, 0.17]]) {
+          const x = Math.cos(a) * 0.62, y = 0.12 + Math.sin(a) * 0.86;
+          for (let k = 0; k < n; k++) {
+            const lean = (k - (n - 1) / 2) * 0.32, tall = 0.2 + 0.05 * (k % 2);
+            add(new THREE.CylinderGeometry(0.022, 0.04, tall, 6), tones[t], x + Math.sin(lean) * tall * 0.5, y + Math.cos(lean) * tall * 0.5, z, 0, 0, -lean);
+            add(new THREE.SphereGeometry(0.035, 7, 5), tones[t], x + Math.sin(lean) * tall, y + Math.cos(lean) * tall, z);
+          }
+        }
+        break;
+      }
       case "castle": add(new THREE.BoxGeometry(0.8, 0.5, 0.6), M, 0, 0.25, 0); for (const x of [-0.35, 0.35]) { add(new THREE.CylinderGeometry(0.14, 0.16, 0.85, 8), M, x, 0.42, 0); add(new THREE.ConeGeometry(0.18, 0.25, 8), std("#e5683f"), x, 0.97, 0); } break;
       case "chest": add(new THREE.BoxGeometry(0.8, 0.45, 0.5), M, 0, 0.23, 0); add(new THREE.CylinderGeometry(0.25, 0.25, 0.8, 10, 1, false, 0, Math.PI), M, 0, 0.45, 0, 0, 0, Math.PI / 2); add(new THREE.SphereGeometry(0.08, 8, 6), std("#f2c94a", { metalness: 0.8, roughness: 0.3 }), 0, 0.5, 0.26); break;
       case "anchor": add(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), M, 0, 0.55, 0); add(new THREE.TorusGeometry(0.38, 0.05, 6, 14, Math.PI), M, 0, 0.42, 0, 0, 0, Math.PI); add(new THREE.TorusGeometry(0.1, 0.03, 6, 10), M, 0, 1.12, 0); break;

@@ -52,19 +52,21 @@ assert(watchPuffer(near,.5));
 s.casts=5;
 for(let i=1;i<=12;i++)assert.equal(offer(s,.9),i===12);
 for(const id of Object.keys(requests)){
-  const g={water:B.WATER_BY_ID[id],caught:[{},{}],calmPass:id==="kelp",deepest:4,scale:5};
+  const spot=B.SPOTS[id];
+  const g={water:B.WATER_BY_ID[spot?.water||id],spot:spot?id:undefined,caught:[{},{home:3}],calmPass:id==="kelp",deepest:4,scale:5,
+    observed:id==="reef",sighting:{kind:"cleaner"}};
   visits(s).active=id;
   s=roundtrip(s);
   assert.equal(resolveTrip(s,g,"today"),requests[id]);
   assert(!resolveTrip(s,g,"today"));
 }
-assert.equal(Object.keys(visits(roundtrip(s)).cards).length,4);
+assert.equal(Object.keys(visits(roundtrip(s)).cards).length,6);
 assert(!offer(s,.01));
 s=B.freshSave();visits(s).active="lily";
 const trip={water:B.WATERS[0],caught:[{}]};
 for(let i=0;i<3;i++)assert(!resolveTrip(s,trip,"today"));
 assert(resolveTrip(roundtrip(s),trip,"today"));
-console.log("PASS 2,000 cast pairs, bonus chase and gear gate, puffer recovery, four requests, fallback and save migration");
+console.log("PASS 2,000 cast pairs, bonus chase and gear gate, puffer recovery, six requests, fallback and save migration");
 
 for(let seed=1;seed<=100;seed++){
   const rand=B.mulberry32(seed),s=B.freshSave();

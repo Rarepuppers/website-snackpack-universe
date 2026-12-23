@@ -166,9 +166,16 @@
   // Optional side spots use their parent water for progression and tank access.
   var SPOTS = {
     inlet:{water:"lily",name:"Reed Inlet",fish:["stickleback","dace"]},
-    reef:{paid:true,water:"kelp",name:"Coral Atoll",fish:["clown","tang","butterfly","goby"]},
-    river:{paid:true,water:"lily",name:"River Bend",fish:["sockeye"]}
+    reef:{paid:true,water:"kelp",name:"Coral Atoll",fish:["clown","tang","butterfly","goby","hawkfish","parrotfish"],reward:"coralarch"},
+    river:{paid:true,water:"lily",name:"River Bend",fish:["trout","sockeye","grayling","sturgeon"],reward:"riverboulder"}
   };
+  // One side-spot fish visits each cast. Rarer fish take fewer turns.
+  const TURNS={common:3,uncommon:2,rare:1};
+  // The spot reward still to give, once every fish there is in the Book.
+  function spotReward(save,key){
+    const s=SPOTS[key];
+    return s && s.reward && !save.decos[s.reward] && s.fish.every(id=>save.guide[id]) ? s.reward : null;
+  }
   function spotOpen(save,key,full){
     if(typeof key!=="string" || !Object.hasOwn(SPOTS,key))return false;
     return SPOTS[key].paid ? !!full : guideCount(save,"lily")>=5;
@@ -208,6 +215,11 @@
   resident("reef","butterfly","Sunspot Butterflyfish","uncommon",6,14,1.19,1.12,.59,"#ffcd34","#fff9cf","#36213d","round","The spot near the tail looks like an extra eye.");
   resident("reef","goby","Pebble Goby","common",12,18,1,.98,.26,"#c58759","#ffeaca","#643e38","round","Watch for the eyes at the cave mouth.");
   resident("river","sockeye","Sockeye Salmon","uncommon",8,17,1.65,2.05,.31,"#d34442","#f59273","#406249","fork","Wait downstream of the boulder for a dash into the current.");
+  resident("river","trout","Speckled Trout","common",4,14,1.2,1.9,.31,"#9c9a4e","#fff0c9","#4a3426","fork","Rests in the calm water behind a boulder, then darts across.");
+  resident("river","grayling","Silver Grayling","uncommon",6,20,1.3,1.35,.28,"#8fa9bd","#f3f7ee","#7a4f8c","fork","Look for a tall fin, raised like a sail.");
+  resident("river","sturgeon","River Sturgeon","rare",20,38,2.2,.85,.2,"#8b9384","#fbf3dd","#efe3b8","fork","Feels for food along the gravel with four little whiskers.");
+  resident("reef","hawkfish","Longnose Hawkfish","uncommon",5,15,1.1,1.05,.27,"#fff3e6","#ffffff","#d8322f","round","Perches on coral, then hops to the next branch.");
+  resident("reef","parrotfish","Reef Parrotfish","rare",10,20,1.55,1,.43,"#1fae9f","#8fe3cf","#ee6f9f","round","Nibbles algae from the rock and leaves little puffs of sand.");
 
   /* Each water's palette drives the renderer until Codex art lands. */
   var WATERS = [
@@ -308,11 +320,13 @@
     D("footbridge", "Little Footbridge", "pond", "arch", "#b07a4a", "order:lily:3"),
     D("mossylog", "Mossy Log", "pond", "log", "#7a5236", "order:lily:4"),
     D("pierlamp", "Pier Lamp", "pond", "lamp", "#ffe3a0", "order:lily:5"),
+    D("riverboulder", "River Boulder", "pond", "boulder", "#8d968f", "spot:river"),
     D("kelptuft", "Kelp Tuft", "kelp", "kelp", "#3f8a3a", "order:kelp:0"),
     D("seaglass", "Sea Glass Pile", "kelp", "pile", "#8fd8c8", "order:kelp:1"),
     D("starfish", "Starfish Rock", "kelp", "rock", "#e5683f", "order:kelp:3"),
     D("sandcastle", "Sand Castle", "kelp", "castle", "#e0c890", "order:kelp:4"),
     D("clams", "Clam Bed", "kelp", "pile", "#d8c0e0", "daily:3"),
+    D("coralarch", "Coral Arch", "kelp", "coralarch", "#ee8f7e", "spot:reef"),
     D("chest", "Treasure Chest", "galleon", "chest", "#9c6a3e", "order:kelp:5"),
     D("anchor", "Old Anchor", "galleon", "anchor", "#5a6068", "relics:kelp"),
     D("wheel", "Ship's Wheel", "galleon", "wheel", "#b07a4a", "relics:lily"),
@@ -732,13 +746,20 @@
     sideSpot(g,o,id);
     if(!g.bank)planRun(g,o,id);
     planTactic(g,o);
+    // Cleaner shrimp are scenery with their own roll. A request always finds one.
+    if(g.spot==="reef" && !g.tactic && (o.request || !g.sighting)){
+      var station=mulberry32(hashSeed("station:"+o.seed));
+      if(o.request || station()<.18)g.sighting={kind:"cleaner",depth:g.limit*(.5+.3*station()),side:station()<.5?-1:1};
+    }
     return g;
   }
 
   function sideSpot(g,o,id){
     var spot=SPOTS[o.spot];
     if(!spot || spot.water!==g.water.id)return;
-    var rng=mulberry32(hashSeed("bank:"+o.seed)),key=spot.fish[Math.floor(rng()*spot.fish.length)],s=BY_ID[key];
+    var rng=mulberry32(hashSeed("bank:"+o.seed)),near=spot.fish.map(id=>BY_ID[id]).filter(s=>s.min<g.limit*g.scale),
+      s=pick(rng,near,f=>spot.paid?TURNS[f.rarity]:1),key=s.id;
+    g.spot=o.spot;
     var d=(s.min+(Math.min(g.limit*g.scale,s.max)-s.min)*(.2+.6*rng()))/g.scale;
     if(d>g.limit)return;
     var f=makeFish(g,rng,id,s,d);
@@ -889,10 +910,17 @@
   function moveFish(g, f, dt, slow) {
     if(tacticStep(g,f,dt))return;
     if(f.home!=null){
-      var sign=Math.sign(f.home),span={clown:1.2,goby:.65,sockeye:5.5,tang:5.9,stickleback:1.5}[f.sp]||4;
+      var sign=Math.sign(f.home),span={clown:1.2,goby:.65,sockeye:5.5,tang:5.9,stickleback:1.5,trout:5,grayling:5.2,sturgeon:5.8,hawkfish:3.2,parrotfish:5}[f.sp]||4;
       var u=(g.t-(f.departed||0))*f.speed/span;
       var progress=(1-Math.cos(u*2))*.5;
       if(f.sp==="sockeye")progress=Math.pow(progress,3);
+      if(f.sp==="trout")progress=Math.pow(progress,4);
+      // Rest on each perch, then move on.
+      var stops={hawkfish:4,parrotfish:3}[f.sp];
+      if(stops){
+        var leg=Math.min(progress*stops,stops-.0001),part=clamp((leg%1-.3)/.7,0,1);
+        progress=(Math.floor(leg)+part*part*(3-2*part))/stops;
+      }
       var next=f.home-sign*span*progress;
       if(f.exitOffset)next+=f.exitOffset*Math.max(0,1-(g.t-f.departed)/.3);
       if(Math.abs(next-f.x)>.00001)f.dir=Math.sign(next-f.x);
@@ -1250,7 +1278,7 @@
     STEP: STEP, RULES_VERSION: RULES_VERSION, HALF: HALF, HOOK_R: HOOK_R, SLICE: SLICE,
     FINDS:FINDS, LETTERS:LETTERS, bankFind:bankFind,
     BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
-    TRIPS, TRIP_CASTS, remaining, activeTrip, tripGear, spotOpen, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
+    TRIPS, TRIP_CASTS, remaining, activeTrip, tripGear, spotOpen, spotReward, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
     LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,
     DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, FRAMES: FRAMES, FRAME_BY_ID: FRAME_BY_ID, DAILY_REWARDS: DAILY_REWARDS,
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,
