@@ -44,19 +44,21 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 
 Compared by playing [their Thirteen](https://mygamecloset.com/thirteen) at desktop and phone size. Ours already has more to play: online tables, eight lessons, eight challenges, a daily deal, a three-deal series and two rule sets. Theirs explains each moment better. Do this before step 5, because Thirteen is our strongest search game.
 
+T1 to T5 and the name were built on 23 December. T6 is next for Thirteen.
+
 | # | Change | Decision | Done when |
 | --- | --- | --- | --- |
-| T1 | Rename "Show legal move" to Hint and suggest a good play. Today it offers the first legal match | Accept | It suggests what the Sharp computer would play, and never breaks a pair or run when an equal play exists |
-| T2 | Play button names the selection, such as "Play 3-card run". An invalid selection says why | Accept | Every play type and the common mistakes have a label or reason |
-| T3 | Say "Nothing beats this" and highlight Pass when there is no legal reply | Accept | Shown without pressing Hint, in practice and online. Never passes for the player |
-| T4 | Announce chops and passes beside the player who made them | Accept | Readable at Fast speed and by screen readers |
-| T5 | Move the three-deal series into the options panel | Accept | Chosen beside level and rules. Old saves still open |
+| T1 | Rename "Show legal move" to Hint and suggest a good play instead of the first legal match | Done | It suggests what the Sharp computer would play, including passing to save strong cards. That avoids breaking pairs, triples and fours. It does not weigh up breaking a run |
+| T2 | Play button names the selection, such as "Play 3-card run". An invalid selection says why | Done | Every play type and the common mistakes have a label or reason |
+| T3 | Say "Nothing beats this" and highlight Pass when there is no legal reply | Done | Shown without pressing Hint, solo and online. Never passes for the player. Lessons and challenges leave it out, because spotting it is part of the exercise |
+| T4 | Announce chops and passes beside the player who made them | Done | Readable at Fast speed and by screen readers |
+| T5 | Move the three-deal series into the options panel | Done | Chosen beside level and rules. Old saves still open |
 | T6 | SnackPack characters with names instead of CPU 1, 2 and 3 | Accept, second release | Uses existing character art. Online players keep their own names |
 | T7 | Two or three players against the computer | Hold | Changes the deal, the opening rule and computer balance. Reconsider if players ask |
 | T8 | Best of 5, custom matches, start screen, music, novelty tables | Reject | The series covers matches. The rest adds choices before play without evidence of demand |
 | T9 | Their pile in the corner, single-row phone hand | Reject | Our pile is central and our two rows show more of each card |
 
-**The name.** Accept Tiến Lên as a visible second name, not the lead. Heading "Thirteen (13) · Tiến Lên", title bar "Thirteen · Tiến Lên", hub tile "Thirteen (Tiến Lên)". Keep the page title and address: the title already has the name, and changing it would spoil the search comparison. Keep the plain spelling "Tien Len" in the text, since that is what people type. Between 21 November and 20 December, searches naming Tien Len brought at least 14 of the page's 96 clicks. "13" and "thirteen" searches bring more views.
+**The name.** Done. Tiến Lên is a visible second name, not the lead. Heading "Thirteen (13) · Tiến Lên", title bar "Thirteen · Tiến Lên", hub tile "Thirteen (Tiến Lên)". Keep the page title and address: the title already has the name, and changing it would spoil the search comparison. Keep the plain spelling "Tien Len" in the text, since that is what people type. Between 21 November and 20 December, searches naming Tien Len brought at least 14 of the page's 96 clicks. "13" and "thirteen" searches bring more views.
 
 **Brain Games apps.** Accept the feel, reject a straight copy. The website is HTML and the apps are React Native, so movement must be rebuilt. The apps already have the lit tables and card backs. Vol 2 Thirteen already has movement, lessons, challenges, speed and Suggest. From reading the code, not from playing on a phone:
 
