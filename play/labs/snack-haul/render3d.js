@@ -2943,7 +2943,9 @@ export class World3D {
   updateCamera(game, blend) {
     const p = this.pose(game.truck), v = game.truck.getLinearVelocity();
     const speed = v.length();
-    const tx = p.x + 1.4 + v.x * 0.24, ty = p.y + 0.9;
+    // Ease ahead through the unloading zone so whoever waits by the door is in the shot.
+    const lead = this.depotDoor ? Math.min(3.6, (p.x - game.terrain.zoneStart) * 0.6, (this.depotDoor.door.position.x - p.x - 5) * 0.75) : 0;
+    const tx = p.x + 1.4 + v.x * 0.24 + Math.max(0, lead), ty = p.y + 0.9;
     this.camX += (tx - this.camX) * blend;
     this.camY += (ty - this.camY) * Math.min(1, blend * 1.4);
     this.zoomOut += (speed * 0.42 - this.zoomOut) * blend * 0.5;
