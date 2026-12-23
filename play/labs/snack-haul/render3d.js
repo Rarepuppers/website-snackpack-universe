@@ -2182,9 +2182,9 @@ export class World3D {
       if (shift && !guide) figure.add(workUniform(id));
       // Leave the guide's full walk clear. At medium quality keep the depot worker in view.
       const near = i === (customer ? 2 : 1);
-      const x = doorway.x - (guide ? .35 : near ? 3.65 : .7);
-      const z = doorway.z + (guide ? 1.52 : near ? 3.4 : -3.4);
-      const ground = SH.heightAt(game.terrain, x);
+      const x = doorway.x - (guide ? .35 : near ? 3.65 : .55);
+      const z = doorway.z + (guide ? 1.52 : near ? 3.4 : -4.15);
+      const ground = guide || near ? SH.heightAt(game.terrain, x) : this.surface(x, z);
       figure.position.set(x, ground, z);
       this.scene.add(figure);
       this.crowd.push({ figure, arms: ["arm_l", "arm_r"].map((name) => figure.getObjectByName(name)),
