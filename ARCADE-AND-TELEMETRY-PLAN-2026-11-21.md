@@ -61,6 +61,8 @@ T1 to T6 and the name were built on 23 December.
 
 **The name.** Done. Tiến Lên is a visible second name, not the lead. Heading "Thirteen (13) · Tiến Lên", title bar "Thirteen · Tiến Lên", hub tile "Thirteen (Tiến Lên)". Keep the page title and address: the title already has the name, and changing it would spoil the search comparison. Keep the plain spelling "Tien Len" in the text, since that is what people type. Between 21 November and 20 December, searches naming Tien Len brought at least 14 of the page's 96 clicks. "13" and "thirteen" searches bring more views.
 
+**Update, 23 December.** Card movement is on main for ten app games: Solitaire, FreeCell, Hearts, Spades, TriPeaks, Gin Rummy, Golf Solitaire, Rummy 500, Spider and Pyramid. App Thirteen has T1, T3 and named chops. Mark asked for this ahead of the order below. Nothing is in a store build. Four-colour suits, faster animations and a phone check remain. The website's card games also have a win celebration; matching it in the apps comes later.
+
 **Brain Games apps.** Accept the feel, reject a straight copy. The website is HTML and the apps are React Native, so movement must be rebuilt. The apps already have the lit tables and card backs. Vol 2 Thirteen already has movement, lessons, challenges, speed and Suggest. From reading the code, not from playing on a phone:
 
 | Order | Volume | Work |

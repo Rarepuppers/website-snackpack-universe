@@ -700,6 +700,7 @@
     try { localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
     showRecord();
     if (gs.winner !== 0) return;
+    sound("win");
     wins++; winsEl.textContent = wins;
     try { localStorage.setItem("sp_big_two_wins", String(wins)); } catch (e) {}
     if (window.SnackPack) window.SnackPack.celebrate({

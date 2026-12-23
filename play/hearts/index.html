@@ -735,6 +735,7 @@ function sharpHeartsPlay(state, moves) {
       setStatus(won ? "You win with " + st.totals[0] + " points! 🎉" : nameOf(st.winner) + " wins with " + st.totals[st.winner] + ". You finished on " + st.totals[0] + ".", won ? "win" : "lose");
       render();
       if (resume) resume.clear();
+      if (won && window.SnackPackAudio) window.SnackPackAudio.play("win");
       if (won && window.SnackPack) window.SnackPack.celebrate({ title: "You won at Hearts! 🎉", body: "Lowest score: " + st.totals[0] + ". We build these calm, ad-free games as a tiny studio. A small tip helps, or grab the free app for Spades, Euchre and more, offline." });
       if (won && window.SnackPackShare) window.SnackPackShare.result({ game: "Hearts", puzzle: daily ? dailyNumber() : undefined, headline: "Won on " + level[0].toUpperCase() + level.slice(1) + " with " + st.totals[0] + " points", stats: [st.round + " rounds"] });
     }

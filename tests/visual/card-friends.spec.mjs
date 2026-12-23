@@ -31,9 +31,10 @@ for (const slug of games) {
       if (withPlayers[slug]) await expect.poll(async () => (await seats.allTextContents()).sort()).toEqual(names.slice(0, withPlayers[slug]).sort());
       await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-court]")).getPropertyValue("--friend").includes("card-friends"));
       const inspect = () => page.evaluate(async () => {
-        const seen = [...document.querySelectorAll("[data-court]")].filter((el) => el.checkVisibility());
-        const urls = new Set(seen.map((el) => getComputedStyle(el.matches(".cf-court") ? el.firstElementChild : el).backgroundImage.match(/url\("([^"]+)/)?.[1]));
+        const visible = () => [...document.querySelectorAll("[data-court]")].filter((el) => el.checkVisibility());
+        const urls = new Set(visible().map((el) => getComputedStyle(el.matches(".cf-court") ? el.firstElementChild : el).backgroundImage.match(/url\("([^"]+)/)?.[1]));
         const loads = await Promise.all([...urls].map((u) => { const i = new Image(); i.src = u; return i.decode().then(() => true, () => false); }));
+        const seen = visible(); // a game may have redrawn its cards while those loaded
         // The rank and at least one suit stay readable on every picture card.
         const suitless = seen.filter((el) => {
           const card = el.closest(".fc-card, .sol-card, .spi-card, .tp-card, .gs-card, .py-card, .py-under, .tc-card");
