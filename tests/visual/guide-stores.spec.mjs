@@ -65,7 +65,7 @@ for(const [slug,device] of [['table-tennis','Android'],['connect-4','iPhone']]) 
   });
 }
 
-test('the Thirteen guide opens the multiplayer chooser without joining a table', async ({page}) => {
+test('the Thirteen guide opens the multiplayer chooser without joining a table', { tag: "@game-thirteen" }, async ({page}) => {
   await page.goto('/guides/thirteen-tien-len-rules/');
   await page.getByRole('link', {name: 'Play with friends', exact: true}).click();
   await expect(page).toHaveURL(/\/play\/thirteen\/#online$/);

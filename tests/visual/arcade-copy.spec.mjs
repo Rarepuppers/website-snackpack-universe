@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 // Thirteen's table label built "<name> leads" from the player's name, so when
 // the human opened a round it read "You leads" (and "played by You").
 
-test("Thirteen says 'You lead' when the player opens the deal", async ({ page }) => {
+test("Thirteen says 'You lead' when the player opens the deal", { tag: "@game-thirteen" }, async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.999; });
   await page.goto("/play/thirteen/", { waitUntil: "load" });
   await expect(page.locator("#t-status")).toContainText("open with a play that includes 3♠");
@@ -105,7 +105,7 @@ test("Flag Frenzy moves legacy progress into the sp_ namespace", async ({ page }
 // lowest rank, a CPU holding the 3 of spades therefore opened with a 2 — the
 // rules say the opening play must include the 3 of spades. Deal Classic games
 // that put the 3 of spades in different CPU seats and check their opening plays.
-test("Thirteen Classic: a CPU's opening play includes the 3 of spades", async ({ page }) => {
+test("Thirteen Classic: a CPU's opening play includes the 3 of spades", { tag: "@game-thirteen" }, async ({ page }) => {
   await page.addInitScript(() => {
     window.__testDealRandom = 0.999;
     Math.random = () => window.__testDealRandom;

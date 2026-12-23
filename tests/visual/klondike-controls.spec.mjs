@@ -3,7 +3,7 @@ import { openOptions } from "./helpers/options.mjs";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-test("Klondike moves once, undoes, and remembers manual selection", async ({page}) => {
+test("Klondike moves once, undoes, and remembers manual selection", { tag: "@game-solitaire" }, async ({page}) => {
   await page.goto("/play/solitaire/?deal=2167");
   const columns = page.locator("#sol-tableau-row .sol-pile");
   const first = columns.first().locator(".sol-card");
@@ -27,7 +27,7 @@ test("Klondike moves once, undoes, and remembers manual selection", async ({page
   await expect(page.locator("#sol-moves")).toHaveText("1");
 });
 
-test("Klondike leaves ambiguous kings selected and undoes the entire finish", async ({page}) => {
+test("Klondike leaves ambiguous kings selected and undoes the entire finish", { tag: "@game-solitaire" }, async ({page}) => {
   await page.goto("/play/solitaire/");
   await page.locator('#sol-stock [data-act="draw"]').tap();
   await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
@@ -67,7 +67,7 @@ test("Rummy 500 prevents immediately discarding a pickup", async ({page}) => {
 });
 
 for (const width of [320,375,390,430,1280]) {
-  test("Klondike board and cancelled drag at " + width, async ({page}) => {
+  test("Klondike board and cancelled drag at " + width, { tag: "@game-solitaire" }, async ({page}) => {
     await page.setViewportSize({width,height:800});
     await page.goto("/play/solitaire/?deal=2167");
     const columns = page.locator("#sol-tableau-row .sol-pile");
@@ -88,7 +88,7 @@ for (const width of [320,375,390,430,1280]) {
   });
 }
 
-test("Klondike Draw 3 recycle retains order and counts the first draw only once", async ({page}) => {
+test("Klondike Draw 3 recycle retains order and counts the first draw only once", { tag: "@game-solitaire" }, async ({page}) => {
   await page.addInitScript(() => { window.SP_EVENTS_DEBUG = [] });
   await page.goto("/play/solitaire/?deal=2167");
   await openOptions(page);

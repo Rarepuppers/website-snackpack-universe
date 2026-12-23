@@ -1,3 +1,4 @@
+import { cardGames } from "./helpers/card-scope.mjs";
 import { test, expect } from "@playwright/test";
 
 // The daily hub is a retention surface, and a card that 404s or opens a game
@@ -5,7 +6,7 @@ import { test, expect } from "@playwright/test";
 // picross all had working, deterministic daily puzzles that the hub simply did
 // not link — three free entries nobody could find.
 
-test("daily hub: every card reaches a working daily puzzle", async ({ page }) => {
+test("daily hub: every card reaches a working daily puzzle", { tag: ["@game-thirteen", "@game-solitaire"] }, async ({ page }) => {
   await page.goto("/play/daily/", { waitUntil: "load" });
   const cards = await page.evaluate(() =>
     [...document.querySelectorAll(".dl-card")].map((a) => ({
@@ -17,7 +18,11 @@ test("daily hub: every card reaches a working daily puzzle", async ({ page }) =>
   expect(cards.length).toBeGreaterThan(14);
 
   const bad = [];
+  for (const game of cardGames ?? []) {
+    expect(cards.filter(c => c.game === game), game + " daily link").toHaveLength(1);
+  }
   for (const c of cards) {
+    if (cardGames && !cardGames.includes(c.game)) continue;
     const errors = [];
     const onErr = (e) => errors.push(String(e));
     page.on("pageerror", onErr);

@@ -41,7 +41,7 @@ for (const width of [320,390,1280]) {
   });
 }
 
-test("Klondike Daily uses a verified seed for both draws and keeps free play separate", async ({page})=>{
+test("Klondike Daily uses a verified seed for both draws and keeps free play separate", { tag: "@game-solitaire" }, async ({page})=>{
   await page.goto("/play/daily/");
   const link=page.locator('[data-game="solitaire"]');
   await expect(link).toHaveAttribute("href","../solitaire/?daily=2026-12-16");
@@ -72,7 +72,7 @@ test("Klondike Daily uses a verified seed for both draws and keeps free play sep
 });
 
 for(const date of ["2026-12-16","2026-12-15"]) {
-  test("Klondike credits only today's win and offers replay first " + date, async({page})=>{
+  test("Klondike credits only today's win and offers replay first " + date, { tag: "@game-solitaire" }, async({page})=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto("/play/solitaire/?daily="+date);
     // Exercise the real last move from a valid one-card-left save.
@@ -133,7 +133,7 @@ for (const [scenario, kicks, result] of [
   });
 }
 
-test("Daily filter opens the same challenges as the daily hub and All restores regular play", async ({page})=>{
+test("Daily filter opens the same challenges as the daily hub and All restores regular play", { tag: "@game-solitaire" }, async ({page})=>{
   await page.goto("/play/daily/");
   const daily=await page.locator(".dl-card").evaluateAll(links=>links.map(a=>a.href).sort());
   await page.goto("/play/");

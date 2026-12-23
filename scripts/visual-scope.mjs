@@ -54,11 +54,19 @@ export function scope(files, base, head) {
   return [...selected].sort().join(',') || 'none';
 }
 
+function escapeRegex(text) {
+  return text.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
+}
+
 export function selection(mode) {
   const groups = mode.split(',');
   const slugs = groups.filter(g => g.startsWith('game-')).map(g => g.slice(5));
   if (slugs.some(s => !games.has(s)) || groups.some(g =>
     !g.startsWith('game-') && !['site','reads','book','christmas','seo'].includes(g))) throw Error('Unknown visual scope');
+  // Narrow only isolated edits to the audited games. For mixed changes, keep
+  // the normal union so a guide or another game never inherits a card filter.
+  const cards = groups.every(g => g === 'game-thirteen' || g === 'game-solitaire');
+  const tagged = [];
   const specs = readdirSync('tests/visual').filter(f => f.endsWith('.spec.mjs') && !f.startsWith('last-bastion-'));
   const files = specs.filter(file => {
     const name = file.slice(0, -9);
@@ -67,15 +75,28 @@ export function selection(mode) {
     if (groups.includes('seo') && /^(site-events|reads-polish)$/.test(name)) return true;
     if (groups.includes('book') && /^(reads.*|character-board|discovery|teachers-links|site-events)$/.test(name)) return true;
     const source = readFileSync('tests/visual/' + file, 'utf8').toLowerCase();
+    if (cards) {
+      // These suites mention a game in a campaign, a hub or another variant.
+      // None of them loads the changed game. Site and full runs still cover them.
+      if (/^(discovery|go-links-beacon|reads-pdf-events)$/.test(name)) return false;
+      if (source.includes('@game-')) {
+        const relevant = slugs.some(slug => source.includes('@game-' + slug)) ||
+          name === 'arcade-webp' || (name === 'arcade' && slugs.includes('solitaire'));
+        if (relevant) tagged.push(file);
+        return relevant;
+      }
+    }
     if (groups.includes('christmas') &&
         (/christmas|advent/.test(name + source) || /^(reads|reads-events|reads-pdf-events|reads-discovery)$/.test(name))) return true;
     // Include shared sweeps and suites that reference a game in their fixtures,
     // even when the suite name does not mention the game (e.g. resume).
     if (slugs.length && /^(arcade-(header|mobile|layout|daily)|brain-offer)$/.test(name)) return true;
-    return slugs.some(slug => (name + ' ' + source).includes(slug));
+    // Match Klondike separately from Spider and Golf Solitaire.
+    const text = cards ? source.replace(/(?:golf|spider)[ _-]solitaire/g, '') : source;
+    return slugs.some(slug => (name + ' ' + text).includes(slug));
   });
   if (!files.length) throw Error('No specs selected');
-  return { files, slugs };
+  return { files, slugs, tagged };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -85,11 +106,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else {
     const args = ['test'];
     delete process.env.SP_VISUAL_GAMES;
+    delete process.env.SP_CARD_GAMES;
     if (mode !== 'all') {
-      const { files, slugs } = selection(mode);
+      const { files, slugs, tagged } = selection(mode);
       // Playwright accepts regexes. Escape every test filename.
-      args.push(...files.map(file => 'tests/visual/' + file.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + '$'));
+      args.push(...files.map(file => 'tests/visual/' + escapeRegex(file) + '$'));
       if (slugs.length) process.env.SP_VISUAL_GAMES = slugs.join(',');
+      if (tagged.length) {
+        process.env.SP_CARD_GAMES = slugs.join(',');
+        // Playwright matches the file, test title and tags together. Keep every
+        // test in dedicated game files and the matching cases in shared files.
+        const whole = files.filter(f => !tagged.includes(f)).map(escapeRegex);
+        args.push('--grep', ['@game-(' + slugs.join('|') + ')(?: |$)', ...whole.map(f => '(?:^|[ /\\\\])' + f + ' ')].join('|'));
+      }
     }
     const child = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', ...args, ...process.argv.slice(3)], { stdio: 'inherit' });
     if (child.error) throw child.error;

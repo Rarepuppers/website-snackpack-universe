@@ -42,7 +42,7 @@ async function coldLoad(slug, baseURL) {
 }
 
 for (const slug of GAMES) {
-  test(`${slug}: shared art is fetched as WebP`, async ({ baseURL }) => {
+  test(`${slug}: shared art is fetched as WebP`, { tag: "@game-" + slug }, async ({ baseURL }) => {
     test.slow();
     const { kb, pngs } = await coldLoad(slug, baseURL);
     console.log(`${slug}: ${kb} KB cold`);

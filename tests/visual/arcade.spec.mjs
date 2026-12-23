@@ -12,7 +12,7 @@ const themes = ["cream", "dark", "light"];
 const viewports = { desktop: { width: 1280, height: 900 }, mobile: { width: 390, height: 844 } };
 
 for (const surface of surfaces) for (const theme of themes) for (const [viewportName, viewport] of Object.entries(viewports)) {
-  test(`${surface.slug} · ${theme} · ${viewportName}`, async ({ page }) => {
+  test(`${surface.slug} · ${theme} · ${viewportName}`, { tag: "@game-" + surface.slug }, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript(({ selectedTheme }) => {
       localStorage.clear();

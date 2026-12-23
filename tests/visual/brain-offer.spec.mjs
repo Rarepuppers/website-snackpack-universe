@@ -1,13 +1,16 @@
+import { cardGames } from "./helpers/card-scope.mjs";
 import { test, expect } from "@playwright/test";
 
 const sources = "arcade-index tripeaks 2048 cascade checkers connect-4 freecell hearts kakuro mahjong memory-match minesweeper pinball reversi solitaire spades sudoku word-search".split(" ");
 
-test("Brain Games badges match each arcade source and count once per store", async ({page}) => {
+test("Brain Games badges match each arcade source and count once per store", { tag: "@game-solitaire" }, async ({page}) => {
   await page.addInitScript(() => {
     window.SP_EVENTS_DEBUG = [];
     document.addEventListener("click", e => e.preventDefault(), true);
   });
+  if (cardGames) expect(sources).toContain("solitaire");
   for (const source of sources) {
+    if (cardGames && !cardGames.includes(source)) continue;
     await page.goto(source === "arcade-index" ? "/play/" : "/play/" + source + "/");
     await page.waitForFunction(() => window.__spGameEvents);
     const card = page.locator(".brain-offer");
@@ -26,7 +29,7 @@ test("Brain Games badges match each arcade source and count once per store", asy
 });
 
 for (const [device,store] of [["iPhone","apple"],["iPad","apple"],["Android","play"]]) {
-  test(device + " shows the right store with analytics disabled", async ({browser}) => {
+  test(device + " shows the right store with analytics disabled", { tag: "@game-solitaire" }, async ({browser}) => {
     const page = await browser.newPage({ userAgent: device === "iPad" ? "Macintosh" : device,
       viewport: {width: device === "iPad" ? 1024 : 375, height: 830} });
     await page.addInitScript(ipad => {
@@ -70,12 +73,14 @@ test("iOS game prompt and store badge have distinct click counts", async ({brows
   await page.close();
 });
 
-test("every arcade card and footer matches its destination", async ({page}) => {
+test("every arcade card and footer matches its destination", { tag: ["@game-thirteen", "@game-solitaire"] }, async ({page}) => {
   test.setTimeout(120000);
   const fs = await import("node:fs");
   const {apps,games} = JSON.parse(fs.readFileSync("data/arcade-offers.json","utf8"));
   expect(Object.keys(games)).toHaveLength(55);
+  for (const game of cardGames ?? []) expect(games).toHaveProperty(game);
   for (const [source,{app,appleApp}] of Object.entries(games)) {
+    if (cardGames && !cardGames.includes(source)) continue;
     if (["last-bastion","atlas-quest"].includes(source)) continue;
     const hub = source === "arcade-index";
     await page.goto(hub ? "/play/" : "/play/"+source+"/");
@@ -97,7 +102,7 @@ test("every arcade card and footer matches its destination", async ({page}) => {
 });
 
 for (const [device,store,app] of [["iPhone","apple","Snackpack Brain Games has Hearts"],["Android","play","Brain Games Vol 2 includes Standard Thirteen"]]) {
-  test("Thirteen offers the right app on " + device, async ({browser}) => {
+  test("Thirteen offers the right app on " + device, { tag: "@game-thirteen" }, async ({browser}) => {
     const page = await browser.newPage({userAgent: device, viewport: {width: 375, height: 830}});
     await page.clock.setFixedTime(new Date("2026-12-13T18:00:00"));
     await page.addInitScript(() => document.addEventListener("click", e => e.preventDefault(), true));

@@ -12,7 +12,7 @@ async function expectResumeAfterReload(page) {
   await expect(page.getByRole("button", { name: "Resume game" })).toBeVisible();
 }
 
-test("Solitaire offers a saved game after drawing", async ({ page }) => {
+test("Solitaire offers a saved game after drawing", { tag: "@game-solitaire" }, async ({ page }) => {
   await fresh(page, "/play/solitaire/");
   await page.locator('#sol-stock [data-act="draw"]').click();
   await expectResumeAfterReload(page);
@@ -31,7 +31,7 @@ test("FreeCell offers a saved game after a legal move", async ({ page }) => {
   await expectResumeAfterReload(page);
 });
 
-test("Thirteen offers a saved game after play advances", async ({ page }) => {
+test("Thirteen offers a saved game after play advances", { tag: "@game-thirteen" }, async ({ page }) => {
   await fresh(page, "/play/thirteen/");
   await page.waitForTimeout(1800);
   const selectable = page.locator("#t-hand .th-card").first();
