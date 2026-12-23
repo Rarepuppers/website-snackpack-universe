@@ -345,6 +345,31 @@ function kitMesh(kit, shadows, glowing = false) {
   return mesh;
 }
 
+// A quality rebuild must bring back the same shift, even if it adds a worker.
+const crowdIds = "abcdef";
+const depotShifts = new WeakMap();
+function depotShift(game) {
+  if (!depotShifts.has(game)) {
+    const pool = [...crowdIds];
+    const pick = () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    depotShifts.set(game, [pick(), pick()]);
+  }
+  return depotShifts.get(game);
+}
+
+function workUniform(id) {
+  const index = crowdIds.indexOf(id);
+  const cap = ["#18456a", "#13675e", "#913736"][index % 3];
+  const vest = index % 2 ? "#ff851e" : "#ffcf26";
+  // One merged mesh per worker. Keep the shared crowd models and waving arms untouched.
+  return kitMesh(new Kit()
+    .add(cyl(.228, .26, .36), vest, m(0, .48, 0, 0, 0, 0, 1, 1, .7))
+    .add(cyl(.258, .264, .057), "#fff9d8", m(0, .395, 0, 0, 0, 0, 1, 1, .71))
+    .add(box(.026, .36, .025), cap, m(0, .48, .175))
+    .add(cyl(.155, .21, .115, 14), cap, m(0, 1.111, 0))
+    .add(cyl(.17, .17, .032, 14), cap, m(0, 1.056, .144, 0, 0, 0, 1, 1, .8)), false);
+}
+
 function sleighFallback(spec, look) {
   const root = new THREE.Group(), kit = new Kit(), paint = look.paint || PAINT.sleigh;
   const d = SH.dimsFor(spec), bottom = d.axleY-d.wheelR;
@@ -2140,21 +2165,25 @@ export class World3D {
   }
 
   buildCrowd(game, doorway, customer) {
-    const count = this.quality.level + 1, bothSides = [-1, 1];
+    const count = this.quality.level + 1;
+    const shift = customer ? null : depotShift(game);
     for (let i = 0; i < count; i++) {
       const guide = i === 0;
-      const ordinal = (customer ? game.delivery.customer : game.regionIndex) + i;
-      // Duncan Rusk meets the truck at his own depots. Customers' shops keep their usual crowd.
-      let figure = (guide && !customer && model("props/crowd_duncan")) || model("props/crowd_" + "abcdef"[ordinal % 6]);
+      const id = customer ? crowdIds[(game.delivery.customer + i) % crowdIds.length] :
+        guide ? "duncan" : shift[i - 1];
+      let figure = model("props/crowd_" + id);
+      if (!figure && id === "duncan") figure = model("props/crowd_" + crowdIds[game.regionIndex % crowdIds.length]);
       if (!figure) {
         const shade = ["#dc9660", "#779f72", "#9b8fb9"][i];
         figure = kitMesh(new Kit().add(blob(0.23, 1), shade, m(0, 0.47, 0, 0, 0, 0, 1, 1.3, 0.83))
           .add(blob(0.22, 1), "#e1b78b", m(0, 0.97, 0))
           .add(box(0.37, 0.14, 0.26), "#67534b", m(0, 0.09, 0)), false);
       }
-      // Keep the spectator nearest the camera clear of the depot and creamery guides.
-      const setback = (!customer || customer.id === "brie") && bothSides[i - 1] === 1 ? 3.65 : 2.4;
-      const x = doorway.x - (guide ? 0.35 : setback), z = doorway.z + (guide ? 1.52 : bothSides[i - 1] * 3.4);
+      if (shift && !guide) figure.add(workUniform(id));
+      // Leave the guide's full walk clear. At medium quality keep the depot worker in view.
+      const near = i === (customer ? 2 : 1);
+      const x = doorway.x - (guide ? .35 : near ? 3.65 : .7);
+      const z = doorway.z + (guide ? 1.52 : near ? 3.4 : -3.4);
       const ground = SH.heightAt(game.terrain, x);
       figure.position.set(x, ground, z);
       this.scene.add(figure);
