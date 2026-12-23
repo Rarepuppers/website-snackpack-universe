@@ -21,7 +21,7 @@ async function fits(p,height,what){
     for(const e of box.querySelectorAll('button:not(:disabled):not(.covered)')){const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+(e.closest('.tc-hand')?9:r.width/2),r.top+r.height/2)
       if(r.bottom<innerHeight&&hit&&!e.contains(hit)&&!e.closest('.py-pyramid'))out.push(['covered',e.textContent,hit.className])}
     const notes=[...box.querySelectorAll('.tc-sub')].map(e=>e.getBoundingClientRect());notes.forEach((r,i)=>{const n=notes[i+1];if(n&&Math.abs(n.top-r.top)<4&&r.right>n.left)out.push('seat notes touch')})
-    if(document.documentElement.scrollWidth>innerWidth)out.push('sideways scroll')
+    if(document.documentElement.scrollWidth>innerWidth)out.push('sideways scroll '+[...document.body.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('.topbar')).slice(0,3).map(e=>e.className+':'+e.textContent.trim().slice(0,30)))
     return [out,t.bottom,innerWidth>760]})
   assert.deepEqual(bad,[],what);if(wide)assert(low<=height,`${what}: table ends at ${low} of ${height}`)
 }
@@ -137,9 +137,14 @@ async function online(p,base,width,height){
   assert.deepEqual(await ids(p,'#r-tablecards .th-card'),['4-0']);assert(await flying(p)>0)
   await p.locator('#r-hand [data-id="9-2"]').click();await serve({turn:3,counts:[13,12,12,13],table:{name:'Single',seat:2,cards:cards('6-0')}})
   assert.equal(await p.locator('#r-opponents .tc-west .tc-fan i').count(),12);assert.equal(await p.locator('#r-hand .is-selected').getAttribute('data-id'),'9-2','a card picked early stays picked')
-  await serve({turn:1,passed:[3,0]});await settled(p);assert.equal(await p.locator('.is-passed').count(),2);await fits(p,height,'online passed '+width)
+  await serve({turn:1,passed:[3,0]});await settled(p);assert.equal(await p.locator('.is-passed').count(),2);assert.match(await p.locator('#r-news').textContent(),/passed/);await fits(p,height,'online passed '+width)
   assert(!await p.getByRole('button',{name:'Restart game'}).isVisible(),'one player cannot restart a shared deal')
   await serve({turn:2,table:null,passed:[]});await settled(p);assert.equal(await p.locator('#r-tablecards .th-card').count(),0)
+  // The last pass clears the table. Then a 2 nobody here can beat, and a chop.
+  assert.equal(await p.locator('#r-news').textContent(),'You passed.')
+  await serve({turn:1,table:{name:'Single',seat:0,cards:cards('2-3')}});assert.match(await p.locator('#r-status').textContent(),/nothing you have beats this/);assert.equal(await p.locator('#r-pass.is-best').count(),1);await fits(p,height,'online stuck '+width);await shot(p,'online-stuck-'+width)
+  const shown=await p.locator('#r-hand .is-selected').count();if(shown)assert(await p.locator('#r-play').isDisabled(),'a losing card cannot be sent')
+  await serve({turn:0,passed:[1],table:{name:'Bomb',seat:3,cards:cards('8-0 8-1 8-2 8-3')}});assert.equal(await p.locator('.climb-say--big').textContent(),'Chop!');assert.equal(await p.locator('#r-news').textContent(),'Cy chopped with four of a kind.');await settled(p);await shot(p,'online-chop-'+width)
 }
 // Settings that follow the player from game to game.
 async function looks(p,base){

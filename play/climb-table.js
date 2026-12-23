@@ -52,6 +52,19 @@
       });
       Object.keys(have).forEach(function (id) { have[id].remove(); });
     }
+    // A short word beside a player, such as "Pass". It outlasts the next few
+    // turns, so it can still be read at the fastest speed. Screen readers get
+    // the same news from the page's own message.
+    function say(seat, text, big) {
+      var at = seat ? seats[seat - 1] : o.pile.parentNode, was = at.querySelector(".climb-say");
+      if (was) was.remove();
+      var el = document.createElement("span");
+      el.className = "climb-say" + (big ? " climb-say--big" : "");
+      el.setAttribute("aria-hidden", "true");
+      el.textContent = text;
+      at.appendChild(el);
+      setTimeout(function () { el.remove(); }, big ? 3000 : 1800);
+    }
     function fan(seat) { return seats[seat - 1].querySelector(".tc-fan"); }
     function ids(cards) { return cards.map(function (c) { return c.id; }).join(); }
 
@@ -96,6 +109,7 @@
       }
 
       if (fresh) {
+        o.table.querySelectorAll(".climb-say").forEach(function (el) { el.remove(); });
         if (dealt && window.SnackPackAudio) window.SnackPackAudio.play("whoosh");
         dealIn(dealt);
         dealt = true;
@@ -136,6 +150,6 @@
         players[i].hand = hand.split(",").map(function (id) { var at = id.split("-"); return { value: +at[0], suit: +at[1], id: id }; });
       });
     }
-    return { draw: draw, note: note, recall: recall };
+    return { draw: draw, say: say, note: note, recall: recall };
   };
 }());

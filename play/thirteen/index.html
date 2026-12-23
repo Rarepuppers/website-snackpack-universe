@@ -164,7 +164,7 @@
     <div class="shell">
       <div class="page-hero-card" style="text-align:center;">
         <span class="eyebrow">Free · No ads · No download</span>
-        <h1>Thirteen (13)</h1>
+        <h1>Thirteen (13) · <span class="th-name">Tiến Lên</span></h1>
         <p class="lead" style="max-width:560px;margin-left:auto;margin-right:auto;">The Vietnamese shedding card game, also called <strong>Tiến Lên</strong> (Tien Len) or simply 13. Play three computer players, play online, or invite friends with a link, using singles, pairs, sequences and bombs — be the first to empty your hand. No ads, no sign-in needed.</p>
       </div>
     </div>
@@ -198,6 +198,12 @@
           </div>
           <p>In Standard the 2 is the highest card. In Classic it is the lowest.</p>
           <button class="tb-pick" id="t-daily" type="button" aria-pressed="false" data-tb-close><span>Daily deal<small>Everyone gets the same deal today.</small></span></button>
+          <div id="t-series-menu" hidden>
+            <h3>Three-deal series</h3>
+            <button class="tb-pick" id="t-series-resume" type="button" disabled data-tb-close><span>Resume series<small>Carry on with your saved series.</small></span></button>
+            <button class="tb-pick" id="t-series-wins" type="button" data-tb-close><span>Deals Won<small>Win the most of three deals.</small></span></button>
+            <button class="tb-pick" id="t-series-cards" type="button" data-tb-close><span>Cards Left<small>Finish three deals with the fewest cards.</small></span></button>
+          </div>
         </div>
         <div class="th-practice-banner" id="t-practice-banner" hidden>
           <h2 id="t-practice-title"></h2>
@@ -233,20 +239,13 @@
           <button class="btn-game btn-game--primary" id="t-play" type="button" disabled>Play</button>
           <button class="btn-game" id="t-pass" type="button" disabled>Pass</button>
           <button class="btn-game" id="t-sort" type="button">Sort</button>
-          <span id="t-suggest-option"><button class="btn-game" id="t-suggest" type="button" disabled>Show legal move</button></span>
+          <span id="t-suggest-option"><button class="btn-game" id="t-suggest" type="button" disabled>Hint</button></span>
         </div>
         <p class="game-hint" id="t-combohint" role="status"></p>
+        <div class="sr-only" id="t-news" role="log"></div>
         <div class="th-extras" id="t-extras">
           <details id="t-learn" hidden><summary>Learn</summary><div id="t-lessons" class="th-practice-list"></div></details>
           <details id="t-challenges" hidden><summary>Challenges</summary><div id="t-challenge-list" class="th-practice-list"></div></details>
-          <details id="t-series-menu" hidden><summary>Three-Deal Series</summary>
-            <p>Play three deals and compare scores. Choose how to score them.</p>
-            <div class="th-practice-list">
-              <button type="button" class="btn-game" id="t-series-wins">Deals Won</button>
-              <button type="button" class="btn-game" id="t-series-cards">Cards Left</button>
-              <button type="button" class="btn-game" id="t-series-resume" disabled>Resume series</button>
-            </div>
-          </details>
         </div>
         <!-- table-bar.js moves this into Table settings. -->
         <div class="tb-extra" id="t-table-settings" hidden>
@@ -317,8 +316,8 @@
         <li><strong>Single</strong> — one card.</li>
         <li><strong>Pair</strong> — two cards of the same rank.</li>
         <li><strong>Triple</strong> — three of a kind.</li>
-        <li><strong>Sequence</strong> — three or more cards in a run (e.g. 5-6-7). Twos can't be used in runs in Standard rules.</li>
-        <li><strong>Double sequence</strong> — three or more consecutive pairs.</li>
+        <li><strong>Run</strong>, also called a sequence — three or more cards in a row (e.g. 5-6-7). Twos can't be used in runs in Standard rules.</li>
+        <li><strong>Pairs in a row</strong>, also called a double sequence — three or more consecutive pairs.</li>
         <li><strong>Four of a kind</strong> — four cards of the same rank.</li>
       </ul>
       <p>On your turn, play a higher combination of the same shape and length, or pass. Passing puts you out until the next trick. Once everyone else has passed, the last player to play clears the table and leads any legal combination.</p>
@@ -342,7 +341,7 @@
       <p>Choose <strong>Play with friends</strong> and share the invite link. Up to four people can join a table with no sign-in, and the computer plays any empty seats. If you enjoy Thirteen, try <a class="text-link" href="../big-two/" style="color:var(--accent);">Big Two</a>, a close relative built around five-card hands.</p>
 
       <h3>Three-Deal Series</h3>
-      <p>Play three deals solo or at a friend table. With <strong>Deals Won</strong>, the first player out earns one point each deal and the most wins takes the series. With <strong>Cards Left</strong>, each card left in hand adds one penalty point and the lowest total wins. Players with equal best scores share the result.</p>
+      <p>Play three deals solo, from the options button above the table, or at a friend table. With <strong>Deals Won</strong>, the first player out earns one point each deal and the most wins takes the series. With <strong>Cards Left</strong>, each card left in hand adds one penalty point and the lowest total wins. Players with equal best scores share the result.</p>
 
       <h3>How to win more often</h3>
       <ul>
@@ -562,8 +561,8 @@
       case "pair": return "Pair";
       case "triple": return "Triple";
       case "quad": return "Four of a kind";
-      case "sequence": return n + "-card sequence";
-      case "pair-sequence": return (n / 2) + "-pair sequence";
+      case "sequence": return n + "-card run";
+      case "pair-sequence": return (n / 2) + " pairs in a row";
     }
     return "";
   }
@@ -722,6 +721,39 @@ function cpuChoosePlay(state, playerIdx) {
   }
 
   // ════ UI ════
+  // Advice on a hand, shared with the online table (rooms.js). The state needs
+  // mode, players[0].hand, lastCombo, lastPlayerIdx (0 is you) and isFirstTurn.
+  var RANKS = { single: "single card", pair: "pair", triple: "triple", quad: "four of a kind" };
+  function playName(combo) {
+    return RANKS[combo.type] || comboName(combo);
+  }
+  function coach(state, picked) {
+    var table = state.lastPlayerIdx === 0 ? null : state.lastCombo, combo = identifyCombo(picked, state.mode), n = picked.length, why = "";
+    var opens = !state.isFirstTurn || picked.some(function (c) { return c.value === 3 && c.suit === 0; });
+    if (!n) why = "";
+    else if (!opens) why = "Include 3♠ in your opening play.";
+    else if (!combo) {
+      var ranks = Array.from(new Set(picked.map(seqRank))).sort(function (a, b) { return a - b; });
+      var inRow = ranks.every(function (r, i) { return !i || r === ranks[i - 1] + 1; });
+      if (state.mode === "standard" && n > 2 && ranks.length > 1 && ranks.indexOf(15) >= 0) why = "A 2 can’t be part of a run.";
+      else if (n === 2) why = inRow ? "A run needs at least 3 cards." : "Two cards need to be the same rank.";
+      else if (n === 4 && ranks.length === 2 && inRow && picked.filter(function (c) { return seqRank(c) === ranks[0]; }).length === 2) why = "Pairs in a row need at least 3 pairs.";
+      else why = "Those cards don’t go together. Try one rank, a run of 3 or more, or 3 pairs in a row.";
+    } else if (!canBeat(combo, table, state.mode)) {
+      why = combo.type === table.type && n === table.cards.length
+        ? "Too low. Beat " + cardLabel(table.cards[table.cards.length - 1]) + "."
+        : "That’s " + article(combo) + ". You need " + article(table) + ".";
+    }
+    return { combo: combo, valid: !!n && !why, why: why };
+  }
+  function article(combo) { return (combo.type === "quad" || combo.type === "pair-sequence" ? "" : "a ") + playName(combo); }
+  function chops(combo, before) { return !!before && combo.type !== before.type; }
+  window.SnackPackThirteenRules = {
+    combo: identifyCombo, name: comboName, coach: coach, chops: chops, beats: canBeat,
+    playLabel: function (combo) { return combo ? "Play " + playName(combo) : "Play"; },
+    stuck: function (state) { return !!state.lastCombo && state.lastPlayerIdx !== 0 && !legalCombos(state, 0).length; }
+  };
+
   var statusEl = document.getElementById("t-status");
   var oppEl = document.getElementById("t-opponents");
   var tableCardsEl = document.getElementById("t-tablecards");
@@ -736,6 +768,8 @@ function cpuChoosePlay(state, playerIdx) {
   var newBtn = document.getElementById("t-new");
   var winsEl = document.getElementById("t-wins");
   var hintEl = document.getElementById("t-combohint");
+  var news = document.getElementById("t-news");
+  var stuck = false; // your turn, and nothing in your hand beats the table
 
   var mode = "standard";
   var gs = null;
@@ -996,6 +1030,8 @@ function cpuChoosePlay(state, playerIdx) {
     else newGame();
     saveSeries();
     seriesBanner.scrollIntoView({ block: "start" });
+    // After the options panel has closed.
+    setTimeout(function () { document.getElementById("t-series-exit").focus({ preventScroll: true }); }, 0);
   }
 
   function exitSeries() {
@@ -1011,7 +1047,7 @@ function cpuChoosePlay(state, playerIdx) {
     document.getElementById("t-extras").hidden = false;
     render();
     scheduleCpu();
-    seriesResume.focus();
+    document.querySelector(".tb-mode").focus();
   }
 
   if (sessionApi) {
@@ -1066,6 +1102,8 @@ function cpuChoosePlay(state, playerIdx) {
       })
     });
 
+    // Practice positions leave spotting this to the player.
+    stuck = !practice && gs.phase === "playing" && gs.currentPlayer === 0 && window.SnackPackThirteenRules.stuck(gs);
     syncHandSelection();
     updateActions();
     updateStatus();
@@ -1085,7 +1123,7 @@ function cpuChoosePlay(state, playerIdx) {
     }
     statusEl.className = "game-status";
     if (gs.currentPlayer === 0) {
-      statusEl.textContent = gs.isFirstTurn ? "Your move — open with a play that includes 3♠." : (gs.lastCombo ? "Your move — beat it or pass." : "Your move — lead the trick.");
+      statusEl.textContent = gs.isFirstTurn ? "Your move — open with a play that includes 3♠." : stuck ? "Your move — nothing you have beats this. Pass." : (gs.lastCombo ? "Your move — beat it or pass." : "Your move — lead the trick.");
     } else {
       statusEl.textContent = gs.players[gs.currentPlayer].name + " is thinking…";
     }
@@ -1100,18 +1138,26 @@ function cpuChoosePlay(state, playerIdx) {
     return comboName(table) + " · Beat " + cardLabel(high) + " with the same shape and length, or pass.";
   }
 
+  // What someone just did: a word beside them, and a line for screen readers.
+  function announce(seat, combo, before) {
+    var name = seat ? gs.players[seat].name : "You";
+    if (combo && !window.SnackPackThirteenRules.chops(combo, before)) return;
+    if (combo || seat) table.say(seat, combo ? "Chop!" : "Pass", !!combo);
+    news.textContent = combo ? name + " chopped with " + article(combo) + "." : name + " passed.";
+  }
+
   function updateActions() {
     var myTurn = gs.phase === "playing" && gs.currentPlayer === 0 && !(practice && practice.done);
     var combo = identifyCombo(selected, gs.mode);
-    var validPlay = !!combo && canBeat(combo, gs.lastCombo, gs.mode) &&
-      (!gs.isFirstTurn || selected.some(function (c) { return c.value === 3 && c.suit === 0; }));
+    var advice = coach(gs, selected), validPlay = advice.valid;
     playBtn.disabled = !(myTurn && validPlay);
+    playBtn.textContent = window.SnackPackThirteenRules.playLabel(myTurn && validPlay ? combo : null);
+    passBtn.classList.toggle("is-best", myTurn && stuck);
     passBtn.disabled = !(myTurn && gs.lastCombo && gs.lastPlayerIdx !== 0);
     sortBtn.disabled = gs.phase !== "playing";
     sortBtn.textContent = sortBySuit ? "Sort by rank" : "Sort by suit";
     suggestOption.hidden = dailyMode && !practice;
-    suggestBtn.disabled = !myTurn || (dailyMode && !practice);
-    suggestBtn.textContent = practice ? "Hint" : "Show legal move";
+    suggestBtn.disabled = !myTurn || stuck || (dailyMode && !practice);
     if (!myTurn) {
       // Cards can be picked while the computers play, ready for your turn.
       hintEl.textContent = gs.phase !== "playing" || (practice && practice.done) ? ""
@@ -1123,8 +1169,9 @@ function cpuChoosePlay(state, playerIdx) {
       hintEl.textContent = "Include 3♠ in your opening play.";
     else if (validPlay) hintEl.textContent = selected.length === gs.players[0].hand.length
       ? "Play these cards to win the deal." : "Ready: " + comboName(combo) + ".";
+    else if (stuck) hintEl.textContent = "You’ll sit out until the next trick.";
+    else if (advice.why) hintEl.textContent = advice.why;
     else if (gs.lastCombo) hintEl.textContent = replyHint(gs.lastCombo);
-    else if (selected.length) hintEl.textContent = "Try matching ranks or a run of 3 or more consecutive cards.";
     else hintEl.textContent = "Choose a single card or a combination to lead.";
   }
 
@@ -1134,7 +1181,7 @@ function cpuChoosePlay(state, playerIdx) {
     cpuTimer = setTimeout(function () {
       if (!gs || gs.phase !== "playing" || gs.currentPlayer === 0) return;
       var idx = gs.currentPlayer;
-      var play = cpuLevelPlay(gs, idx, practice || featuredDaily ? "normal" : level);
+      var play = cpuLevelPlay(gs, idx, practice || featuredDaily ? "normal" : level), before = gs.lastCombo;
       if (play === "pass") { applyPass(gs, idx); if(window.SnackPackAudio)window.SnackPackAudio.play("tick"); }
       else {
         if (practice) practice.lostLead = true;
@@ -1142,6 +1189,7 @@ function cpuChoosePlay(state, playerIdx) {
         if (window.SnackPackAudio) window.SnackPackAudio.play("place");
       }
       render();
+      announce(idx, play === "pass" ? null : play, before);
       if (resume) resume.changed();
       if (gs.phase === "gameover") { finish(); return; }
       saveSeries();
@@ -1231,12 +1279,15 @@ function cpuChoosePlay(state, playerIdx) {
       return;
     }
     if (dailyMode || gs.phase !== "playing" || gs.currentPlayer !== 0) return;
-    var moves = legalCombos(gs, 0);
-    var move = moves.find(function (candidate) { return candidate.cards.length === gs.players[0].hand.length; }) ||
-      moves.find(function (candidate) { return gs.lastCombo && candidate.type === gs.lastCombo.type; }) ||
-      moves[0];
-    if (!move) {
-      hintEl.textContent = "No legal reply. Pass to sit out the rest of this trick.";
+    // The Sharp computer's choice for this hand.
+    var move = cpuChoosePlay(gs, 0);
+    if (move === "pass") {
+      selected = [];
+      syncHandSelection();
+      updateActions();
+      passBtn.classList.add("is-best");
+      hintEl.textContent = "Suggested: Pass, and save your strongest cards for later.";
+      if (resume) resume.changed();
       return;
     }
     selected = move.cards;
@@ -1252,12 +1303,13 @@ function cpuChoosePlay(state, playerIdx) {
     if (!combo || !canBeat(combo, gs.lastCombo, gs.mode)) return;
     if (gs.isFirstTurn && !selected.some(function (c) { return c.value === 3 && c.suit === 0; })) return;
     if (checkPracticeAction(combo)) return;
-    var isChop = gs.lastCombo && combo.type !== gs.lastCombo.type;
+    var before = gs.lastCombo, isChop = window.SnackPackThirteenRules.chops(combo, before);
     if (!practice) window.SnackPack?.countFirstMove?.();
     applyPlay(gs, 0, combo);
     if (window.SnackPackAudio) window.SnackPackAudio.play(isChop ? "success" : "place");
     selected = [];
     render();
+    announce(0, combo, before);
     if (resume) resume.changed();
     if (gs.phase === "gameover") { finish(); return; }
     saveSeries();
@@ -1349,14 +1401,14 @@ function cpuChoosePlay(state, playerIdx) {
   });
 
   if (window.SnackPackTable) window.SnackPackTable.mount({
-    title: "Thirteen",
+    title: "Thirteen · Tiến Lên",
     rules: "#how-to-play",
     help: "<p>Be the first to play all 13 of your cards.</p><ul>" +
       "<li><strong>The 3 of spades opens.</strong> Whoever holds it must play it, alone or in a combination.</li>" +
       "<li><strong>Beat the table or pass.</strong> Play higher cards of the same kind and number, such as a pair over a pair or a run of three over a run of three.</li>" +
       "<li><strong>In Standard</strong>, four of a kind or three pairs in a row can chop a 2.</li>" +
       "<li><strong>When everyone else passes</strong>, the last player to play leads anything they like.</li>" +
-      "<li><strong>Not sure?</strong> Show legal move picks out a play you can make.</li></ul>",
+      "<li><strong>Not sure?</strong> Hint picks out a good play, or tells you to save your strong cards.</li></ul>",
     switches: [{ id: "t-contrast", label: "High-contrast cards", note: "Plain white cards with stronger colours.", get: function () { return highContrast; }, set: function (on) {
       highContrast = on;
       setContrast();
