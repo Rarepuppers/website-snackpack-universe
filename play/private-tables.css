@@ -12,8 +12,6 @@
 @media (max-width:520px) {
   .pt-saved .game-controls { display:flex; flex-wrap:wrap; gap:.25rem; }
   .pt-saved .game-controls .btn-game { padding-inline:.65rem; font-size:.88rem; }
-  .pt-saved #r-hand { width:100%; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.2rem; }
-  .pt-saved #r-hand .th-card { width:100%; min-width:0; }
   .pt-saved #r-series:empty { display:none; }
   .pt-dialog article > div:first-child { flex-basis:100%; }
 }

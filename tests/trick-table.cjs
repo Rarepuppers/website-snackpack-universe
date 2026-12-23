@@ -11,7 +11,7 @@ const faces=(p,sel)=>p.evaluate(s=>[...document.querySelectorAll(s+' > [data-fac
 const shot=(p,name)=>process.env.SHOTS&&p.screenshot({path:`${process.env.SHOTS}/${name}.png`})
 // Everything on the table is on screen, inside the table and big enough to tap.
 async function fits(p,width,height,what){
-  const bad=await p.evaluate(()=>{scrollTo(0,0);const t=document.querySelector('.trick-table').getBoundingClientRect(),out=[]
+  const bad=await p.evaluate(()=>{scrollTo({top:0,behavior:'instant'});const t=document.querySelector('.trick-table').getBoundingClientRect(),out=[]
     for(const e of document.querySelectorAll('.trick-table :is(.tc-card,.btn-game,.tc-name,.tc-fan i,.tc-roundtable)')){const r=e.getBoundingClientRect()
       if(r.left<t.left-1||r.right>t.right+1||r.bottom>t.bottom+1)out.push([e.className,e.textContent,Math.round(r.left),Math.round(r.right)])}
     for(const e of document.querySelectorAll('.trick-table :is(button):not(:disabled)')){const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
@@ -78,7 +78,7 @@ async function rounds(browser,base,slug,width,height){
     }
     assert(seen.size>=13);await settled(p)
     assert.equal(await p.locator('.trick-table .tc-card,.tc-fan i').count(),0,'the table is clear')
-    await p.evaluate(()=>scrollTo(0,0));await fits(p,width,height,name);await shot(p,name)
+    await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await fits(p,width,height,name);await shot(p,name)
     await p.locator(`#${x}-next`).click();await settled(p);assert.equal(await p.locator(`#${x}-hand > .tc-card`).count(),13)
   }
   assert.deepEqual(errors,[]);await context.close();console.log('Trick table passed',name)

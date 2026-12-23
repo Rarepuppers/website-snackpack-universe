@@ -22,6 +22,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<script src="../table-bar.js" data-table="slate"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -57,9 +61,7 @@
 <script src="../game-ui-assets.js" defer></script>
 <style>
   .py-board {
-    background: linear-gradient(135deg,#6b4a86,#3f2a54);
-    border-radius: 18px; padding: clamp(12px,3vw,26px);
-    box-shadow: 0 18px 42px #20171324;
+    border-radius: 14px; padding: 14px 12px 12px;
     --cw: clamp(46px,10vw,74px); --ch: calc(var(--cw)*1.4);
     /* Horizontal spacing between adjacent slots, in card widths. Below 1 the
        cards overlap, which is how the pyramid fits on a phone: the rank sits
@@ -68,9 +70,8 @@
     --py-step: 1.06;
   }
   @media (max-width: 620px) {
-    .py-board { --py-step: 0.86; padding: 12px 8px; margin-inline: -14px; }
+    .py-board { --py-step: 0.98; padding: 12px 6px 10px; }
   }
-  @media (max-width: 400px) { .py-board { --py-step: 0.78; } }
   /* Percentages of its own box, never viewport units — width, aspect-ratio and
      each card offset are set by JS from --py-step. */
   .py-pyramid { position: relative; margin: 0 auto; width: 100%; }
@@ -83,29 +84,45 @@
     transition: transform .12s ease;
     container-type: inline-size;
   }
-  .py-card .r { position: absolute; top: 5%; left: 7%; font-size: 30cqw; }
-  .py-card .s { position: absolute; bottom: 4%; right: 6%; font-size: 37cqw; }
-  .py-card .big { position: absolute; inset: 0; display: grid; place-items: center; font-size: 58cqw; opacity: .9; }
-  .py-card .card-suit-icon { width: 34cqw; }
-  .py-card .big .card-suit-icon { width: 56cqw; }
+  .py-card .r { position: absolute; top: 5%; left: 8%; font-size: 36cqw; font-weight: 800; letter-spacing: -.04em; }
+  .py-card > .s { position: absolute; top: 6%; right: 7%; line-height: 1; font-size: 27cqw; }
+  .py-card > .s .card-suit-icon { width: 27cqw; }
+  .py-card > .big { position: absolute; inset: 34% 0 0; display: grid; place-items: center; font-size: 52cqw; }
+  .py-card > .big .card-suit-icon { width: 52cqw; }
   .py-card.red { color: #c0392b; } .py-card.black { color: #201713; }
-  .py-card.covered { filter: brightness(.8); }
+  .py-card.covered { background: #dfe2df; }
+  .py-card:disabled { opacity: 1; }
   .py-card.exposed { cursor: pointer; }
+  .py-under { position: absolute; inset: 0; box-sizing: border-box; border: 1px solid #d4d4d4; border-radius: 11% / 8%; background: #fff; overflow: hidden; container-type: inline-size; font: 700 1rem/1 var(--sans, system-ui); }
+  .py-under .r { position: absolute; top: 5%; left: 8%; font-size: 36cqw; font-weight: 800; letter-spacing: -.04em; }
+  .py-under > .big { position: absolute; inset: 34% 0 0; display: grid; place-items: center; font-size: 52cqw; }
+  .py-under > .big .card-suit-icon { width: 52cqw; }
+  .py-under > .s { display: none; }
+  .py-lift { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
   .py-card.selected { outline: 3px solid var(--gold,#f3d27a); outline-offset: -1px; transform: translateY(-5px); z-index: 9; }
   .py-card.hinted { animation: py-pulse .9s ease-in-out 2; z-index: 8; }
   @keyframes py-pulse { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
-  .py-piles { display: flex; gap: clamp(10px,3vw,26px); justify-content: center; align-items: flex-start; margin-top: clamp(10px,2.4vw,22px); }
+  .py-piles { display: flex; gap: clamp(10px,3vw,26px); justify-content: center; align-items: flex-start; margin-top: 14px; }
+  @media (min-width: 900px) {
+    .py-board { position: relative; }
+    .py-piles { position: absolute; top: 16px; left: 20px; margin: 0; gap: 14px; }
+  }
   .py-pile { width: var(--cw); height: var(--ch); position: relative; }
+  .py-pile .py-card { inset: 0; width: 100%; height: 100%; }
   .py-slot {
-    width: var(--cw); height: var(--ch); border-radius: calc(var(--cw)*.13);
-    border: 1.5px dashed rgba(255,255,255,.4); background: rgba(255,255,255,.08);
-    display: grid; place-items: center; color: rgba(255,255,255,.62);
+    width: var(--cw); height: var(--ch); border-radius: 11% / 8%; box-sizing: border-box;
+    border: 1.5px dashed #fff8e9aa; background: #0a2a2466;
+    display: grid; place-items: center; color: var(--table-ink);
     font: 700 calc(var(--cw)*.32)/1 var(--sans, system-ui);
   }
+  .py-slot.py-deck { background: #0b6461 var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")) center / cover no-repeat; border: 2px solid #fff8e9; box-shadow: 0 2px 0 #c7c4af, 0 4px 0 #fff8e9; }
+  .py-deck span { background: #102f29; color: white; border: 1px solid #fff8e9; padding: .16em .34em; border-radius: .45em; font-variant-numeric: tabular-nums; }
+  .py-card.exposed:focus-visible, .py-stock:focus-visible { outline: 3px solid white; outline-offset: 1px; box-shadow: inset 0 0 0 3px #085e55; }
+  @media (hover: hover) { .py-card.exposed:not(.selected):hover { transform: translateY(-3px); } }
   .py-stock { cursor: pointer; }
-  .py-label { color: rgba(255,255,255,.78); font-size: .74rem; text-align: center; margin-top: 6px; }
+  .py-label { color: var(--table-ink); font-size: .74rem; text-align: center; margin: 7px 0 0; }
   @media (prefers-reduced-motion: reduce) {
-    .py-card { transition: none; }
+    .py-card, .py-card.selected, .py-card.exposed:hover { transition: none; transform: none; }
     .py-card.hinted { animation: none; outline: 3px solid var(--gold,#f3d27a); }
   }
 </style>
@@ -220,27 +237,33 @@
   <section>
     <div class="shell">
       <div class="game-stage" data-no-keyboard-reason="Cards in Pyramid are real buttons and the covered ones are disabled, so Tab already steps through exactly the cards that are currently exposed; a keyboard-grid.js cursor would instead walk all 28, most of them dead. Enter or Space selects the focused card. The stock is its own Tab stop and Enter or Space draws or recycles. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Cleared</span><b id="py-cleared">0/28</b></span>
-            <span class="readout-chip"><span>Stock</span><b id="py-stock-count">24</b></span>
-            <span class="readout-chip"><span>Recycles</span><b id="py-recycles">2</b></span>
             <span class="readout-chip"><span>Moves</span><b id="py-moves">0</b></span>
             <span class="readout-chip"><span>Best</span><b id="py-best">&mdash;</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-mode="relaxed" aria-pressed="false">Relaxed</button>
-              <button type="button" data-mode="classic" aria-pressed="true">Classic</button>
-              <button type="button" data-mode="hard" aria-pressed="false">Hard</button>
-            </div>
-            <button class="btn-game" id="py-daily" type="button" aria-pressed="false" title="Everyone gets the same deal today">Daily</button>
+            <button class="btn-game" id="py-undo" type="button">Undo</button>
+            <button class="btn-game" id="py-hint" type="button">Hint</button>
             <button class="btn-game btn-game--primary" id="py-new" type="button">New deal</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Difficulty</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-mode="relaxed" aria-pressed="false">Relaxed</button>
+            <button type="button" data-mode="classic" aria-pressed="true">Classic</button>
+            <button type="button" data-mode="hard" aria-pressed="false">Hard</button>
+          </div>
+          <p>Relaxed goes through the stock four times, Classic three times and Hard once.</p>
+          <button class="tb-pick" id="py-daily" type="button" aria-pressed="false" data-tb-close><span>Daily deal<small>Everyone gets the same deal today.</small></span></button>
+        </div>
         <p class="game-status" id="py-status" aria-live="polite">Dealing&hellip;</p>
 
-        <div class="py-board">
+        <div class="big-table py-board lit-card-table lit-card-table--tableau">
           <div class="py-pyramid" id="py-pyramid"></div>
           <div class="py-piles">
             <div>
@@ -254,12 +277,6 @@
           </div>
         </div>
 
-        <div class="th-actions" style="margin-top:16px;">
-          <button class="btn-game" id="py-undo" type="button">Undo</button>
-          <button class="btn-game" type="button" data-sp-audio-toggle aria-pressed="false">Sound on</button>
-          <button class="btn-game" id="py-hint" type="button">Hint</button>
-        </div>
-        <p class="game-hint">Ace counts 1, Jack 11, Queen 12, King 13. Tap two exposed cards that add to thirteen, or a single exposed King.</p>
       </div>
     </div>
   </section>
@@ -288,7 +305,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How Pyramid Solitaire works</h2>
+      <h2 id="how-to-play">How Pyramid Solitaire works</h2>
       <p>Twenty-eight cards are dealt into a seven-row pyramid, each row overlapping the one above it, and the remaining twenty-four become the stock. A pyramid card is <strong>exposed</strong> &mdash; and therefore usable &mdash; only once both of the cards overlapping it from below have been removed. At the start, that means the seven cards along the bottom row.</p>
       <p>Remove cards in pairs whose ranks <strong>add up to thirteen</strong>: Ace counts 1, numbers count face value, Jack is 11 and Queen is 12. So Ace pairs with Queen, 2 with Jack, 3 with 10, and so on up to 6 with 7. A <strong>King is worth thirteen on its own</strong>, so an exposed King can be removed by itself with a single tap.</p>
       <p>When the pyramid offers nothing, turn a card from the stock onto the waste pile. The top waste card can be paired with any exposed pyramid card, or with nothing at all &mdash; it simply waits. Clear all twenty-eight pyramid cards to win.</p>
@@ -372,6 +389,7 @@
      Vol 1 default in funnel.js — that offered an app without this game. -->
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/pyramid/braingames3/";</script>
 <script src="../funnel.js"></script>
+<script src="../card-motion.js"></script><script src="../card-faces.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script>
 (function () {
@@ -497,6 +515,9 @@
     history = []; selected = null; hintPair = null;
     dailyBtn.setAttribute("aria-pressed", String(DAILY != null));
     render();
+    dealIn(dealt);
+    if (dealt && window.SnackPackAudio) window.SnackPackAudio.play("whoosh");
+    dealt = true;
   }
 
   // ════ UI ════════════════════════════════════════════════════════════════
@@ -517,25 +538,34 @@
   function geometry() {
     var step = parseFloat(getComputedStyle(boardEl).getPropertyValue("--py-step")) || 1.06;
     var widthUnits = 6 * step + 1;
+    // Beside the pyramid's point there is room for the stock and waste.
+    var beside = innerWidth >= 900, largest = 74;
+    if (beside) largest = Math.max(60, Math.min(118, innerHeight * .119, (boardEl.clientWidth / 2 - 40) / 4.2));
+    else if (innerWidth > 760) largest = Math.max(58, Math.min(96, innerHeight * .09));
     return {
       cardPct: 100 / widthUnits,
       stepPct: (100 / widthUnits) * step,
       aspect: widthUnits / HEIGHT_UNITS,
-      maxWidth: 74 * widthUnits
+      maxWidth: largest * widthUnits
     };
   }
 
+  var rich = false; // full faces, once the cards are wide enough
   function cardInner(c) {
+    if (rich) return window.SnackPackFaces.html(c.r, SUIT_NAME[c.s]);
     var icon = '<span class="card-suit-icon card-suit-icon--' + SUIT_NAME[c.s] + '" aria-hidden="true"></span>';
-    return '<span class="r">' + RANK[c.r] + "</span>" +
-      '<span class="big">' + icon + "</span>" +
-      '<span class="s">' + icon + "</span>";
+    return '<span class="r">' + RANK[c.r] + '</span><span class="s">' + icon + '</span><span class="big">' + icon + "</span>";
   }
+  function faceId(c) { return c.s + "-" + c.r; }
 
   function render() {
     var g = geometry();
     pyrEl.style.aspectRatio = g.aspect.toFixed(4) + " / 1";
     pyrEl.style.maxWidth = Math.round(g.maxWidth) + "px";
+    var cw = pyrEl.clientWidth * g.cardPct / 100;
+    boardEl.style.setProperty("--cw", cw + "px");
+    rich = innerWidth > 760 && cw >= window.SnackPackFaces.minWidth;
+    boardEl.classList.toggle("card-rich", rich);
     pyrEl.innerHTML = "";
 
     for (var i = 0; i < SIZE; i++) {
@@ -551,8 +581,8 @@
       btn.style.width = g.cardPct.toFixed(4) + "%";
       btn.style.left = (LEFT[i] * g.stepPct).toFixed(4) + "%";
       btn.style.top = (POS[i].r * ROW_TOP_PCT).toFixed(3) + "%";
-      btn.style.zIndex = String(POS[i].r + 1);
-      btn.dataset.idx = String(i);
+      btn.dataset.idx = String(i);   // later rows come later, so they paint on top
+      btn.dataset.face = faceId(c);
       btn.disabled = !open;
       btn.setAttribute("aria-label", RANK[c.r] + " of " + SUIT_NAME[c.s] + "s" + (open ? ", exposed" : ", covered"));
       btn.innerHTML = cardInner(c);
@@ -560,24 +590,24 @@
     }
 
     stockEl.innerHTML = state.stock.length
-      ? '<div class="py-slot py-stock" id="py-draw" role="button" tabindex="0" aria-label="Draw a card from the stock">' + state.stock.length + "</div>"
+      ? '<div class="py-slot py-stock py-deck" id="py-draw" role="button" tabindex="0" aria-label="Draw a card from the stock"><span>' + state.stock.length + "</span></div>"
       : (state.recycles > 0
         ? '<div class="py-slot py-stock" id="py-draw" role="button" tabindex="0" aria-label="Recycle the waste back into the stock">&#8635;</div>'
         : '<div class="py-slot" aria-label="Stock empty">&mdash;</div>');
 
-    var wt = wasteTop(state);
+    var wt = wasteTop(state), under = state.waste[state.waste.length - 2];
     if (wt) {
       var sel = selected && selected.kind === "waste" ? " selected" : "";
       var hint = hintPair && hintPair.indexOf("w") >= 0 ? " hinted" : "";
-      wasteEl.innerHTML = '<button type="button" class="py-card exposed ' + (isRed(wt) ? "red" : "black") + sel + hint +
-        '" id="py-waste-card" style="position:relative;left:0;top:0;width:100%;">' + cardInner(wt) + "</button>";
+      // The card beneath shows while the top one is still turning over.
+      wasteEl.innerHTML = (under ? '<div class="py-under ' + (isRed(under) ? "red" : "black") + '" aria-hidden="true">' + cardInner(under) + "</div>" : "") +
+        '<button type="button" class="py-card exposed ' + (isRed(wt) ? "red" : "black") + sel + hint +
+        '" id="py-waste-card" data-face="' + faceId(wt) + '" aria-label="' + RANK[wt.r] + " of " + SUIT_NAME[wt.s] + 's, waste">' + cardInner(wt) + "</button>";
     } else {
       wasteEl.innerHTML = '<div class="py-slot">&mdash;</div>';
     }
 
     document.getElementById("py-cleared").textContent = clearedCount(state) + "/28";
-    document.getElementById("py-stock-count").textContent = state.stock.length;
-    document.getElementById("py-recycles").textContent = state.recycles;
     document.getElementById("py-stock-label").textContent = "Stock · " + state.recycles +
       (state.recycles === 1 ? " recycle" : " recycles");
     document.getElementById("py-moves").textContent = state.moves;
@@ -589,6 +619,31 @@
     else if (DAILY >= verifiedStart && mode !== "hard" && state.seed === dailyDeal(DAILY))
       statusEl.textContent = "Verified daily deal. Pair cards to make 13 or tap a King.";
     else statusEl.textContent = "Pair two exposed cards that add to thirteen, or tap an exposed King.";
+  }
+
+  var motion = window.SnackPackCards, dealt = false;
+  function dealIn(quick) {
+    var from = stockEl.getBoundingClientRect(), waste = wasteEl.querySelector(".py-card");
+    motion.deal([].slice.call(pyrEl.children).concat(waste || []),
+      { x: from.left + from.width / 2, y: from.top + from.height / 2 }, quick);
+  }
+  // Redraw, then glide every card that changed place from where it was.
+  function redraw() {
+    var seen = motion.spots(boardEl, "face");
+    render();
+    motion.glide(boardEl, "face", seen);
+  }
+  // Cleared pairs meet, then leave the table together.
+  function lift(refs) {
+    motion.away(refs.map(function (ref) {
+      return ref.kind === "pyr" ? pyrEl.querySelector('[data-idx="' + ref.i + '"]') : wasteEl.querySelector(".py-card");
+    }).filter(Boolean), { cls: "py-lift", rich: rich, duration: 460, frames: function (r, i, rects) {
+      var a = rects[0], b = rects[rects.length - 1], side = rects.length > 1 ? (i ? .3 : -.3) * r.width : 0;
+      var dx = (a.left + b.left) / 2 + side - r.left, dy = (a.top + b.top) / 2 - r.top, turn = i ? 7 : -7;
+      return [{ transform: "none", opacity: 1 },
+        { transform: "translate(" + dx + "px," + dy + "px) rotate(" + turn + "deg) scale(1.08)", opacity: 1, offset: .6 },
+        { transform: "translate(" + dx + "px," + (dy - r.height * .35) + "px) rotate(" + turn + "deg) scale(.9)", opacity: 0 }];
+    } });
   }
 
   function snapshot() {
@@ -636,6 +691,7 @@
   function removeCards(a, b) {
     snapshot();
     hintPair = null;
+    lift([a, b].filter(Boolean));
     [a, b].forEach(function (ref) {
       if (!ref) return;
       if (ref.kind === "pyr") state.pyramid[ref.i] = null;
@@ -683,7 +739,8 @@
 
   function drawOrRecycle() {
     if (state.phase !== "playing") return;
-    if (state.stock.length) {
+    var from = stockEl.getBoundingClientRect(), drew = !!state.stock.length;
+    if (drew) {
       snapshot();
       hintPair = null;
       state.waste.push(state.stock.pop());
@@ -706,6 +763,12 @@
     selected = null;
     endCheck();
     render();
+    var top = wasteEl.querySelector(".py-card");
+    if (drew && top) {
+      var cover = document.createElement("div");
+      cover.className = "py-slot py-deck";
+      motion.flip(top, from, cover);
+    }
   }
 
   /** First legal move available, preferring pairs high in the pyramid. */
@@ -749,7 +812,7 @@
     state.recycles = s.rc; state.moves = s.m;
     state.phase = "playing";
     selected = null; hintPair = null;
-    render();
+    redraw();
   });
 
   document.getElementById("py-hint").addEventListener("click", function () {
@@ -844,6 +907,7 @@
         hintPair = null;
         dailyBtn.setAttribute("aria-pressed", String(DAILY != null));
         render();
+        dealIn(true);
         return true;
       },
       isActive: function () { return !!state && state.phase === "playing" && state.moves > 0; }
@@ -851,6 +915,28 @@
     new MutationObserver(function () { if (resume) resume.changed(); })
       .observe(boardEl, { childList: true, subtree: true });
   }
+
+  // ── Toolbar and table settings ───────────────────
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Pyramid",
+    rules: "#how-to-play",
+    help: "<p>Clear the pyramid by removing pairs that add up to 13.</p><ul>" +
+      "<li><strong>Tap two cards</strong> that make 13, such as 9 and 4. An ace is 1, a jack 11 and a queen 12.</li>" +
+      "<li><strong>A king is 13</strong> by itself. One tap removes it.</li>" +
+      "<li><strong>Only uncovered cards</strong> can be used. A card is covered while any card below overlaps it.</li>" +
+      "<li><strong>Tap the stock</strong> for another card. The top of the waste can pair with the pyramid.</li>" +
+      "<li><strong>When the stock runs out</strong>, tap it to go through the waste again, if you have a recycle left.</li></ul>",
+    inPlay: function () { return state.phase === "playing" && state.moves > 0; },
+    restart: function () {
+      var d = deal(mulberry32(state.seed));
+      state = { pyramid: d.pyramid, stock: d.stock, waste: [], recycles: RECYCLES[mode], moves: 0, phase: "playing", seed: state.seed };
+      history = []; selected = null; hintPair = null;
+      if (resume) resume.clear();
+      render(); dealIn(true);
+    },
+    shareUrl: function () { return location.origin + "/play/pyramid/" + (DAILY != null ? "?daily=" + DAILY : ""); },
+    details: function () { return (DAILY != null ? "Daily " + DAILY + ", " : "") + mode + ", seed " + state.seed + ", " + clearedCount(state) + "/28 cleared"; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

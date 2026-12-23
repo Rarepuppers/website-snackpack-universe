@@ -8,7 +8,7 @@ const server=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(q
 const flying=p=>p.evaluate(()=>document.getAnimations().filter(a=>a.effect.target.closest?.('.big-table,.spi-lift')).length)
 const settled=p=>p.waitForFunction(()=>!document.getAnimations().some(a=>a.effect.target.closest?.('.big-table,.spi-lift'))&&!document.querySelector('.card-cover,.spi-lift'))
 const shot=(p,name)=>process.env.SHOTS&&p.screenshot({path:`${process.env.SHOTS}/${name}.png`})
-const inside=async(p,sel,height)=>{const low=await p.evaluate(s=>{scrollTo(0,0);return Math.max(...[...document.querySelectorAll(s)].map(e=>e.getBoundingClientRect().bottom))},sel);assert(low<=height,`${sel} ends at ${low} of ${height}`)
+const inside=async(p,sel,height)=>{const low=await p.evaluate(s=>{scrollTo({top:0,behavior:'instant'});return Math.max(...[...document.querySelectorAll(s)].map(e=>e.getBoundingClientRect().bottom))},sel);assert(low<=height,`${sel} ends at ${low} of ${height}`)
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll')}
 
 async function tapGame(p,base,g,moves,width,height){

@@ -40,5 +40,6 @@
   }
 
   // Below this width a rank and one large suit read better than counted pips.
-  window.SnackPackFaces = { html: html, minWidth: 74 };
+  // "Large numbers" in Table settings asks for that simpler card at any width.
+  window.SnackPackFaces = { html: html, get minWidth() { return document.documentElement.dataset.numbers ? Infinity : 74; } };
 }());

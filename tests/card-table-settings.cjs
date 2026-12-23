@@ -15,6 +15,19 @@ const server = http.createServer((req, res) => {
 
 // board: text that changes with every move. move: play one legal move.
 const card = (list) => async (page) => { await page.locator(list).first().click(); };
+// Wait for a turn, then play the first single card that is allowed.
+async function climb(page) {
+  for (const end = Date.now() + 40000; Date.now() < end; await page.waitForTimeout(80)) {
+    if (!/Your move/.test(await page.locator('#t-status').innerText())) continue;
+    for (const c of await page.locator('#t-hand button').all()) {
+      await c.click();
+      if (await page.locator('#t-play').isEnabled()) { await page.locator('#t-play').click(); return; }
+      await c.click();
+    }
+    if (await page.locator('#t-pass').isEnabled()) await page.locator('#t-pass').click();
+  }
+  throw new Error('no turn came');
+}
 const GAMES = {
   'solitaire': { table: 'green', board: '#sol-table', move: card('#sol-stock [data-act="draw"]'), clock: '#sol-time', switches: ['sol-smart', 'sol-large'] },
   'spider-solitaire': { table: 'slate', board: '#spi-table', move: card('#spi-stock'), clock: '#spi-time', switches: ['spi-large'] },
@@ -24,12 +37,17 @@ const GAMES = {
     for (let i = 0; i < 3; i++) await page.locator('#hc-hand button:not([aria-pressed="true"])').nth(i).click();
     await page.locator('#hc-actions button').first().click();
   } },
-  'spades': { table: 'navy', board: '#sp-round', async move(page) { await page.locator('#sp-actions button:not([disabled])').nth(3).click({ timeout: 15000 }); } }
+  'spades': { table: 'navy', board: '#sp-round', async move(page) { await page.locator('#sp-actions button:not([disabled])').nth(3).click({ timeout: 15000 }); } },
+  'pyramid': { table: 'slate', board: '.py-board', move: card('#py-draw') },
+  'thirteen': { table: 'green', board: '#t-hand', move: climb, switches: ['t-contrast'] },
+  'big-two': { table: 'green', board: '#t-hand', move: climb },
+  'rummy-500': { table: 'burgundy', board: '#rm-hand', move: card('#rm-stock') }
 };
 
 const LATE = {
   'solitaire': ['10:23', '123'], 'spider-solitaire': ['28:45', '312', '7/8', '14:20'], 'tripeaks': ['186', '14', '27/28', '23', '304'],
-  'golf-solitaire': ['34/35', '16', '51', '48'], 'hearts': ['12', '104', '12–25'], 'spades': ['−120', '486', '12', '12–25']
+  'golf-solitaire': ['34/35', '16', '51', '48'], 'hearts': ['12', '104', '12–25'], 'spades': ['−120', '486', '12', '12–25'],
+  'pyramid': ['27/28', '112', '104'], 'thirteen': ['112–225', '312'], 'big-two': ['112–225', '312'], 'rummy-500': ['−120', '12', '12–25']
 };
 
 async function check(browser, base, slug, width) {
@@ -115,7 +133,7 @@ async function check(browser, base, slug, width) {
 
   await open('Table settings');
   await shot('settings');
-  for (const id of game.switches || []) {
+  for (const id of ['tb-fast', 'tb-suits', 'tb-numbers'].concat(game.switches || [])) {
     const item = page.locator('#' + id), was = await item.getAttribute('aria-checked');
     await item.click();
     assert.notEqual(await item.getAttribute('aria-checked'), was, id);
@@ -123,7 +141,7 @@ async function check(browser, base, slug, width) {
   }
   if (await page.locator('.tb-backs').count()) {
     await page.locator('.tb-backs input[value=snackpack-gold]').check();
-    assert.match(await page.locator('.game-stage').evaluate((e) => e.style.getPropertyValue('--sp-card-back')), /snackpack-gold/);
+    assert.match(await page.evaluate(() => document.documentElement.style.getPropertyValue('--sp-card-back')), /snackpack-gold/);
   } else assert.fail('card backs offered');
   const sound = page.locator('#tb-sound'), heard = await sound.getAttribute('aria-checked');
   await sound.click();

@@ -273,12 +273,12 @@
   }());
 
   (function addDeckPicker() {
-    if (!/^\/play\/(solitaire|spider-solitaire|tripeaks|golf-solitaire|hearts|spades|memory-match)\/?$/.test(location.pathname)) return;
+    if (!/^\/play\/(solitaire|spider-solitaire|tripeaks|golf-solitaire|hearts|spades|pyramid|thirteen|big-two|rummy-500|memory-match)\/?$/.test(location.pathname)) return;
     var controls = document.querySelector(".game-controls");
     var stage = document.querySelector(".game-stage");
     if (!controls || !stage) return;
     var tables = document.querySelector("#tb-settings .tb-tables");
-    if (tables) { pickFromPictures(tables, stage); return; }
+    if (tables) { pickFromPictures(tables); return; }
     var label = document.createElement("label");
     label.className = "sp-deck-picker";
     label.innerHTML = '<span class="sr-only">Card back</span><select aria-label="Card back"></select>';
@@ -303,7 +303,7 @@
   }());
 
   // Games with table settings choose a card back by its picture.
-  function pickFromPictures(tables, stage) {
+  function pickFromPictures(tables) {
     var current = null;
     try { current = localStorage.getItem("sp_cards_back"); } catch (error) {}
     if (!cardBacks.some(function (back) { return back.key === current; })) current = "emerald-arcade";
@@ -320,13 +320,13 @@
       input.value = back.key;
       input.checked = back.key === current;
       input.addEventListener("change", function () {
-        stage.style.setProperty("--sp-card-back", 'url("' + art + '")');
+        document.documentElement.style.setProperty("--sp-card-back", 'url("' + art + '")');
         try { localStorage.setItem("sp_cards_back", back.key); } catch (error) {}
       });
       label.lastChild.src = art;
       label.appendChild(document.createTextNode(back.name));
       strip.appendChild(label);
-      if (input.checked) stage.style.setProperty("--sp-card-back", 'url("' + art + '")');
+      if (input.checked) document.documentElement.style.setProperty("--sp-card-back", 'url("' + art + '")');
     });
     tables.after(group);
   }

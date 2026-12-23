@@ -216,8 +216,7 @@ test("leaving a linked Daily switches to the casual save without discarding the 
   await resume.click();
   await expect(page.getByRole("button", { name: "6 of spades" })).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), dailyKey)).not.toBeNull();
-  const options = page.locator('.sp-options-toggle');
-  if (await options.isVisible()) await options.click();
+  await page.locator('.tb-mode').click();
   await page.locator('.seg [data-mode="standard"]').click();
   await expect(page.getByRole("button", { name: "6 of spades" })).toBeVisible();
 });

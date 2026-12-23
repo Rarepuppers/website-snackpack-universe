@@ -23,7 +23,7 @@
 }
 
 /* ── Full faces, sized from --cw ──────────────────── */
-.card-rich :is(.sol-card, .spi-card, .tp-card, .gs-card, .tc-card) { border-radius: calc(var(--cw) * .085); border-color: #20171330; box-shadow: 0 1px 1px #20171333, 0 3px 7px #08231c40; }
+.card-rich :is(.sol-card, .spi-card, .tp-card, .gs-card, .tc-card, .py-card) { border-radius: calc(var(--cw) * .085); border-color: #20171330; box-shadow: 0 1px 1px #20171333, 0 3px 7px #08231c40; }
 .cf { position: absolute; inset: 0; }
 .card-rich .cf .cf-r { position: absolute; top: 4%; left: 4%; width: calc(var(--cw) * .22); text-align: center; font-size: calc(var(--cw) * .24); line-height: 1; letter-spacing: -.1em; }
 .cf-s { position: absolute; top: calc(4% + var(--cw) * .25); left: 4%; width: calc(var(--cw) * .22); display: grid; place-items: center; font-size: calc(var(--cw) * .2); line-height: 1; }
@@ -43,3 +43,7 @@
 
 /* The side a card showed before it turned over. */
 .card-cover { position: absolute !important; inset: -1px !important; width: auto !important; height: auto !important; box-shadow: none !important; }
+
+/* site.css shortens every transition to an instant for reduced motion, but even
+   that makes a table report its old width right after a resize. Use none. */
+@media (prefers-reduced-motion: reduce) { .big-table, .big-table * { transition-property: none !important; } }
