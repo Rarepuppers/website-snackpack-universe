@@ -124,7 +124,7 @@ async function online(p,base,width,height){
   const card=id=>{const [value,suit]=id.split('-').map(Number);return {value,suit,id}},cards=l=>l.split(' ').map(card)
   await p.addInitScript(()=>{const stub={id:'t1',label:()=>'Friday',manage:async()=>{},list:async()=>{},connect(cb){window.serve=cb;return m=>(window.sent=window.sent||[]).push(m)}};Object.defineProperty(window,'PrivateTables',{get:()=>stub,set(){}})})
   await p.goto(base+'/play/thirteen/?table=t1');await p.waitForFunction(()=>window.serve)
-  const who=['Ann','Bo','','Cy'].map((name,i)=>({name:name||'Computer',icon:'',badge:null,kind:name?'player':'computer'}))
+  const who=['Ann','Bo','','Cy'].map((name,i)=>({name:name||'Computer',icon:name?'':'💻',badge:null,kind:name?'player':'computer'}))
   let view={seat:1,host:0,revision:1,roster:1,mode:'standard',seats:['here','here','cpu','here'],who,playing:true,winner:null,turn:1,firstTurn:false,passed:[],counts:[13,13,13,13],says:[],
     hand:cards('3-1 4-0 5-2 6-1 7-3 8-0 9-2 10-1 11-3 12-0 13-2 1-1 2-0'),table:{name:'Single',seat:0,cards:cards('3-0')}}
   const serve=v=>p.evaluate(v=>window.serve(v),view={...view,...v,revision:view.revision+1})
