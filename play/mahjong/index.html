@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -164,22 +168,28 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage mj-stage">
-        <div class="game-toolbar">
+      <div class="game-stage big-board mj-stage">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="mj-time">0:00</b></span>
             <span class="readout-chip"><span>Tiles</span><b id="mj-left">0</b></span>
             <span class="readout-chip"><span>Best</span><b id="mj-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Layout">
-              <button type="button" data-layout="classic" aria-pressed="true">Classic</button>
-              <button type="button" data-layout="fortress" aria-pressed="false">Fortress</button>
-              <button type="button" data-layout="garden" aria-pressed="false">Garden</button>
-            </div>
-            <button class="btn-game" id="mj-daily" type="button" aria-pressed="false" title="Everyone gets the same board today">Daily</button>
-            <button class="btn-game btn-game--primary" id="mj-new" type="button">New</button>
+            <button class="btn-game" id="mj-hint" type="button">Hint</button>
+            <button class="btn-game btn-game--primary" id="mj-new" type="button">New game</button>
           </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Layout</h3>
+          <div class="seg" role="group" aria-label="Layout">
+            <button type="button" data-layout="classic" aria-pressed="true">Classic</button>
+            <button type="button" data-layout="fortress" aria-pressed="false">Fortress</button>
+            <button type="button" data-layout="garden" aria-pressed="false">Garden</button>
+          </div>
+          <button class="tb-pick" id="mj-daily" type="button" aria-pressed="false" data-tb-close><span>Daily board<small>Everyone gets the same board today.</small></span></button>
         </div>
         <p class="game-status" id="mj-status" aria-live="polite">Match two free tiles with the same face.</p>
 
@@ -187,11 +197,9 @@
           <div class="mj-board" id="mj-board"></div>
         </div>
 
-        <div class="th-actions" style="margin-top:16px;">
-          <button class="btn-game" id="mj-hint" type="button">Hint</button>
+        <div class="th-actions">
           <button class="btn-game" id="mj-shuffle" type="button">Shuffle</button>
         </div>
-        <p class="game-hint">Each deal can be cleared. Match two identical tiles with nothing above them and at least one open side.</p>
       </div>
     </div>
   </section>
@@ -229,7 +237,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Mahjong Solitaire</h2><p><a class="text-link" href="/guides/mahjong-solitaire-without-ads/">How to check whether hints and shuffles are free →</a></p>
+      <h2 id="how-to-play">How to play Mahjong Solitaire</h2><p><a class="text-link" href="/guides/mahjong-solitaire-without-ads/">How to check whether hints and shuffles are free →</a></p>
       <p>Mahjong Solitaire (also called Shanghai or Mahjong tiles) is a calm single-player matching game built from the tiles of classic mahjong. The tiles are stacked into a layout, and your job is to remove them all by matching identical pairs. The catch is that you can only take a tile that's <em>free</em>: nothing is stacked on top of it, and either its left or its right edge is clear. Match two free tiles with the same face and they're removed, opening up the tiles beneath and beside them.</p>
 
       <h3>Tips</h3>
@@ -515,9 +523,16 @@
   function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
   function startTimer() { if (timerId) return; var t0 = Date.now() - elapsed * 1000; timerId = setInterval(function () { elapsed = Math.floor((Date.now() - t0) / 1000); timeEl.textContent = fmt(elapsed); }, 250); }
 
+  // The tiles as they were dealt, so Restart can bring the same board back.
+  var dealt = null, forcedBoard = null;
+  function copyTiles(tiles) { return tiles.map(function (t) { return Object.assign({}, t); }); }
+
   function build() {
     stopTimer();
-    board = createBoard(layout);
+    board = forcedBoard || createBoard(layout);
+    forcedBoard = null;
+    dealt = copyTiles(board);
+    document.querySelector(".tb-game").dataset.now = dailyMode ? "Daily " + layout : "";
     selectedId = null; solved = false; started = false; elapsed = 0;
     timeEl.textContent = "0:00";
     statusEl.textContent = "Match two free tiles with the same face.";
@@ -552,7 +567,7 @@
     var w = parseFloat(boardEl.style.width) || 0, h = parseFloat(boardEl.style.height) || 0;
     if (!wrap || !w || !h) return;
     var byWidth = (wrap.clientWidth - 8) / w;
-    var byHeight = Math.max(260, window.innerHeight - 170) / h;
+    var byHeight = Math.max(300, window.innerHeight - (window.innerWidth > 760 ? 300 : 330)) / h;
     var k = Math.max(0.1, Math.min(2.4, byWidth, byHeight));
     boardEl.style.transform = k === 1 ? "" : "scale(" + k.toFixed(3) + ")";
     wrap.style.height = Math.ceil(h * k + 8) + "px";
@@ -761,12 +776,14 @@
       game: "mahjong",
       variant: function () { return layout + (dailyMode ? "-daily-" + dailyNumber() : ""); },
       serialize: function () {
-        return { board: board, selectedId: selectedId, started: started, elapsed: elapsed };
+        return { board: board, dealt: dealt, selectedId: selectedId, started: started, elapsed: elapsed };
       },
       validate: validSave,
       restore: function (p) {
         stopTimer();
         board = p.board;
+        // Saves from before Restart was added hold only the tiles in play.
+        dealt = copyTiles(Array.isArray(p.dealt) && p.dealt.length === board.length ? p.dealt : board).map(function (t) { t.removed = false; return t; });
         selectedId = p.selectedId == null ? null : p.selectedId;
         started = !!p.started;
         elapsed = p.elapsed;
@@ -788,6 +805,21 @@
     });
     new MutationObserver(function () { if (resume) resume.changed(); }).observe(boardEl, { childList: true });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Mahjong Solitaire",
+    rules: "#how-to-play",
+    help: "<p>Clear the board by matching pairs. Every deal can be cleared.</p>" +
+      "<ul><li><strong>Tap two tiles</strong> with the same face.</li>" +
+      "<li><strong>A tile is free</strong> when nothing sits on top of it and its left or right side is open.</li>" +
+      "<li><strong>No pairs left?</strong> Shuffle moves the remaining tiles and always leaves a way to finish.</li>" +
+      "<li><strong>Layouts and the daily board</strong> are behind the button that names the layout. Clearer faces are in Game settings.</li>" +
+      "</ul>",
+    inPlay: function () { return !solved && remaining(board) < board.length; },
+    restartNote: "This puts every tile back where it started.",
+    restart: function () { if (resume) resume.clear(); forcedBoard = copyTiles(dealt); build(); },
+    details: function () { return "Layout: " + layout + (dailyMode ? ", daily " + dailyNumber() : ""); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

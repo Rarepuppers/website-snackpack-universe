@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -138,7 +142,7 @@
   #p-wrap {
     /* Reserve the sticky clue rail, frame and one gap per cell. */
     --fit: calc((100cqw - 86px) / var(--cols) - 1px);
-    --cell: clamp(calc(var(--normal-cell) - 4px), var(--fit), var(--normal-cell));
+    --cell: clamp(var(--min-cell), var(--fit), var(--normal-cell));
   }
 }
 #p-wrap.is-zoomed { --cell: 32px; }
@@ -151,7 +155,7 @@
   border-radius: 3px;
 }
 #p-wrap .pc-cc { height: 100%; padding-bottom: 3px; }
-#p-wrap .pc-rc { width: 100%; gap: 3px; padding-right: 4px; }
+#p-wrap .pc-rc { width: 100%; gap: max(3px, calc(var(--cell) * .16)); padding-right: 4px; }
 #p-wrap .pc-cc:nth-child(n+6):nth-child(-n+10),
 #p-wrap .pc-rc:nth-child(n+6):nth-child(-n+10) {
   background: rgba(149,114,205,.18);
@@ -236,20 +240,27 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="p-time">0:00</b></span>
             <span class="readout-chip"><span>Best</span><b id="p-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Grid size">
-              <button type="button" data-size="5" aria-pressed="true">5×5</button>
-              <button type="button" data-size="10" aria-pressed="false">10×10</button>
-              <button type="button" data-size="15" aria-pressed="false">15×15</button>
-              <button type="button" data-size="daily" aria-pressed="false">Daily</button>
-            </div>
-            <button class="btn-game btn-game--primary" id="p-new" type="button">New</button>
+            <button class="btn-game" id="p-undo" type="button" disabled>Undo</button>
+            <button class="btn-game" id="p-hint" type="button">Hint</button>
+            <button class="btn-game btn-game--primary" id="p-new" type="button">New puzzle</button>
+          </div>
+        </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Grid</h3>
+          <div class="seg" role="group" aria-label="Grid size">
+            <button type="button" data-size="5" aria-pressed="true">5×5</button>
+            <button type="button" data-size="10" aria-pressed="false">10×10</button>
+            <button type="button" data-size="15" aria-pressed="false">15×15</button>
+            <button type="button" data-size="daily" aria-pressed="false">Daily</button>
           </div>
         </div>
         <p class="game-status" id="p-status" aria-live="polite">Fill the cells that match the clues.</p>
@@ -268,13 +279,10 @@
           </div>
         </div>
 
-        <div class="th-actions" style="margin-top:16px;">
+        <div class="th-actions">
           <button class="btn-game" id="p-zoom" type="button" aria-pressed="false" hidden>Zoom in</button>
-          <button class="btn-game" id="p-hint" type="button">Hint</button>
-          <button class="btn-game" id="p-undo" type="button" disabled>Undo</button>
             <button class="btn-game" id="p-clear" type="button">Clear</button>
         </div>
-        <p class="game-hint">Tap to mark · switch Fill / Cross with the corner toggle · right-click a cell to cross it.</p>
         <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the grid, <kbd>←↑→↓</kbd> to move, <kbd>Enter</kbd> to mark, <kbd>X</kbd> to switch fill / cross.</p>
       </div>
     </div>
@@ -308,7 +316,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Picross (Nonograms)</h2>
+      <h2 id="how-to-play">How to play Picross (Nonograms)</h2>
       <p>Picross — also called Nonograms, Griddlers or Hanjie — is a picture logic puzzle. Each row and column has a list of numbers; each number is the length of a run of filled cells, given in order, with at least one empty cell between runs. By cross-referencing the row and column clues you can deduce exactly which cells must be filled, and a hidden picture gradually appears. There's no guessing in a well-made nonogram — every cell can be reasoned out.</p>
 
       <h3>Tips</h3>
@@ -607,7 +615,9 @@
     showBest();
 
     var px = CELL[sizeKey];
-    wrap.style.setProperty("--normal-cell", px + "px");
+    // As large as the screen allows, and never smaller than the old size.
+    wrap.style.setProperty("--min-cell", px - 4 + "px");
+    wrap.style.setProperty("--normal-cell", "max(" + px + "px, min(72px, (100dvh - 400px) / " + rows + "))");
     zoomBtn.hidden = cols < 10;
     setZoom(false);
     wrap.style.setProperty("--cols", String(cols));
@@ -899,6 +909,25 @@
       isActive: function () { return !solved && grid.some(function (row) { return row.some(Boolean); }); }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Picross",
+    rules: "#how-to-play",
+    help: "<p>Fill the right squares to reveal a picture.</p>" +
+      "<ul><li><strong>The numbers</strong> beside each row and above each column give the lengths of its filled runs, in order.</li>" +
+      "<li><strong>Runs</strong> have at least one empty square between them.</li>" +
+      "<li><strong>Tap a square</strong> to fill it. Switch to the cross in the corner, or right-click, to mark a square that stays empty.</li>" +
+      "<li><strong>Grid sizes and the daily puzzle</strong> are behind the button that names the size.</li>" +
+      "</ul>",
+    inPlay: function () { return !solved && grid.some(function (row) { return row.some(Boolean); }); },
+    restartNote: "This clears your marks and starts the same puzzle again.",
+    restart: function () {
+      if (resume) resume.clear();
+      forcedPuzzle = { pack: { t: puzzleTitle, g: resumeState().solution }, sizeKey: String(rows) };
+      build();
+    },
+    details: function () { return "Grid: " + resumeVariant(); }
+  });
 })();
 </script>
 <script>

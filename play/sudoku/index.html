@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Sudoku-specific board styles (kept local; play.css holds shared bits). */
 .su-board {
@@ -254,28 +258,35 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="The Sudoku grid is typed into rather than tabbed through, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: the arrow keys to move between cells, 1 to 9 to fill the selected cell, 0, Backspace or Delete to clear it, N to toggle notes, Ctrl+Z (Cmd+Z on a Mac) to undo. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage big-board" data-no-keyboard-reason="The Sudoku grid is typed into rather than tabbed through, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: the arrow keys to move between cells, 1 to 9 to fill the selected cell, 0, Backspace or Delete to clear it, N to toggle notes, Ctrl+Z (Cmd+Z on a Mac) to undo. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Time</span><b id="su-time">0:00</b></span>
             <span class="readout-chip"><span>Mistakes</span><b id="su-mistakes">0</b></span>
             <span class="readout-chip"><span>Best</span><b id="su-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-diff="easy" aria-pressed="true">Easy</button>
-              <button type="button" data-diff="medium" aria-pressed="false">Medium</button>
-              <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
-              <button type="button" data-diff="expert" aria-pressed="false">Expert</button>
-            </div>
             <button class="btn-game" id="su-undo" type="button" disabled>Undo</button>
             <button class="btn-game btn-game--primary" id="su-new" type="button">New game</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Level</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-diff="easy" aria-pressed="true">Easy</button>
+            <button type="button" data-diff="medium" aria-pressed="false">Medium</button>
+            <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
+            <button type="button" data-diff="expert" aria-pressed="false">Expert</button>
+          </div>
+        </div>
         <p class="game-status" id="su-status" aria-live="polite">Select a square, then pick a number.</p>
+        <div class="bb-play">
         <div class="game-board-wrap">
           <div class="su-board" id="su-board" role="grid" aria-label="Sudoku board"></div>
         </div>
+        <div class="bb-side">
         <div class="su-pad" id="su-pad">
           <button type="button" data-num="1">1</button>
           <button type="button" data-num="2">2</button>
@@ -291,7 +302,8 @@
           <button type="button" class="su-util" data-act="hint">Hint</button>
           <button type="button" class="su-util" data-act="check">Check</button>
         </div>
-        <p class="game-hint">Pick a square, then type a number or use the pad · Notes mode adds pencil marks · Arrow keys move.</p>
+        </div>
+        </div>
       </div>
     </div>
   </section>
@@ -329,7 +341,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Sudoku</h2>
+      <h2 id="how-to-play">How to play Sudoku</h2>
       <p>Sudoku is played on a 9×9 grid divided into nine 3×3 boxes. A handful of digits are filled in to begin. Your job is to complete the grid so that every <strong>row</strong>, every <strong>column</strong>, and every <strong>3×3 box</strong> contains each of the digits 1 through 9 exactly once. There's no arithmetic involved — it's pure logic, and every puzzle here has exactly one solution you can reach by reasoning alone.</p>
       <p>Click a square and type a number, or tap a number on the pad. Switch on <strong>Notes</strong> to jot small pencil candidates in a square while you narrow things down. <strong>Check</strong> highlights any wrong entries, and <strong>Hint</strong> fills the selected square correctly when you're stuck.</p>
 
@@ -679,6 +691,7 @@
       url.searchParams.delete("level");
       window.history.replaceState(window.history.state, "", url);
     }
+    document.querySelector(".tb-game").dataset.now = dailyActive ? "Daily " + diff : "";
     seededRnd = dailyActive ? mulberry32(dailySeed) : null;
     statusEl.className = "game-status";
     var g = gradedPuzzle(diff, dailyActive ? dailySeed : null);
@@ -702,6 +715,19 @@
   // A wrong digit used to cost you the square with no way back, and clearing
   // a cell wiped its pencil notes irrecoverably. Snapshots are taken only
   // when something is actually about to change.
+  // The same puzzle again, as it was dealt.
+  function restart() {
+    if (resume) resume.clear();
+    value = puzzle.slice();
+    notes = []; for (var i = 0; i < 81; i++) notes[i] = new Set();
+    selected = -1; mistakes = 0; solved = false;
+    history = []; undoBtn.disabled = true;
+    mistakesEl.textContent = "0";
+    if (window.SnackPackShare) window.SnackPackShare.hide();
+    statusEl.className = "game-status"; statusEl.textContent = "Select a square, then pick a number.";
+    paint(); startTimer();
+  }
+
   var history = [];
 
   function snapshot() {
@@ -888,6 +914,22 @@
       isActive: function () { return !!solution && !solved; }
     });
   }, 40);
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Sudoku",
+    rules: "#how-to-play",
+    help: "<p>Fill every row, column and 3×3 box with 1 to 9.</p>" +
+      "<ul><li><strong>Tap a square</strong>, then a number.</li>" +
+      "<li><strong>Notes</strong> adds small pencil marks while you work out what fits.</li>" +
+      "<li><strong>Hint</strong> fills one square. <strong>Check</strong> marks numbers that are wrong.</li>" +
+      "<li><strong>On a keyboard</strong>, use the arrows to move, 1 to 9 to fill, Backspace to clear and N for Notes.</li>" +
+      "<li><strong>Choose a level</strong> with the button that names the current one.</li>" +
+      "</ul>",
+    inPlay: function () { return !solved && history.length > 0; },
+    restartNote: "This clears your numbers and notes and starts the same puzzle again.",
+    restart: restart,
+    details: function () { return "Level: " + diff + (dailyActive ? ", daily " + dailySeed : ""); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

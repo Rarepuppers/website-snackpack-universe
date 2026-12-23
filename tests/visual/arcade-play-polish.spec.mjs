@@ -30,8 +30,9 @@ test('Mahjong decoded art and the saved Clear faces choice have separate ownersh
   await expect(page.locator('html')).toHaveClass(/sp-mj-art-ready/);
   const glyph = page.locator('.mj-glyph').first();
   expect(await glyph.evaluate(el => getComputedStyle(el, '::before').display)).toBe('none');
-  await openOptions(page);
-  await page.getByRole('button', { name: 'Clear faces', exact: true }).click();
+  await page.getByRole('button', { name: 'Game settings' }).click();
+  await page.getByRole('switch', { name: /Clear faces/ }).click();
+  await page.keyboard.press('Escape');
   expect(await glyph.evaluate(el => getComputedStyle(el, '::before').display)).not.toBe('none');
   await page.reload();
   await expect(page.locator('.game-stage')).toHaveClass(/sp-clear-faces/);

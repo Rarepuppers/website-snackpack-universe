@@ -63,17 +63,18 @@ test("Water Sort daily board is deterministic and patterns are available", { tag
   await expect.poll(() => page.locator("#ws-board .ws-tube").count()).toBe(8);
   const second = await page.locator("#ws-board .ws-tube").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
   expect(second).toEqual(first);
-  await page.getByRole("button", { name: "Colour patterns" }).click();
+  await page.getByRole("button", { name: "Game settings" }).click();
+  await page.getByRole("switch", { name: /Colour patterns/ }).click();
   await expect(page.locator("#ws-stage")).toHaveClass(/is-patterned/);
-  await expect(page.getByRole("button", { name: "Colour patterns" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("switch", { name: /Colour patterns/ })).toHaveAttribute("aria-checked", "true");
 });
 
 test("Water Sort verifies a solution and builds every difficulty", { tag: "@game-water-sort" }, async ({ page }) => {
   await fresh(page, "/play/water-sort/?daily=2026-08-29");
-  await openOptions(page);
   const sizes = { Easy: 6, Classic: 8, Hard: 11, Expert: 14 };
   for (const [name, count] of Object.entries(sizes)) {
-    await page.getByRole("button", { name, exact: true }).click();
+    await openOptions(page);
+    await page.locator("#tb-options").getByRole("button", { name, exact: true }).click();
     await expect(page.locator("#ws-board")).toHaveAttribute("data-solution-verified", "true");
     await expect(page.locator("#ws-board .ws-tube")).toHaveCount(count);
   }

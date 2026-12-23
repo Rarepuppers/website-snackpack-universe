@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <link rel="stylesheet" href="./water-sort.css">
 <script type="application/ld+json">
 {
@@ -131,24 +135,33 @@
 </header>
 <main>
   <section class="page-hero"><div class="shell"><div class="page-hero-card" style="text-align:center;"><span class="eyebrow">Free · Guaranteed solvable · No ads</span><h1>Water Sort</h1><p class="lead" style="max-width:650px;margin-left:auto;margin-right:auto;">Pour coloured liquid between glass tubes until every colour has a tube of its own. Four difficulties, a shared daily puzzle, unlimited undo and no extra-tube paywall.</p></div></div></section>
-  <section><div class="shell"><div class="game-stage ws-stage" id="ws-stage">
-    <div class="game-toolbar">
+  <section><div class="shell"><div class="game-stage big-board ws-stage" id="ws-stage">
+    <div class="game-toolbar tb-row">
       <div class="game-readout"><span class="readout-chip"><span>Time</span><b id="ws-time">0:00</b></span><span class="readout-chip"><span>Moves</span><b id="ws-moves">0</b></span><span class="readout-chip"><span>Best</span><b id="ws-best">—</b></span></div>
-      <div class="game-controls ws-mode"><div class="seg" role="group" aria-label="Difficulty"><button type="button" data-mode="easy">Easy</button><button type="button" data-mode="classic" aria-pressed="true">Classic</button><button type="button" data-mode="hard">Hard</button><button type="button" data-mode="expert">Expert</button></div><button class="btn-game btn-game--primary" id="ws-new" type="button">New puzzle</button></div>
-      <p class="ws-toolbar-note">Best times are stored by difficulty on this device.</p>
+      <button class="tb-mode" type="button">Options</button>
+      <div class="game-controls">
+        <button class="btn-game" id="ws-undo" type="button" disabled>Undo</button>
+        <button class="btn-game" id="ws-hint" type="button">Hint</button>
+        <button class="btn-game btn-game--primary" id="ws-new" type="button">New puzzle</button>
+      </div>
+    </div>
+    <!-- table-bar.js shows this in the panel behind the mode button. -->
+    <div class="tb-game" hidden>
+      <h3>Level</h3>
+      <div class="seg" role="group" aria-label="Difficulty"><button type="button" data-mode="easy">Easy</button><button type="button" data-mode="classic" aria-pressed="true">Classic</button><button type="button" data-mode="hard">Hard</button><button type="button" data-mode="expert">Expert</button></div>
+      <p>Best times are kept for each level on this device.</p>
+      <button class="tb-pick" id="ws-daily" type="button" aria-pressed="false" data-tb-close><span>Daily puzzle<small>Everyone gets the same puzzle today.</small></span></button>
     </div>
     <p class="game-status" id="ws-status" aria-live="polite">Sort each colour into its own tube.</p>
     <div class="game-board-wrap ws-board-wrap"><div class="ws-board" id="ws-board"></div></div>
-    <div class="ws-actions"><button class="btn-game" id="ws-undo" type="button" disabled>Undo</button><button class="btn-game" id="ws-reset" type="button">Reset</button><button class="btn-game" id="ws-hint" type="button">Hint</button><button class="btn-game" id="ws-patterns" type="button" aria-pressed="false">Colour patterns</button><button class="btn-game" id="ws-daily" type="button" aria-pressed="false">Daily puzzle</button></div>
     <div class="ws-win" id="ws-win" role="status" hidden></div>
-    <p class="game-hint">Tap one tube, then another. You can pour into an empty tube or onto the same top colour.</p>
     <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the tubes, <kbd>←↑→↓</kbd> to move, <kbd>Enter</kbd> or <kbd>Space</kbd> to select and pour.</p>
   </div></div></section>
 
   <section><div class="shell"><div class="funnel-card brain-offer" data-arcade-source="water-sort"><div><span class="eyebrow">Play on the go</span><h2>Like it? Take it offline.</h2><p>Water Sort is included in Snackpack Brain Games Vol 2, our calm Android bundle of puzzles, cards and arcade games.</p><ul class="funnel-points"><li>Plays fully offline — flights, commutes, anywhere</li><li>No adverts and no extra-tube video gates</li><li>More puzzle modes and local progress</li></ul><div class="stack-inline"><a class="store-badge-link" data-store="play" href="/go/arcade/water-sort/braingames2/" target="_blank" rel="noopener" aria-label="Get Snackpack Brain Games Vol 2 on Google Play"><img class="store-badge" src="../../assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async"></a></div></div><div class="funnel-aside"><img class="funnel-qr" src="../../assets/qrcodes/qr-code-brain-games-vol-2.png" alt="QR code to download Snackpack Brain Games Vol 2 on Google Play" loading="lazy" decoding="async"><span style="color:var(--muted);font-size:.82rem;font-weight:600;">Scan to download</span></div></div></div></section>
 
   <section><div class="shell seo-prose">
-    <h2>How to play Water Sort</h2>
+    <h2 id="how-to-play">How to play Water Sort</h2>
     <p>Water Sort is a colour-sorting logic puzzle played with layered liquid in glass tubes. Select a tube to pick up the connected block of colour at its top, then select a destination. A pour is legal when the other tube is empty or already has the same colour on top, and when there is enough room. The game moves as much of that connected colour as will fit. You win when every non-empty tube contains four layers of one colour.</p>
     <p>The rule takes seconds to learn; preserving room to manoeuvre is the real puzzle. Every board here begins as a solved arrangement and is mixed using reversible moves. That construction provides a solution path before you make your first pour, so you will never be pushed toward an advert, purchase or artificial extra tube to repair an impossible level.</p>
     <h3>Useful Water Sort strategy</h3>

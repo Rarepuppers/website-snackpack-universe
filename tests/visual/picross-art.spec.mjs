@@ -8,8 +8,6 @@ for (const [width, size, theme] of [[320,5,"cream"], [390,10,"cream"], [390,15,"
     await page.goto("/play/picross/");
     await openOptions(page);
     await page.locator('[data-size="' + size + '"]').click();
-    const toggle = page.locator('.sp-options-toggle[aria-expanded="true"]');
-    if (await toggle.isVisible()) await toggle.click();
     const cells = page.locator(".pc-cell");
     await expect(cells).toHaveCount(size * size);
     await cells.first().click();
@@ -33,7 +31,7 @@ for (const [width, size, theme] of [[320,5,"cream"], [390,10,"cream"], [390,15,"
     };
     expect(await page.locator("#p-wrap").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await checkGrid();
-    if (size > 5) {
+    if (size > 5 && width < 761) { // wider screens already show it large
       await page.locator("#p-zoom").click();
       await checkGrid();
     }

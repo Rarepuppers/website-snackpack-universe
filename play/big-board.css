@@ -75,3 +75,106 @@
   .big-board .fd-wrap .fd-box { min-height: clamp(26px, (100dvh - 300px) / 17, 38px); }
   .big-board .fd-wrap .fd-cat small { display: inline; margin-left: 6px; }
 }
+
+/* ── Puzzles ── the board, with its number pad or buttons beside it when there
+   is room and below it on a phone. .bb-play holds .game-board-wrap and .bb-side. */
+.big-board :is(.th-actions, .pz-actions) { margin: 12px 0 0; }
+.bb-side .th-actions { margin-top: 10px; }
+.big-board .bb-side :is(.su-pad, .ks-pad, .kk-pad) { width: 100%; max-width: 460px; margin: 10px auto 0; }
+@media (min-width: 761px) {
+  .game-stage.big-board:has(.bb-play) { max-width: 1000px; }
+  .bb-play { display: flex; justify-content: center; align-items: flex-start; gap: 26px; }
+  .bb-play > .game-board-wrap { flex: 0 1 var(--side); min-width: 0; }
+  .bb-side { flex: 0 0 232px; }
+  .big-board .bb-side :is(.su-pad, .ks-pad, .kk-pad) { grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+  .big-board .bb-side :is(.su-pad, .ks-pad, .kk-pad) button { min-height: 56px; }
+  .bb-side :is(.kk-erase, .su-pad [data-act="check"]) { grid-column: 1 / -1; }
+}
+
+/* Sudoku and Killer Sudoku */
+.big-board :is(.su-board, .ks-board) { width: min(100%, var(--side)); }
+@media (min-width: 761px) {
+  .big-board .su-cell { font-size: clamp(1.4rem, 4dvh, 2.2rem); }
+  .big-board .su-notes { font-size: clamp(.62rem, 1.7dvh, .9rem); }
+  .big-board .ks-cell { font-size: clamp(1.3rem, 3.6dvh, 2rem); }
+  .big-board .ks-notes { font-size: clamp(.6rem, 1.5dvh, .82rem); }
+  .big-board .ks-sum { font-size: clamp(.66rem, 1.6dvh, .84rem); }
+}
+@media (max-width: 760px) { .big-board .su-pad { gap: 6px; } }
+@media (min-width: 375px) and (max-width: 760px) {
+  .big-board .su-pad { grid-template-columns: repeat(7, 1fr); }
+  .big-board .su-pad [data-act="check"] { grid-column: span 2; }
+}
+@media (max-width: 374px) { .big-board .tb-row [id$="-new"]::before { content: none; } }
+
+/* Kakuro: --n squares each way. */
+.big-board:has(.kk-grid) .game-board-wrap { container-type: inline-size; }
+.big-board .kk-grid { --cell: clamp(34px, min((100cqw - 12px) / var(--n) - 2px, (100dvh - var(--room)) / var(--n) - 3px), 68px); }
+
+/* Picross */
+@media (min-width: 761px) { .big-board #p-zoom { display: none; } }
+
+/* Minesweeper: the whole board on the screen where the squares stay tappable. */
+.big-board .ms-grid { --ms-cell-size: 32px; }
+.big-board .ms-grid[data-difficulty="beginner"] { width: min(100%, max(300px, min(560px, 100dvh - 350px))); }
+@media (min-width: 761px) {
+  .big-board .ms-grid { --ms-cell-size: clamp(28px, (100dvh - 390px) / 16, 42px); }
+  .game-stage.big-board:has([data-difficulty="expert"]) { max-width: 1240px; }
+  .big-board .ms-grid[data-difficulty="beginner"] .ms-cell { font-size: 1.4rem; }
+}
+
+/* Memory Match */
+.big-board .mem-board { width: min(100%, max(260px, min((100dvh - 290px) * var(--cols) / var(--rows, 4), var(--cols) * 128px))); max-width: none; }
+.big-board #m-sub { margin-top: 8px; }
+/* The backs have a pale edge. Crop it, as these cards are square. */
+.big-board .mem-face--cover { background-size: 116%; }
+
+/* Block Puzzle: the blocks beside the board, or below it on a phone. */
+.big-board:not(.is-timed):has(.bp-board) #sp-pause { display: none; }
+.big-board .bp-board { width: 100%; max-width: var(--side); }
+@media (min-width: 761px) {
+  .big-board .bp-wrap { grid-template-columns: minmax(0, var(--side)) 176px; justify-content: center; align-items: center; gap: 22px; }
+  .big-board .bp-tray { grid-template-columns: 1fr; gap: 10px; width: 176px; }
+  .big-board .bp-piece { min-height: clamp(110px, (100dvh - 300px) / 3, 176px); }
+  .big-board .bp-mini span { width: 30px; }
+}
+@media (max-width: 760px) { .big-board .bp-tray { width: 100%; max-width: var(--side); } }
+
+/* Word Search */
+.big-board .ws-wrap .ws-board { width: 100%; max-width: var(--side); }
+.big-board .ws-wrap .ws-cell { font-size: clamp(11px, 4.6cqw, 28px); }
+@media (min-width: 761px) {
+  .game-stage.big-board:has(.ws-wrap) { max-width: 940px; }
+  .big-board .ws-wrap { grid-template-columns: minmax(0, var(--side)) minmax(150px, 200px); gap: 26px; }
+}
+
+/* Crossword: the clues beside the grid. */
+@media (min-width: 761px) {
+  .game-stage.big-board.cw-stage { max-width: 1080px; }
+  .cw-play { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); grid-template-rows: auto auto 1fr; column-gap: 26px; }
+  .cw-play > * { grid-column: 1; min-width: 0; }
+  .cw-play > .cw-cluelists { grid-column: 2; grid-row: 1 / -1; grid-template-columns: 1fr; align-content: start; margin: 0; }
+  .big-board .cw-grid { width: max(280px, min(var(--cols) * 56px, (100dvh - 360px) * var(--cols) / var(--rows))); max-width: 100% !important; }
+  .big-board .cw-cluelists ul { max-height: max(150px, (100dvh - 400px) / 2); }
+}
+
+/* SnackWords: six rows and the keyboard on one screen. */
+.big-board .sw-board { margin: 8px 0 12px; }
+.big-board .sw-cell { --cell: clamp(40px, min(15vw, (100dvh - 470px) / 6), 66px); width: var(--cell); height: var(--cell); }
+
+/* Sokoban: --w by --h squares. */
+.big-board .sk-board { width: 100%; }
+@media (min-width: 761px) {
+  .bb-play:has(.sk-board) { align-items: center; }
+  .bb-play > .game-board-wrap:has(.sk-board) { flex: 0 1 max(260px, min((100dvh - var(--room)) * var(--w) / var(--h), var(--w) * 92px)); }
+}
+@media (max-width: 760px) { .big-board .sk-board { width: min(100%, max(220px, (100dvh - 430px) * var(--w) / var(--h))); } }
+
+/* Chess Puzzles */
+.big-board:has(#pz-board) { --room: 270px; }
+.big-board .pz-lesson { max-width: var(--side); }
+
+/* Water Sort */
+.big-board.ws-stage { --tube-w: clamp(37px, min(11vw, (100dvh - 420px) / 5.6), 74px); }
+.big-board .ws-board-wrap { padding: 4px 0 0; }
+.big-board .ws-board-wrap .ws-board { flex: 1; }

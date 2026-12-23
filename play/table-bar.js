@@ -18,7 +18,7 @@
  *     switches: [{ label, note, get, set }],
  *     extra: "#id",                    // optional: more settings from the page
  *     inPlay: function () {},          // true when a restart would lose moves
- *     restart: function () {},
+ *     restart: function () {},         // optional: leave out for one puzzle a day
  *     restartNote: "…",               // optional, what a restart does
  *     shareUrl: function () {},        // optional, defaults to this page
  *     details: function () {},         // optional line for problem reports
@@ -251,12 +251,14 @@
       });
     }
 
-    // ── Restart
-    var confirm = panel("tb-restart", "Start again?");
-    confirm.querySelector(".tb-body").innerHTML = "<p>" + (game.restartNote || "This goes back to the start of the same game. Your moves will be cleared.") + "</p>" +
-      '<div class="tb-actions"><button type="button" class="btn-game" data-keep>Keep playing</button><button type="button" class="btn-game btn-game--primary" data-restart>Start again</button></div>';
-    confirm.querySelector("[data-keep]").onclick = function () { confirm.close(); };
-    confirm.querySelector("[data-restart]").onclick = function () { confirm.close(); game.restart(); };
+    // ── Restart. A game with one puzzle a day has nothing to restart.
+    if (game.restart) {
+      var confirm = panel("tb-restart", "Start again?");
+      confirm.querySelector(".tb-body").innerHTML = "<p>" + (game.restartNote || "This goes back to the start of the same game. Your moves will be cleared.") + "</p>" +
+        '<div class="tb-actions"><button type="button" class="btn-game" data-keep>Keep playing</button><button type="button" class="btn-game btn-game--primary" data-restart>Start again</button></div>';
+      confirm.querySelector("[data-keep]").onclick = function () { confirm.close(); };
+      confirm.querySelector("[data-restart]").onclick = function () { confirm.close(); game.restart(); };
+    }
 
     button("share", "Share this game", function () {
       var url = game.shareUrl ? game.shareUrl() : location.origin + location.pathname;
@@ -266,7 +268,7 @@
     });
     button("help", "How to play", function () { open(help); });
     button("settings", called, function () { syncs.forEach(function (sync) { sync(); }); open(settings); });
-    button("restart", "Restart game", function () { if (game.inPlay()) open(confirm); else game.restart(); });
+    if (game.restart) button("restart", "Restart game", function () { if (game.inPlay()) open(confirm); else game.restart(); });
     card.appendChild(bar);
   }
 

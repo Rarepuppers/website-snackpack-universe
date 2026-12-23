@@ -50,13 +50,13 @@ test("the Winter pack works outside the season and can resume a board", async ({
   await page.setViewportSize({ width: 360, height: 800 });
   await openCrossword(page);
   const winter = page.getByRole("button", { name: "Winter", exact: true });
-  const options = page.getByRole("button", { name: /^Options/ });
+  const options = page.getByRole("button", { name: /^Game options/ });
   await options.press("Space");
   await winter.press("Space");
-  await expect(winter).toHaveAttribute("aria-pressed", "true");
+  await expect(options).toHaveText("Winter");
   const clues = page.locator("#cw-across");
   const first = await clues.textContent();
-  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "New puzzle", exact: true }).click();
   await expect(clues).not.toHaveText(first);
   const expectedClues = await clues.textContent();
 
@@ -77,7 +77,7 @@ test("the Winter pack works outside the season and can resume a board", async ({
 test("the Daily button counts a winter solve and archive replays keep today's streak untouched", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
   await openCrossword(page);
-  await page.getByRole("button", { name: /^Options/ }).click();
+  await page.getByRole("button", { name: /^Game options/ }).click();
   await page.getByRole("button", { name: "Daily", exact: true }).click();
   await expect(page.locator("#cw-across")).toContainText(featured[0][1]);
 

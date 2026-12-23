@@ -41,21 +41,22 @@ for (const [label, size] of [["phone", { width: 375, height: 812 }], ["laptop", 
   });
 }
 
-test("Options shows the folded controls and names the current choice", { tag: "@game-sudoku" }, async ({ page }) => {
+// Games without the shared toolbar still fold their choices. See puzzle-games.
+test("Options shows the folded controls and names the current choice", { tag: "@game-cascade" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/play/sudoku/", { waitUntil: "load" });
+  await page.goto("/play/cascade/", { waitUntil: "load" });
   const toggle = page.locator(".sp-options-toggle");
-  const hard = page.locator(".game-controls .seg button", { hasText: "Hard" });
-  await expect(toggle).toContainText("Easy");
-  await expect(hard).toBeHidden();
+  const turbo = page.locator(".game-controls .seg button", { hasText: "Turbo" });
+  await expect(toggle).toContainText("Normal");
+  await expect(turbo).toBeHidden();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(hard).toBeVisible();
-  await hard.click();
-  await expect(toggle).toContainText("Hard");
+  await expect(turbo).toBeVisible();
+  await turbo.click();
+  await expect(toggle).toContainText("Turbo");
   // New game never folds.
   await toggle.click();
-  await expect(page.locator("#su-new")).toBeVisible();
+  await expect(page.locator("#cs-new")).toBeVisible();
 });
 
 // Mahjong laid its tiles out on a fixed 30x40 px grid, so a tile was 28 px

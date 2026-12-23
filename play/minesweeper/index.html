@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
 <script type="application/ld+json">
@@ -165,31 +169,36 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Mines</span><b id="ms-mines">10</b></span>
             <span class="readout-chip"><span>Time</span><b id="ms-time">0</b></span>
             <span class="readout-chip"><span>Best</span><b id="ms-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-diff="beginner" aria-pressed="true">Beginner</button>
-              <button type="button" data-diff="intermediate" aria-pressed="false">Inter</button>
-              <button type="button" data-diff="expert" aria-pressed="false">Expert</button>
-            </div>
             <button class="btn-game btn-game--primary" id="ms-new" type="button">New game</button>
           </div>
         </div>
-        <div class="th-actions" style="margin-bottom:8px">
-          <button class="btn-game" id="ms-flagmode" type="button" aria-pressed="false" title="Toggle flag mode for touch"><span class="ms-flag-icon" aria-hidden="true"></span> Flag</button>
-          <a class="btn-game" href="?logic=1" id="ms-logic">Logic daily · 9×9</a>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Board</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-diff="beginner" aria-pressed="true">Beginner</button>
+            <button type="button" data-diff="intermediate" aria-pressed="false">Medium</button>
+            <button type="button" data-diff="expert" aria-pressed="false">Expert</button>
+          </div>
+          <a class="tb-link" href="?logic=1" id="ms-logic" data-tb-close>Logic daily · 9×9</a>
+          <p>One board a day that never needs a guess.</p>
         </div>
         <p class="game-status" id="ms-status" aria-live="polite">Tap or click any square to begin.</p>
         <div class="game-board-wrap">
           <div class="ms-grid" id="ms-grid" role="grid" aria-label="Minesweeper board"></div>
         </div>
-        <p class="game-hint">Tap or click to reveal · Long-press, right-click or Flag mode to flag · Your first pick is always safe.</p>
+        <div class="th-actions">
+          <button class="btn-game" id="ms-flagmode" type="button" aria-pressed="false" title="Toggle flag mode for touch"><span class="ms-flag-icon" aria-hidden="true"></span> Flag</button>
+        </div>
         <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the board, <kbd>←↑→↓</kbd> to move, <kbd>Enter</kbd> to reveal, <kbd>F</kbd> to flag.</p>
       </div>
     </div>
@@ -228,7 +237,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Minesweeper</h2>
+      <h2 id="how-to-play">How to play Minesweeper</h2>
       <p>The goal is simple: reveal every square that doesn't hide a mine. Click a square to uncover it. If it's a mine, the game ends; if it's safe, it shows a number — the count of mines touching that square across all eight neighbours. A blank square means zero nearby mines, so the board automatically opens up the surrounding area for you.</p>
       <p>Your very first click is always safe, and it usually opens a large region to give you a foothold. From there, the numbers are everything: they let you deduce exactly where the mines are. Mark suspected mines with a flag (right-click on desktop, long-press on mobile, or switch on Flag mode and tap) so you don't click them by accident.</p>
 
@@ -482,6 +491,7 @@
       dailyActive = logicMode = false;
       window.history.replaceState(null, "", location.pathname);
     }
+    document.querySelector(".tb-game").dataset.now = logicMode ? "Logic daily" : dailyActive ? "Daily board" : "";
     logicLink.textContent = logicMode ? "Restart logic daily · 9×9" : "Logic daily · 9×9";
     if (logicMode) logicLink.href = "?logic=1&daily=" + dailySeed;
     flagMode = false;
@@ -509,7 +519,6 @@
   function build() {
     gridEl.dataset.difficulty = diff;
     gridEl.style.setProperty("--ms-cols", cols);
-    gridEl.style.setProperty("--ms-cell-size", "32px");
     gridEl.innerHTML = "";
     cells = [];
     for (var i = 0; i < rows * cols; i++) {
@@ -830,6 +839,21 @@
       isActive: function () { return !over && (started || flagsUsed > 0); }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Minesweeper",
+    rules: "#how-to-play",
+    help: "<p>Uncover every square that has no mine.</p>" +
+      "<ul><li><strong>Tap a square</strong> to uncover it. Your first pick is always safe.</li>" +
+      "<li><strong>A number</strong> says how many of the squares around it hold mines.</li>" +
+      "<li><strong>Flag a mine</strong> with a long press, a right-click or the Flag button.</li>" +
+      "<li><strong>Board sizes and the logic daily</strong> are behind the button that names the size.</li>" +
+      "</ul>",
+    inPlay: function () { return started && !over; },
+    restartNote: "This covers the board and clears your flags. Outside a daily board, the mines move.",
+    restart: function () { if (resume) resume.clear(); reset(false); },
+    details: function () { return "Board: " + resumeVariant(); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -181,18 +185,11 @@
     font: bold clamp(10px, 3vw, 16px)/1 system-ui;
   }
   .has-art .sk-cell:focus-visible { outline: 3px solid #0056aa; box-shadow: inset 0 0 0 5px white; }
-  .sk-pack { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
-  .sk-pack select { min-height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-strong); color: var(--ink); font: inherit; padding: 0 10px; }
   .sk-pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 6px; justify-content: center; margin: 12px auto 0; }
   .sk-pad button { border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-strong); color: var(--ink); font: inherit; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
   .sk-pad [data-dir="U"] { grid-column: 2; grid-row: 1; }
   .sk-pad [data-dir="L"] { grid-column: 1; grid-row: 2; } .sk-pad [data-dir="D"] { grid-column: 2; grid-row: 2; } .sk-pad [data-dir="R"] { grid-column: 3; grid-row: 2; }
   @media (prefers-reduced-motion: reduce) { .sk-cell, .sk-box, .sk-player { transition: none; } }
-  @media (max-width: 500px) {
-    .game-stage .game-readout { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); width: 100%; gap: 5px; }
-    .game-readout .readout-chip { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-align: center; }
-    .game-readout .readout-chip span { font-size: .74rem; letter-spacing: .02em; }
-  }
 </style>
 <main>
   <section class="page-hero">
@@ -207,36 +204,39 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:560px;" data-no-keyboard-reason="Arrow keys and W A S D move the keeper directly, U undoes and R restarts, so the board needs no separate grid cursor.">
-        <div class="game-toolbar">
+      <div class="game-stage big-board" data-no-keyboard-reason="Arrow keys and W A S D move the keeper directly, U undoes and R restarts, so the board needs no separate grid cursor.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Room</span><b id="sk-num">1</b></span>
             <span class="readout-chip"><span>Moves</span><b id="sk-moves">0</b></span>
             <span class="readout-chip" title="The fewest moves that solve this room"><span>Par</span><b id="sk-par">—</b></span>
             <span class="readout-chip" title="Your fewest moves in this room on this device"><span>Best</span><b id="sk-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <button class="btn-game" id="sk-daily" type="button">Daily</button>
-            <button class="btn-game" id="sk-corner" type="button">Check corners</button>
             <button class="btn-game" id="sk-undo" type="button">Undo</button>
-            <button class="btn-game" id="sk-restart" type="button">Restart</button>
             <button class="btn-game btn-game--primary" id="sk-next" type="button">Next room</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <label class="tb-extra" for="sk-pack">Pack<select id="sk-pack"></select></label>
+          <label class="tb-extra" for="sk-room">Room<select id="sk-room"></select></label>
+          <button class="tb-pick" id="sk-daily" type="button" aria-pressed="false" data-tb-close><span>Daily room<small>Everyone gets the same room today.</small></span></button>
+        </div>
         <p class="game-status" id="sk-status" aria-live="polite">Push every box onto a target.</p>
-        <div class="sk-board" id="sk-board" role="grid" aria-label="Sokoban room"></div>
+        <div class="bb-play">
+        <div class="game-board-wrap"><div class="sk-board" id="sk-board" role="grid" aria-label="Sokoban room"></div></div>
+        <div class="bb-side">
         <div class="sk-pad" aria-label="Move">
           <button type="button" data-dir="U" aria-label="Move up">↑</button>
           <button type="button" data-dir="L" aria-label="Move left">←</button>
           <button type="button" data-dir="D" aria-label="Move down">↓</button>
           <button type="button" data-dir="R" aria-label="Move right">→</button>
         </div>
-        <div class="sk-pack">
-          <label for="sk-pack" class="visually-hidden">Pack</label>
-          <select id="sk-pack" aria-label="Pack"></select>
-          <select id="sk-room" aria-label="Room"></select>
+        <div class="th-actions"><button class="btn-game" id="sk-corner" type="button">Check corners</button></div>
         </div>
-        <p class="game-hint">Arrows or WASD move · tap a floor square to walk there · U undo · R restart.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -265,7 +265,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Sokoban</h2>
+      <h2 id="how-to-play">How to play Sokoban</h2>
       <p>Sokoban is a warehouse puzzle invented in Japan in 1981: the name means "warehouse keeper". You stand in a small storeroom full of crates, and every crate has to end up on one of the marked targets. You can <strong>push</strong> a crate by walking into it, but you can never pull one, and you can only push one crate at a time. That single rule is the whole game, and it is why a room that looks easy can trap you: push a crate into a corner and it can never come out again.</p>
       <p>Move with the arrow keys, W A S D, a swipe on the board, or the arrow pad. Tap any floor square you can reach and the keeper walks there along the shortest path without pushing anything. Undo takes back one move at a time, and Restart puts the room back as it began.</p>
       <h3>The rooms</h3>
@@ -360,7 +360,7 @@
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/sokoban/braingames3/";</script>
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
-<script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
+<script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script><script src="../board-motion.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1635,10 +1635,12 @@ const DAILY_ROOMS = [
     state = initialState(level); trail = []; dirs = []; over = false;
     $("sk-par").textContent = room.par;
     buildBoard(); render(); syncPickers();
+    document.querySelector(".tb-game").dataset.now = dailyKey ? "Daily room" : room.pack.title;
+    $("sk-daily").setAttribute("aria-pressed", String(!!dailyKey));
     if (resume) resume.variantChanged();
     setStatus(dailyKey
       ? (dailyKey === utcDay(0) ? "Daily Sokoban #" + dailyNumber() + ": the same room for everyone today." : "Yesterday's daily Sokoban, #" + dailyNumber() + ".") + " Par is " + room.par + " moves."
-      : room.pack.title + ", room " + (room.n + 1) + " of " + room.pack.levels.length + ". Push every box onto a target.");
+      : "Room " + (room.n + 1) + " of " + room.pack.levels.length + ". Push every crate onto a target.");
   }
 
   // Floor the keeper can never reach (outside the walls) stays blank, so the
@@ -1659,6 +1661,7 @@ const DAILY_ROOMS = [
 
   function buildBoard() {
     boardEl.innerHTML = "";
+    boardEl.parentNode.style.setProperty("--w", String(level.w)); boardEl.parentNode.style.setProperty("--h", String(level.h));
     boardEl.style.gridTemplateColumns = "repeat(" + level.w + ", 1fr)";
     var isOutside = outside();
     for (var i = 0; i < level.w * level.h; i++) {
@@ -1670,7 +1673,16 @@ const DAILY_ROOMS = [
     }
   }
 
-  function render() {
+  // Steps and pushes glide; board-motion.js skips it for reduced motion.
+  var motion = window.SnackPackBoard && window.SnackPackBoard.track(boardEl, {
+    pieces: ".sk-player, .sk-box",
+    cell: function (el) { return el.parentNode.dataset.i; },
+    kind: function (el) { return el.classList.contains("sk-player") ? "player" : "box"; }
+  });
+  function render(still) {
+    if (motion && !still) motion.draw(paint, { time: 110 }); else paint();
+  }
+  function paint() {
     Array.prototype.forEach.call(boardEl.children, function (cell) {
       var i = +cell.dataset.i;
       if (level.walls[i] || cell.getAttribute("aria-hidden")) return;
@@ -1719,7 +1731,8 @@ const DAILY_ROOMS = [
     var path = walkPath(level, state, target);
     if (!path || !path.length) return;
     path.forEach(function (d) { step(d); });
-    render();
+    // A glide is a straight line, so a walk round a corner is shown at once.
+    render(path.some(function (d) { return d !== path[0]; }));
   });
   // Swipe on touch screens.
   var touch = null;
@@ -1754,13 +1767,15 @@ const DAILY_ROOMS = [
     boardEl.children[corner].focus();
   });
   $("sk-undo").addEventListener("click", undo);
-  $("sk-restart").addEventListener("click", restart);
   function leaveDaily() { if (!dailyKey) return; dailyKey = null; window.history.replaceState(null, "", location.pathname); }
   $("sk-next").addEventListener("click", function () {
     if (dailyKey) { leaveDaily(); loadRoom(); return; }
     current = (current + 1) % ROOMS.length; loadRoom();
   });
-  $("sk-daily").addEventListener("click", function () { location.search = "?daily=" + utcDay(0); });
+  $("sk-daily").addEventListener("click", function () {
+    if (dailyKey) { if (resume) resume.save(); leaveDaily(); loadRoom(); return; }
+    location.search = "?daily=" + utcDay(0);
+  });
 
   // Pack and room pickers.
   var packSel = $("sk-pack"), roomSel = $("sk-room");
@@ -1799,6 +1814,22 @@ const DAILY_ROOMS = [
     });
   }
   if (dailyBlocked) setStatus("That daily room has passed, so here is today's. Every past daily is in the Brain Games 3 app.");
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Sokoban",
+    rules: "#how-to-play",
+    help: "<p>Push every crate onto a target.</p>" +
+      "<ul><li><strong>Move</strong> with the arrows, W A S D, a swipe or the buttons. Tap an empty square to walk there.</li>" +
+      "<li><strong>You can push one crate at a time</strong>, and you cannot pull.</li>" +
+      "<li><strong>Undo</strong> takes back a step, as often as you like. Press U to undo and R to restart.</li>" +
+      "<li><strong>Check corners</strong> tells you when a crate can no longer move.</li>" +
+      "<li><strong>Packs, rooms and the daily room</strong> are behind the button that names the pack.</li>" +
+      "</ul>",
+    inPlay: function () { return !over && dirs.length > 0; },
+    restartNote: "This goes back to the start of the same room.",
+    restart: function () { restart(); },
+    details: function () { return "Room " + $("sk-num").textContent; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
