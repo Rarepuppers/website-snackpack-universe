@@ -1717,6 +1717,8 @@ export class World3D {
     if (scenery.fencing) {
       const list = [];
       for (let x = x0; x < x1; x += 3) {
+        // Leave an opening at the loading bay so rails never cross the waiting crowd.
+        if (!theme.id.startsWith("north") && Math.abs(x + 1.5 - terrain.total) < 4) continue;
         if (noise(x * 0.02, 9) < -0.2) continue;
         const y0 = surface(x, -3.4), y1 = surface(x + 3, -3.4);
         list.push(m(x + 1.5, (y0 + y1) / 2, -3.4, 0, 0, Math.atan2(y1 - y0, 3)));
