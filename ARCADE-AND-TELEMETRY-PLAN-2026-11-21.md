@@ -40,7 +40,7 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 
 45 main-layout pages still have the old header. Ship one step at a time with the scoped checks. Hold a step if first moves or finishes fall for the games already changed, and avoid changing 2048 or Klondike's opening again before the 27 December review.
 
-**Thirteen follow-up — proposed 23 December, awaiting Mark**
+**Thirteen follow-up — accepted 23 December**
 
 Compared by playing [their Thirteen](https://mygamecloset.com/thirteen) at desktop and phone size. Ours already has more to play: online tables, eight lessons, eight challenges, a daily deal, a three-deal series and two rule sets. Theirs explains each moment better. Do this before step 5, because Thirteen is our strongest search game.
 
