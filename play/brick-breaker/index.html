@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -174,8 +176,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Brick Breaker moves one paddle in real time rather than moving focus between cells, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: Left and Right arrows or A and D move the paddle, Space launches the ball, P or Escape pauses. Every other control is reachable by Tab." data-no-daily-reason="Brick Breaker is a real-time game decided by hand-eye timing, so a shared daily wall would compare reflexes rather than decisions; the four modes are the same for everyone." style="max-width:560px;">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only" data-no-keyboard-reason="Brick Breaker moves one paddle in real time rather than moving focus between cells, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: Left and Right arrows or A and D move the paddle, Space launches the ball, P or Escape pauses. Every other control is reachable by Tab." data-no-daily-reason="Brick Breaker is a real-time game decided by hand-eye timing, so a shared daily wall would compare reflexes rather than decisions; the four modes are the same for everyone." style="max-width:560px;">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="bb-score">0</b></span>
             <span class="readout-chip" title="Best score in this mode on this device"><span>Best</span><b id="bb-best">0</b></span>
@@ -226,7 +228,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Brick Breaker</h2>
+      <h2 id="how-to-play">How to play Brick Breaker</h2>
       <p>Brick Breaker is the paddle-and-ball game that started with Breakout: a wall of bricks across the top of the screen, a ball, and your paddle along the bottom. Keep the ball bouncing, and every brick it touches breaks. Clear the whole wall to win. If the ball gets past your paddle you lose a life, and the next ball starts on your paddle again.</p>
       <p>You aim with the paddle, not with spin. A ball that lands on the centre goes straight back up; the closer to an edge it lands, the steeper it flies, up to 60 degrees. That is how you reach the last brick in a corner, or work the ball into the gap above the wall where it can break several bricks on its own.</p>
       <h3>Modes</h3>
@@ -800,6 +802,16 @@ function tick(state) {
       isActive: function () { return st && !finished && (st.score > 0 || st.level > 1); }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Brick Breaker",
+    rules: "#how-to-play",
+    help: "<p>Keep the ball bouncing and clear the wall.</p><ul><li><strong>Drag anywhere</strong> to move the paddle, or use the arrow keys.</li><li><strong>Tap or press Space</strong> to serve.</li><li><strong>The edge of the paddle</strong> sends the ball off at a steeper angle.</li></ul>",
+    inPlay: function () { return !!st && !finished && (running || st.score > 0 || window.SnackPackPause.current.isPaused()); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("bb-new").click(); },
+    details: function () { return "Mode: " + mode; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

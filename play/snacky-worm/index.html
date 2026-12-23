@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Snacky Worm canvas (local styles). */
 .sw-stage { display: grid; place-items: center; }
@@ -188,8 +190,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Snacky Worm steers one worm in real time rather than moving focus between cells, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: the arrow keys or W A S D to steer. Every other control is reachable by Tab." style="max-width:460px;">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only" data-no-keyboard-reason="Snacky Worm steers one worm in real time rather than moving focus between cells, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: the arrow keys or W A S D to steer. Every other control is reachable by Tab." style="max-width:460px;">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="sw-score">0</b></span>
             <span class="readout-chip"><span>Best</span><b id="sw-best">0</b></span>
@@ -250,7 +252,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Snacky Worm</h2>
+      <h2 id="how-to-play">How to play Snacky Worm</h2>
       <p>Snacky Worm is the timeless Snake game. You control a worm that's always on the move, and your job is to guide its head onto the food. Each bite makes the worm one segment longer and adds a point. The catch: the longer you get, the more of the board your own body fills — and running into yourself (or a wall) ends the game. Steer with the arrow keys or WASD on a keyboard, swipe on the board, or use the on-screen pad. You can't turn back on yourself in a single step, so plan your turns a moment ahead.</p>
 
       <h3>Modes</h3>
@@ -685,6 +687,16 @@
       resume: function () { st.phase = "playing"; }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Snacky Worm",
+    rules: "#how-to-play",
+    help: "<p>Eat the snacks without running into yourself.</p><ul><li><strong>Steer</strong> with the arrows or WASD, by swiping, or with the pad.</li><li><strong>Each snack</strong> makes the worm longer.</li><li><strong>In Zen</strong>, the worm passes through the walls. In the other modes, walls end the game.</li></ul>",
+    inPlay: function () { return window.SnackPackPause.current && window.SnackPackPause.current.isActive(); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("sw-new").click(); },
+    details: function () { return "Mode: " + mode; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .cb-stage {
   max-width: 720px;
@@ -304,8 +306,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage cb-stage" data-no-keyboard-reason="Crossbar Challenge is aimed on a canvas rather than a grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead, once the pitch itself has focus (it is a Tab stop): Left and Right to move the aim, Enter or Space to shoot. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only cb-stage" data-no-keyboard-reason="Crossbar Challenge is aimed on a canvas rather than a grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead, once the pitch itself has focus (it is a Tab stop): Left and Right to move the aim, Enter or Space to shoot. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="cb-score">0</b></span>
             <span class="readout-chip"><span>Shot</span><b id="cb-shot">1/15</b></span>
@@ -372,7 +374,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Crossbar Challenge</h2>
+      <h2 id="how-to-play">How to play Crossbar Challenge</h2>
       <p>You have 15 shots to hit the soccer crossbar. Drag the target along the bar, set your power, choose curl, and shoot. A crossbar hit scores points, and a perfect centre-bar strike scores more. Consecutive hits build a streak bonus.</p>
       <p>Each shot changes the distance and wind. Rookie mode is forgiving. Pro and Legend make the target thinner and the wind stronger, so power control matters more.</p>
       <p>Wind is the variable that separates a good round from a great one, because it resets on every shot rather than staying fixed for the whole game. Reading the wind marker before you commit to power and curl matters more than reflexes here — the crossbar itself never moves, only your read of the conditions does. A dead-centre strike pays the most, but on Pro and Legend the bar is thin enough that chasing it every time costs more streak than it earns, so a wider, safer clip is often the smarter shot.</p>
@@ -948,6 +950,16 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Crossbar Challenge",
+    rules: "#how-to-play",
+    help: "<p>You have 15 shots to hit the crossbar.</p><ul><li><strong>Drag the target</strong> along the bar, set power and curl, then shoot.</li><li><strong>The wind changes</strong> on every shot, so read it first.</li><li><strong>The centre of the bar</strong> scores most, and hits in a row add a bonus.</li></ul>",
+    inPlay: function () { return shot <= 15 && (shot > 1 || busy); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("cb-new").click(); },
+    details: function () { return "Level: " + difficulty + ", shot " + shot; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

@@ -98,10 +98,14 @@
     // UI to stop lying about it. Runs on the bubble phase, after the control's
     // own handler, so it sees the state the game already changed to.
     mount.addEventListener("click", function (e) {
-      if (!paused || e.target === btn || btn.contains(e.target)) return;
+      if (e.target === btn || btn.contains(e.target)) return;
       // Focus play changes presentation without restarting or resuming the
       // simulation. Keep its paused state and overlay in sync.
       if (e.target.closest('.sp-focus-toggle')) return;
+      drop();
+    });
+    function drop() {
+      if (!paused) return;
       paused = false;
       btn.textContent = "Pause";
       btn.setAttribute("aria-pressed", "false");
@@ -109,10 +113,12 @@
         overlay.classList.remove("is-open");
         overlay.setAttribute("aria-hidden", "true");
       }
-    });
+    }
 
     window.addEventListener("keydown", function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      // Escape closes an open panel first; it must not also resume the game.
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "p" || e.key === "P") { e.preventDefault(); setPaused(!paused); }
       else if (e.key === "Escape" && paused) { e.preventDefault(); setPaused(false); }
     });
@@ -124,11 +130,16 @@
       if (document.hidden) setPaused(true);
     });
 
-    return {
+    // table-bar.js uses the current game's controls to pause behind a panel.
+    window.SnackPackPause.current = {
       isPaused: function () { return paused; },
+      isActive: function () { return paused || !opts.isPlaying || !!opts.isPlaying(); },
+      drop: drop,
+      focusResume: function () { if (paused && overlay) overlay.querySelector(".sp-pause-resume").focus(); },
       pause: function () { setPaused(true); },
       resume: function () { setPaused(false); }
     };
+    return window.SnackPackPause.current;
   }
 
   window.SnackPackPause = { attach: attach };

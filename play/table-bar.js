@@ -29,6 +29,9 @@
  * button, and a hidden .tb-game with the choices that button opens. The button
  * names the current choices; data-short on a choice gives it a shorter name.
  *
+ * A game that uses pause.js is paused while a panel is open. A run in progress
+ * then waits behind its Resume button; one that has not started carries on.
+ *
  * Choices stay in this browser. Nothing is sent anywhere: a problem report is
  * a draft in the player's own email app.
  */
@@ -141,21 +144,55 @@
       box.querySelector(".tb-close").onclick = function () { box.close(); };
       // Only the backdrop itself is the dialog element; content is its children.
       box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
-      box.addEventListener("close", function () { if (game.onClose) game.onClose(); });
+      // Keys typed in a panel must not steer, fire or fill squares behind it.
+      // Focus lingers here for a frame after closing; those keys are the game's.
+      box.addEventListener("keydown", function (e) { if (box.open) e.stopPropagation(); });
+      box.addEventListener("close", function () { release(); if (game.onClose) game.onClose(); });
       document.body.appendChild(box);
       return box;
     }
+    // ── Real-time games wait while a panel is open.
+    var watching = null, held = false, running = false;
+    function pauser() { return window.SnackPackPause && window.SnackPackPause.current; }
+    function hold() {
+      var p = pauser();
+      if (!p) return;
+      running = !!(game.inPlay && game.inPlay()); held = false;
+      // A shot already in the air cannot be paused. Catch the moment it lands.
+      function attempt() { if (!p.isPaused()) { p.pause(); if (p.isPaused()) held = true; } }
+      attempt();
+      clearInterval(watching);
+      watching = setInterval(attempt, 60);
+    }
+    function release() {
+      var p = pauser();
+      clearInterval(watching);
+      if (!p) return;
+      if (held && !running) p.resume(); else p.focusResume();
+      held = false;
+    }
     function open(box) {
       if (box.open) return;
+      hold();
       if (game.onOpen) game.onOpen();
       box.showModal();
     }
     function button(icon, label, action) {
       var b = make("button", "tb-icon", svg(icon));
       b.type = "button"; b.title = label; b.setAttribute("aria-label", label);
-      b.onclick = action;
+      b.onclick = function (e) {
+        // After a tap, Space belongs to the game again, not to this button.
+        if (e.detail && pauser()) b.blur();
+        action();
+      };
       bar.appendChild(b);
     }
+    bar.addEventListener("keydown", function (e) {
+      if (e.key === " " || e.key === "Enter") { e.stopPropagation(); return; }
+      // Closing a panel leaves its icon focused. A letter, digit or arrow is
+      // meant for the game, so let go: the Enter that follows is the game's too.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.indexOf("Arrow") === 0 || e.key === "Backspace")) e.target.blur();
+    });
 
     // ── How to play
     var help = panel("tb-help", "How to play " + game.title);
@@ -256,10 +293,14 @@
       var confirm = panel("tb-restart", "Start again?");
       confirm.querySelector(".tb-body").innerHTML = "<p>" + (game.restartNote || "This goes back to the start of the same game. Your moves will be cleared.") + "</p>" +
         '<div class="tb-actions"><button type="button" class="btn-game" data-keep>Keep playing</button><button type="button" class="btn-game btn-game--primary" data-restart>Start again</button></div>';
-      confirm.querySelector("[data-keep]").onclick = function () { confirm.close(); };
-      confirm.querySelector("[data-restart]").onclick = function () { confirm.close(); game.restart(); };
+      confirm.querySelector("[data-keep]").onclick = function () { running = false; confirm.close(); };
+      confirm.querySelector("[data-restart]").onclick = function () { clearInterval(watching); held = false; restart(); confirm.close(); };
     }
 
+    function restart() {
+      if (pauser()) pauser().drop();
+      game.restart();
+    }
     button("share", "Share this game", function () {
       var url = game.shareUrl ? game.shareUrl() : location.origin + location.pathname;
       window.SnackPackShare.send("Play " + game.title + " free, with no ads or sign-in.\n" + url, {
@@ -268,7 +309,7 @@
     });
     button("help", "How to play", function () { open(help); });
     button("settings", called, function () { syncs.forEach(function (sync) { sync(); }); open(settings); });
-    if (game.restart) button("restart", "Restart game", function () { if (game.inPlay()) open(confirm); else game.restart(); });
+    if (game.restart) button("restart", "Restart game", function () { if (game.inPlay()) open(confirm); else restart(); });
     card.appendChild(bar);
   }
 

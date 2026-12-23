@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .ku-stage {
   max-width: 720px;
@@ -257,8 +259,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage ku-stage" data-no-keyboard-reason="Keepy-Uppy is juggled on a canvas with no grid, so keyboard-grid.js roving focus does not apply. The Kick button takes focus with Tab and kicks on Enter or Space; clicking the canvas only changes where on the ball you make contact. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only ku-stage" data-no-keyboard-reason="Keepy-Uppy is juggled on a canvas with no grid, so keyboard-grid.js roving focus does not apply. The Kick button takes focus with Tab and kicks on Enter or Space; clicking the canvas only changes where on the ball you make contact. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="ku-score">0</b></span>
             <span class="readout-chip"><span>Touches</span><b id="ku-touches">0</b></span>
@@ -316,7 +318,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Keepy-Uppy</h2>
+      <h2 id="how-to-play">How to play Keepy-Uppy</h2>
       <p>Tap or click the ball before it hits the grass. Every good touch pops the ball back into the air and adds points. Clean centre touches keep the ball under control, while edge touches send it sideways. Collect stars for bonus points and keep the combo alive for a bigger score.</p>
       <p>Chill mode is forgiving. Match mode adds more speed and sideways drift. Chaos mode makes the ball smaller, faster, and harder to recover.</p>
       <p>Your combo is the real scoring engine here, not any single touch. Every clean touch in a row multiplies the next one, so a long, steady rally is worth far more than a handful of lucky pops. A single mistimed touch that lets the ball drop resets the combo to zero, which is why keeping the ball centred — even at the cost of catching a star — usually beats a risky reach.</p>
@@ -861,6 +863,16 @@
   bestEl.textContent = best;
   if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(draw);
   reset();
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Keepy-Uppy",
+    rules: "#how-to-play",
+    help: "<p>Keep the ball off the grass.</p><ul><li><strong>Tap the ball</strong>, or press Kick.</li><li><strong>Touches near the centre</strong> go straight up. Touches at the edge go sideways.</li><li><strong>Clean touches in a row</strong> build your combo.</li></ul>",
+    inPlay: function () { return running && !over; },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("ku-new").click(); },
+    details: function () { return "Level: " + difficulty; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

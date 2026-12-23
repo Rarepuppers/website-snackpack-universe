@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .ff-stage { max-width: 640px; }
 .ff-flagcard {
@@ -346,8 +348,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage ff-stage" data-no-keyboard-reason="Flag Frenzy is answered by typing a country into a text box, so there is no grid for keyboard-grid.js roving focus to move through. The answer box takes focus directly and Enter submits a guess. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only ff-stage" data-no-keyboard-reason="Flag Frenzy is answered by typing a country into a text box, so there is no grid for keyboard-grid.js roving focus to move through. The answer box takes focus directly and Enter submits a guess. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Guess</span><b id="ff-guess-count">0/6</b></span>
             <span class="readout-chip"><span>Streak</span><b id="ff-streak">0</b></span>
@@ -419,7 +421,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Flag Frenzy</h2>
+      <h2 id="how-to-play">How to play Flag Frenzy</h2>
       <p>Every day, Flag Frenzy picks one of the 48 teams at the World Cup 2026. You have 6 guesses to find it. Type any team name into the box — a dropdown will help with spelling. A starter geography clue is visible immediately, then each guess adds a row to your guess history showing four clues compared against the mystery team: confederation, group, group-stage points, and how far the team got in the tournament. A green chip means that clue matches the answer exactly. The mystery flag itself stays hidden while you play, with another hint unlocked after each miss. Run out of guesses or solve it, and the real flag and team name are both revealed.</p>
       <h3>Reading the clues</h3>
       <ul>
@@ -1065,6 +1067,12 @@
         statusEl.textContent = "Couldn't load live match data — points and status hints are unavailable today, but confederation and group clues still work.";
       }
     });
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Flag Frenzy",
+    rules: "#how-to-play",
+    help: "<p>Find the World Cup team in six guesses.</p><ul><li><strong>Type a team</strong> and choose it from the list.</li><li><strong>Green clues</strong> match the mystery team.</li><li><strong>Each miss</strong> unlocks another hint. There is a new team every day.</li></ul>"
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

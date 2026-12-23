@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -151,7 +153,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage pb-stage-wrap">
+      <div class="game-stage bar-only pb-stage-wrap">
         <!-- The readout and the mission line dock to the top of the viewport
              while the table is on screen. The stage is 874-1498px tall, so
              without this the score scrolls off the top the moment the table is
@@ -184,7 +186,6 @@
             <span class="readout-chip pb-chip-ref"><span>Rank</span><b id="pb-rank">Crumb Cadet</b></span>
           </div>
           <div class="game-controls pb-controls">
-            <button type="button" class="btn-game" data-sp-audio-toggle aria-pressed="true">Sound off</button>
           </div>
         </div>
 
@@ -223,7 +224,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play pinball</h2>
+      <h2 id="how-to-play">How to play pinball</h2>
       <p>Hold the plunger to charge it, then let go. A full plunge sends the ball all the way around the top arch, through the three rollover lanes, and back down to the right flipper ready to shoot — so your first real decision arrives about two seconds into every ball. From there the job is simple to describe and hard to do: keep the ball alive, and hit the lit shots.</p>
 
       <h3>The shots</h3>
@@ -431,7 +432,7 @@
 <script src="../share-result.js"></script>
 <script src="../audio.js"></script>
 <script src="../resume.js"></script>
-<script type="module" src="./game.js?v=83e5afae19"></script>
+<script type="module" src="./game.js?v=3f19492f35"></script>
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
 <script>

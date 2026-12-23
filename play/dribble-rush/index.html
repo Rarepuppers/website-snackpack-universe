@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .dr-stage { display: grid; place-items: center; }
 .dr-canvas {
@@ -188,8 +190,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Dribble Rush is a real-time lane runner with no grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: Left/Right or A and D to change lane, Up, W or Space to hop. Every other control is reachable by Tab." style="max-width:460px;">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only" data-no-keyboard-reason="Dribble Rush is a real-time lane runner with no grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: Left/Right or A and D to change lane, Up, W or Space to hop. Every other control is reachable by Tab." style="max-width:460px;">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Distance</span><b id="dr-distance">0m</b></span>
             <span class="readout-chip"><span>Stars</span><b id="dr-stars">0</b></span>
@@ -248,7 +250,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Dribble Rush</h2>
+      <h2 id="how-to-play">How to play Dribble Rush</h2>
       <p>Dribble Rush is an endless three-lane soccer runner. Your score starts with distance, then grows with star pickups, consecutive-star combo bonuses, and clean jumps over sliding tackles. Missing a star costs 2 points but never costs a life. Rare extra-life and five-second speed power-ups reward a brave lane choice. Standing defenders still require a lane change, while sliding tackles can be hopped. The pitch gets faster and busier the further you run.</p>
 
       <h3>Tips for a longer run</h3>
@@ -920,6 +922,16 @@
       resume: function () { st.phase = "playing"; startLoop(); }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Dribble Rush",
+    rules: "#how-to-play",
+    help: "<p>Run as far as you can.</p><ul><li><strong>Change lanes</strong> to pass defenders who are standing.</li><li><strong>Hop</strong> over sliding tackles.</li><li><strong>Collect stars in a row</strong> to build a combo. Missing one costs points, never a life.</li></ul>",
+    inPlay: function () { return window.SnackPackPause.current && window.SnackPackPause.current.isActive(); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("dr-new").click(); },
+    details: function () { return "Mode: " + mode; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

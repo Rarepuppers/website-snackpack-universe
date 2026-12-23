@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -162,8 +164,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage tt-stage" data-no-keyboard-reason="Table Tennis moves one paddle in real time rather than moving focus between cells, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: Up/Down or W and S to move the paddle. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only tt-stage" data-no-keyboard-reason="Table Tennis moves one paddle in real time rather than moving focus between cells, so keyboard-grid.js roving focus does not apply. Direct key bindings instead: Up/Down or W and S to move the paddle. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>You</span><b id="tt-sl">0</b></span>
             <span class="readout-chip"><span>Opp</span><b id="tt-sr">0</b></span>
@@ -241,7 +243,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Table Tennis</h2>
+      <h2 id="how-to-play">How to play Table Tennis</h2>
       <p>Sharing one screen? <a class="text-link" href="/guides/two-player-games-one-device/">Compare three free two-player games</a>.</p>
       <p>Table Tennis is our take on Pong, the game that started it all. A ball bounces between two paddles; you control the one on your side, sliding it up and down to keep the ball in play. Miss it and your opponent scores. The clever part is the angle: where the ball strikes your paddle decides which way it flies back, so you can aim your returns to wrong-foot the computer. First to seven points wins the match.</p>
 
@@ -668,6 +670,16 @@
       resume: function () { stepClock.reset(); state.phase = "playing"; }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Table Tennis",
+    rules: "#how-to-play",
+    help: "<p>Be the first to seven points.</p><ul><li><strong>Slide up and down</strong> your side to move your paddle, or use W and S.</li><li><strong>Where the ball meets your paddle</strong> decides its angle.</li><li><strong>With two players</strong>, the left side uses W and S, and the right uses the Up and Down arrows.</li></ul>",
+    inPlay: function () { return window.SnackPackPause.current && window.SnackPackPause.current.isActive(); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("tt-new").click(); },
+    details: function () { return "Mode: " + mode; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

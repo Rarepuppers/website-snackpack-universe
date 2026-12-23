@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Fact Sprint (local styles). */
 .mf-board { display: grid; gap: 14px; justify-items: center; }
@@ -193,7 +195,7 @@
     <div class="shell">
       <div class="page-hero-card" style="text-align:center;">
         <span class="eyebrow">Free · No sign-in · No ads</span>
-        <h1>Fact Sprint: math facts practice</h1>
+        <h1>Fact Sprint<span class="h1-more">: math facts practice</span></h1>
         <p class="lead" style="max-width:600px;margin-left:auto;margin-right:auto;">Addition and subtraction to 20, times tables and division. Practise at your own pace, where missed facts come back until they stick, or race a 60-second sprint.</p>
       </div>
     </div>
@@ -201,8 +203,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" style="max-width:820px;" data-no-keyboard-reason="Answers are typed, not chosen from a grid: the number keys, Backspace and Enter work anywhere on the page, and Tab reaches the on-screen number pad in order.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only" style="max-width:820px;" data-no-keyboard-reason="Answers are typed, not chosen from a grid: the number keys, Backspace and Enter work anywhere on the page, and Tab reaches the on-screen number pad in order.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="mf-score">0</b></span>
             <span class="readout-chip" id="mf-clock-chip"><span id="mf-clock-label">Time</span><b id="mf-clock">0:00</b></span>
@@ -295,7 +297,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to learn math facts</h2>
+      <h2 id="how-to-play">How to learn math facts</h2>
       <p><a href="/read/corgi-on-the-cobs-ten-frame-picnic/">Read Ten-Frame Picnic and practise counting to ten.</a></p>
       <p>Math facts are the small sums children use thousands of times: 7 + 8, 15 − 6, 6 × 7, 42 ÷ 6. When they are instant, a child's attention is free for the real problem — the word problem, the long multiplication, the fraction. When they are not, every step stalls while fingers count. Fact Sprint gives short, focused practice on exactly these facts, one family at a time.</p>
       <p>There are two ways to play. <strong>Practice</strong> asks 20 questions at your own pace. If you miss a fact, the right answer appears, and the same fact comes back a few questions later so you can get it right while it is fresh. Stars are for accuracy: three stars means every answer right in the end, with no more than one slip. <strong>Sprint</strong> is a 60-second race: how many can you answer correctly? Your best score is kept for each lesson, so you can watch it grow day by day.</p>
@@ -491,7 +493,11 @@
   function bestKey() { return store.key("math_facts", "best", dailyIso ? "daily" : variantName()); }
   function readBest() { try { return JSON.parse(store.get(bestKey()) || "null"); } catch (e) { return null; } }
   function fmt(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
-  function elapsed() { return activeMs + (startedAt && !finished && !document.hidden ? Date.now() - lastTick : 0); }
+  // The clock stops while a toolbar panel is open.
+  var held = false;
+  function holdClock() { if (held) return; activeMs = elapsed(); held = true; }
+  function releaseClock() { held = false; lastTick = Date.now(); }
+  function elapsed() { return activeMs + (startedAt && !finished && !held && !document.hidden ? Date.now() - lastTick : 0); }
   function sprinting() { return mode === "sprint" && !dailyIso; }
   function showBest() {
     var b = store && readBest();
@@ -636,10 +642,10 @@
     else if (e.key === "Escape") { start(true); }
   });
   document.addEventListener("visibilitychange", function () {
-    if (!startedAt || finished) return;
+    if (!startedAt || finished || held) return;
     if (document.hidden) activeMs += Date.now() - lastTick; else lastTick = Date.now();
   });
-  setInterval(function () { if (startedAt && !finished && !document.hidden) { tick(); if (sprinting()) show(); } }, 250);
+  setInterval(function () { if (startedAt && !finished && !held && !document.hidden) { tick(); if (sprinting()) show(); } }, 250);
 
   document.querySelectorAll("#mf-lessons [data-lesson]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -711,6 +717,18 @@
     });
   }
   window.FactSprint = ENGINE;
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Fact Sprint",
+    rules: "#how-to-play",
+    help: "<p>Learn the small sums until you know them at once.</p><ul><li><strong>Practice</strong> asks 20 questions at your own pace. A missed fact comes back later.</li><li><strong>Sprint</strong> is a 60-second race. The clock starts with your first digit.</li><li><strong>Type the answer</strong>, or use the number pad.</li></ul>",
+    inPlay: function () { return !finished && (index > 0 || !!startedAt); },
+    restartNote: "This starts the lesson again from the first question.",
+    restart: function () { start(true); },
+    onOpen: holdClock,
+    onClose: releaseClock,
+    details: function () { return "Lesson: " + variantName(); }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

@@ -197,3 +197,32 @@ html[data-numbers="large"] [class*="-card"] > .r { scale: 1.26; transform-origin
   .tb-row:has(.tb-finish:not([hidden])) .tb-mode, .tb-finish span { display: none; }
   .tb-row .tb-finish { padding: 0 11px; gap: 4px; }
 }
+
+/* ── Title bar only ── action, soccer and timed games keep their own layout and
+   touch controls below the same slim title. */
+body:has(.bar-only) .page-hero { padding: 8px 0 0; }
+body:has(.bar-only) .page-hero-card { padding: 4px 14px; border-radius: 14px; }
+body:has(.bar-only) .page-hero :is(.eyebrow, .lead) { display: none; }
+body:has(.bar-only) .page-hero h1 { margin: 0; font-size: 1.45rem; line-height: 1.2; }
+.bar-only .tb-row .game-controls:has(> :nth-child(4)) { flex-wrap: wrap; }
+.bar-only .tb-row .btn-game { padding-inline: 10px; }
+.bar-only .tb-row .sp-options-summary:not(:empty)::before { content: "· "; }
+.bar-only.sp-options-open .tb-row .game-controls { flex-wrap: wrap; }
+.bar-only .tb-row .sp-options-toggle[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
+@media (max-width: 760px) {
+  body:has(.bar-only) .page-hero { padding: 0; }
+  body:has(.bar-only) .page-hero-card { background: none; border: 0; padding: 4px; box-shadow: none; }
+  body:has(.bar-only) .page-hero h1 { font-size: 1.18rem; }
+}
+@media (max-width: 560px) {
+  .bar-only .tb-row .game-readout { flex-basis: 100%; }
+  /* The current choice sits under the word Options, so a long name fits. */
+  .bar-only .tb-row .game-controls .btn-game { padding-inline: 6px; }
+  .bar-only .tb-row .sp-options-toggle { flex-direction: column; gap: 2px; overflow: hidden; }
+  .bar-only .tb-row .sp-options-summary { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .74rem; }
+  .bar-only .tb-row .sp-options-summary:not(:empty)::before { content: none; }
+  .bar-only.sp-options-open .tb-row .game-controls .seg { flex: 1 1 100%; }
+  /* The rest of the name stays for search and screen readers. */
+  .h1-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 374px) { body:has(.bar-only) .page-hero-card h1 { font-size: 1.02rem; } }

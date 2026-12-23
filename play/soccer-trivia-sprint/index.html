@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .trivia-stage { max-width: 760px; }
 .trivia-card {
@@ -395,8 +397,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage trivia-stage" data-no-keyboard-reason="Soccer Trivia Sprint is answered by choosing one of four buttons, so there is no grid for keyboard-grid.js roving focus to move through. The answers take focus in order with Tab and are chosen with Enter or Space. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only trivia-stage" data-no-keyboard-reason="Soccer Trivia Sprint is answered by choosing one of four buttons, so there is no grid for keyboard-grid.js roving focus to move through. The answers take focus in order with Tab and are chosen with Enter or Space. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="trivia-score">0</b></span>
             <span class="readout-chip"><span>Question</span><b id="trivia-round">1/12</b></span>
@@ -482,7 +484,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Soccer Trivia Sprint</h2>
+      <h2 id="how-to-play">How to play Soccer Trivia Sprint</h2>
       <p>You get 12 soccer trivia questions. Choose the correct answer before the timer runs out. Correct answers score points, fast answers add a speed bonus, and streaks add even more. A wrong answer or timeout resets your streak.</p>
       <p>Rookie mode has more time and easier questions. Pro and Legend reduce the timer and include tougher questions about rules, tournaments, positions, and football culture. Use category badges to focus a sprint on Players, 2026 Teams, World Cup History, or Rules. If a topic has fewer than 12 questions at your level, the sprint fills from other levels in that same topic.</p>
       <p>Speed and accuracy are scored separately, which changes the optimal approach depending on the question. On a question you already know cold, answering instantly is worth more than double-checking — the speed bonus rewards conviction. On a genuinely close call, though, a wrong guess costs you the streak entirely, which is usually worth more than the few points you'd save by rushing. The category badges are the fastest way to find your weak spots: run a few sprints filtered to just Rules or World Cup History and the gaps in your knowledge show up quickly.</p>
@@ -1088,6 +1090,16 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Soccer Trivia Sprint",
+    rules: "#how-to-play",
+    help: "<p>Answer 12 questions against the clock.</p><ul><li><strong>Pick the right answer</strong> before the timer runs out.</li><li><strong>Fast answers</strong> and answers in a row score more.</li><li><strong>Choose a topic</strong> or a level above the question.</li></ul>",
+    inPlay: function () { return index < deck.length && (index > 0 || answered); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("trivia-new").click(); },
+    details: function () { return "Level: " + difficulty + ", question " + (index + 1); }
+  });
 })();
 
 </script>

@@ -31,6 +31,13 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 - Clear faces, Colour patterns and SnackWords hard mode moved to Game settings. Minesweeper's middle level is now called Medium.
 - Sudoku no longer offers to resume a board nobody had started.
 
+## 2026-12-23 — Action, soccer and timed games
+
+- Nineteen more games have the shared title bar: share, how to play, settings and restart. They are [Pinball](../play/pinball/), [Asteroid Destroyer](../play/asteroid-destroyer/), [Brick Breaker](../play/brick-breaker/), [Cascade](../play/cascade/), [Flappy Snacky](../play/flappy-snacky/), [Snacky Worm](../play/snacky-worm/), [Table Tennis](../play/table-tennis/), the eight soccer skill games, [Soccer Trivia Sprint](../play/soccer-trivia-sprint/), [Flag Frenzy](../play/flag-frenzy/), [Fact Sprint](../play/math-facts/) and [Snack Typer](../play/typing/).
+- Opening a panel holds the game. A run already under way waits behind its Resume button, and the clocks in Fact Sprint and Snack Typer stop.
+- Scores and buttons take fewer lines on phones, so the playing area starts higher.
+- Pause, Focus play and the touch controls are unchanged. The sound button moved to Game settings.
+
 ## 2026-12-19 — Good Luck Parking store links
 
 - [Good Luck Parking](../apps/good-luck-parking/) now links to the App Store and Google Play, with QR codes, a Smart App Banner and the standard newsletter form. It joins the apps directory, the driving games guide and the sitemap.

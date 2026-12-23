@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<script src="../table-bar.js"></script>
 <style>
 .fk-stage {
   max-width: 720px;
@@ -310,8 +312,8 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage fk-stage" data-no-keyboard-reason="Free Kick Curl is aimed on a canvas rather than a grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead, once the pitch itself has focus (it is a Tab stop): the arrow keys to move the aim, Enter or Space to strike the ball. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage bar-only fk-stage" data-no-keyboard-reason="Free Kick Curl is aimed on a canvas rather than a grid, so keyboard-grid.js roving focus does not apply. Direct key bindings instead, once the pitch itself has focus (it is a Tab stop): the arrow keys to move the aim, Enter or Space to strike the ball. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Score</span><b id="fk-score">0</b></span>
             <span class="readout-chip"><span>Kick</span><b id="fk-kick">1/10</b></span>
@@ -380,7 +382,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Free Kick Curl</h2>
+      <h2 id="how-to-play">How to play Free Kick Curl</h2>
       <p>You have 10 free kicks. Aim inside the goal, choose your curl direction, set power, and press Shoot. A normal goal is worth 100 points. Hit a golden corner target for a bonus. Scoring several kicks in a row builds your streak and adds extra points.</p>
       <p>The wall, keeper, and target positions change as the round goes on. On harder difficulties the wall blocks more of the shot lane and the keeper reacts faster, so you need to mix placement, power, and curl.</p>
       <p>The wall is the constraint that makes curl matter — without it, a straight, well-placed shot would always be the best choice. Bending the ball around the wall opens up placements a straight shot can't reach, but too much curl overcorrects past the target, so the goal is the smallest bend that clears the wall rather than the biggest one available. Golden corners pay more than a standard goal, but they're also the areas a good keeper covers first, so they're most worth attempting when the keeper has already committed toward the middle.</p>
@@ -1068,6 +1070,16 @@
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Free Kick Curl",
+    rules: "#how-to-play",
+    help: "<p>You have 10 free kicks.</p><ul><li><strong>Aim inside the goal</strong>, choose curl and power, then shoot.</li><li><strong>Bend the ball</strong> around the wall and away from the keeper.</li><li><strong>Golden corners</strong> and goals in a row score extra.</li></ul>",
+    inPlay: function () { return kick <= 10 && (kick > 1 || busy); },
+    restartNote: "This ends the current run and starts a new one.",
+    restart: function () { document.getElementById("fk-new").click(); },
+    details: function () { return "Level: " + difficulty + ", kick " + kick; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
