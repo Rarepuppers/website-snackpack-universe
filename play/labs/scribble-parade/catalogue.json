@@ -363,12 +363,12 @@
     },
     {
       "id": "whale",
-      "name": "Baby Whale",
+      "name": "Moby-Dip",
       "free": false
     },
     {
       "id": "snail",
-      "name": "Garden Snail",
+      "name": "Cinna-Snail",
       "free": false
     },
     {
@@ -388,7 +388,7 @@
     },
     {
       "id": "fish",
-      "name": "Bubble Fish",
+      "name": "Gill-ato",
       "free": false
     },
     {
