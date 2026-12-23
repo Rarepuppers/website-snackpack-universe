@@ -68,9 +68,10 @@ test("Connect 4 custom colours match the legend, including swapped discs", async
 });
 
 test("Connect 4 restart cancels a pending CPU move", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/connect-4/");
   await page.locator(".c4-col-btn").first().click();
   await page.locator("#c-new").click();
-  await page.waitForTimeout(450);
+  await page.clock.runFor(450);
   await expect(page.locator(".c4-cell.is-drop")).toHaveCount(0);
 });

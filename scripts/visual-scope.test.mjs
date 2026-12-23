@@ -16,6 +16,11 @@ for (const shared of ['theme.js', 'assets/theme.css', 'tests/visual/__screenshot
   assert.equal(scope([...launch, 'read/index.html', shared]), 'all');
 }
 
+assert.equal(scope(['play/lilyhook-bay/index.html']), 'game-lilyhook-bay');
+assert.equal(scope(['play/labs/lilyhook-bay/engine.js']), 'game-lilyhook-bay');
+assert.equal(scope(['play/labs/lilyhook-bay/dev/sim.js']), 'none');
+assert.ok(selection('game-lilyhook-bay').files.includes('lilyhook-page.spec.mjs'));
+
 const game = 'play/thirteen/index.html';
 assert.equal(scope([game]), 'game-thirteen');
 assert.equal(scope(['play/typing/index.html']), 'game-typing');

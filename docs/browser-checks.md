@@ -25,6 +25,12 @@ Run `node scripts/check-thirteen-difficulty.mjs` for the seeded opponent simulat
 
 Last Bastion keeps its own browser journeys and layout checks for web changes, scheduled runs and manual runs. Changes limited to its desktop directory, Markdown or development unit test files still run the dedicated build and test job.
 
+Lilyhook Bay uses `game-lilyhook-bay` for its page and embedded runtime under `play/labs/lilyhook-bay/`. The lab's development tools remain separate.
+
+## Timing browser checks
+
+Wait for an observable result such as a saved move, controller poll or rendered game scene. Use `waitForPaint(page)` after load for font and layout measurements. For timer-driven games, install the Playwright clock before navigation and use `page.clock.runFor(ms)` to execute the intervening frames and timers. Keep real elapsed time for performance samples, input holds and observation windows where the test would otherwise miss delayed failures.
+
 ## Adding coverage
 
 Dedicated specs that mention the game slug run in full. In shared specs that use tags, tag each case that exercises a game with `{ tag: "@game-checkers" }`, an array of relevant tags or `"@game-" + slug` for parameterized tests. Use `@game-all` for checks that loop over every selected game. Untagged cases in these shared specs remain in broader runs. If a new spec uses indirect routes or generated data, add it to the shared selection or include the relevant slug in the spec. Add a selection assertion for each new dependency. Add new game slugs only after checking their cross-game dependencies. Shared changes and unknown paths default to the full suite.

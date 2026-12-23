@@ -1,4 +1,4 @@
-import { waitForSave } from "./helpers/save.mjs";
+import { waitForSave, waitForSaveCleared } from "./helpers/save.mjs";
 import { test, expect } from "@playwright/test";
 import { openOptions } from "./helpers/options.mjs";
 
@@ -58,7 +58,7 @@ test("2048: starting fresh retires the save", { tag: "@game-2048" }, async ({ pa
   }
   await waitForSave(page);
   await page.locator("#g-new").click();
-  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
+  await waitForSaveCleared(page);
   await page.reload();
   await expect(page.locator(".sp-resume"), "no stale offer after New game").toHaveCount(0);
 });
@@ -173,7 +173,7 @@ test("pyramid: a new deal retires the save", { tag: "@game-pyramid" }, async ({ 
   for (let i = 0; i < 3; i++) await page.locator("#py-stock").click();
   await waitForSave(page);
   await page.locator("#py-new").click();
-  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
+  await waitForSaveCleared(page);
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -268,7 +268,7 @@ test("connect-4: a new match retires the save", { tag: "@game-connect-4" }, asyn
   await expect(page.locator("#c-status")).toContainText("Your move", { timeout: 5000 });
   await waitForSave(page);
   await page.locator("#c-new").click();
-  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
+  await waitForSaveCleared(page);
   await page.reload();
   await expect(page.locator(".sp-resume")).toHaveCount(0);
 });
@@ -443,7 +443,7 @@ test("snakes-and-ladders: New game retires the save", { tag: "@game-snakes-and-l
   await expect(roll).toBeEnabled({ timeout: 15_000 });
   await waitForSave(page);
   await page.locator("#s-new").click();
-  await page.waitForFunction(() => !Object.keys(localStorage).some(key => /^sp_.*_save_/.test(key)));
+  await waitForSaveCleared(page);
   await page.reload();
   await expect(roll).toBeEnabled();
   await expect(page.locator(".sp-resume")).toHaveCount(0);

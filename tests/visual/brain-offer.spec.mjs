@@ -77,8 +77,10 @@ test("every arcade card and footer matches its destination", { tag: "@game-all" 
   const fs = await import("node:fs");
   const {apps,games} = JSON.parse(fs.readFileSync("data/arcade-offers.json","utf8"));
   expect(Object.keys(games)).toHaveLength(55);
-  for (const game of focusedGames ?? []) expect(games).toHaveProperty(game);
-  for (const [source,{app,appleApp}] of Object.entries(games)) {
+  // Lilyhook has its own badges outside the Brain Games catalog.
+  const destinations = { "lilyhook-bay": {}, ...games };
+  for (const game of focusedGames ?? []) expect(destinations).toHaveProperty(game);
+  for (const [source,{app,appleApp}] of Object.entries(destinations)) {
     if (focusedGames && !focusedGames.includes(source)) continue;
     if (["last-bastion","atlas-quest"].includes(source)) continue;
     const hub = source === "arcade-index";
@@ -87,6 +89,10 @@ test("every arcade card and footer matches its destination", { tag: "@game-all" 
     await expect(tip).toHaveAttribute("href","https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-"+(hub?"hub":source)+"-badge");
     const card = page.locator(".brain-offer");
     await expect(card).toHaveCount(app ? 1 : 0);
+    if (source === "lilyhook-bay") {
+      await expect(page.locator('.store-badge-link[data-store="apple"]')).toHaveAttribute("href", /\/id6849797308\?.*ct=arcade-lilyhook-bay&/);
+      await expect(page.locator('.store-badge-link[data-store="play"]')).toHaveAttribute("href", "/go/arcade/lilyhook-bay/bobberbay/");
+    }
     if (!app) continue;
     const {play} = apps[app];
     const {apple} = apps[appleApp ?? app];

@@ -1,3 +1,4 @@
+import { waitForPaint } from "./helpers/paint.mjs";
 import { test, expect } from "@playwright/test";
 
 // Action, soccer and timed games: the shared title bar, with every panel
@@ -59,8 +60,9 @@ for (const [slug, game] of Object.entries(GAMES)) {
   });
 
   if (game.start) test(slug + ": a panel holds the game, and Restart starts again", tag, async ({ page }) => {
+    await page.clock.install();
     await page.goto("/play/" + slug + "/");
-    await page.waitForLoadState("networkidle");
+    await waitForPaint(page);
     await game.start(page);
     const overlay = page.locator(".sp-pause-overlay.is-open");
     if (game.moving) await expect(page.locator("#sp-pause")).toBeEnabled();
@@ -71,7 +73,7 @@ for (const [slug, game] of Object.entries(GAMES)) {
       const picture = () => page.evaluate(() => [...document.querySelectorAll(".game-stage canvas")].map((c) => c.toDataURL()).join("") + document.querySelector(".game-readout").textContent);
       if (slug !== "pinball") {
         const still = await picture();
-        await page.waitForTimeout(700);
+        await page.clock.runFor(700);
         expect(await picture(), "nothing moves behind the panel").toBe(still);
       }
       await page.keyboard.press("p");
@@ -97,12 +99,13 @@ for (const [slug, game] of Object.entries(GAMES)) {
 }
 
 test("math-facts: the sprint clock stops while a panel is open", { tag: "@game-math-facts" }, async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/math-facts/");
   await page.locator('[data-mode="sprint"]').click();
   await page.keyboard.press("9");
   await page.getByRole("button", { name: "Game settings" }).click();
   const clock = page.locator("#mf-clock"), before = await clock.textContent();
-  await page.waitForTimeout(2300);
+  await page.clock.runFor(2300);
   await expect(clock).toHaveText(before);
   await page.keyboard.press("Escape");
   await expect(clock).not.toHaveText(before, { timeout: 4000 });

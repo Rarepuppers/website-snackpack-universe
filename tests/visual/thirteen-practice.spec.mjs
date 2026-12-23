@@ -127,10 +127,11 @@ test("Play names the picked cards and says why others can't be played", async ({
 });
 
 test("Pass is highlighted when nothing beats the table, and never pressed for you", async ({ page }) => {
+  await page.clock.install();
   await openDeal(page, { hands: [["4-0", "5-1"], ...rest], table: ["13-0"], by: 3 });
   await expect(page.locator("#t-pass")).toHaveClass(/is-best/);
   await expect(page.locator("#t-suggest")).toBeDisabled();
-  await page.waitForTimeout(1000);
+  await page.clock.runFor(1000);
   await expect(page.locator("#t-hand button")).toHaveCount(2);
   await expect(page.locator("#t-pass")).toBeEnabled();
   await page.locator("#t-pass").click();

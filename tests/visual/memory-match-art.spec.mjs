@@ -53,6 +53,7 @@ test("Memory Match keeps a legacy Snacks save when changing faces", async ({ pag
 });
 
 test("Memory Match restart clears the old mismatch timer", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/play/memory-match/");
   const first = page.locator(".mem-card").first();
   const old = await first.getAttribute("data-sym");
@@ -61,7 +62,7 @@ test("Memory Match restart clears the old mismatch timer", async ({ page }) => {
   await page.locator("#m-new").click();
   const id = await first.getAttribute("data-sym");
   await first.click();
-  await page.waitForTimeout(900);
+  await page.clock.runFor(900);
   await page.locator('.mem-card[data-sym="' + id + '"]').last().click();
   await expect(page.locator(".is-matched")).toHaveCount(2);
 });

@@ -58,7 +58,6 @@ const SCREENS = [
   {
     id: "character-select",
     route: "/play/last-bastion/?screen=title",
-    keys: ["Enter", "Enter"],
     note: "LB-06 perk tiles inside their container",
   },
   // The locked Tactician: the longest dossier in the catalogue, and the case the
@@ -66,7 +65,7 @@ const SCREENS = [
   {
     id: "character-select-tactician",
     route: "/play/last-bastion/?screen=title",
-    keys: ["Enter", "Enter", "ArrowRight", "ArrowRight", "ArrowRight"],
+    keys: ["ArrowRight", "ArrowRight", "ArrowRight"],
     note: "longest hero dossier, locked",
   },
 ];
@@ -91,13 +90,13 @@ test.describe("Last Bastion screenshot matrix", () => {
         await page.waitForSelector("#game-root canvas", { state: "visible", timeout: 60_000 });
         // Wait for the actual scene. The canvas exists while assets are still loading.
         if (screen.id.startsWith("character-select")) {
-          await page.waitForFunction(() => window.__shellState?.screen === "title");
+          await page.waitForFunction(() => window.__shellState?.screen === "title" && window.__shellAssetsReady);
           await page.keyboard.press("Enter");
           await page.waitForFunction(() => window.__shellState?.screen === "menu" && window.__shellAssetsReady);
           await page.keyboard.press("Enter");
           await page.waitForFunction(() => window.__shellState?.screen === "character-select" && window.__shellAssetsReady);
           const hero = page.getByLabel("Hero", { exact: true });
-          for (const key of screen.keys.slice(2)) {
+          for (const key of screen.keys ?? []) {
             const before = await hero.inputValue();
             await page.keyboard.press(key);
             await expect(hero).not.toHaveValue(before);

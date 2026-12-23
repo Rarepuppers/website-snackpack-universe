@@ -10,7 +10,7 @@ const reads = /^(reads.*|character-board|arcade-typing|arcade-math-facts)$/;
 // generated Brain Games releases must continue to run the full suite.
 export const games = new Set(('2048 asteroid-destroyer backgammon big-two block-puzzle brick-breaker cascade checkers chess chess-puzzles connect-4 crossbar-challenge crossword ' +
   'dribble-rush five-dice flag-frenzy flappy-snacky free-kick-curl freecell goalkeeper-hero golf-solitaire header-hero hearts kakuro keepy-uppy killer-sudoku ' +
-  'mahjong math-facts memory-match minesweeper penalty-shootout picross pinball pyramid reversi rummy-500 snackwords snacky-worm snakes-and-ladders ' +
+  'lilyhook-bay mahjong math-facts memory-match minesweeper penalty-shootout picross pinball pyramid reversi rummy-500 snackwords snacky-worm snakes-and-ladders ' +
   'soccer-trivia-sprint sokoban solitaire spades spider-solitaire sudoku table-tennis target-shooting-arena thirteen tripeaks typing water-sort word-search').split(' '));
 
 export function metadataOnly(before, after) {
@@ -35,6 +35,11 @@ function htmlChange(path, base, head) {
 export function scope(files, base, head) {
   const selected = new Set();
   for (const path of files) {
+    // The live fishing page embeds this lab. Its dev tooling stays separate.
+    if (/^play\/labs\/lilyhook-bay\/(?!dev\/)/.test(path)) {
+      selected.add('game-lilyhook-bay');
+      continue;
+    }
     if (!path || /^(privacy\/last-bastion\/|play\/(last-bastion|labs)\/|tests\/visual\/last-bastion-)/.test(path)) continue;
     const game = path.match(/^play\/([a-z0-9-]+)\//)?.[1];
     const spec = path.match(/^tests\/visual\/([a-z0-9-]+)\.spec\.mjs$/)?.[1];
