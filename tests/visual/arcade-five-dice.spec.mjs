@@ -2,6 +2,11 @@ import { test, expect } from "@playwright/test";
 
 // Five Dice (2026-10-17): play real games through the page's own buttons.
 
+// These tests are about rules and scores. With the dice moving, a click that
+// lands mid-animation is retried about a second later, and 70 of those clicks
+// ran past the time limit on a busy machine.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const st = window.setTimeout;
