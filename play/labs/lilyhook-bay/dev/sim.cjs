@@ -35,7 +35,8 @@ function career(skill, seed, full) {
   let time = 0, casts = 0, snags = 0, caught = 0, firstCatch = null;
   const split = {}, log = [];
   const done = (w) => BB.guideCount(save, w) === BB.WATER_BY_ID[w].species.length;
-  const known = () => Object.keys(save.guide).filter((id) => order.includes(BB.BY_ID[id].water)).length;
+  // Core species only: optional fish such as the Willow Bass share a water but never complete it.
+  const known = () => order.reduce((n, w) => n + BB.guideCount(save, w), 0);
   while (known() < total && casts < 4000) {
     const water = order.find((w) => !done(w));
     const W = BB.WATER_BY_ID[water];
