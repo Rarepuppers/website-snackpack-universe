@@ -579,7 +579,7 @@ function cardFor(c){
   e=cardEls[key]=document.createElement('div');
   e.className='fc-card '+(red(c)?'red':'black')+(c.r===1?' ace':'');
   e.setAttribute('aria-label',RANK[c.r]+' '+SUITNAME[c.s]);
-  e.innerHTML='<span class="r">'+RANK[c.r]+suitIcon(c.s)+'</span><span class="big">'+suitIcon(c.s)+'</span>';
+  e.innerHTML='<span class="r">'+RANK[c.r]+suitIcon(c.s)+'</span>'+(c.r>10?'<span class="cf-friend" data-court="'+c.r+'-'+SUITNAME[c.s]+'" aria-hidden="true" hidden></span>':'')+'<span class="big">'+suitIcon(c.s)+'</span>';
   return e;
 }
 

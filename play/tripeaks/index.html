@@ -585,7 +585,7 @@
     var icon = '<span class="card-suit-icon card-suit-icon--' + SUIT_NAME[c.s] + '" aria-hidden="true"></span>';
     if (rich) return window.SnackPackFaces.html(c.r, SUIT_NAME[c.s]);
     return '<span class="r">' + RANK[c.r] + "</span>" +
-      '<span class="big">' + icon + "</span>";
+      window.SnackPackFaces.friend(c.r, SUIT_NAME[c.s]) + '<span class="big">' + icon + "</span>";
   }
 
   // Board geometry, derived from --tp-step so CSS and JS cannot disagree.

@@ -26,7 +26,7 @@ Run `node scripts/read-site-events.mjs --from 2026-12-14 --to 2026-12-27` for ea
 
 Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/) with ours. Match how good it feels, never its code, art or names. [Solitaire](play/solitaire/index.html) is the reference.
 
-**The standard.** Slim title bar with Share, How to play, Table settings and Restart. One control row: plain scores, one button naming the current mode, then Undo, Hint and New game. A board that fills the screen height. Pieces that glide, never blocking input and off for reduced motion. The shared parts are `play/table-bar.js`, `play/table-bar.css`, `play/card-motion.js`, `play/card-faces.js` and `play/big-table.css`. Hearts and Spades add `play/trick-table.js`; Thirteen and Big Two add `play/climb-table.js`.
+**The standard.** Slim title bar with Share, How to play, Table settings and Restart. One control row: plain scores, one button naming the current mode, then Undo, Hint and New game. A board that fills the screen height. Pieces that glide, never blocking input and off for reduced motion. The shared parts are `play/table-bar.js`, `play/table-bar.css`, `play/card-motion.js`, `play/card-faces.js` and `play/big-table.css`. The optional characters are in `play/card-friends.css`. Hearts and Spades add `play/trick-table.js`; Thirteen and Big Two add `play/climb-table.js`.
 
 | Step | Games | Work | Status |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Accepted 23 December after comparing [My Game Closet](https://mygamecloset.com/)
 
 Compared by playing [their Thirteen](https://mygamecloset.com/thirteen) at desktop and phone size. Ours already has more to play: online tables, eight lessons, eight challenges, a daily deal, a three-deal series and two rule sets. Theirs explains each moment better. Do this before step 5, because Thirteen is our strongest search game.
 
-T1 to T5 and the name were built on 23 December. T6 is next for Thirteen.
+T1 to T6 and the name were built on 23 December.
 
 | # | Change | Decision | Done when |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ T1 to T5 and the name were built on 23 December. T6 is next for Thirteen.
 | T3 | Say "Nothing beats this" and highlight Pass when there is no legal reply | Done | Shown without pressing Hint, solo and online. Never passes for the player. Lessons and challenges leave it out, because spotting it is part of the exercise |
 | T4 | Announce chops and passes beside the player who made them | Done | Readable at Fast speed and by screen readers |
 | T5 | Move the three-deal series into the options panel | Done | Chosen beside level and rules. Old saves still open |
-| T6 | SnackPack characters with names instead of CPU 1, 2 and 3 | Accept, second release | Uses existing character art. Online players keep their own names |
+| T6 | SnackPack characters, as a Table setting that is **off by default** in all eleven card games | Done | Twelve friends on the jacks, queens and kings. Foxy-Lox, Hop-Tart and Nutmeg replace the computer names. Pictures download only when it is on. Online players keep their own names |
 | T7 | Two or three players against the computer | Hold | Changes the deal, the opening rule and computer balance. Reconsider if players ask |
 | T8 | Best of 5, custom matches, start screen, music, novelty tables | Reject | The series covers matches. The rest adds choices before play without evidence of demand |
 | T9 | Their pile in the corner, single-row phone hand | Reject | Our pile is central and our two rows show more of each card |
@@ -76,7 +76,7 @@ Reject for the apps: the website title bar, Share and the wide-screen layout. St
 | Idea | Decision |
 | --- | --- |
 | One settings panel that follows the player | Done with step 4. Faster animations, four-colour suits and large numbers apply to all eleven card games. |
-| Illustrated court cards | Yes. Codex batch 3 in the [art brief](CODEX-ASSET-BRIEF-2026-10-17.md). |
+| Illustrated court cards | Done with existing portraits, under the optional SnackPack characters setting. Purpose-drawn courts are Codex batch 3 in the [art brief](CODEX-ASSET-BRIEF-2026-10-17.md). |
 | Help me pick, and player counts on game tiles | Yes, small hub change, ready to start. |
 | Friends online in most games | Choose one at a time. Hearts or Spades first, only if Thirteen rooms are used at the January read. |
 | Take-turns-anytime games, badges, more languages | Not now. Large builds without evidence of demand here. |

@@ -543,7 +543,7 @@
       '" type="button" aria-label="' + RANK[c.r] + " of " + SUIT_NAME[c.s] + 's">' +
       (rich ? window.SnackPackFaces.html(c.r, SUIT_NAME[c.s]) :
       '<span class="r">' + RANK[c.r] + "</span>" +
-      '<span class="big">' + icon + "</span>") + "</button>";
+      window.SnackPackFaces.friend(c.r, SUIT_NAME[c.s]) + '<span class="big">' + icon + "</span>") + "</button>";
   }
 
   function render() {

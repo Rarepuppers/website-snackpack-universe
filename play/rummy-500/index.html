@@ -756,7 +756,8 @@ function cpuPlayTurn(state) {
   }
   // The generated endRound/gameOverMessage name seats through the app's
   // playerName; the page only plays mode "web", so it is the seat name.
-  function playerName(state, index) { return state.players[index].name; }
+  // Computer players borrow a character's name while that setting is on.
+  function playerName(state, index) { return window.SnackPackTable && window.SnackPackTable.friend(index) || state.players[index].name; }
   // The app's initialState reads its own mode table; the page builds the same
   // shape from its three settings.
   function webInitialState(n, level, target, rng) {
@@ -801,7 +802,7 @@ function cpuPlayTurn(state) {
   var rich = false; // full faces, once the cards are wide enough
   function fill(el, c, full) {
     var suit = SUIT_ICON[c.s], icon = 'card-suit-icon card-suit-icon--' + suit + '" aria-hidden="true"></span>';
-    el.innerHTML = full ? faces.html(c.r, suit) : '<span class="r">' + rankLabel(c.r) + '</span><span class="small ' + icon + '<span class="big ' + icon;
+    el.innerHTML = full ? faces.html(c.r, suit) : '<span class="r">' + rankLabel(c.r) + '</span><span class="small ' + icon + faces.friend(c.r, suit) + '<span class="big ' + icon;
   }
   function cardEl(c, button, full) {
     var el = document.createElement(button ? "button" : "span");
@@ -858,6 +859,7 @@ function cpuPlayTurn(state) {
     motion.fly(moving, before);
   }
 
+  window.addEventListener("sp-friends", function () { if (st) render(); });
   function render() {
     $("rm-you").textContent = st.scores[0];
     $("rm-round").textContent = st.round;
@@ -870,7 +872,8 @@ function cpuPlayTurn(state) {
       if (!i) return;
       var seat = seatsEl.children[i - 1], cards = fan(i), n = st.hands[i].length;
       seat.classList.toggle("is-turn", i === st.currentIdx && (st.phase === "draw" || st.phase === "meld"));
-      seat.querySelector(".tc-name").textContent = p.name;
+      seat.querySelector(".tc-name").textContent = playerName(st, i);
+      seat.querySelector(".tc-name").dataset.friend = i;
       seat.querySelector(".tc-sub").textContent = st.scores[i] + " pts · " + n + (n === 1 ? " card" : " cards");
       while (cards.children.length > n) cards.lastElementChild.remove();
       while (cards.children.length < n) cards.appendChild(document.createElement("i"));
@@ -896,9 +899,9 @@ function cpuPlayTurn(state) {
       var target = laying && one && canLayOff(m, one);
       var box = document.createElement(target ? "button" : "div");
       box.className = "rm-meld";
-      if (target) { box.type = "button"; box.setAttribute("aria-label", "Lay off the " + cardName(one) + " on " + st.players[m.ownerIdx].name + "'s " + meldName(m)); box.addEventListener("click", function () { humanLayOff(m.id); }); }
-      else box.setAttribute("aria-label", st.players[m.ownerIdx].name + "'s " + meldName(m));
-      var owner = document.createElement("span"); owner.className = "rm-meld-owner"; owner.textContent = st.players[m.ownerIdx].name; box.appendChild(owner);
+      if (target) { box.type = "button"; box.setAttribute("aria-label", "Lay off the " + cardName(one) + " on " + playerName(st, m.ownerIdx) + "'s " + meldName(m)); box.addEventListener("click", function () { humanLayOff(m.id); }); }
+      else box.setAttribute("aria-label", playerName(st, m.ownerIdx) + "'s " + meldName(m));
+      var owner = document.createElement("span"); owner.className = "rm-meld-owner"; owner.textContent = playerName(st, m.ownerIdx); box.appendChild(owner);
       var row = document.createElement("span"); row.className = "rm-meld-cards"; m.cards.forEach(function (c) { row.appendChild(cardEl(c, false)); }); box.appendChild(row);
       meldsEl.appendChild(box);
     });
@@ -953,7 +956,7 @@ function cpuPlayTurn(state) {
   function renderSummary() {
     summaryEl.innerHTML = "";
     if (st.phase !== "roundover" && st.phase !== "gameover") return;
-    var rows = st.players.map(function (p, i) { return "<tr><td>" + p.name + "</td><td>" + st.hands[i].length + "</td><td>−" + st.hands[i].reduce((n,c) => n + cardValue(c), 0) + "</td><td>" + st.scores[i] + "</td></tr>"; }).join("");
+    var rows = st.players.map(function (p, i) { return "<tr><td>" + playerName(st, i) + "</td><td>" + st.hands[i].length + "</td><td>−" + st.hands[i].reduce((n,c) => n + cardValue(c), 0) + "</td><td>" + st.scores[i] + "</td></tr>"; }).join("");
     summaryEl.innerHTML = '<table class="tc-roundtable"><thead><tr><th scope="col">Player</th><th scope="col">Left</th><th scope="col">Penalty</th><th scope="col">Total</th></tr></thead><tbody>' + rows + "</tbody></table>";
     if (st.phase === "gameover") {
       var again = document.createElement("button");
@@ -1040,7 +1043,7 @@ function cpuPlayTurn(state) {
       if (myTurn() && st.phase === "draw") setStatus("Your turn — draw from the stock or take the " + cardName(discardTop(st)) + ".");
       return;
     }
-    var who = st.players[st.currentIdx].name;
+    var who = playerName(st, st.currentIdx);
     setStatus(who + " is thinking…");
     render();
     timer = setTimeout(function () {

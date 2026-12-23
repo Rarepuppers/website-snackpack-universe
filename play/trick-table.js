@@ -25,7 +25,7 @@
     function fill(el, c) {
       var icon = 'card-suit-icon card-suit-icon--' + SUIT[c.s] + '" aria-hidden="true"></span>';
       el.innerHTML = rich ? faces.html(c.r === 14 ? 1 : c.r, SUIT[c.s]) :
-        '<span class="r">' + (RANK[c.r] || c.r) + '</span><span class="small ' + icon + '<span class="big ' + icon;
+        '<span class="r">' + (RANK[c.r] || c.r) + '</span><span class="small ' + icon + faces.friend(c.r, SUIT[c.s]) + '<span class="big ' + icon;
     }
     function make(c, tag) {
       var el = document.createElement(tag), red = c.s % 2;

@@ -64,20 +64,33 @@
   }
   // Choices that follow the player to every card game. Each is an attribute on
   // <html>: styles are in table-bar.css, timing in card-motion.js.
-  var LOOKS = { fast: "sp-cards-fast", suits: "sp-cards-four-suits", numbers: "sp-cards-big-numbers" };
-  var ON = { fast: "yes", suits: "four", numbers: "large" };
+  var LOOKS = { fast: "sp-cards-fast", suits: "sp-cards-four-suits", numbers: "sp-cards-big-numbers", friends: "sp-cards-friends" };
+  var ON = { fast: "yes", suits: "four", numbers: "large", friends: "on" };
   function look(name) { return read(LOOKS[name]) === "1"; }
+  // SnackPack characters: off unless chosen. The styles, and through them the
+  // pictures, are only fetched once a player turns the setting on.
+  var FRIENDS = [null, "Foxy-Lox", "Hop-Tart", "Nutmeg"];
+  // The name for computer player 1 to 3, or null while the setting is off.
+  function friend(seat) { return look("friends") ? FRIENDS[seat] || null : null; }
+  function dress() {
+    if (!look("friends") || document.getElementById("tb-friends-css")) return;
+    var link = document.createElement("link");
+    link.id = "tb-friends-css"; link.rel = "stylesheet"; link.href = base + "card-friends.css?v=1";
+    document.head.appendChild(link);
+  }
   function paint() {
     var root = document.documentElement;
     root.dataset.table = current();
     Object.keys(LOOKS).forEach(function (name) {
       if (look(name)) root.dataset[name] = ON[name]; else delete root.dataset[name];
     });
+    dress();
   }
   function setLook(name, on) {
     write(LOOKS[name], on ? "1" : null);
     paint();
     window.dispatchEvent(new Event("resize")); // tables redraw their cards
+    if (name === "friends") window.dispatchEvent(new Event("sp-friends")); // and their players' names
   }
   function choose(name) { write(ART[read(ALL)] ? ALL : OWN, name); paint(); }
   // Turning this off keeps the table the player is looking at.
@@ -190,7 +203,8 @@
     });
     [["fast", "Faster animations", "Cards move in half the time."],
       ["suits", "Four-colour suits", "Diamonds are blue and clubs are green."],
-      ["numbers", "Large numbers", "Bigger ranks, with one large suit."]].forEach(function (item) {
+      ["numbers", "Large numbers", "Bigger ranks, with one large suit."],
+      ["friends", "SnackPack characters", "Friends on the jacks, queens and kings, and as the computer players."]].forEach(function (item) {
       toggle({ id: "tb-" + item[0], label: item[1], note: item[2], get: function () { return look(item[0]); }, set: function (on) { setLook(item[0], on); } });
     });
     (game.switches || []).forEach(toggle);
@@ -250,5 +264,5 @@
     card.appendChild(bar);
   }
 
-  window.SnackPackTable = { mount: mount };
+  window.SnackPackTable = { mount: mount, friend: friend };
 }());
