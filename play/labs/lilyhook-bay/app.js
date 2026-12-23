@@ -15,7 +15,10 @@ import {tip} from "./locals.mjs";
  *   lifecycle(active)   app foreground/background or a native sheet
  *   back()              Android back
  *   motion(x, y, z)     gravity for optional tilt steering
- * and receives posts: ready, painted, save, haptic, store, privacy,
+ * On the web, /play/lilyhook-bay/ shows this page in a frame. It uses the same
+ * host for lifecycle, plus sound(on) and onSound, so its own Pause button and
+ * sound setting control the game.
+ * The app receives posts: ready, painted, save, haptic, store, privacy,
  * picture, motion (on/off), exit. */
 import { furnishings } from "./aquarium.js";
 import { createRenderer } from "./render3d.js";
@@ -25,6 +28,7 @@ const $ = (s) => document.querySelector(s);
 const localTest=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 const params = new URLSearchParams(localTest?location.search:"");
 const NATIVE = !!window.LilyhookNative;
+const FRAMED = !NATIVE && window.parent !== window;
 const SAVE_KEY = params.has("habitats") ? "lilyhook_habitat_preview" : "bobberbay_save_v1";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function post(type, data) { try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type, data })); } catch { /* no host */ } }
@@ -436,7 +440,7 @@ function openStore(preview) {
   openSheet(`<h2>Full Game</h2>
     <p class="sub">Explore Kelp Cove, Lantern Garden and Midnight Deep, plus Coral Atoll and River Bend. Find 35 more fish, earn four more tanks and unlock 19 decorations.</p>
     <p class="lockline">One purchase · no ads · no subscription</p>
-    <p class="sub">Play Lily Pond free here. <a href="/apps/lilyhook-bay/">Find the mobile game</a> for the other waters.</p>${closeRow}`);
+    <p class="sub">Play Lily Pond free here. <a href="/apps/lilyhook-bay/" target="_top">Find the mobile game</a> for the other waters.</p>${closeRow}`);
 }
 
 // Size and rarity tags carry a shape as well as a colour.
@@ -1352,7 +1356,7 @@ function openSettings() {
     const k = b.dataset.t; s[k] = !s[k];
     if (k === "tips" && s.tips) {s.tipsFrom=save.casts;s.swept=false;}
     store(); applyComfort();
-    if(k==="sound"){if(s.sound){sfx.wake();sfx.resume();}else sfx.pause();}
+    if(k==="sound"){if(s.sound){sfx.wake();sfx.resume();}else sfx.pause();host.onSound?.(s.sound);}
     sfx.tap(); openSettings();
   });
   if(s.tilt)$("#recenter").onclick=()=>{recenter();toast("Hold still to set your grip");};
@@ -1378,7 +1382,7 @@ function openSettings() {
   });
   };
   $("#set-store").onclick = () => {openStore(null);if(!NATIVE)veil.onclose=openSettings;};
-  $("#set-privacy").onclick = () => { if (NATIVE) post("privacy"); else location.href = "/privacy/lilyhook-bay/"; };
+  $("#set-privacy").onclick = () => { if (NATIVE) post("privacy"); else window.top.location.href = "/privacy/lilyhook-bay/"; };
 }
 
 $("#btn-spot").onclick = () => { sfx.tap(); openSpot(); };
@@ -1581,13 +1585,18 @@ const host = {
     if(on)sfx.resume(); else {sfx.pause();drag=null;tilt.x=null;tilt.samples.length=0;keys.left=keys.right=false;if(g)input={x:g.hook.x};}
     last = performance.now();
   },
+  sound(on) {
+    if(save.settings.sound!==!!on){save.settings.sound=!!on;store();}
+    if(!on)sfx.pause(); else if(active){sfx.wake();sfx.resume();}
+  },
   back
 };
 if (NATIVE) {window.LilyhookHost=host;post("ready");}
 else {
   const data = params.has("fresh") ? BB.freshSave() : loadWebSave();
   boot(data);
-  document.addEventListener("visibilitychange", () => host.lifecycle(!document.hidden));
+  if (FRAMED) window.LilyhookHost = host;
+  else document.addEventListener("visibilitychange", () => host.lifecycle(!document.hidden));
 }
 
 /* ---------- test hooks (dev/shots.mjs) ---------- */

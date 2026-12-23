@@ -31,7 +31,7 @@ They use the same web shell but stay out of the volume catalogue. Run
   saved endgame for the final move. The other five play through via controls.
 
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 126 links.
+  `node tests/arcade/unified.cjs` for all 127 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.

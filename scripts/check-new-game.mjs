@@ -32,7 +32,8 @@ for (const slug of candidates) {
     [html.includes("share-result.js"), "result sharing"],
     [!/(requestAnimationFrame|<canvas)/.test(html) || html.includes("pause.js"), "pause support for continuous/canvas play"],
     [/audio\.js|game-ui-assets\.js/.test(html), "shared audio"],
-    [html.includes("resume.js"), "saved progress"],
+    // A game with its own full save says so, as with the other written waivers.
+    [html.includes("resume.js") || html.includes("data-own-save-reason"), "saved progress or written waiver"],
     // The original pattern wanted a trailing underscore or camelCase, so it
     // missed the BEST_KEY constant that most of these games actually use —
     // 2048 stores sp_2048_best and was still reported as persisting nothing.
