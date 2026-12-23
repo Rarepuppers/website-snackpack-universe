@@ -225,6 +225,7 @@
 
     if (node.parentNode !== mount) mount.appendChild(node);
     node.classList.add("is-open");
+    window.SnackPack?.askTip?.(node); // brain-offer.js decides if a tip line is due
     return node;
   }
 

@@ -17,6 +17,106 @@
     back.rel = 'noopener';
     document.querySelector('main h1')?.after(back);
   }
+  const key = 'sp_arcade_offers_v1';
+  const day = 86400000;
+  const api = window.SnackPack = window.SnackPack || {};
+  const signal = name => api.offerEvent?.(name);
+  const schoolHours = date => date.getDay() > 0 && date.getDay() < 6 && date.getHours() >= 8 && date.getHours() < 15;
+  // Serialize completions from simultaneous tabs. Fail closed on blocked storage.
+  function update(change) {
+    function run() {
+      try {
+        const state = JSON.parse(localStorage.getItem(key) || '{}');
+        const afterSave = change(state, Date.now());
+        localStorage.setItem(key, JSON.stringify(state));
+        afterSave?.();
+      } catch (_) { /* Permanent links remain available. */ }
+    }
+    if (navigator.locks) return navigator.locks.request(key, run).catch(() => {});
+    run();
+  }
+  function pause(days, hide = false) {
+    return update((state, now) => {
+      state.until = Math.max(state.until || 0, now + days * day);
+      if (hide) state.hide = true;
+    });
+  }
+
+  // One quiet tip line inside the finished-game card, at most once a week and
+  // never in the same week as an app suggestion. Opening Stripe is the most we
+  // can know: it does not confirm a payment, so it only pauses the line.
+  const suggestion = document.querySelector('.sp-suggestion');
+  const slug = /^\/play\/([a-z0-9-]+)\/$/.exec(location.pathname)?.[1];
+  // 2048 waits for its 27 December 2026 review. The two learning games are
+  // mostly played by children, so they never ask.
+  const asksTips = tip && slug && !['2048', 'typing', 'math-facts'].includes(slug);
+  const tipAllowed = (state, now) => asksTips && !state.hide && !state.tipHide &&
+    (state.finishes || 0) >= 3 && !(state.tipUntil > now);
+  let line = null;
+  let finishedAt = 0;
+  function pauseTip(days, hide = false) {
+    return update((state, now) => {
+      state.tipUntil = Math.max(state.tipUntil || 0, now + days * day);
+      if (hide) state.tipHide = true;
+    });
+  }
+  function buildLine() {
+    line = document.createElement('div');
+    line.className = 'sp-tip-line';
+    line.hidden = true;
+    line.setAttribute('role', 'group');
+    line.setAttribute('aria-label', 'Leave a tip');
+    line.innerHTML = '<span>Enjoying the games? They are free, with no ads.</span>' +
+      '<a target="_blank" rel="noopener">Leave a tip</a>' +
+      '<button type="button">Not now</button>' +
+      '<button type="button" data-never>Don’t ask again</button>';
+    line.querySelector('a').href = tip.href.replace(/-badge$/, '-finish');
+    line.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const never = button.hasAttribute('data-never');
+      pauseTip(30, never);
+      signal(never ? 'tip-line-hide' : 'tip-line-dismiss');
+      line.hidden = true;
+      line.parentElement.querySelector('.sp-share-btn')?.focus({ preventScroll: true });
+    });
+    // The week starts when the line is seen, not when it is added below the board.
+    if (window.IntersectionObserver) new IntersectionObserver(entries => {
+      if (line.hidden || !entries.some(entry => entry.intersectionRatio >= 0.5)) return;
+      signal('tip-line-shown');
+      update((state, now) => {
+        state.until = Math.max(state.until || 0, now + 7 * day);
+        state.last = 'tip';
+      });
+    }, { threshold: 0.5 }).observe(line);
+  }
+  // share-result.js calls this each time a game ends with a result to share.
+  api.askTip = card => {
+    if (!asksTips || navigator.userActivation?.hasBeenActive === false) return;
+    if (Date.now() - finishedAt < 5000) return;
+    finishedAt = Date.now();
+    if (line) line.hidden = true;
+    return update((state, now) => {
+      state.finishes = Math.min(3, (state.finishes || 0) + 1);
+      if (!tipAllowed(state, now) || state.until > now || schoolHours(new Date(now))) return;
+      if (suggestion && !suggestion.hidden) return;
+      return () => {
+        if (!line) buildLine();
+        card.append(line);
+        line.hidden = false;
+      };
+    });
+  };
+  function tipTapped(event) {
+    if (event.type === 'auxclick' && event.button !== 1) return;
+    if (!event.target.closest('a[href^="https://buy.stripe.com/"]')) return;
+    pauseTip(365);
+    if (line && line.contains(event.target)) signal('tip-line-click');
+    if (line) line.hidden = true;
+  }
+  document.addEventListener('click', tipTapped);
+  document.addEventListener('auxclick', tipTapped);
+
   if (!card) return;
   const source = card.dataset.arcadeSource;
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -37,30 +137,7 @@
       '&referrer=' + encodeURIComponent(ref);
   }
 
-  const key = 'sp_arcade_offers_v1';
-  const day = 86400000;
   const panel = document.getElementById('after-game');
-  const api = window.SnackPack = window.SnackPack || {};
-  const signal = name => api.offerEvent?.(name);
-  // Serialize completions from simultaneous tabs. Fail closed on blocked storage.
-  function update(change) {
-    function run() {
-      try {
-        const state = JSON.parse(localStorage.getItem(key) || '{}');
-        const afterSave = change(state, Date.now());
-        localStorage.setItem(key, JSON.stringify(state));
-        afterSave?.();
-      } catch (_) { /* Permanent links remain available. */ }
-    }
-    if (navigator.locks) return navigator.locks.request(key, run).catch(() => {});
-    run();
-  }
-  function pause(days, hide = false) {
-    return update((state, now) => {
-      state.until = Math.max(state.until || 0, now + days * day);
-      if (hide) state.hide = true;
-    });
-  }
   function tapped(event) {
     if (event.type === 'auxclick' && event.button !== 1) return;
     if (event.target.closest('a[data-store]')) pause(90);
@@ -105,14 +182,16 @@
     completed = true;
     return update((state, now) => {
       const date = new Date(now);
-      const weekday = date.getDay() > 0 && date.getDay() < 6;
-      if (weekday && date.getHours() >= 8 && date.getHours() < 15) return;
+      if (schoolHours(date)) return;
       const today = [date.getFullYear(), ...[date.getMonth()+1, date.getDate()].map(n => String(n).padStart(2,'0'))].join('-');
       if (state.hide || localStorage.getItem('sp_donate_shown_on') === today) return;
       if (source === 'thirteen' && String(window.SnackPackStore?.get('thirteen', 'app_reminder_deals')) === '3') return;
       state[source] = Math.min(2, (state[source] || 0) + 1);
       if (state[source] < 2 || state.until > now || panel.hidden || !completed || document.hidden) return;
+      // Take turns with the tip line, and never sit beside it.
+      if ((line && !line.hidden) || (state.last === 'app' && tipAllowed(state, now))) return;
       state.until = now + 7 * day;
+      state.last = 'app';
       return () => {
         signal('offer-eligible');
         box.hidden = false;
