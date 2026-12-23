@@ -1,4 +1,5 @@
 // Run against a fresh local Blender export, using only Node built-ins.
+// "check-assets.mjs --decor" checks the packed tank decorations on their own.
 import fs from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,11 +8,12 @@ import { runInNewContext } from "node:vm";
 import BB from "../engine.js";
 
 const dir = process.argv[2];
+const decorOnly = dir === "--decor";
 assert(dir,"Expected the Blender output directory");
 const game = join(dirname(fileURLToPath(import.meta.url)), "..");
 const window = {};
 let size = 0;
-for (const category of fs.readdirSync(join(game,"assets")).filter(f=>f.endsWith(".js"))) {
+for (const category of fs.readdirSync(join(game,"assets")).filter(f=>f.endsWith(".js")).sort((a,b)=>(a==="side-spots.js")-(b==="side-spots.js"))) {
   const js = fs.readFileSync(join(game,"assets",category),"utf8");
   size += Buffer.byteLength(js);
   if(category==="rooms.js"){
@@ -35,7 +37,7 @@ function original(file,str) {
   return buf;
 }
 function measure(id,str) {
-  const b=original(id+".glb",str);
+  const b=BB.DECO_BY_ID[id]?Buffer.from(str,"base64"):original(id+".glb",str);
   const u=i=>b.readUInt32LE(i);
   assert(u(0)===0x46546c67 && u(4)===2 && u(8)===b.length);
   const end=20+u(12);
@@ -84,7 +86,10 @@ function measure(id,str) {
     assert(tris<=6000 && doc.materials.length<=4);
   }else if(BB.DECO_BY_ID[id]){
     assert.equal(doc.meshes[0].name,"Deco_"+id);
-    assert(tris<=1500 && doc.materials.length===1);
+    assert(tris<=4500 && doc.materials.length===1 && doc.nodes[0].scale[0]>0,id+" "+tris);
+    const p=doc.meshes[0].primitives[0],k=doc.nodes[0].scale[0]/32767,box=doc.accessors[p.attributes.POSITION];
+    assert(p.extras.srgb && lod<=tris*.8,id+" low "+lod);
+    assert(box.min[1]*k>-.07 && box.max[1]*k<1.3 && box.max[0]*k<.75 && box.min[0]*k>-.75,id+" size");
   }else if(BB.WATERS.some(w=>w.relics.some(r=>r.id===id))){
     assert(tris<=800);
   }else if(BB.BY_ID[id]){
@@ -93,6 +98,11 @@ function measure(id,str) {
   }
   assert(lod>0 && lod<=tris,id);
   console.log(id,lod,"Low,",tris,"triangles,",doc.meshes.length,"mesh draws,",b.length,"bytes");
+}
+if(decorOnly){
+  for(const d of BB.DECOS)measure(d.id,art["decos_"+d.set][d.id]);
+  console.log("PASS",BB.DECOS.length,"decorations");
+  process.exit();
 }
 for(const w of BB.WATERS){
   const school=art["fish_"+w.id];

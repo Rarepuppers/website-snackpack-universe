@@ -26,9 +26,12 @@ try{
       for(const sp of B.SPECIES)s.guide[sp.id]={n:1,best:2}
       for(const item of B.DECOS)s.decos[item.id]=1
       const rows=[]
+      // The nine heaviest decorations, because players can pick any.
+      const weight=Object.fromEntries(B.DECOS.map(d=>{const g=JSON.parse(atob(window.LilyhookArt["decos_"+d.set][d.id]).slice(20).split("\0")[0].match(/^\{.*\}(?= *J|)/s)[0].replace(/\}[^}]*$/,"}"));return [d.id,g.accessors[3].count/3]}))
+      const heavy=B.DECOS.map(d=>d.id).sort((a,b)=>weight[b]-weight[a])
       for(const id of ["abyss","panorama"])for(const sp of ["marigold","starsnapper","lanternfin","oarfish","grandglow","mixed"]){
         const t=B.TANKS.find(t=>t.id===id),tank=s.tanks[t.id]
-        tank.deco=B.DECOS.slice(0,t.spots).map(d=>d.id)
+        tank.deco=heavy.slice(0,t.spots)
         tank.display={fern:true,lamp:true,mist:true,stand:true}
         tank.fish=Array.from({length:t.size},(_,i)=>({
           sp:sp==="mixed"?B.SPECIES[(i*7)%40].id:sp,finish:sp==="mixed"?i%6:5,

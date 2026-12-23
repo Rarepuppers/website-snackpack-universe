@@ -1172,7 +1172,8 @@ function openDecorate(){
   editing=()=>{
     if(tab!=="tank")return;
     const [x,y]=R.placement(slot,draft.length);
-    marker.style.left=x+"%";
+    const edge=marker.offsetWidth/2+6;   // small phones cut off the end places
+    marker.style.left=Math.max(edge,Math.min(innerWidth-edge,x*innerWidth/100))+"px";
     marker.style.top=(y*canvas.clientHeight/100)+"px";
   };
   function price(){
