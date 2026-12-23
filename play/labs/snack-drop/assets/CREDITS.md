@@ -25,3 +25,4 @@ files from Snack Haul.
 - `art/menu/storefront.webp` — original, SnackPack Universe, ImageGen, 2026-12-04.
 - `art/menu/pantry-display.webp` — original, SnackPack Universe, ImageGen, 2026-12-04.
 - `art/menu/garland.webp` — original, SnackPack Universe, ImageGen, 2026-12-04.
+- `art/menu/nell-nougat.webp` — original, SnackPack Universe, ImageGen, 2026-12-23.

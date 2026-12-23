@@ -4,6 +4,16 @@
     "maxBytes": 30000,
     "milestone": 3
   },
+  "webp/owners/tilly-malt.webp": {
+    "size": [256, 256],
+    "maxBytes": 30000,
+    "milestone": 3
+  },
+  "webp/owners/rhoda-rye.webp": {
+    "size": [256, 256],
+    "maxBytes": 30000,
+    "milestone": 3
+  },
   "webp/owners/duncan-rusk.webp": {
     "size": [256, 256],
     "maxBytes": 30000,
