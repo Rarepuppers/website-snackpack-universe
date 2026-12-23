@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -197,36 +201,40 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Backgammon is played by picking a point and then a destination, and every point, the bar and the bear-off tray are buttons, so keyboard-grid.js roving focus does not apply. Tab to a point with your checker, press Enter to pick it up, Tab to a highlighted point and press Enter to move. Roll, Undo and every other control are reachable by Tab." style="max-width:640px;">
-        <div class="game-toolbar">
+      <div class="game-stage big-board" data-no-keyboard-reason="Backgammon is played by picking a point and then a destination, and every point, the bar and the bear-off tray are buttons, so keyboard-grid.js roving focus does not apply. Tab to a point with your checker, press Enter to pick it up, Tab to a highlighted point and press Enter to move. Roll, Undo and every other control are reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip" title="Pips left to bear off"><span>Your pips</span><b id="bg-pw">167</b></span>
             <span class="readout-chip"><span id="bg-opp-label">CPU pips</span><b id="bg-pb">167</b></span>
             <span class="readout-chip" title="Games won and lost against this difficulty on this device"><span>Record</span><b id="bg-record">0–0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Opponent">
-              <button type="button" data-level="beginner" aria-pressed="false">Beginner</button>
-              <button type="button" data-level="casual" aria-pressed="true">Casual</button>
-              <button type="button" data-level="intermediate" aria-pressed="false">Intermediate</button>
-              <button type="button" data-level="hard" aria-pressed="false">Hard</button>
-              <button type="button" data-level="2p" aria-pressed="false">2 players</button>
-            </div>
-            <button class="btn-game" id="bg-daily" type="button">Daily</button>
+            <button class="btn-game" id="bg-undo" type="button" disabled>Undo</button>
             <button class="btn-game btn-game--primary" id="bg-new" type="button">New game</button>
           </div>
         </div>
-        <p class="game-status" id="bg-status" aria-live="polite">Roll to start. You play the light checkers, moving toward your home board at the bottom right.</p>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Opponent</h3>
+          <div class="seg seg--rows" role="group" aria-label="Opponent" style="--cols:2">
+            <button type="button" data-level="beginner" aria-pressed="false">Beginner</button>
+            <button type="button" data-level="casual" aria-pressed="true">Casual</button>
+            <button type="button" data-level="intermediate" aria-pressed="false">Intermediate</button>
+            <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+            <button type="button" data-level="2p" aria-pressed="false" class="is-wide">2 players</button>
+          </div>
+          <button class="tb-pick" id="bg-daily" type="button" aria-pressed="false" data-tb-close><span>Daily dice<small>Everyone gets the same dice today.</small></span></button>
+        </div>
+        <p class="game-status" id="bg-status" aria-live="polite">Roll to start. You play the light checkers.</p>
 
         <div class="game-board-wrap" style="display:block;">
           <div class="bg-board" id="bg-board"></div>
           <div class="bg-dicebar">
             <div id="bg-dice" style="display:flex;gap:8px;" aria-live="polite"></div>
             <button class="btn-game btn-game--primary" id="bg-roll" type="button">Roll</button>
-            <button class="btn-game" id="bg-undo" type="button">Undo</button>
           </div>
         </div>
-        <p class="game-hint">Tap a point with your checker, then a highlighted point (or the tray at the right to bear off). Light moves counter-clockwise to the bottom right.</p>
       </div>
     </div>
   </section>
@@ -255,7 +263,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Backgammon</h2>
+      <h2 id="how-to-play">How to play Backgammon</h2>
       <p>Backgammon is one of the oldest board games still played — a race with dice in which each player moves fifteen checkers around a board of 24 points and tries to bear them all off first. You play the light checkers and move toward your home board at the bottom right; the computer plays the dark checkers the opposite way round. Each turn you roll two dice and move one checker by each number, or one checker by both. Roll a double and you play that number four times.</p>
       <p>You may land on any point that is empty, holds your own checkers, or holds a single opposing checker — a blot. Landing on a blot hits it: it goes to the bar in the middle and must re-enter in its owner's starting area before they can move anything else. A point with two or more opposing checkers is blocked. Once all fifteen of your checkers are in your home board you start bearing them off, using the dice to take them off the board; the first player to bear off every checker wins.</p>
 
@@ -344,6 +352,7 @@
 </footer>
 
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/backgammon/braingames3/";</script>
+<script src="../board-motion.js"></script>
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
@@ -562,7 +571,20 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
   }
   function pointLabel(i) { return "Point " + (g.pos.turn === "b" && twoPlayer() ? 24 - i : i + 1); }
 
+  var moved = null; // the move the next redraw shows
+  var motion = window.SnackPackBoard.track(boardEl, {
+    pieces: ".bg-chk",
+    cell: function (el) { var at = el.closest(".bg-pt"); return at ? at.dataset.i : "bar"; },
+    kind: function (el) { return el.classList.contains("bg-chk--w") ? "w" : "b"; }
+  });
   function render() {
+    var m = moved; moved = null;
+    motion.draw(draw, m ? {
+      from: m.from,
+      off: function () { return boardEl.querySelector(m.to === "off" ? ".bg-off" : '.bg-pt[data-i="' + m.to + '"]'); }
+    } : {});
+  }
+  function draw() {
     var p = g.pos, me = p.turn;
     var mine = g.phase === "move" && human(me) && !busy;
     var legal = mine ? legalMoves(p) : [];
@@ -664,6 +686,7 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
   }
 
   function doMove(m) {
+    moved = m;
     g.pos = applyMove(g.pos, m);
     if (m.hit) setStatus((human(g.pos.turn) && !twoPlayer() ? "Hit! " : sideName(g.pos.turn) + " hits. ") + "That checker goes to the bar.");
     if (checkWin()) return;
@@ -717,24 +740,25 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
     var d = startTurnRoll();
     if (!legalMoves(g.pos).length) {
       setStatus((twoPlayer() ? sideName(g.pos.turn) + " rolled " : "You rolled ") + d.slice(0, 2).join("–") + " — no legal move.");
-      render();
+      render(); window.SnackPackBoard.roll(diceEl.children);
       busy = true; timer = setTimeout(function () { busy = false; finishTurn(); }, 900);
       return;
     }
     setStatus((twoPlayer() ? sideName(g.pos.turn) + ": " : "") + "You rolled " + (d.length === 4 ? "double " + d[0] + "s — four moves" : d.join(" and ")) + ". Pick a checker.");
-    render(); save();
+    render(); window.SnackPackBoard.roll(diceEl.children); save();
   }
 
   function cpuTurn() {
     busy = true;
     var d = startTurnRoll();
-    render();
+    render(); window.SnackPackBoard.roll(diceEl.children);
     var moves = chooseTurnMoves(g.pos, level);
     setStatus("The computer rolled " + (d.length === 4 ? "double " + d[0] + "s" : d.join(" and ")) + (moves.length ? "." : " — no legal move."));
     var k = 0;
     function step() {
       if (g.phase === "over") return;
       if (k >= moves.length) { busy = false; finishTurn(); return; }
+      moved = moves[k];
       g.pos = applyMove(g.pos, moves[k++]);
       if (checkWin()) return;
       render();
@@ -744,10 +768,12 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
   }
 
   function newGame() {
+    document.querySelector(".tb-game").dataset.now = daily ? "Daily dice" : "";
+    $("bg-daily").setAttribute("aria-pressed", String(daily));
     clearTimeout(timer); busy = false; picked = null;
     rng = daily ? makeRng("backgammon-" + dailyNumber()) : Math.random;
     g = { pos: initialPosition(), phase: "roll", rolled: null, turnStart: null, draws: 0 };
-    setStatus(daily ? "Daily backgammon #" + dailyNumber() + ": everyone gets the same dice today. Roll to start." : twoPlayer() ? "Light to roll." : "Roll to start. You play the light checkers, moving toward your home board at the bottom right.");
+    setStatus(daily ? "Daily backgammon #" + dailyNumber() + ": everyone gets the same dice today. Roll to start." : twoPlayer() ? "Light to roll." : "Roll to start. You play the light checkers.");
     render();
   }
   function save() { if (resume) resume.changed(); }
@@ -763,7 +789,13 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
     if (daily) { daily = false; urlDaily = null; history.replaceState(null, "", location.pathname); }
     newGame();
   });
-  $("bg-daily").addEventListener("click", function () { location.search = "?daily=" + new Date().toISOString().slice(0, 10); });
+  $("bg-daily").addEventListener("click", function () {
+    if (!daily) { location.search = "?daily=" + new Date().toISOString().slice(0, 10); return; }
+    if (resume) resume.save();
+    daily = false; urlDaily = null; history.replaceState(null, "", location.pathname);
+    newGame();
+    if (resume) resume.variantChanged();
+  });
   function syncSegs() { document.querySelectorAll(".seg [data-level]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.level === level)); }); }
   document.querySelectorAll(".seg [data-level]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -803,6 +835,21 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
       }
     });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Backgammon",
+    rules: "#how-to-play",
+    help: "<p>Bring your fifteen light checkers home, then take them all off first.</p><ul>" +
+      "<li><strong>Roll</strong>, then tap a checker and a marked point. You move towards the bottom right.</li>" +
+      "<li><strong>Land on one dark checker</strong> to send it to the bar. Two or more block you.</li>" +
+      "<li><strong>A checker on the bar</strong> has to come back in before anything else moves.</li>" +
+      "<li><strong>With all fifteen in the last six points</strong>, tap the tray on the right to take checkers off.</li>" +
+      "<li><strong>Undo</strong> takes back this roll’s moves.</li></ul>",
+    inPlay: function () { return g.phase !== "over" && (g.phase === "move" || g.pos.points.join() !== initialPosition().points.join()); },
+    restart: function () { if (resume) resume.clear(); newGame(); },
+    shareUrl: function () { return location.origin + "/play/backgammon/" + (daily ? "?daily=" + new Date(dailyNumber() * 86400000).toISOString().slice(0, 10) : ""); },
+    details: function () { return (daily ? "Daily dice " + dailyNumber() + ", " : "") + level; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->

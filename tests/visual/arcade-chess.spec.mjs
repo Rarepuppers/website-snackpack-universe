@@ -54,7 +54,9 @@ test("playing Black lets the computer open and flips the board", async ({ page }
 test("resigning records a loss for the level, kept after a reload", async ({ page }) => {
   await page.goto("/play/chess/");
   await page.locator('.seg [data-level="hard"]').evaluate((b) => b.click());
+  await page.locator(".tb-mode").click();
   await page.locator("#ch-resign").click();
+  await expect(page.locator("#tb-options")).toBeHidden();
   await expect(page.locator("#ch-status")).toContainText("You resigned");
   await expect(page.locator("#ch-record")).toHaveText("0–1–0");
   await page.reload();

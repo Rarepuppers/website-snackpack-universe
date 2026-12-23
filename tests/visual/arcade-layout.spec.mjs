@@ -41,12 +41,12 @@ for (const [label, size] of [["phone", { width: 375, height: 812 }], ["laptop", 
   });
 }
 
-test("Options shows the folded controls and names the current choice", { tag: "@game-checkers" }, async ({ page }) => {
+test("Options shows the folded controls and names the current choice", { tag: "@game-sudoku" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/play/checkers/", { waitUntil: "load" });
+  await page.goto("/play/sudoku/", { waitUntil: "load" });
   const toggle = page.locator(".sp-options-toggle");
   const hard = page.locator(".game-controls .seg button", { hasText: "Hard" });
-  await expect(toggle).toContainText("Medium");
+  await expect(toggle).toContainText("Easy");
   await expect(hard).toBeHidden();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -55,7 +55,7 @@ test("Options shows the folded controls and names the current choice", { tag: "@
   await expect(toggle).toContainText("Hard");
   // New game never folds.
   await toggle.click();
-  await expect(page.locator("#ck-new")).toBeVisible();
+  await expect(page.locator("#su-new")).toBeVisible();
 });
 
 // Mahjong laid its tiles out on a fixed 30x40 px grid, so a tile was 28 px

@@ -2036,9 +2036,6 @@
 .stats-row span { color: var(--muted); }
 .stats-empty { padding: 24px; border: 1px dashed var(--line-strong); border-radius: 16px; text-align: center; background: var(--panel); }
 .stats-empty h3 { margin-top: 0; }
-.sp-large-pieces .ck-board,
-.sp-large-pieces .rv-board { width: min(96vw, 540px); }
-.sp-large-pieces .c4-layout { width: min(100%, 424px); }
 .sp-large-pieces .su-board { width: min(96vw, 540px); }
 .sp-large-pieces .su-cell,
 .sp-large-pieces .mj-label { font-size: 1.2em; }

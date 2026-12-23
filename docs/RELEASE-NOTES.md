@@ -15,6 +15,13 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 - Eleven card games share one toolbar, table settings and a single control row. FreeCell also gained one-tap moves and a fanned deal.
 - Eight new card backs replace the lattice designs in Solitaire, Spider, TriPeaks and Golf, and are offered in the other card games too.
 
+## 2026-12-23 — Board and dice games
+
+- [Chess](../play/chess/), [Checkers](../play/checkers/), [Reversi](../play/reversi/), [Connect 4](../play/connect-4/), [Backgammon](../play/backgammon/), [Snakes & Ladders](../play/snakes-and-ladders/) and [Dice Score](../play/five-dice/) now share the card games' toolbar: share, how to play, settings and restart, with levels and players behind one button.
+- Boards are larger and fit the first screen. On a wide screen Dice Score puts the dice beside the whole scorecard.
+- Pieces glide to their squares, trapped Reversi discs turn over, and Snakes & Ladders tokens slide. This is off for players who ask for reduced motion.
+- Piece colours moved to Game settings, and Resign in Chess to the options panel. Large pieces is gone from Checkers, Reversi and Connect 4, because every board is now that size or bigger where the screen allows.
+
 ## 2026-12-19 — Good Luck Parking store links
 
 - [Good Luck Parking](../apps/good-luck-parking/) now links to the App Store and Google Play, with QR codes, a Smart App Banner and the standard newsletter form. It joins the apps directory, the driving games guide and the sitemap.

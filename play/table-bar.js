@@ -1,10 +1,13 @@
-/* table-bar.js — one toolbar and one settings panel for every card game.
+/* table-bar.js — one toolbar and one settings panel for every game.
  *
  * Load it in <head> without defer, so the saved table is chosen before the
  * first paint. data-table names this game's own default:
  *
  *   <link rel="stylesheet" href="../table-bar.css">
  *   <script src="../table-bar.js" data-table="navy"></script>
+ *
+ * Board and dice games leave data-table out. They get the same toolbar and
+ * panels, without the table pictures and the choices about cards.
  *
  * Then, once the page's markup exists:
  *
@@ -52,6 +55,7 @@
   var script = document.currentScript;
   var base = script.src.replace(/[^/]*$/, "");
   var OWN = "sp-table-" + location.pathname.replace(/^\/play\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/-+$/, "");
+  var cards = "table" in script.dataset;
   var preset = ART[script.dataset.table] ? script.dataset.table : "green";
 
   function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -79,6 +83,7 @@
     document.head.appendChild(link);
   }
   function paint() {
+    if (!cards) return;
     var root = document.documentElement;
     root.dataset.table = current();
     Object.keys(LOOKS).forEach(function (name) {
@@ -162,11 +167,12 @@
       help.querySelector(".tb-body").appendChild(more);
     }
 
-    // ── Table settings
-    var settings = panel("tb-settings", "Table settings"), body = settings.querySelector(".tb-body"), syncs = [];
+    // ── Settings
+    var called = cards ? "Table settings" : "Game settings";
+    var settings = panel("tb-settings", called), body = settings.querySelector(".tb-body"), syncs = [];
     var tables = make("fieldset", "tb-tables", "<legend>Table</legend>");
     var now = new Date(), festive = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
-    Object.keys(ART).forEach(function (name) {
+    if (cards) Object.keys(ART).forEach(function (name) {
       if (name === "christmas" && !festive && current() !== name) return;
       var label = make("label", "", '<input type="radio" name="sp-table"><img alt="" loading="lazy" width="132" height="84">');
       var input = label.firstChild;
@@ -177,7 +183,7 @@
       tables.appendChild(label);
       syncs.push(function () { input.checked = current() === name; });
     });
-    body.appendChild(tables);
+    if (cards) body.appendChild(tables);
 
     function toggle(item) {
       var b = make("button", "tb-switch", "<span></span><i></i>");
@@ -190,7 +196,7 @@
       body.appendChild(b);
       syncs.push(sync);
     }
-    toggle({ id: "tb-all", label: "Use this table for every card game", get: function () { return !!ART[read(ALL)]; }, set: shareTable });
+    if (cards) toggle({ id: "tb-all", label: "Use this table for every card game", get: function () { return !!ART[read(ALL)]; }, set: shareTable });
     // Audio loads with the page, so look it up when it is needed.
     toggle({
       id: "tb-sound", label: "Sound effects",
@@ -201,7 +207,7 @@
         if (on) window.SnackPackAudio.play("place");
       }
     });
-    [["fast", "Faster animations", "Cards move in half the time."],
+    if (cards) [["fast", "Faster animations", "Cards move in half the time."],
       ["suits", "Four-colour suits", "Diamonds are blue and clubs are green."],
       ["numbers", "Large numbers", "Bigger ranks, with one large suit."],
       ["friends", "SnackPack characters", "Friends on the jacks, queens and kings, and as the computer players."]].forEach(function (item) {
@@ -259,7 +265,7 @@
       });
     });
     button("help", "How to play", function () { open(help); });
-    button("settings", "Table settings", function () { syncs.forEach(function (sync) { sync(); }); open(settings); });
+    button("settings", called, function () { syncs.forEach(function (sync) { sync(); }); open(settings); });
     button("restart", "Restart game", function () { if (game.inPlay()) open(confirm); else game.restart(); });
     card.appendChild(bar);
   }

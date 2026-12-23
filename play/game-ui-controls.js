@@ -93,7 +93,7 @@
     if (!match) return;
     var controls = document.querySelector(".game-controls");
     var stage = document.querySelector(".game-stage");
-    if (!controls || !stage) return;
+    if (!controls || !stage || stage.matches(".big-board")) return; // those boards already fill the screen
     var key = "sp_accessibility_large";
     var on = false;
     try { on = localStorage.getItem(key) === "1"; } catch (error) {}
@@ -240,7 +240,8 @@
     var button = document.createElement('button');
     button.className = 'btn-game sp-grid-zoom'; button.type = 'button';
     button.textContent = 'Enlarge board'; button.setAttribute('aria-pressed', 'false');
-    viewport.before(button);
+    // Below the dice, so it costs the board no height.
+    viewport.parentNode.appendChild(button);
     button.addEventListener('click', function () {
       var on = viewport.classList.toggle('sp-backgammon-zoom');
       button.setAttribute('aria-pressed', String(on)); button.textContent = on ? 'Show whole board' : 'Enlarge board';

@@ -39,8 +39,9 @@ test("reading history needs opt-in and can be cleared",async({page})=>{
 test("Connect 4 replay clears suggestions without changing players", { tag: "@game-connect-4" }, async({page})=>{
   await page.addInitScript(()=>{window.SP_EVENTS_DEBUG=[];});
   await page.goto("/play/connect-4/");
-  if (!await page.locator("[data-players='2']").isVisible()) await page.locator(".sp-options-toggle").click();
+  await page.locator(".tb-mode").click();
   await page.locator("[data-players='2']").click();
+  await page.locator("#tb-options .tb-close").click();
   const panel=page.locator("#after-game");
   await expect(panel).toBeHidden();
   for (const col of [0,1,0,1,0,1,0]) await page.locator("#c-btns button").nth(col).click();

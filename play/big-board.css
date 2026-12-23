@@ -1,0 +1,77 @@
+/* big-board.css: board and dice games that fit the screen.
+   Put .big-board on .game-stage. Load after table-bar.css and big-table.css,
+   which hold the toolbar and the slim title. */
+
+/* --room is everything on the first screen that is not the board. */
+.big-board { --room: 270px; --side: min(100%, max(300px, min(760px, 100dvh - var(--room)))); }
+@media (min-width: 761px) { .game-stage.big-board { max-width: 800px; padding: 14px 18px; } }
+.big-board .game-status { min-height: 1.5em; margin: 4px 0 8px; line-height: 1.5; }
+.big-board .game-board-wrap { margin: 0; }
+.big-board .game-hint, .big-board .kbd-help { margin: 12px 0 0; }
+@media (hover: none) and (pointer: coarse) { .big-board .kbd-help { display: none; } }
+.is-moving { z-index: 5; }
+
+/* Choices that need more than one row. */
+.tb-game .seg--rows { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 4px; }
+.tb-game .seg--rows .is-wide { grid-column: 1 / -1; }
+
+/* Colours, in Game settings. */
+.tb-body .color-pick { display: grid; gap: 12px; justify-content: stretch; margin: 0; padding: 14px 0; border-top: 1px solid var(--line); }
+.tb-body .color-pick[hidden] { display: none; }
+.tb-body .cp-group { display: grid; gap: 4px; }
+.tb-body .cp-label { color: inherit; font-size: 1rem; }
+.tb-body .cp-swatches { display: flex; flex-wrap: wrap; gap: 2px; margin-left: -7px; }
+/* A 40px target around a 26px colour. */
+.tb-body .cp-swatch { width: 40px; height: 40px; border: 0; background: radial-gradient(circle, var(--sw) 13px, #0000 13.5px); box-shadow: none; }
+.tb-body .cp-swatch.is-on { outline: 0; box-shadow: inset 0 0 0 3px var(--ink); }
+@media (forced-colors: active) { .tb-body .cp-swatch { forced-color-adjust: none; } }
+
+/* ── Square boards ── */
+.big-board :is(.ch-board, .ck-board, .rv-board) { width: var(--side); }
+.ch-captured { min-height: 22px; margin: 4px 0; line-height: 22px; }
+/* The choice stays in view over the bottom of the board. */
+.big-board .ch-promo:not([hidden]) { position: sticky; bottom: 8px; z-index: 6; width: fit-content; margin: 8px auto; padding: 8px; border-radius: 18px; background: var(--surface-strong); box-shadow: 0 6px 24px #0005; }
+.big-board:has(.ch-board) { --room: 322px; }
+
+/* ── Connect 4 ── six rows by seven columns, with the buttons on top. */
+.big-board .c4-layout { width: min(100%, max(300px, min(700px, (100dvh - 330px) * 1.15))); }
+.big-board .c4-legend { margin: 12px 0 0; }
+
+/* ── Backgammon ── */
+.big-board:has(.bg-board) { --pt-h: clamp(118px, (100dvh - 380px) / 2, 236px); }
+@media (min-width: 761px) { .game-stage.big-board:has(.bg-board) { max-width: 960px; } }
+.big-board .bg-board { --pt-h: inherit; }
+.big-board .bg-chk { width: min(90%, (var(--pt-h) - 8px) / 5); }
+.big-board .bg-stack .bg-count { width: min(100%, (var(--pt-h) - 8px) / 5); font-size: clamp(11px, var(--pt-h) / 12, 18px); }
+.bg-stack:has(.is-moving) { z-index: 6; }
+.big-board .bg-dicebar { min-height: 52px; margin: 10px 0 0; }
+.big-board .bg-dicebar .btn-game { min-width: 92px; }
+.big-board .sp-grid-zoom { margin: 10px auto 0; }
+@media (max-width: 760px) { .big-board:has(.bg-board) { --pt-h: clamp(112px, (100dvh - 444px) / 2, 176px); } }
+@media (min-width: 761px) { .big-board .sp-grid-zoom { display: none; } }
+
+/* ── Snakes and Ladders ── */
+.big-board .sl-layout { flex-wrap: nowrap; }
+.big-board .sl-board-wrap { flex: 0 1 var(--side); width: var(--side); max-width: none; }
+.big-board .sl-side { flex: 0 0 180px; }
+@media (min-width: 761px) { .game-stage.big-board:has(.sl-board) { max-width: 940px; } .big-board:has(.sl-board) { --room: 262px; } }
+@media (max-width: 760px) {
+  .big-board .sl-layout { flex-direction: column; align-items: center; gap: 10px; }
+  .big-board .sl-board-wrap { flex: none; width: min(100%, max(280px, 100dvh - 330px)); }
+  .big-board .sl-side { flex: none; width: 100%; max-width: 480px; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px 10px; }
+  .big-board .sl-dice { width: 64px; height: 64px; }
+  .big-board .sl-dice .board-icon { width: 56px; }
+  .big-board #s-roll { min-height: 64px; font-size: 1.1rem; }
+  .big-board .sl-players { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Dice Score ── the dice beside the scorecard, so neither scrolls. */
+@media (min-width: 761px) {
+  .game-stage.big-board:has(.fd-card) { max-width: 960px; }
+  .big-board .fd-wrap { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .big-board .fd-wrap .fd-tray { position: static; align-self: center; border: 0; }
+  .big-board .fd-wrap .fd-card thead th { position: static; }
+  .big-board .fd-wrap :is(.fd-card th, .fd-card td) { padding-block: 1px; }
+  .big-board .fd-wrap .fd-box { min-height: clamp(26px, (100dvh - 300px) / 17, 38px); }
+  .big-board .fd-wrap .fd-cat small { display: inline; margin-left: 6px; }
+}

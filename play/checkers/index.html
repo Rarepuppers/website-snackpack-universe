@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <style>
 /* Checkers board (local styles). */
 .ck-board {
@@ -211,33 +215,41 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage">
-        <div class="game-toolbar">
+      <div class="game-stage big-board">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span id="ck-p1-label">You</span><b id="ck-you">12</b></span>
             <span class="readout-chip"><span id="ck-p2-label">CPU</span><b id="ck-cpu">12</b></span>
             <span class="readout-chip" title="Wins and losses against this opponent on this device"><span>Record</span><b id="ck-record">0–0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-level="2" aria-pressed="false">Easy</button>
-              <button type="button" data-level="4" aria-pressed="true">Medium</button>
-              <button type="button" data-level="6" aria-pressed="false">Hard</button>
-            </div>
-            <div class="seg" role="group" aria-label="Players"><button type="button" data-players="1" aria-pressed="true">1 player</button><button type="button" data-players="2" aria-pressed="false">2 players</button></div>
             <button class="btn-game" id="ck-undo" type="button" disabled>Undo</button>
             <button class="btn-game btn-game--primary" id="ck-new" type="button">New game</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Computer level</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-level="2" aria-pressed="false">Easy</button>
+            <button type="button" data-level="4" aria-pressed="true">Medium</button>
+            <button type="button" data-level="6" aria-pressed="false">Hard</button>
+          </div>
+          <h3>Players</h3>
+          <div class="seg" role="group" aria-label="Players">
+            <button type="button" data-players="1" data-short="" aria-pressed="true">1 player</button>
+            <button type="button" data-players="2" aria-pressed="false">2 players</button>
+          </div>
+        </div>
         <p class="game-status" id="ck-status" aria-live="polite">Your move.</p>
-        <div class="color-pick" id="ck-colors" aria-label="Piece colours">
+        <div class="color-pick" id="ck-colors" hidden aria-label="Piece colours">
           <div class="cp-group"><span class="cp-label">You</span><span class="cp-swatches" id="ck-you-sw"></span></div>
           <div class="cp-group"><span class="cp-label">Computer</span><span class="cp-swatches" id="ck-cpu-sw"></span></div>
         </div>
         <div class="game-board-wrap">
           <div class="ck-board" id="ck-board" role="grid" aria-label="Checkers board"></div>
         </div>
-        <p class="game-hint">Pick one of your pieces, then a highlighted square · Captures are compulsory · Reach the top row to make a king.</p>
         <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the board, <kbd>←↑→↓</kbd> to move, <kbd>Enter</kbd> to select a piece then its destination.</p>
       </div>
     </div>
@@ -276,7 +288,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Checkers</h2>
+      <h2 id="how-to-play">How to play Checkers</h2>
       <p>Checkers — known as draughts outside North America — is played on an 8×8 board using only the dark squares. Each player starts with 12 pieces. You are red and move first, sending pieces diagonally <em>forward</em> one square at a time onto an empty dark square. The aim is to capture all of your opponent's pieces, or to leave them with no legal move.</p>
       <p>You capture by jumping: if an opponent's piece sits diagonally in front of yours with an empty square directly beyond it, you leap over it and remove it. <strong>Captures are compulsory</strong> — if you can jump, you must, and if more jumps are available with the same piece, you must keep going in one turn. When a piece reaches the far row it becomes a <strong>king</strong>, which can move and capture in any diagonal direction. Here, click one of your pieces and the legal destinations light up; click a highlighted square to move.</p>
 
@@ -367,6 +379,7 @@
 </footer>
 
 <script src="../keyboard-grid.js"></script>
+<script src="../board-motion.js"></script>
 <script src="../funnel.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
@@ -430,6 +443,7 @@
   }
 
   function reset() {
+    document.querySelector(".tb-game").dataset.now = localMode ? "2 players" : "";
     gameEpoch++;
     showRecord();
     board = new Array(64).fill(0);
@@ -562,7 +576,13 @@ function validCheckersDraw(value, board, turn) {
     return nb;
   }
 
-  function render() {
+  var motion = window.SnackPackBoard.track(boardEl, {
+    pieces: ".ck-piece",
+    cell: function (el) { return el.dataset.i; },
+    kind: function (el) { return (el.classList.contains("red") ? "r" : "b") + (el.classList.contains("king") ? "k" : ""); }
+  });
+  function render() { motion.draw(draw); }
+  function draw() {
     for (var i = 0; i < 64; i++) {
       var sq = cells[i];
       sq.className = "ck-sq " + ((Math.floor(i/8) + (i%8)) % 2 ? "dark" : "light");
@@ -921,6 +941,20 @@ function validCheckersDraw(value, board, turn) {
     new MutationObserver(function () { if (resume) resume.changed(); })
       .observe(boardEl, { childList: true, subtree: true });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Checkers",
+    rules: "#how-to-play",
+    help: "<p>Capture every piece on the other side, or leave it with no move.</p><ul>" +
+      "<li><strong>Tap a piece</strong>, then a marked square. Pieces move forward along the dark squares.</li>" +
+      "<li><strong>Jump over a piece to capture it.</strong> If you can capture, you must.</li>" +
+      "<li><strong>Reach the far row</strong> to make a king, which also moves backwards.</li>" +
+      "<li><strong>Two players</strong> can share this device. Choose it behind the button that names the level.</li></ul>",
+    extra: "#ck-colors",
+    inPlay: function () { return undoStack.length > 0 && !gameOver; },
+    restart: function () { document.getElementById("ck-new").click(); },
+    details: function () { return localMode ? "2 players" : "Level " + depth; }
+  });
 })();
 </script>
 <script>

@@ -54,7 +54,7 @@ test("Connect 4 custom colours match the legend, including swapped discs", async
   await page.locator(".c4-col-btn").nth(4).click();
   const first = page.locator(".is-p1"), second = page.locator(".is-p2");
   const picker = page.locator("#c-you-sw");
-  if (!await picker.isVisible()) await page.getByRole("button", { name: /Options/ }).click();
+  await page.getByRole("button", { name: "Game settings" }).click();
   await picker.locator('[data-id="amber"]').click();
   await page.locator('#c-cpu-sw [data-id="red"]').click();
   expect(await face(first)).toContain("connect-yellow");

@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../big-board.css">
+<script src="../table-bar.js"></script>
 <style>
   .fd-tray {
     padding: 10px 0;
@@ -239,28 +243,33 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Dice Score is played with buttons — five dice to hold, Roll, and one button per scorecard box — not a grid, so keyboard-grid.js roving focus does not apply. Tab moves between them and Enter or Space presses them. Every other control is reachable by Tab." style="max-width:560px;">
-        <div class="game-toolbar">
+      <div class="game-stage big-board" data-no-keyboard-reason="Dice Score is played with buttons — five dice to hold, Roll, and one button per scorecard box — not a grid, so keyboard-grid.js roving focus does not apply. Tab moves between them and Enter or Space presses them. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span id="fd-you-label">Score</span><b id="fd-you">0</b></span>
             <span class="readout-chip" id="fd-opp-chip" style="display:none"><span id="fd-opp-label">CPU</span><b id="fd-opp">0</b></span>
             <span class="readout-chip"><span>Turn</span><b id="fd-turn">1/13</b></span>
             <span class="readout-chip" title="Best solo score, or your record against this opponent, on this device"><span id="fd-best-label">Best</span><b id="fd-best">—</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Mode">
-              <button type="button" data-mode="solo" aria-pressed="true">Solo</button>
-              <button type="button" data-mode="cpu" aria-pressed="false">vs CPU</button>
-              <button type="button" data-mode="sharp" aria-pressed="false">Sharp CPU</button>
-              <button type="button" data-mode="2p" aria-pressed="false">2 players</button>
-            </div>
-            <button class="btn-game" id="fd-daily" type="button">Daily</button>
             <button class="btn-game btn-game--primary" id="fd-new" type="button">New game</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Game</h3>
+          <div class="seg seg--rows" role="group" aria-label="Mode" style="--cols:2">
+            <button type="button" data-mode="solo" aria-pressed="true">Solo</button>
+            <button type="button" data-mode="cpu" aria-pressed="false">vs CPU</button>
+            <button type="button" data-mode="sharp" aria-pressed="false">Sharp CPU</button>
+            <button type="button" data-mode="2p" aria-pressed="false">2 players</button>
+          </div>
+          <button class="tb-pick" id="fd-daily" type="button" aria-pressed="false" data-tb-close><span>Daily dice<small>Everyone gets the same dice today.</small></span></button>
+        </div>
         <p class="game-status" id="fd-status" aria-live="polite">Roll to start your first turn.</p>
 
-        <div class="game-board-wrap" style="display:block;">
+        <div class="game-board-wrap fd-wrap" style="display:block;">
           <div class="fd-tray">
             <div class="fd-dice" id="fd-dice" role="group" aria-label="Dice — tap to hold"></div>
             <div class="fd-rollrow">
@@ -273,7 +282,6 @@
             <tbody id="fd-rows"></tbody>
           </table>
         </div>
-        <p class="game-hint">Roll, tap dice to hold them, roll again — up to three rolls — then pick a box to score. Every box is used once.</p>
       </div>
     </div>
   </section>
@@ -306,7 +314,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Dice Score</h2>
+      <h2 id="how-to-play">How to play Dice Score</h2>
       <p>Dice Score is the classic roll-and-score dice game. Each turn you roll five dice, keep the ones you like, and roll the rest again — up to three rolls in all. Then you must score the dice in one empty box on your scorecard. There are thirteen boxes, so a game is thirteen turns, and every box is filled exactly once, even if that means scoring a zero. The skill is in the choices: which dice to hold, when to stop rolling, and which box to spend on a disappointing roll so the valuable ones stay open.</p>
 
       <h3>The scorecard</h3>
@@ -850,6 +858,8 @@ function createSharpDicePlanner(card) {
   }
 
   function newGame() {
+    document.querySelector(".tb-game").dataset.now = daily ? "Daily dice" : "";
+    $("fd-daily").setAttribute("aria-pressed", String(daily));
     st = newState(); busy = false;
     setStatus(daily ? "Daily dice #" + dailyNumber() + " — everyone gets the same rolls today. Roll to start." : st.players.length > 1 ? st.players[0].name + " — roll to start." : "Roll to start your first turn.");
     render();
@@ -862,7 +872,11 @@ function createSharpDicePlanner(card) {
     newGame();
   });
   $("fd-daily").addEventListener("click", function () {
-    location.search = "?daily=" + new Date().toISOString().slice(0, 10);
+    if (!daily) { location.search = "?daily=" + new Date().toISOString().slice(0, 10); return; }
+    if (resume) resume.save();
+    daily = false; history.replaceState(null, "", location.pathname);
+    newGame();
+    if (resume) resume.variantChanged();
   });
   function syncModeButtons() { document.querySelectorAll(".seg [data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); }); }
   document.querySelectorAll(".seg [data-mode]").forEach(function (b) {
@@ -905,6 +919,20 @@ function createSharpDicePlanner(card) {
     });
     new MutationObserver(function () { if (resume) resume.changed(); }).observe(rowsEl, { childList: true });
   }
+  // The shared toolbar: share, how to play, settings and restart.
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Dice Score",
+    rules: "#how-to-play",
+    help: "<p>Fill all 13 boxes for the highest total.</p><ul>" +
+      "<li><strong>Roll up to three times</strong> each turn. Tap dice to hold them between rolls.</li>" +
+      "<li><strong>Pick one box</strong> to score. Each box is used once, even for zero.</li>" +
+      "<li><strong>Score 63 or more in Ones to Sixes</strong> for a 35-point bonus.</li>" +
+      "<li><strong>Full house 25, small straight 30, large straight 40.</strong></li></ul>",
+    inPlay: function () { return !st.over && (st.rolls > 0 || st.cards.some(function (c) { return Object.keys(c.scores).length > 0; })); },
+    restart: function () { if (resume) resume.clear(); newGame(); },
+    shareUrl: function () { return location.origin + "/play/five-dice/" + (daily ? "?daily=" + new Date(dailyNumber() * 86400000).toISOString().slice(0, 10) : ""); },
+    details: function () { return (daily ? "Daily dice " + dailyNumber() + ", " : "") + mode; }
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
