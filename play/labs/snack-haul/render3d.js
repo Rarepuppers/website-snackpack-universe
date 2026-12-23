@@ -347,27 +347,61 @@ function kitMesh(kit, shadows, glowing = false) {
 
 // A quality rebuild must bring back the same shift, even if it adds a worker.
 const crowdIds = "abcdef";
-const depotShifts = new WeakMap();
-function depotShift(game) {
-  if (!depotShifts.has(game)) {
-    const pool = [...crowdIds];
+const shifts = new WeakMap();
+function crowdShift(game, customer) {
+  if (!shifts.has(game)) {
+    // Keep each shop's greeter, including Mabel on Duncan's Forty Eggs route.
+    const guide = customer ? crowdIds[(game.delivery.shop ?? game.delivery.customer) % crowdIds.length] : "duncan";
+    const pool = [...crowdIds].filter(id => id !== guide);
     const pick = () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-    depotShifts.set(game, [pick(), pick()]);
+    shifts.set(game, [guide, pick(), pick()]);
   }
-  return depotShifts.get(game);
+  return shifts.get(game);
 }
 
-function workUniform(id) {
-  const index = crowdIds.indexOf(id);
-  const cap = ["#18456a", "#13675e", "#913736"][index % 3];
-  const vest = index % 2 ? "#ff851e" : "#ffcf26";
-  // One merged mesh per worker. Keep the shared crowd models and waving arms untouched.
-  return kitMesh(new Kit()
-    .add(cyl(.228, .26, .36), vest, m(0, .48, 0, 0, 0, 0, 1, 1, .7))
-    .add(cyl(.258, .264, .057), "#fff9d8", m(0, .395, 0, 0, 0, 0, 1, 1, .71))
-    .add(box(.026, .36, .025), cap, m(0, .48, .175))
-    .add(cyl(.155, .21, .115, 14), cap, m(0, 1.111, 0))
-    .add(cyl(.17, .17, .032, 14), cap, m(0, 1.056, .144, 0, 0, 0, 1, 1, .8)), false);
+// Coat, waist trim, headwear and hat colour. Shop colours echo the approach boards.
+const uniforms = {
+  mabel:   ["#fff1d3", "#ba3930", "toque", "#fff8ed"],
+  dot:     ["#286ba3", "#fff5da", "straw", "#edb446"],
+  comb:    ["#143657", "#f8c654", "sailor", "#fff5db"],
+  yolanda: ["#86e5cd", "#cf406e", "paper", "#fff6eb"],
+  pepper:  ["#cb3123", "#ffc435", "paper", "#ffdb68"],
+  nora:    ["#67377e", "#ffbc50", "cap", "#be4378"],
+  crust:   ["#b58348", "#57362c", "cap", "#693c28"],
+  brie:    ["#0b7668", "#ffcd53", "beret", "#ffcb4e"],
+  road:    ["#ff791b", "#fffbd3", "helmet", "#ffcd20"],
+  garage:  ["#28547b", "#162e48", "cap", "#be3631"],
+  loading: ["#ffcf26", "#fff9d8", "cap", "#13675e"]
+};
+
+function workUniform(role) {
+  const [coat, trim, hat, cap] = uniforms[role];
+  const kit = new Kit()
+    .add(cyl(.228, .26, .36), coat, m(0, .48, 0, 0, 0, 0, 1, 1, .7))
+    .add(cyl(.258, .264, .057), trim, m(0, .395, 0, 0, 0, 0, 1, 1, .71));
+  if (role === "pepper" || role === "dot" || role === "road") {
+    for (const side of [-1, 1]) kit.add(box(.052, .25, .038), "#fff7df", m(side * .103, .536, .15));
+  } else if (role === "garage" || role === "loading") {
+    kit.add(box(.026, .36, .025), trim, m(0, .48, .175));
+    kit.add(box(.095, .06, .04), "#fffbe8", m(.108, .566, .154));
+  }
+  if (hat === "toque") {
+    for (const x of [-.12, 0, .12]) kit.add(blob(.119), cap, m(x, 1.18 - Math.abs(x) * .3, 0));
+  } else if (hat === "paper") {
+    kit.add(box(.39, .142, .29), cap, m(0, 1.116, 0));
+    kit.add(box(.4, .038, .3), trim, m(0, 1.072, 0));
+  } else if (hat === "beret") {
+    kit.add(blob(.25), cap, m(-.03, 1.11, 0, 0, 0, .19, 1, .41, .9));
+  } else {
+    kit.add(cyl(hat === "sailor" ? .235 : .155, .21, .115, 14), cap, m(0, 1.111, 0));
+    if (hat === "helmet" || hat === "straw") {
+      kit.add(cyl(.25, .25, .039, 14), cap, m(0, 1.06, 0));
+      if (hat === "helmet") kit.add(box(.061, .04, .28), cap, m(0, 1.177, 0));
+    } else {
+      kit.add(cyl(.17, .17, .032, 14), hat === "sailor" ? coat : cap, m(0, 1.056, .144, 0, 0, 0, 1, 1, .8));
+    }
+  }
+  return kitMesh(kit, false);
 }
 
 function sleighFallback(spec, look) {
@@ -2168,11 +2202,10 @@ export class World3D {
 
   buildCrowd(game, doorway, customer) {
     const count = this.quality.level + 1;
-    const shift = customer ? null : depotShift(game);
+    const shift = crowdShift(game, customer);
     for (let i = 0; i < count; i++) {
       const guide = i === 0;
-      const id = customer ? crowdIds[(game.delivery.customer + i) % crowdIds.length] :
-        guide ? "duncan" : shift[i - 1];
+      const id = shift[i];
       let figure = model("props/crowd_" + id);
       if (!figure && id === "duncan") figure = model("props/crowd_" + crowdIds[game.regionIndex % crowdIds.length]);
       if (!figure) {
@@ -2181,7 +2214,12 @@ export class World3D {
           .add(blob(0.22, 1), "#e1b78b", m(0, 0.97, 0))
           .add(box(0.37, 0.14, 0.26), "#67534b", m(0, 0.09, 0)), false);
       }
-      if (shift && !guide) figure.add(workUniform(id));
+      if (customer) figure.add(workUniform(customer.id));
+      else if (!guide) {
+        const jobs = ["loading", "road", "garage"];
+        const first = crowdIds.indexOf(shift[1]) % jobs.length;
+        figure.add(workUniform(jobs[(first + i - 1) % jobs.length]));
+      }
       // Leave the guide's full walk clear. At medium quality keep the depot worker in view.
       const near = i === (customer ? 2 : 1);
       const x = doorway.x - (guide ? .35 : near ? 3.65 : .55);
