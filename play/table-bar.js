@@ -13,6 +13,7 @@
  *     help: "<ul>…</ul>",              // trusted markup from the page
  *     rules: "#how-to-play",           // optional: the full rules further down
  *     switches: [{ label, note, get, set }],
+ *     extra: "#id",                    // optional: more settings from the page
  *     inPlay: function () {},          // true when a restart would lose moves
  *     restart: function () {},
  *     restartNote: "…",               // optional, what a restart does
@@ -22,7 +23,8 @@
  *   });
  *
  * A page can also hold a control row (.game-toolbar.tb-row) with a .tb-mode
- * button, and a hidden .tb-game with the choices that button opens.
+ * button, and a hidden .tb-game with the choices that button opens. The button
+ * names the current choices; data-short on a choice gives it a shorter name.
  *
  * Choices stay in this browser. Nothing is sent anywhere: a problem report is
  * a draft in the player's own email app.
@@ -60,7 +62,23 @@
     var all = read(ALL), own = read(OWN);
     return ART[all] ? all : ART[own] ? own : preset;
   }
-  function paint() { document.documentElement.dataset.table = current(); }
+  // Choices that follow the player to every card game. Each is an attribute on
+  // <html>: styles are in table-bar.css, timing in card-motion.js.
+  var LOOKS = { fast: "sp-cards-fast", suits: "sp-cards-four-suits", numbers: "sp-cards-big-numbers" };
+  var ON = { fast: "yes", suits: "four", numbers: "large" };
+  function look(name) { return read(LOOKS[name]) === "1"; }
+  function paint() {
+    var root = document.documentElement;
+    root.dataset.table = current();
+    Object.keys(LOOKS).forEach(function (name) {
+      if (look(name)) root.dataset[name] = ON[name]; else delete root.dataset[name];
+    });
+  }
+  function setLook(name, on) {
+    write(LOOKS[name], on ? "1" : null);
+    paint();
+    window.dispatchEvent(new Event("resize")); // tables redraw their cards
+  }
   function choose(name) { write(ART[read(ALL)] ? ALL : OWN, name); paint(); }
   // Turning this off keeps the table the player is looking at.
   function shareTable(on) {
@@ -70,7 +88,7 @@
     paint();
   }
   paint();
-  window.addEventListener("storage", function (e) { if (e.key === ALL || e.key === OWN) paint(); });
+  window.addEventListener("storage", function (e) { if (e.key === ALL || e.key === OWN || /^sp-cards-/.test(e.key || "")) paint(); });
 
   function make(tag, cls, html) {
     var el = document.createElement(tag);
@@ -170,7 +188,14 @@
         if (on) window.SnackPackAudio.play("place");
       }
     });
+    [["fast", "Faster animations", "Cards move in half the time."],
+      ["suits", "Four-colour suits", "Diamonds are blue and clubs are green."],
+      ["numbers", "Large numbers", "Bigger ranks, with one large suit."]].forEach(function (item) {
+      toggle({ id: "tb-" + item[0], label: item[1], note: item[2], get: function () { return look(item[0]); }, set: function (on) { setLook(item[0], on); } });
+    });
     (game.switches || []).forEach(toggle);
+    var extra = game.extra && document.querySelector(game.extra);
+    if (extra) { body.appendChild(extra); extra.hidden = false; }
 
     var report = make("a", "tb-link", "Report a problem");
     report.onclick = function () {
@@ -192,12 +217,13 @@
       options.querySelector(".tb-body").appendChild(choices);
       choices.hidden = false;
       var describe = function () {
-        var on = Array.from(choices.querySelectorAll(".seg [aria-pressed=true]"), function (b) { return b.textContent; }).join(" · ");
+        var on = Array.from(choices.querySelectorAll(".seg [aria-pressed=true]"), function (b) { return b.dataset.short == null ? b.textContent : b.dataset.short; }).filter(Boolean).join(" · ");
+        on = choices.dataset.now || on; // a fixed choice, such as a daily deal
         if (on) mode.textContent = on;
         mode.setAttribute("aria-label", "Game options" + (on ? ": " + on : ""));
       };
       describe();
-      new MutationObserver(describe).observe(choices, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
+      new MutationObserver(describe).observe(choices, { attributes: true, subtree: true, attributeFilter: ["aria-pressed", "data-now"] });
       mode.onclick = function () { open(options); };
       // One choice is one tap. Two groups stay open so both can be set.
       choices.addEventListener("click", function (e) {

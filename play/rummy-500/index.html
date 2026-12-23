@@ -21,6 +21,11 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../trick-table.css">
+<script src="../table-bar.js" data-table="burgundy"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -151,33 +156,49 @@
   </div>
 </header>
 <style>
-  .rm-seats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 10px; }
-  .rm-seat { min-width: 96px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-strong); text-align: center; font-size: 0.82rem; }
-  .rm-seat strong { display: block; font-size: 0.95rem; }
-  .rm-seat.is-turn { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(31, 143, 119, 0.18); }
-  .rm-felt { padding: 12px; border-radius: 22px; background: radial-gradient(circle at 50% 30%, #2f8f6c, #1d5f48); color: #f6f1e7; }
-  .rm-piles { display: flex; justify-content: center; align-items: flex-start; gap: 18px; margin-bottom: 10px; }
-  .rm-pile { display: grid; justify-items: center; gap: 4px; font-size: 0.74rem; font-weight: 700; background: none; border: 0; padding: 0; color: inherit; font-family: inherit; }
-  button.rm-pile { cursor: pointer; }
-  #rm-hand button.tc-card:disabled { opacity: 1; }
-  button.rm-pile:disabled { cursor: default; }
-  button.rm-pile:not(:disabled) .tc-card { box-shadow: 0 0 0 3px #f3d27a; }
-  .rm-back { width: 52px; height: 72px; border-radius: 8px; border: 2px solid #f6f1e7; background: repeating-linear-gradient(45deg, #9d2f4f 0 6px, #b8456a 6px 12px); }
-  button.rm-pile:not(:disabled) .rm-back { box-shadow: 0 0 0 3px #f3d27a; }
-  .rm-empty { width: 52px; height: 72px; border-radius: 8px; border: 2px dashed rgba(246, 241, 231, 0.5); }
-  .rm-melds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 40px; }
-  .rm-melds-empty { font-size: 0.82rem; opacity: 0.8; align-self: center; }
-  .rm-meld { display: grid; gap: 3px; padding: 5px 6px 6px; border-radius: 12px; background: rgba(0, 0, 0, 0.16); border: 2px solid transparent; color: inherit; font-family: inherit; }
+  .rm-table { display: grid; grid-template: "seats" auto "piles" auto "melds" auto "hand" auto / minmax(0, 1fr); gap: 8px; }
+  .rm-seats { grid-area: seats; display: flex; justify-content: space-around; gap: 6px; }
+  .rm-table .rm-seats .tc-seat { width: auto; min-width: 0; }
+  .rm-table .tc-seat .tc-sub { white-space: nowrap; }
+  .rm-piles { grid-area: piles; display: flex; justify-content: center; align-items: flex-start; gap: 18px; }
+  .rm-pile { display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--table-ink); font: 600 .84rem/1.2 var(--sans, system-ui); }
+  .rm-slot { position: relative; display: block; box-sizing: border-box; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .1); }
+  .rm-slot > .tc-card { position: absolute; inset: 0; }
+  .rm-empty { border: 1.5px dashed #fff8e9aa; background: #0a2a2466; }
+  .rm-back { display: grid; place-items: center; background: #0b6461 var(--sp-card-back, url("../table-art/backs/emerald-arcade.webp")) center / cover no-repeat; border: 2px solid #fff8e9; box-shadow: 0 2px 0 #c7c4af, 0 4px 0 #fff8e9; }
+  .rm-back b { padding: .16em .4em; border: 1px solid #fff8e9; border-radius: .45em; background: #102f29; color: #fff; font: 700 1rem/1.2 var(--sans, system-ui); font-variant-numeric: tabular-nums; }
+  .trick-lift .rm-back { position: absolute; box-shadow: none; }
+  button.rm-pile:not(:disabled) { cursor: pointer; }
+  button.rm-pile:disabled { opacity: 1; cursor: default; }
+  button.rm-pile:not(:disabled) .rm-slot { outline: 3px solid #ffda75; outline-offset: 2px; }
+  @media (hover: hover) { button.rm-pile:not(:disabled):hover .rm-slot { transform: translateY(-3px); } }
+
+  /* Melds use small, overlapped cards so a long round still fits. */
+  .rm-melds { --cw: 38px; --ch: 53px; grid-area: melds; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: center; align-items: flex-start; min-height: 84px; color: var(--table-ink); }
+  .rm-melds-empty { align-self: center; font-size: .88rem; }
+  .rm-meld { display: grid; gap: 4px; justify-items: start; padding: 5px 7px 7px; border: 2px solid transparent; border-radius: 12px; background: #08231c73; color: inherit; font-family: inherit; }
   .rm-meld-cards { display: flex; }
-  .rm-meld-cards .tc-card { width: 30px; height: 42px; font-size: 0.74rem; margin-left: -6px; }
-  .rm-meld-cards .tc-card:first-child { margin-left: 0; }
-  .rm-meld-cards .tc-card .card-suit-icon { width: 14px; }
-  .rm-meld-owner { font-size: 0.66rem; font-weight: 700; opacity: 0.85; text-align: left; }
-  button.rm-meld { cursor: pointer; border-color: #f3d27a; }
-  button.rm-meld:hover { background: rgba(0, 0, 0, 0.26); }
-  .rm-hand-tools { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
-  .rm-hint { min-height: 1.3em; }
-  @media (prefers-reduced-motion: reduce) { .rm-seat { transition: none; } }
+  .rm-table .rm-meld-cards .tc-card { flex: none; margin-left: calc(var(--cw) * -.44); }
+  .rm-table .rm-meld-cards .tc-card:first-child { margin-left: 0; }
+  .rm-table .rm-meld-cards .tc-card > .r { top: 3px; left: 3px; font-size: calc(var(--cw) * .38); }
+  .rm-table .rm-meld-cards .tc-card > .small { top: calc(var(--cw) * .43); left: 3px; width: calc(var(--cw) * .32); font-size: calc(var(--cw) * .32); }
+  .rm-meld-owner { font-size: .74rem; font-weight: 700; line-height: 1.2; }
+  button.rm-meld { min-height: 44px; border-color: #ffda75; cursor: pointer; }
+  @media (hover: hover) { button.rm-meld:hover { background: #08231cb0; } }
+  #rm-summary { grid-area: melds; }
+  .rm-table:has(#rm-summary > *) .rm-melds { visibility: hidden; }
+  .rm-table .tc-hand { grid-area: hand; }
+  .rm-actions { margin-top: 12px; }
+  .rm-actions .btn-game { min-height: 46px; }
+  .rm-hint { min-height: 2.7em; }
+  @media (max-width: 560px) { .rm-actions { gap: 6px; } .rm-actions .btn-game { padding-inline: 13px; font-size: .9rem; } }
+  @media (min-width: 761px) {
+    .rm-table { --cw: clamp(56px, min(10.8vh, 10vw), 104px); grid-template: "seats seats" auto "piles melds" minmax(calc(var(--ch) + 32px), auto) "hand hand" auto / auto minmax(0, 1fr); gap: 10px 26px; }
+    .rm-table .rm-seats .tc-seat { display: flex; align-items: center; gap: 14px; }
+    .rm-melds { --cw: 54px; --ch: 76px; }
+    .rm-hint { min-height: 1.4em; }
+  }
+  @media (prefers-reduced-motion: reduce) { button.rm-pile:hover .rm-slot { transform: none !important; } }
 </style>
 <main>
   <section class="page-hero">
@@ -192,50 +213,54 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Rummy 500 is played by choosing cards from your hand, and every card, the stock, the discard pile and every meld you can add to is its own button, so keyboard-grid.js roving focus does not apply. Tab to a card and press Enter or Space to select it, then use Lay meld, Discard or a highlighted meld. Every other control is reachable by Tab." style="max-width:640px;">
-        <div class="game-toolbar">
+      <div class="game-stage" data-no-keyboard-reason="Rummy 500 is played by choosing cards from your hand, and every card, the stock, the discard pile and every meld you can add to is its own button, so keyboard-grid.js roving focus does not apply. Tab to a card and press Enter or Space to select it, then use Lay meld, Discard or a highlighted meld. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip"><span>Your score</span><b id="rm-you">0</b></span>
             <span class="readout-chip"><span>Round</span><b id="rm-round">1</b></span>
             <span class="readout-chip" title="Games won and lost against this difficulty and table size on this device"><span>Record</span><b id="rm-record">0–0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-level="casual" aria-pressed="true">Casual</button>
-              <button type="button" data-level="sharp" aria-pressed="false">Sharp</button>
-            </div>
-            <div class="seg" role="group" aria-label="Opponents">
-              <button type="button" data-players="2" aria-pressed="true">1 computer</button>
-              <button type="button" data-players="4" aria-pressed="false">3 computers</button>
-            </div>
-            <div class="seg" role="group" aria-label="Game length">
-              <button type="button" data-target="250" aria-pressed="false">Quick (250)</button>
-              <button type="button" data-target="500" aria-pressed="true">Full (500)</button>
-            </div>
-            <button class="btn-game" id="rm-daily" type="button">Daily</button>
             <button class="btn-game btn-game--primary" id="rm-new" type="button">New game</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Computer players</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-level="casual" aria-pressed="true">Casual</button>
+            <button type="button" data-level="sharp" aria-pressed="false">Sharp</button>
+          </div>
+          <div class="seg" role="group" aria-label="Opponents">
+            <button type="button" data-players="2" data-short="" aria-pressed="true">1 computer</button>
+            <button type="button" data-players="4" data-short="" aria-pressed="false">3 computers</button>
+          </div>
+          <h3>Game length</h3>
+          <div class="seg" role="group" aria-label="Game length">
+            <button type="button" data-target="250" data-short="to 250" aria-pressed="false">Quick (250)</button>
+            <button type="button" data-target="500" data-short="to 500" aria-pressed="true">Full (500)</button>
+          </div>
+          <button class="tb-pick" id="rm-daily" type="button" aria-pressed="false" data-tb-close><span>Daily deal<small>Everyone gets the same deals today.</small></span></button>
+        </div>
         <p class="game-status" id="rm-status" aria-live="polite">Dealing…</p>
 
-        <div class="rm-seats" id="rm-seats"></div>
-
-        <div class="rm-felt">
+        <div class="big-table trick-table rm-table rm-felt lit-card-table lit-card-table--tableau">
+          <div class="rm-seats" id="rm-seats"></div>
           <div class="rm-piles">
-            <button class="rm-pile" id="rm-stock" type="button" disabled><span class="rm-back" aria-hidden="true"></span><span id="rm-stock-label">Stock</span></button>
-            <button class="rm-pile" id="rm-discard" type="button" disabled><span id="rm-discard-card"></span><span>Discard</span></button>
+            <button class="rm-pile" id="rm-stock" type="button" disabled><span class="rm-slot rm-back"><b id="rm-stock-count"></b></span><span>Stock</span></button>
+            <button class="rm-pile" id="rm-discard" type="button" disabled><span class="rm-slot" id="rm-discard-card"></span><span>Discard</span></button>
           </div>
-          <div class="rm-melds" id="rm-melds" aria-label="Melds on the table"></div>
+          <div class="rm-melds" id="rm-melds" role="group" aria-label="Melds on the table"></div>
+          <div class="tc-center" id="rm-summary"></div>
+          <div class="tc-hand" id="rm-hand" aria-label="Your hand"></div>
         </div>
-
-        <div class="tc-hand" id="rm-hand" aria-label="Your hand"></div>
-        <div class="tc-actions" id="rm-actions">
+        <div class="tc-actions rm-actions" id="rm-actions">
           <button class="btn-game btn-game--primary" id="rm-meld" type="button" disabled>Lay meld</button>
           <button class="btn-game" id="rm-discard-btn" type="button" disabled>Discard</button>
           <button class="btn-game" id="rm-sort" type="button">Sort by rank</button>
         </div>
         <p class="game-hint rm-hint" id="rm-hint"></p>
-        <div id="rm-summary"></div>
       </div>
     </div>
   </section>
@@ -264,7 +289,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Rummy 500</h2>
+      <h2 id="how-to-play">How to play Rummy 500</h2>
       <p>Rummy 500, also called 500 Rum, is a rummy game for two to four players where the melds stay on the table all hand and anyone can build on them. With two players each is dealt 13 cards; with three or four, 7. The rest form the stock, with one card turned up to start the discard pile.</p>
       <p>On your turn, draw the top card of the stock or take the top card of the discard pile. Then lay down any <strong>sets</strong> (three or four cards of the same rank) and <strong>runs</strong> (three or more cards in a row in one suit) you like, and lay off single cards onto any meld on the table — your own or an opponent's. Finish by discarding one card. Every card you lay scores for you straight away.</p>
       <h3>When should you take the discard?</h3><p>Suppose you hold the 6 and 8 of hearts and the top discard is the 7 of hearts. Take it and lay down the run for 21 points. If another player has already laid down the 6, 7 and 8 of clubs, you can add your 9 of clubs to their run and score those 9 points yourself.</p><h3>Scoring</h3>
@@ -355,7 +380,7 @@
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/rummy-500/braingames2/";</script>
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
-<script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
+<script src="../audio.js"></script><script src="../card-motion.js"></script><script src="../card-faces.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
 <script>
 (function () {
   "use strict";
@@ -772,12 +797,19 @@ function cpuPlayTurn(state) {
   function readRecord() { try { var r = JSON.parse(localStorage.getItem(recordKey()) || "null"); if (r && r.won >= 0 && r.lost >= 0) return r; } catch (e) {} return { won: 0, lost: 0 }; }
 
   function cardName(c) { return (RANK_WORD[c.r] || c.r) + " of " + SUIT_NAME[c.s]; }
-  function cardEl(c, button) {
-    var el = document.createElement(button ? "button" : "div");
-    el.className = "tc-card" + (isRed(c) ? " is-red" : "");
+  var tableEl = document.querySelector(".rm-table"), motion = window.SnackPackCards, faces = window.SnackPackFaces;
+  var rich = false; // full faces, once the cards are wide enough
+  function fill(el, c, full) {
+    var suit = SUIT_ICON[c.s], icon = 'card-suit-icon card-suit-icon--' + suit + '" aria-hidden="true"></span>';
+    el.innerHTML = full ? faces.html(c.r, suit) : '<span class="r">' + rankLabel(c.r) + '</span><span class="small ' + icon + '<span class="big ' + icon;
+  }
+  function cardEl(c, button, full) {
+    var el = document.createElement(button ? "button" : "span");
+    el.className = "tc-card " + (isRed(c) ? "is-red red" : "black");
     if (button) el.type = "button"; else el.setAttribute("role", "img");
+    el.dataset.face = cardId(c);
     el.setAttribute("aria-label", cardName(c));
-    el.innerHTML = "<span>" + rankLabel(c.r) + '</span><span class="card-suit-icon card-suit-icon--' + SUIT_ICON[c.s] + '" aria-hidden="true"></span>';
+    fill(el, c, full);
     return el;
   }
   function setStatus(t, kind) { statusEl.textContent = t; statusEl.className = "game-status" + (kind ? " game-status--" + kind : ""); }
@@ -786,26 +818,73 @@ function cpuPlayTurn(state) {
   function myTurn() { return st && st.currentIdx === 0 && (st.phase === "draw" || st.phase === "meld"); }
   function meldName(m) { return (m.kind === "set" ? "set of " + (RANK_WORD[m.cards[0].r] || m.cards[0].r) + "s" : rankLabel(m.cards[0].r) + "–" + rankLabel(m.cards[m.cards.length - 1].r) + " of " + SUIT_NAME[m.cards[0].s]); }
 
+  function fan(i) { return seatsEl.children[i - 1].querySelector(".tc-fan"); }
+  function over(rect, size) { return { left: rect.left + rect.width / 2 - size.width / 2, top: rect.top + rect.height / 2 - size.height / 2 }; }
+  function toSeat(el, seat) {
+    var to = fan(seat).getBoundingClientRect();
+    motion.away([el], { cls: "trick-lift", rich: rich, duration: 360, frames: function (r) {
+      var at = over(to, r), move = "translate(" + (at.left - r.left) + "px," + (at.top - r.top) + "px)";
+      return [{ transform: "none", opacity: 1 }, { transform: move + " scale(.5)", opacity: 1, offset: .85 }, { transform: move + " scale(.4)", opacity: 0 }];
+    } });
+  }
+  var dealtOnce = false;
+  function dealIn() {
+    var els = [], from = stockBtn.firstElementChild.getBoundingClientRect(), piles = [handEl];
+    for (var p = 1; p < st.players.length; p++) piles.push(fan(p));
+    for (var i = 0; i < 14; i++) piles.forEach(function (pile) { if (pile.children[i]) els.push(pile.children[i]); });
+    motion.deal(els, { x: from.left + from.width / 2, y: from.top + from.height / 2 }, dealtOnce);
+    if (dealtOnce && window.SnackPackAudio) window.SnackPackAudio.play("whoosh");
+    dealtOnce = true;
+  }
+  // Redraw after `seat` has played, moving each card from where it was. Cards
+  // nobody could see come from the stock, or turn over from that seat's hand.
+  function show(seat, was) {
+    if (!motion.enabled()) { render(); return; }
+    var seen = motion.spots(tableEl, "face"), stock = stockBtn.firstElementChild, wait = 0;
+    if (seat) {
+      var took = was.stock.length > st.stock.length ? stock : $("rm-discard-card").lastElementChild;
+      if (took === stock || !st.melds.some(function (m) { return m.cards.some(function (c) { return cardId(c) === took.dataset.face; }); })) toSeat(took, seat);
+      wait = 200;
+    }
+    var from = seat ? fan(seat).getBoundingClientRect() : stock.getBoundingClientRect();
+    render();
+    var before = new Map(), moving = [];
+    tableEl.querySelectorAll("[data-face]").forEach(function (el) {
+      var a = seen[el.dataset.face], b = el.getBoundingClientRect();
+      if (a) { if (Math.hypot(a.left - b.left, a.top - b.top) > 1) { before.set(el, a); moving.push(el); } }
+      // The card under the top discard was there all along.
+      else if (!(el.parentNode.id === "rm-discard-card" && el.nextElementSibling)) { motion.flip(el, over(from, b), document.createElement("span"), wait); if (seat) wait += 60; }
+    });
+    motion.fly(moving, before);
+  }
+
   function render() {
     $("rm-you").textContent = st.scores[0];
     $("rm-round").textContent = st.round;
     var r = readRecord(); $("rm-record").textContent = r.won + "–" + r.lost;
 
-    seatsEl.innerHTML = "";
+    if (seatsEl.children.length !== st.players.length - 1) seatsEl.innerHTML = st.players.slice(1).map(function () {
+      return '<div class="tc-seat"><div class="tc-info"><span class="tc-name"></span><span class="tc-sub"></span></div><div class="tc-fan" aria-hidden="true"></div></div>';
+    }).join("");
     st.players.forEach(function (p, i) {
-      var d = document.createElement("div");
-      d.className = "rm-seat" + (i === st.currentIdx && (st.phase === "draw" || st.phase === "meld") ? " is-turn" : "");
-      d.innerHTML = "<strong>" + p.name + "</strong>" + st.scores[i] + " pts" + (i === 0 ? "" : " · " + st.hands[i].length + (st.hands[i].length === 1 ? " card" : " cards"));
-      seatsEl.appendChild(d);
+      if (!i) return;
+      var seat = seatsEl.children[i - 1], cards = fan(i), n = st.hands[i].length;
+      seat.classList.toggle("is-turn", i === st.currentIdx && (st.phase === "draw" || st.phase === "meld"));
+      seat.querySelector(".tc-name").textContent = p.name;
+      seat.querySelector(".tc-sub").textContent = st.scores[i] + " pts · " + n + (n === 1 ? " card" : " cards");
+      while (cards.children.length > n) cards.lastElementChild.remove();
+      while (cards.children.length < n) cards.appendChild(document.createElement("i"));
     });
 
     var drawing = myTurn() && st.phase === "draw";
     stockBtn.disabled = !drawing || !st.stock.length;
-    $("rm-stock-label").textContent = "Stock · " + st.stock.length;
+    $("rm-stock-count").textContent = st.stock.length;
     stockBtn.setAttribute("aria-label", "Draw from the stock, " + st.stock.length + " cards left");
     var top = discardTop(st);
-    var slot = $("rm-discard-card"); slot.innerHTML = "";
-    if (top) slot.appendChild(cardEl(top, false)); else { var e = document.createElement("span"); e.className = "rm-empty"; slot.appendChild(e); }
+    // Two cards deep, so the one beneath shows while the top one moves.
+    var slot = $("rm-discard-card"); slot.textContent = "";
+    slot.classList.toggle("rm-empty", !top);
+    st.discard.slice(-2).forEach(function (c) { slot.appendChild(cardEl(c, false, rich)); });
     discardBtn.disabled = !drawing || !top;
     discardBtn.setAttribute("aria-label", top ? "Take the " + cardName(top) + " from the discard pile" : "Discard pile, empty");
 
@@ -824,18 +903,29 @@ function cpuPlayTurn(state) {
       meldsEl.appendChild(box);
     });
 
-    handEl.innerHTML = "";
-    var hand = st.hands[0].slice();
+    var hand = st.hands[0].slice(), have = {};
     if (byRank) hand.sort(function (a, b) { return (a.r - b.r) || (a.s - b.s); });
-    hand.forEach(function (c) {
-      var b = cardEl(c, true);
-      var on = isPicked(c);
+    // Cards already in the hand keep their elements, and so the keyboard's place.
+    [].forEach.call(handEl.children, function (el) { have[el.dataset.face] = el; });
+    hand.forEach(function (c, i) {
+      var b = have[cardId(c)] || cardEl(c, true, rich), on = isPicked(c);
+      delete have[cardId(c)];
+      if (handEl.children[i] !== b) handEl.insertBefore(b, handEl.children[i] || null);
       b.classList.toggle("is-picked", on);
       b.setAttribute("aria-pressed", String(on));
       b.disabled = !laying;
-      b.addEventListener("click", function () { toggle(c); });
-      handEl.appendChild(b);
     });
+    Object.keys(have).forEach(function (id) { have[id].remove(); });
+    var n = Math.max(1, hand.length);
+    handEl.style.setProperty("--n", n);
+    handEl.style.setProperty("--half", n > 7 ? Math.ceil(n / 2) : n);
+    var full = innerWidth > 760 && stockBtn.firstElementChild.offsetWidth >= faces.minWidth;
+    if (full !== rich) {
+      rich = full;
+      tableEl.classList.toggle("card-rich", rich);
+      hand.forEach(function (c, i) { fill(handEl.children[i], c, rich); });
+      st.discard.slice(-2).forEach(function (c, i) { fill(slot.children[i], c, rich); });
+    }
 
     var sel = pickedCards();
     meldBtn.disabled = !(laying && sel.length >= 3 && meldKindOf(sel));
@@ -878,12 +968,17 @@ function cpuPlayTurn(state) {
       next.textContent = "Next round";
       next.addEventListener("click", function () {
         rummyRandom = dealRng(st.round + 1); st = nextRound(st); rummyRandom = Math.random;
-        picked = []; render(); save(); run();
+        picked = []; render(); dealIn(); save(); run();
       });
       summaryEl.appendChild(next);
     }
   }
 
+  handEl.addEventListener("click", function (e) {
+    var el = e.target.closest("button.tc-card");
+    var c = el && st.hands[0].find(function (x) { return cardId(x) === el.dataset.face; });
+    if (c) toggle(c);
+  });
   function toggle(c) {
     if (!myTurn() || st.phase !== "meld") return;
     var id = cardId(c), i = picked.indexOf(id);
@@ -895,7 +990,7 @@ function cpuPlayTurn(state) {
   function afterHumanAction() {
     picked = picked.filter(function (id) { return st.hands[0].some(function (c) { return cardId(c) === id; }); });
     if (st.phase === "meld" && st.hands[0].length === 0) st = discardAndEndTurn(st, null);
-    render(); save();
+    show(0, null); save();
     if (st.phase === "roundover" || st.phase === "gameover") return finishRound();
     run();
   }
@@ -907,7 +1002,7 @@ function cpuPlayTurn(state) {
     window.SnackPack?.countCardAction?.("draw");
     if (window.SnackPackAudio) window.SnackPackAudio.play("place");
     setStatus(fromDiscard ? "You took the " + cardName(took) + ". Lay melds, lay off, then discard." : "You drew a card. Lay melds, lay off, then discard.");
-    render(); save();
+    show(0, null); save();
   }
   stockBtn.addEventListener("click", function () { humanDraw(false); });
   discardBtn.addEventListener("click", function () { humanDraw(true); });
@@ -936,7 +1031,7 @@ function cpuPlayTurn(state) {
     if (window.SnackPackAudio) window.SnackPackAudio.play("tick");
     afterHumanAction();
   });
-  sortBtn.addEventListener("click", function () { byRank = !byRank; render(); });
+  sortBtn.addEventListener("click", function () { byRank = !byRank; show(0, null); });
 
   // Computer seats play one whole turn each, with a pause so the table can be read.
   function run() {
@@ -959,7 +1054,7 @@ function cpuPlayTurn(state) {
       if (top && (st.phase === "draw" || st.phase === "roundover" || st.phase === "gameover") && st.hands[idx].length > 0) parts.push("discarded the " + cardName(top));
       setStatus(parts.join(", ") + ".");
       if (window.SnackPackAudio) window.SnackPackAudio.play("place");
-      render(); save();
+      show(idx, before); save();
       if (st.phase === "roundover" || st.phase === "gameover") return finishRound();
       run();
     }, CPU_PAUSE);
@@ -967,7 +1062,7 @@ function cpuPlayTurn(state) {
 
   function finishRound() {
     clearTimeout(timer);
-    if (st.phase === "roundover") { setStatus(st.message || "Round over."); render(); save(); return; }
+    if (st.phase === "roundover") { setStatus((st.message || "Round over.").replace(" -- ", " — ")); render(); save(); return; }
     window.SnackPack?.countCardResult?.("match-finish");
     var high = Math.max.apply(null, st.scores), won = st.scores[0] === high;
     var r = readRecord(); if (won) r.won++; else r.lost++;
@@ -986,13 +1081,18 @@ function cpuPlayTurn(state) {
     if (st?.phase === "gameover") window.SnackPack?.countCardResult?.("replay-start");
     clearTimeout(timer); picked = [];
     st = webInitialState(players, level, target, dealRng(1));
+    st.opening = JSON.stringify(st); // for Start again
     setStatus(daily ? "Daily Rummy 500 #" + dailyNumber() + ": everyone at a " + players + "-player table gets the same deals today." : "New game. Your turn — draw a card.");
-    render(); save(); run();
+    render(); dealIn(); save(); run();
   }
-  function leaveDaily() { if (daily) { daily = false; urlDaily = null; history.replaceState(null, "", location.pathname); } }
+  function leaveDaily() { if (daily) { daily = false; $("rm-daily").setAttribute("aria-pressed", "false"); urlDaily = null; history.replaceState(null, "", location.pathname); } }
 
   $("rm-new").addEventListener("click", function () { if (resume) resume.clear(); leaveDaily(); newGame(); });
-  $("rm-daily").addEventListener("click", function () { location.search = "?daily=" + new Date().toISOString().slice(0, 10); });
+  $("rm-daily").setAttribute("aria-pressed", String(daily));
+  $("rm-daily").addEventListener("click", function () {
+    if (daily) { if (resume) resume.save(); leaveDaily(); if (resume) resume.variantChanged(); newGame(); return; }
+    location.search = "?daily=" + new Date().toISOString().slice(0, 10);
+  });
   function syncSegs() {
     document.querySelectorAll(".seg [data-level]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.level === level)); });
     document.querySelectorAll(".seg [data-players]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.players === players)); });
@@ -1013,6 +1113,32 @@ function cpuPlayTurn(state) {
   syncSegs();
   newGame();
 
+  var resizeTimer = null;
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 120); });
+
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Rummy 500",
+    rules: "#how-to-play",
+    help: "<p>Lay cards to score points. Highest score at the target wins.</p><ul>" +
+      "<li><strong>Draw first.</strong> Take the top of the stock or the top discard.</li>" +
+      "<li><strong>Lay a meld.</strong> Three or four of one rank, or three or more in a row in one suit. It scores at once.</li>" +
+      "<li><strong>Lay off.</strong> Choose one card, then tap a highlighted meld to add it. Anyone’s meld counts.</li>" +
+      "<li><strong>Discard to end your turn.</strong> You can’t discard the card you just took from the pile.</li>" +
+      "<li><strong>Going out ends the round.</strong> Cards left in a hand are taken off that player’s score.</li></ul>",
+    inPlay: function () { return st.phase !== "gameover" && (st.round > 1 || st.melds.length > 0 || st.discard.length > 1 || st.phase !== "draw"); },
+    restart: function () {
+      clearTimeout(timer);
+      if (resume) resume.clear();
+      if (!st.opening) { newGame(); return; }
+      var opening = st.opening;
+      st = JSON.parse(opening); st.opening = opening; picked = [];
+      render(); dealIn(); save(); run();
+    },
+    restartNote: "This goes back to round 1 of the same game. Every score goes back to 0.",
+    shareUrl: function () { return location.origin + "/play/rummy-500/" + (daily ? "?daily=" + new Date(dailyNumber() * 86400000).toISOString().slice(0, 10) : ""); },
+    details: function () { return (daily ? "Daily " + dailyNumber() + ", " : "") + level + ", " + players + " players, to " + target + ", round " + st.round; }
+  });
+
   // Saved progress: only at the player's own decision points or between rounds,
   // never while a computer seat owes a turn.
   function validCard(c) { return c && Number.isInteger(c.r) && c.r >= 1 && c.r <= 13 && Number.isInteger(c.s) && c.s >= 0 && c.s <= 3; }
@@ -1032,7 +1158,7 @@ function cpuPlayTurn(state) {
       variant: function () { return daily ? "daily-" + dailyNumber() + "-" + players + "p" : level + "-" + players + "p-" + target; },
       serialize: function () { return JSON.parse(JSON.stringify(st)); },
       validate: validSave,
-      restore: function (p) { clearTimeout(timer); st = p; picked = []; setStatus("Saved game restored."); render(); run(); return true; },
+      restore: function (p) { clearTimeout(timer); st = p; picked = []; setStatus("Saved game restored."); render(); dealIn(); run(); return true; },
       isActive: function () {
         var started = st.round > 1 || st.melds.length > 0 || st.scores.some(Boolean) || st.discard.length > 1 || st.phase !== "draw";
         return started && ((st.currentIdx === 0 && (st.phase === "draw" || st.phase === "meld")) || st.phase === "roundover");

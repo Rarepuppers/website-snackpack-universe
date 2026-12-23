@@ -658,9 +658,9 @@
     [].slice.call(layer.children).reverse().forEach(function (el, i) {
       var from = el.getBoundingClientRect(), scale = to.width / from.width;
       var there = "translate(" + (to.left - from.left) + "px," + (to.top - from.top) + "px) scale(" + scale + ")";
-      setTimeout(function () { el.style.zIndex = i + 1; }, 120 + i * 40);
+      setTimeout(function () { el.style.zIndex = i + 1; }, window.SnackPackCards.timed({ duration: 0, delay: 120 + i * 40 }).delay);
       el.animate([{ transform: "none", opacity: 1 }, { transform: there, opacity: 1, offset: .85 }, { transform: there, opacity: 0 }],
-        { duration: 420, delay: 120 + i * 40, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" });
+        window.SnackPackCards.timed({ duration: 420, delay: 120 + i * 40, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" }));
     });
     setTimeout(function () { layer.remove(); }, 1100);
   }

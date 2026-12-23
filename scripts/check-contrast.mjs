@@ -152,7 +152,6 @@ const PINNED_ON_PURPOSE = new Set([
   ".c4-key--cpu::before",
   ".mem-face--cover",
   ".mem-face--symbol",
-  ".th-opp",
   ".pc-cell",
   ".pc-cell.is-fill",
   ".sl-sq",

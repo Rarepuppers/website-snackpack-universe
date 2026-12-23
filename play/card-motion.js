@@ -24,6 +24,12 @@
     return !reduced.matches && typeof Element.prototype.animate === "function";
   }
 
+  // "Faster animations" in Table settings halves every duration and delay.
+  function pace() { return document.documentElement.dataset.fast ? .5 : 1; }
+  function timed(options) {
+    return Object.assign({}, options, { duration: options.duration * pace(), delay: (options.delay || 0) * pace() });
+  }
+
   function stop(el) {
     var animation = active.get(el);
     if (!animation) return;
@@ -40,7 +46,7 @@
 
   function run(el, frames, options) {
     stop(el);
-    var animation = el.animate(frames, options);
+    var animation = el.animate(frames, timed(options));
     active.set(el, animation);
     animation.onfinish = function () {
       if (active.get(el) !== animation) return;
@@ -107,7 +113,7 @@
     cover.removeAttribute("style");
     el.appendChild(cover);
     cover.animate([{ opacity: 1 }, { opacity: 1, offset: .499 }, { opacity: 0, offset: .5 }, { opacity: 0 }],
-      Object.assign({}, timing, { fill: "both" }));
+      timed(Object.assign({}, timing, { fill: "both" })));
     run(el, [
       { transform: at(dx, dy, 0, 1) },
       { transform: at(dx / 2, dy / 2 - lift, 90, size), offset: .499 },
@@ -127,6 +133,28 @@
     });
   }
 
+  // Animate copies of cards that are leaving, above the page, then drop them.
+  // frames(rect, index, rects) gives the keyframes for each card.
+  function away(els, o) {
+    if (!enabled() || !els.length) return;
+    var holder = document.createElement("div"), rects = els.map(function (el) { return el.getBoundingClientRect(); });
+    holder.className = o.cls + (o.rich ? " card-rich" : "");
+    holder.setAttribute("aria-hidden", "true");
+    holder.style.setProperty("--cw", rects[0].width + "px");
+    holder.style.setProperty("--ch", rects[0].height + "px");
+    els.forEach(function (el, i) {
+      var copy = el.cloneNode(true);
+      ["id", "style", "data-id", "data-idx", "data-face", "disabled", "aria-label", "role"].forEach(function (name) { copy.removeAttribute(name); });
+      copy.classList.remove("selected", "is-selected", "is-picked", "hinted", "exposed", "covered");
+      if (copy.lastElementChild && copy.lastElementChild.classList.contains("card-cover")) copy.lastElementChild.remove();
+      copy.style.left = rects[i].left + "px"; copy.style.top = rects[i].top + "px"; copy.style.width = rects[i].width + "px";
+      holder.appendChild(copy);
+      copy.animate(o.frames(rects[i], i, rects), timed({ duration: o.duration, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" }));
+    });
+    document.body.appendChild(holder);
+    setTimeout(function () { holder.remove(); }, o.duration + 20);
+  }
+
   // For tables that rebuild their cards on every move: note where each card is
   // by a data attribute, redraw, then glide the new elements from those spots.
   function spots(root, key) {
@@ -142,5 +170,5 @@
     fly(els, before);
   }
 
-  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, flip: flip, shake: shake, spots: spots, glide: glide };
+  window.SnackPackCards = { enabled: enabled, measure: measure, fly: fly, deal: deal, flip: flip, shake: shake, spots: spots, glide: glide, away: away, timed: timed };
 }());

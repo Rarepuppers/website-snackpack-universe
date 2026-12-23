@@ -21,6 +21,12 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../lit-card-table.css">
+<link rel="stylesheet" href="../table-bar.css">
+<link rel="stylesheet" href="../big-table.css">
+<link rel="stylesheet" href="../trick-table.css">
+<link rel="stylesheet" href="../climb-table.css">
+<script src="../table-bar.js" data-table="green"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -121,43 +127,13 @@
 <!-- /theme:generated -->
   <script defer src="/play/brain-offer.js"></script>
 <style>
-  .bt-stage { max-width: 680px; }
-  .bt-stage .th-opp { min-width: 0; background: var(--surface-strong); padding-inline: 4px; }
-  .bt-stage .th-opp span { align-self: start; }
-  @media (max-width: 420px) {
-    .bt-stage .th-actions { gap: 6px; }
-    .bt-stage .th-actions .btn-game { padding-inline: 11px; font-size: .9rem; }
-    .bt-stage .game-controls { gap: 6px; }
-    .bt-stage .game-controls > .btn-game { padding-inline: 12px; }
-  }
-  .bt-table {
-    background: linear-gradient(#002e2680, #00221db3), #074638 url("felt.webp") center / cover;
-    box-shadow: inset 0 0 0 3px #063e37, inset 0 0 0 4px #f3da9699, inset 0 4px 18px #002e28;
-    padding: 12px 8px; grid-template-columns: minmax(0, 1fr);
-  }
-  .bt-table .th-table-label { color: #ffe9ae; text-align: center; }
-  .bt-table .th-table-by { color: white; font-weight: 600; }
-  .bt-table .th-table-cards { gap: 4px; width: 100%; }
-  .bt-table .th-table-cards:empty, .bt-table .th-table-cards:not(:empty) + .bt-suits { display: none; }
-  .bt-suits { display: flex; align-items: center; gap: 5px; min-height: 64px; color: white; font-size: .82rem; font-weight: 700; }
+  /* Which suit beats which, shown until someone plays. */
+  .bt-suits { grid-area: 2 / 1; align-self: center; display: flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 700; }
+  .climb-pile:not(:empty) + .bt-suits { display: none; }
   .bt-suits .card-suit-icon {
-    display: grid; place-items: center; width: 28px; height: 28px;
-    border-radius: 50%; background-color: #fffaf0; background-size: 68%; font: 700 19px/1 serif;
+    display: grid; place-items: center; width: 32px; height: 32px;
+    border-radius: 50%; background-color: #fffaf0; background-size: 68%; background-repeat: no-repeat; font: 700 20px/1 serif;
   }
-  .bt-table .th-card { width: min(44px, calc((100% - 16px) / 5)); box-shadow: 0 3px 4px #001e1a66; }
-  .bt-rack { container-type: inline-size; }
-  .bt-rack .th-hand { width: 100%; gap: 10px 4px; }
-  .bt-rack .th-card { flex: 0 0 min(44px, calc((100% - 48px) / 13)); }
-  @container (max-width: 560px) {
-    .bt-rack .th-hand { max-width: calc(48px * var(--row) - 4px); }
-    .bt-rack .th-card { flex-basis: min(44px, calc((100% + 4px) / var(--row) - 4px)); height: 56px; }
-  }
-  .bt-rack .th-card.is-selected {
-    transform: translateY(-6px);
-    background: #ffecae; border-color: #8b5d0d;
-    box-shadow: inset 0 -4px #cc8a1b, 0 0 0 1px #8b5d0d;
-  }
-  .bt-rack .th-card--red, .bt-table .th-card--red { color: #ad2032; }
 </style>
 </head>
 <body>
@@ -199,45 +175,48 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage bt-stage" data-no-keyboard-reason="Every card in your hand is a real button, so Tab already walks the hand in order and Enter or Space selects a card; keyboard-grid.js roving focus would replace that with a cursor and gain nothing. Play, Pass and Sort take focus the same way. Every other control is reachable by Tab.">
-        <div class="game-toolbar">
+      <div class="game-stage" data-no-keyboard-reason="Every card in your hand is a real button, so Tab already walks the hand in order and Enter or Space selects a card; keyboard-grid.js roving focus would replace that with a cursor and gain nothing. Play, Pass and Sort take focus the same way. Every other control is reachable by Tab.">
+        <div class="game-toolbar tb-row">
           <div class="game-readout">
             <span class="readout-chip" title="Games won and lost against this difficulty on this device"><span>Record</span><b id="t-record">0–0</b></span>
             <span class="readout-chip" title="All wins on this device, every difficulty"><span>Wins</span><b id="t-wins">0</b></span>
           </div>
+          <button class="tb-mode" type="button">Options</button>
           <div class="game-controls">
-            <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" data-level="easy" aria-pressed="false">Easy</button>
-              <button type="button" data-level="normal" aria-pressed="true">Normal</button>
-              <button type="button" data-level="sharp" aria-pressed="false">Sharp</button>
-            </div>
-            <button class="btn-game" id="t-daily" type="button" aria-pressed="false" title="Everyone gets the same deal today">Daily</button>
             <button class="btn-game btn-game--primary" id="t-new" type="button">New game</button>
           </div>
         </div>
+        <!-- table-bar.js shows this in the panel behind the mode button. -->
+        <div class="tb-game" hidden>
+          <h3>Computer players</h3>
+          <div class="seg" role="group" aria-label="Difficulty">
+            <button type="button" data-level="easy" aria-pressed="false">Easy</button>
+            <button type="button" data-level="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-level="sharp" aria-pressed="false">Sharp</button>
+          </div>
+          <button class="tb-pick" id="t-daily" type="button" aria-pressed="false" data-tb-close><span>Daily deal<small>Everyone gets the same deal today.</small></span></button>
+        </div>
         <p class="game-status" id="t-status" aria-live="polite">Dealing…</p>
 
-        <div class="th-opponents" id="t-opponents"></div>
-
-        <div class="th-table bt-table">
-          <div class="th-table-label" id="t-tablelabel">Table</div>
-          <div class="th-table-cards" id="t-tablecards"></div>
-          <div class="bt-suits" aria-label="Suit order from low to high: diamonds, clubs, hearts, spades" role="img">
-            <span>Low</span>
-            <span class="card-suit-icon card-suit-icon--diamond"></span>
-            <span class="card-suit-icon card-suit-icon--club"></span>
-            <span class="card-suit-icon card-suit-icon--heart"></span>
-            <span class="card-suit-icon card-suit-icon--spade"></span>
-            <span>High</span>
+        <div class="big-table trick-table climb-table lit-card-table lit-card-table--tableau">
+          <div class="climb-seats" id="t-opponents"></div>
+          <div class="climb-center">
+            <div class="climb-label" id="t-tablelabel">Table</div>
+            <div class="climb-pile" id="t-tablecards"></div>
+            <div class="bt-suits" aria-label="Suit order from low to high: diamonds, clubs, hearts, spades" role="img">
+              <span>Low</span>
+              <span class="card-suit-icon card-suit-icon--diamond"></span>
+              <span class="card-suit-icon card-suit-icon--club"></span>
+              <span class="card-suit-icon card-suit-icon--heart"></span>
+              <span class="card-suit-icon card-suit-icon--spade"></span>
+              <span>High</span>
+            </div>
+            <div class="climb-by" id="t-tableby"></div>
           </div>
-          <div class="th-table-by" id="t-tableby"></div>
+          <div class="tc-hand" id="t-hand" aria-label="Your hand"></div>
         </div>
 
-        <div class="th-hand-wrap bt-rack">
-          <div class="th-hand" id="t-hand" aria-label="Your hand"></div>
-        </div>
-
-        <div class="th-actions">
+        <div class="th-actions climb-actions">
           <button class="btn-game btn-game--primary" id="t-play" type="button" disabled>Play</button>
           <button class="btn-game" id="t-pass" type="button" disabled>Pass</button>
           <button class="btn-game" id="t-sort" type="button">Sort</button>
@@ -275,7 +254,7 @@
 
   <section>
     <div class="shell seo-prose">
-      <h2>How to play Big Two</h2>
+      <h2 id="how-to-play">How to play Big Two</h2>
       <p>Big Two is a climbing card game for four players with a standard 52-card deck. Everyone gets 13 cards, and the first player to play them all wins. It is widely played across East and Southeast Asia, where you may know it as Dai Di, Pusoy Dos or Deuces. House rules vary from one table to the next, so this page sets out exactly the rules used here.</p>
       <p>Cards rank from 3 (lowest) up to King, then Ace, then 2 (highest). When two cards share a rank, the suit decides: diamonds are lowest, then clubs, hearts and spades. That makes the 3 of diamonds the lowest card in the deck and the 2 of spades the highest. Whoever holds the 3 of diamonds leads the first round and must include it in their play.</p>
 
@@ -416,8 +395,8 @@
 
 <script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/big-two/braingames2/";</script>
 <script src="../funnel.js"></script>
-<script src="../game-ui-controls.js"></script>
-<script src="../game-ui-assets.js"></script><script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
+<script src="../game-ui-controls.js" defer></script>
+<script src="../game-ui-assets.js" defer></script><script src="../audio.js"></script><script src="../card-motion.js"></script><script src="../card-faces.js"></script><script src="../climb-table.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
 <script>
 (function () {
@@ -633,17 +612,7 @@
   function syncLevel() { document.querySelectorAll(".seg [data-level]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.level === level)); }); showRecord(); }
   syncLevel();
 
-  function cardEl(c, opts) {
-    opts = opts || {};
-    var b = document.createElement(opts.button ? "button" : "div");
-    b.className = "th-card" + (SUIT_RED[c.suit] ? " th-card--red" : "");
-    if (opts.button) { b.type = "button"; b.dataset.id = c.id; }
-    var v = c.value, face = v === 1 ? "A" : v === 11 ? "J" : v === 12 ? "Q" : v === 13 ? "K" : String(v);
-    b.innerHTML = '<span class="th-rank">' + face + '</span><span class="th-suit"><span class="card-suit-icon card-suit-icon--' + SUIT_SYMBOLS[c.suit] + '" aria-hidden="true"></span></span>';
-    b.setAttribute("aria-label", ({ A: "Ace", J: "Jack", Q: "Queen", K: "King" }[face] || face) + " of " + SUIT_NAMES[c.suit]);
-    if (!opts.button) b.setAttribute("role", "img");
-    return b;
-  }
+  var table = window.SnackPackClimb({ table: handEl.parentNode, seats: oppEl, pile: tableCardsEl, hand: handEl, suits: SUIT_SYMBOLS });
 
   function markSelection(el) {
     var picked = selected.some(function (s) { return s.id === el.dataset.id; });
@@ -653,32 +622,21 @@
 
   function render() {
     if (!gs) return;
-    oppEl.innerHTML = "";
-    gs.players.forEach(function (p) {
-      if (p.id === 0) return;
-      var passed = gs.passed.indexOf(p.id) >= 0, turn = gs.currentPlayer === p.id && gs.phase === "playing";
-      var d = document.createElement("div");
-      d.className = "th-opp" + (turn ? " is-turn" : "") + (passed ? " is-passed" : "");
-      d.innerHTML = "<strong>" + p.name + "</strong><span>" + p.hand.length + (p.hand.length === 1 ? " card" : " cards") + (passed ? " · passed" : turn ? " · thinking…" : "") + "</span>";
-      oppEl.appendChild(d);
-    });
-    tableCardsEl.innerHTML = "";
     if (gs.lastCombo) {
-      gs.lastCombo.cards.forEach(function (c) { tableCardsEl.appendChild(cardEl(c)); });
       tableLabelEl.textContent = comboName(gs.lastCombo);
       tableByEl.textContent = "played by " + (gs.lastPlayerIdx === 0 ? "you" : gs.players[gs.lastPlayerIdx].name);
     } else {
       tableLabelEl.textContent = "New round";
       tableByEl.textContent = gs.phase !== "playing" ? "" : gs.currentPlayer === 0 ? "You lead" : gs.players[gs.currentPlayer].name + " leads";
     }
-    handEl.innerHTML = "";
-    var count = gs.players[0].hand.length;
-    handEl.style.setProperty("--row", count > 7 ? Math.ceil(count / 2) : 7);
-    gs.players[0].hand.forEach(function (c) {
-      var el = cardEl(c, { button: true });
-      markSelection(el);
-      handEl.appendChild(el);
+    table.draw({
+      hand: gs.players[0].hand, pile: gs.lastCombo ? gs.lastCombo.cards : [], by: gs.lastPlayerIdx,
+      seats: gs.players.slice(1).map(function (p) {
+        var passed = gs.passed.indexOf(p.id) >= 0, turn = !passed && gs.currentPlayer === p.id && gs.phase === "playing";
+        return { name: p.name, count: p.hand.length, turn: turn, passed: passed, note: passed ? "passed" : "" };
+      })
     });
+    [].forEach.call(handEl.children, markSelection);
     updateActions();
     updateStatus();
   }
@@ -755,6 +713,7 @@
   function newGame() {
     if (cpuTimer) clearTimeout(cpuTimer);
     gs = initialState(makeRng(dailyMode ? "big-two-" + dailyNumber() : null));
+    gs.opening = table.note(gs.players);
     selected = [];
     bySuit = false;
     render();
@@ -837,6 +796,32 @@
 
   newGame();
 
+  if (window.SnackPackTable) window.SnackPackTable.mount({
+    title: "Big Two",
+    rules: "#how-to-play",
+    help: "<p>Be the first to play all 13 of your cards. The 2 is the highest rank.</p><ul>" +
+      "<li><strong>The 3 of diamonds opens.</strong> Whoever holds it must include it in the first play.</li>" +
+      "<li><strong>Play one, two, three or five cards.</strong> Pairs and threes share a rank. Five cards make a poker hand.</li>" +
+      "<li><strong>Beat the table</strong> with the same number of cards, or pass until the next round.</li>" +
+      "<li><strong>Suits break ties.</strong> From low to high: diamonds, clubs, hearts, spades.</li>" +
+      "<li><strong>When everyone else passes</strong>, the last player to play leads anything they like.</li></ul>",
+    inPlay: function () { return gs.phase === "playing" && gs.players[0].hand.length < 13; },
+    restart: function () {
+      if (cpuTimer) clearTimeout(cpuTimer);
+      if (resume) resume.clear();
+      if (!gs.opening) { newGame(); return; }
+      table.recall(gs.players, gs.opening);
+      gs.players[0].hand = sortCards(gs.players[0].hand);
+      var first = gs.players.filter(function (p) { return p.hand.some(isOpeningCard); })[0].id;
+      Object.assign(gs, { phase: "playing", currentPlayer: first, lastCombo: null, lastPlayerIdx: null, passed: [], winner: null, isFirstTurn: true });
+      selected = []; bySuit = false;
+      render(); scheduleCpu();
+    },
+    restartNote: "This goes back to the start of the same deal. The cards played so far will return.",
+    shareUrl: function () { return location.origin + "/play/big-two/" + (dailyMode ? "?daily=" + new Date(dailyNumber() * 86400000).toISOString().slice(0, 10) : ""); },
+    details: function () { return (dailyMode ? "Daily " + dailyNumber() + ", " : "") + level; }
+  });
+
   function validCard(c) { return c && Number.isInteger(c.value) && c.value >= 1 && c.value <= 13 && Number.isInteger(c.suit) && c.suit >= 0 && c.suit < 4 && c.id === c.value + "-" + c.suit; }
   function validSave(p) {
     if (!p || p.phase !== "playing" || !Array.isArray(p.players) || p.players.length !== 4 || !Number.isInteger(p.currentPlayer) || p.currentPlayer < 0 || p.currentPlayer > 3 || !Array.isArray(p.passed)) return false;
@@ -848,11 +833,11 @@
   if (window.SnackPackResume) resume = window.SnackPackResume.attach({
     game: "big-two",
     variant: function () { return (dailyMode ? "daily-" + dailyNumber() : "random") + "-" + level; },
-    serialize: function () { return { bySuit: bySuit, phase: gs.phase, players: gs.players, currentPlayer: gs.currentPlayer, lastCombo: gs.lastCombo, lastPlayerIdx: gs.lastPlayerIdx, passed: gs.passed, winner: gs.winner, isFirstTurn: gs.isFirstTurn, selected: selected.map(function (c) { return c.id; }) }; },
+    serialize: function () { return { opening: gs.opening, bySuit: bySuit, phase: gs.phase, players: gs.players, currentPlayer: gs.currentPlayer, lastCombo: gs.lastCombo, lastPlayerIdx: gs.lastPlayerIdx, passed: gs.passed, winner: gs.winner, isFirstTurn: gs.isFirstTurn, selected: selected.map(function (c) { return c.id; }) }; },
     validate: validSave,
     restore: function (p) {
       if (cpuTimer) clearTimeout(cpuTimer);
-      gs = { phase: p.phase, players: p.players, currentPlayer: p.currentPlayer, lastCombo: p.lastCombo, lastPlayerIdx: p.lastPlayerIdx, passed: p.passed, winner: p.winner, isFirstTurn: !!p.isFirstTurn };
+      gs = { phase: p.phase, players: p.players, currentPlayer: p.currentPlayer, lastCombo: p.lastCombo, lastPlayerIdx: p.lastPlayerIdx, passed: p.passed, winner: p.winner, isFirstTurn: !!p.isFirstTurn, opening: p.opening };
       bySuit = !!p.bySuit;
       selected = gs.players[0].hand.filter(function (c) { return (p.selected || []).indexOf(c.id) >= 0; });
       render();

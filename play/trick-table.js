@@ -71,7 +71,7 @@
         var x = to.x - size.left - size.width / 2, y = to.y - size.top - size.height / 2;
         el.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + x + "px," + y + "px) scale(.45)", opacity: 1, offset: .8 },
           { transform: "translate(" + x + "px," + y + "px) scale(.35)", opacity: 0 }],
-          { duration: 380, delay: (wait || 0) + i * 25, easing: "cubic-bezier(.4,.1,.3,1)", fill: "both" });
+          motion.timed({ duration: 380, delay: (wait || 0) + i * 25, easing: "cubic-bezier(.4,.1,.3,1)", fill: "both" }));
       });
       document.body.appendChild(layer);
       setTimeout(function () { layer.remove(); }, 650);

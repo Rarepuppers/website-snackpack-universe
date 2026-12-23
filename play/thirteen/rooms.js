@@ -18,7 +18,6 @@
   if (!ROOMS_URL) return;
 
   var SUIT_SYMBOLS = ["spade", "club", "diamond", "heart"];
-  var SUIT_NAMES = ["spades", "clubs", "diamonds", "hearts"];
   // Same IDs as workers/arcade-rooms/src/catalog.js; the server relays only these.
   var SAYINGS = [
     { id: "hi", text: "Hi! 👋" }, { id: "gl", text: "Good luck!" }, { id: "nice", text: "Nice play!" },
@@ -114,24 +113,26 @@
   panel.className = "game-stage thirteen-table";
   try { panel.classList.toggle("th-high-contrast", localStorage.getItem("sp_thirteen_contrast") === "true"); } catch (e) {}
   panel.innerHTML =
-    '<div class="game-toolbar"><div class="game-readout"><span class="readout-chip"><span id="r-kind">Table</span><b>' + code + '</b></span><span class="readout-chip" id="r-me-chip" hidden></span></div>' +
+    '<div class="game-toolbar tb-row"><div class="game-readout"><span class="readout-chip"><span id="r-kind">Table</span><b>' + code + '</b></span><span class="readout-chip" id="r-me-chip" hidden></span></div>' +
     '<div class="game-controls"><button class="btn-game" id="r-copy" type="button">Invite</button><a class="btn-game" href="/play/profile/">Profile</a><a class="btn-game" href="' + location.pathname + '">Leave table</a></div></div>' +
     '<p class="game-status" id="r-status" aria-live="polite">Connecting…</p>' +
     '<p class="game-hint" id="r-series" role="status"></p>' +
     '<div id="r-lobby"></div>' +
-    '<div id="r-game" hidden><div class="th-opponents" id="r-opponents"></div>' +
-    '<div class="th-table"><div class="th-table-label" id="r-tablelabel">Table</div><div class="th-table-cards" id="r-tablecards"></div><div class="th-table-by" id="r-tableby"></div></div>' +
-    '<div class="th-hand-wrap"><div class="th-hand" id="r-hand" aria-label="Your hand"></div></div>' +
-    '<div class="th-actions"><button class="btn-game btn-game--primary" id="r-play" type="button" disabled>Play</button><button class="btn-game" id="r-pass" type="button" disabled>Pass</button><button class="btn-game" id="r-sort" type="button">Sort</button></div></div>' +
+    '<div id="r-game" hidden><div class="big-table trick-table climb-table lit-card-table lit-card-table--tableau"><div class="climb-seats" id="r-opponents"></div>' +
+    '<div class="climb-center"><div class="climb-label" id="r-tablelabel">Table</div><div class="climb-pile" id="r-tablecards"></div><div class="climb-by" id="r-tableby"></div></div>' +
+    '<div class="tc-hand" id="r-hand" aria-label="Your hand"></div></div>' +
+    '<div class="th-actions climb-actions"><button class="btn-game btn-game--primary" id="r-play" type="button" disabled>Play</button><button class="btn-game" id="r-pass" type="button" disabled>Pass</button><button class="btn-game" id="r-sort" type="button">Sort</button></div></div>' +
     '<p class="game-hint" id="r-timer" aria-live="off"></p><p class="game-hint" id="r-hint"></p>' +
     '<div class="th-chat" id="r-chat-log" aria-live="polite"></div>' +
     '<div class="th-quick-chat" role="group" aria-label="Quick chat" id="r-quick"></div>';
   stage.parentNode.insertBefore(panel, stage);
   stage.hidden = true;
+  document.body.classList.add("th-online");
 
   var el = function (id) { return document.getElementById(id); };
   var statusEl = el("r-status"), lobbyEl = el("r-lobby"), gameEl = el("r-game"), handEl = el("r-hand");
   var view = null, selected = [], socket = null, retries = 0, closed = false, counted = false, togetherCounted = false;
+  var table = window.SnackPackClimb({ table: handEl.parentNode, seats: el("r-opponents"), pile: el("r-tablecards"), hand: handEl, suits: SUIT_SYMBOLS });
   var turnKey = "", turnStarted = 0, shownSays = {}, sending = false;
 
   SAYINGS.forEach(function (s) {
@@ -177,17 +178,6 @@
   }
   function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
-  }
-
-  function cardEl(c, button) {
-    var b = document.createElement(button ? "button" : "div");
-    var v = c.value, face = v === 1 ? "A" : v === 11 ? "J" : v === 12 ? "Q" : v === 13 ? "K" : String(v);
-    b.className = "th-card" + (c.suit >= 2 ? " th-card--red" : "");
-    if (button) { b.type = "button"; b.dataset.id = c.id; }
-    b.innerHTML = '<span class="th-rank">' + face + '</span><span class="th-suit"><span class="card-suit-icon card-suit-icon--' + SUIT_SYMBOLS[c.suit] + '" aria-hidden="true"></span></span>';
-    b.setAttribute("aria-label", ({ A: "Ace", J: "Jack", Q: "Queen", K: "King" }[face] || face) + " of " + SUIT_NAMES[c.suit]);
-    if (!button) b.setAttribute("role", "img");
-    return b;
   }
 
   function renderSeats() {
@@ -253,32 +243,23 @@
   }
 
   function renderGame() {
-    var focused = handEl.contains(document.activeElement) ? document.activeElement.dataset.id : null;
-    var opp = el("r-opponents");
-    opp.innerHTML = "";
-    for (var i = 1; i < 4; i++) {
-      var seat = (view.seat + i) % 4, turn = view.playing && view.turn === seat, passed = view.passed.indexOf(seat) >= 0;
-      var d = document.createElement("div");
-      d.className = "th-opp" + (turn ? " is-turn" : "") + (passed ? " is-passed" : "");
-      d.innerHTML = "<strong>" + escapeHtml(seatLabel(seat)) + "</strong><span>" + view.counts[seat] + " cards" + (view.seats[seat] === "joining" ? " · joins next deal" : passed ? " · passed" : turn ? " · playing…" : "") + "</span>";
-      opp.appendChild(d);
-    }
-    var tableCards = el("r-tablecards");
-    tableCards.innerHTML = "";
     if (view.table) {
-      view.table.cards.forEach(function (c) { tableCards.appendChild(cardEl(c)); });
       el("r-tablelabel").textContent = view.table.name;
       el("r-tableby").textContent = "played by " + seatName(view.table.seat).replace("You", "you");
     } else {
       el("r-tablelabel").textContent = "New trick";
       el("r-tableby").textContent = "";
     }
-    handEl.innerHTML = "";
-    (view.hand || []).forEach(function (c) { handEl.appendChild(cardEl(c, true)); });
+    table.draw({
+      hand: view.hand || [], pile: view.table ? view.table.cards : [], by: view.table ? (view.table.seat - view.seat + 4) % 4 : null,
+      seats: [1, 2, 3].map(function (i) {
+        var seat = (view.seat + i) % 4, turn = view.playing && view.turn === seat, passed = view.passed.indexOf(seat) >= 0;
+        // A short name for computers, so the seat number always fits.
+        return { name: who(seat).kind === "computer" ? "💻 CPU " + (seat + 1) : seatLabel(seat), count: view.counts[seat], turn: turn, passed: passed,
+          note: view.seats[seat] === "joining" ? "joins next deal" : passed ? "passed" : "" };
+      })
+    });
     syncSelection();
-    // The hand is rebuilt on every message; keep a keyboard player's place in it.
-    var keep = focused && handEl.querySelector('[data-id="' + focused + '"]');
-    if (keep) keep.focus({ preventScroll: true });
   }
 
   function syncSelection() {
