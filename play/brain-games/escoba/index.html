@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Escoba card game online for free | SnackPack Arcade</title>
+<meta name="description" content="Make fifteen, clear the table and score an escoba. Play the Escoba card game for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/escoba/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Escoba","url":"https://www.snackpackuniverse.com/play/brain-games/escoba/","description":"Make fifteen, clear the table and score an escoba.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"escoba","name":"Escoba","modes":{"quick":"One deal","match":"First to 21"},"layout":"scopa","cards":true},{"id":"scopa","name":"Scopa"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Escoba card game online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/escoba/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="escoba" style="--accent:#8a4a14">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember("scopa")</script>
+<div class="heading"><img src="../table-art/escoba.png" alt="" width="48" height="48"><h1>Escoba</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Play a card that makes exactly 15 with one or more cards on the table and take them all. If you cannot make 15, leave your card on the table. Aces count as one. Jacks, queens and kings count as eight, nine and ten. Clearing the table is an escoba and scores one point. If the first four cards make 15 or 30, the dealer takes them. The last player to capture takes the leftovers. Score one point each for most cards, most diamonds, the seven of diamonds and most sevens. Tied categories score nothing.</p></details>
+<section aria-label="Escoba game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Escoba game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<nav class="ways" aria-label="More ways to play"><b>More ways to play</b> <a href="../scopa/">Scopa</a></nav><section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Escoba</h2>
+<p>Escoba is Spain’s sister game to Scopa. Every capture must add up to fifteen, so each card has more ways to score and the table can empty in one sweep.</p>
+<h3>Tips</h3>
+<ul><li>Learn the partners of seven. An eight, or any cards that make eight, will catch it.</li><li>Try not to leave the table between five and fourteen. One card could sweep it.</li><li>Diamonds and sevens count twice over, so take them when you can.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

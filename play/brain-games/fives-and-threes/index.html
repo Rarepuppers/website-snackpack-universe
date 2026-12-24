@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Fives and Threes dominoes online for free | SnackPack Arcade</title>
+<meta name="description" content="Score by making the domino ends divide by five or three. Play the Fives and Threes dominoes for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/fives-and-threes/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Fives and Threes","url":"https://www.snackpackuniverse.com/play/brain-games/fives-and-threes/","description":"Score by making the domino ends divide by five or three.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"fives-and-threes","name":"Fives and Threes","modes":{"quick":"One hand","threes":"First to 61","fives":"All Fives · first to 100"},"layout":"kit"},{"id":"dominoes","name":"Dominoes"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Fives and Threes dominoes online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/fives-and-threes/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="fives-and-threes" style="--accent:#7d4419">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember("dominoes")</script>
+<div class="heading"><img src="../table-art/fives-and-threes.png" alt="" width="48" height="48"><h1>Fives and Threes</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Match a tile to either end of the line. After each play, add the two open ends. A double counts both halves. Score one point for every five and every three that divides the total, so 15 scores five plus three, which is eight. Draw when you have no match. A hand ends when someone runs out or nobody can move. In a match you must land on exactly 61. A play that would pass it scores nothing. All Fives scores the total itself when it divides by five, and the player who goes out also scores the tiles left in the other hand, rounded to the nearest five.</p></details>
+<section aria-label="Fives and Threes game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Fives and Threes game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<nav class="ways" aria-label="More ways to play"><b>More ways to play</b> <a href="../dominoes/">Dominoes</a></nav><section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Fives and Threes</h2>
+<p>Fives and Threes is the scoring version of dominoes played in pubs and clubs. Every tile can score, so the ends matter as much as emptying your hand. All Fives, also called Muggins, is here too.</p>
+<h3>Tips</h3>
+<ul><li>Fifteen is the best total. It scores eight points.</li><li>Hold doubles that can lift an end to a good total.</li><li>Before you play, think about the total you leave for Panda.</li><li>Near 61, keep a few small scoring options so you can land exactly.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

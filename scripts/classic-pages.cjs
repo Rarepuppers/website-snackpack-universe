@@ -96,7 +96,8 @@ function about(p){
   const name=escape(p.title),heading=p.also?`${name} <small>(${p.also})</small>`:name
   const [intro,...tips]=p.about
   const more=pages.filter(g=>g.id!==p.id)
-  return `<section class="about-game" aria-labelledby="about-game">
+  const {ways}=require('./brain-ports.cjs')
+  return `${p.web?'':ways(p.slug,require('./web-tables.cjs'))}<section class="about-game" aria-labelledby="about-game">
 <h2 id="about-game">About ${heading}</h2>
 <p>${escape(intro)}</p>
 <h3>Tips</h3>
