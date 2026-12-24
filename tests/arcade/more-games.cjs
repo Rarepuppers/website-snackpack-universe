@@ -84,7 +84,28 @@ async function check(browser,g){
       }
       return read().finished
     },{id:g.id,key,limit,layout:g.layout})
-    if(g.id==='russian-solitaire'){
+    if(g.id==='spit'){
+      // A live race: tap glowing cards until the round is won.
+      const done=await p.evaluate(async key=>{
+        const read=()=>JSON.parse(localStorage.getItem(key)),q=x=>document.querySelector(x),until=performance.now()+45000
+        while(!read().finished&&performance.now()<until){
+          (q('#run')||q('#next')||q('.sp-centre button')||q('.sp-row button.playable'))?.click()
+          await new Promise(done=>setTimeout(done,15))
+        }
+        return read().finished
+      },key)
+      assert(done,'Spit did not finish')
+      assert.equal(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/complete')).length),1)
+      console.log(g.id,mode,'·',(await p.innerText('#status')).split('\n')[0])
+      await p.getByText('Play again',{exact:true}).tap()
+      await p.click('#run')
+      await p.getByText('Pause',{exact:true}).click()
+      await p.reload()
+      await p.waitForSelector('#run,.rest')
+      await shot(mode)
+      continue
+    }
+    if(g.layout==='expansion'){
       await p.getByText('Hint',{exact:true}).click()
       await p.locator('#table .target').first().click()
       assert.equal((await saved()).state.moves,1)

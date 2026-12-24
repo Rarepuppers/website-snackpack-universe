@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Oh Hell card game online for free | SnackPack Arcade</title>
+<meta name="description" content="Bid the exact number of tricks, then try to hit it. Play the Oh Hell card game for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/oh-hell/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Oh Hell","url":"https://www.snackpackuniverse.com/play/brain-games/oh-hell/","description":"Bid the exact number of tricks, then try to hit it.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"oh-hell","name":"Oh Hell","modes":{"short":"Quick · five hands","full":"Full · thirteen hands"},"layout":"kit","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Oh Hell card game online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/oh-hell/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="oh-hell" style="--accent:#1d5b63">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/oh-hell.png" alt="" width="48" height="48"><h1>Oh Hell</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Each hand has fewer cards than the last. The turned-up card sets trumps. Bid how many tricks you will win. The dealer bids last and cannot make the bids add up to the number of tricks, so someone always misses. Follow the suit led if you can. Otherwise play any card. The highest trump wins, or the highest card of the suit led. Aces are high. An exact bid scores ten points plus one for each trick. Anything else scores nothing. The full game goes from seven cards down to one and back up to seven.</p></details>
+<section aria-label="Oh Hell game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Oh Hell game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Oh Hell</h2>
+<p>Oh Hell is a trick game where winning too many is as bad as winning too few. It has one of the simplest rules in cards and plenty of last-trick drama.</p>
+<h3>Tips</h3>
+<ul><li>Count aces and high trumps as likely tricks. Kings are a coin toss.</li><li>Once your bid is made, throw your highest losing cards first.</li><li>Look at the total bid. If it is over the number of tricks, everyone is fighting for them.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

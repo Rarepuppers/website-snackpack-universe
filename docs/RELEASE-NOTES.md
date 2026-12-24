@@ -2,6 +2,11 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — Oh Hell, Whist, Idiot, Scorpion and three more modes
+
+- [Oh Hell](../play/brain-games/oh-hell/), [Whist](../play/brain-games/whist/), [Idiot](../play/brain-games/idiot/) and [Scorpion Solitaire](../play/brain-games/scorpion-solitaire/) are new. Every Scorpion deal has a known solution. The game count is now 132.
+- [Oware](../play/brain-games/oware/), [Spit](../play/brain-games/spit/) and [Count the Hand](../play/brain-games/count-the-hand/) are modes of Mancala, Speed and Cribbage.
+
 ## 2026-12-24 — New ways to play seven games
 
 - [Tic-Tac-Toe](../play/brain-games/tic-tac-toe/), [Fives and Threes](../play/brain-games/fives-and-threes/), [Russian Solitaire](../play/brain-games/russian-solitaire/), [Sea Battle](../play/brain-games/sea-battle/), [Switch](../play/brain-games/switch/) with Dirty Sevens, [Colour Code](../play/brain-games/colour-code/) and [Escoba](../play/brain-games/escoba/) are free modes with their own pages. Each parent game links to its modes. The game count stays at 128.

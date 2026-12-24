@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Scorpion Solitaire online for free | SnackPack Arcade</title>
+<meta name="description" content="Untangle seven columns into four suits, king to ace. Play Scorpion Solitaire for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/scorpion-solitaire/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Scorpion Solitaire","url":"https://www.snackpackuniverse.com/play/brain-games/scorpion-solitaire/","description":"Untangle seven columns into four suits, king to ace.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"scorpion-solitaire","name":"Scorpion Solitaire","modes":{"classic":"Every deal can be solved"},"layout":"expansion","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Scorpion Solitaire online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/scorpion-solitaire/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="scorpion-solitaire" style="--accent:#285b52">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/scorpion-solitaire.png" alt="" width="48" height="48"><h1>Scorpion Solitaire</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Build each suit down from king to ace. Pick any face-up card and all the cards below it move together. Place it on the next higher card of the same suit. Only a king can fill an empty column. Hidden cards turn over when nothing covers them. The last three cards can be dealt once, one to each of the first three columns. A finished suit leaves the table. Clear all four to win. Every deal here has at least one solution.</p></details>
+<section aria-label="Scorpion Solitaire game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Scorpion Solitaire game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Scorpion Solitaire</h2>
+<p>Scorpion mixes the freedom of Yukon with the full-suit goal of Spider. Each card has only one possible landing, so planning beats luck.</p>
+<h3>Tips</h3>
+<ul><li>Uncover the hidden cards in the first four columns early.</li><li>Hold the last three cards until you are stuck.</li><li>Check what a move buries. The card you cover may be the next one you need.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

@@ -22,8 +22,14 @@ const cards={
   'fives-and-threes':s=>assert.equal(s.hands.flat().length+s.yard.length+s.line.length,28),
   escoba:s=>assert.equal(s.hands.flat().length+s.stock.length+s.table.length+s.taken.flat().length,40),
 }
-const skip={'russian-solitaire':1}
-const runs={'colour-code':20,'tic-tac-toe':40,'sea-battle':80}
+Object.assign(cards,{
+  'oh-hell':s=>assert(s.phase==='bid'||s.hands.flat().length%4===(4-s.trick.length)%4),
+  whist:s=>s.phase!=='between'&&!s.result&&assert.equal(s.hands.flat().length+s.trick.length+4*(s.won[0]+s.won[1]),52),
+  idiot:s=>assert.equal([s.hands,s.up,s.down].flat(2).length+s.stock.length+s.pile.length+s.burnt,52),
+  oware:s=>assert.equal(s.pits.reduce((a,b)=>a+b,0)+s.scores[0]+s.scores[1],48),
+})
+const skip={'russian-solitaire':1,'scorpion-solitaire':1,spit:1}
+const runs={'colour-code':20,'tic-tac-toe':40,'sea-battle':80,oware:12}
 async function simulate(g){
   const r=await load(g.id),out=[]
   for(const mode of Object.keys(g.modes)){
@@ -50,6 +56,91 @@ async function simulate(g){
   console.log(g.id+'\n'+out.join('\n'))
 }
 const special={
+  async 'oh-hell'(){
+    const r=await load('oh-hell')
+    for(let i=0;i<300;i++){
+      let s=r.start('short')
+      while(s.turn!==s.dealer)s=r.advance(s,r.choose(s))
+      const open=r.legal(s).map(b=>+b.slice(4)),sum=s.bids.reduce((a,b)=>a+(b||0),0)
+      assert(!open.includes(5-sum),'Dealer may not make the bids fit')
+    }
+  },
+  async whist(){
+    const t=await load('tricks')
+    assert.deepEqual(t.follow([c(3),c(4,'H'),c(9)],'S'),[0,2])
+    assert.deepEqual(t.follow([c(3),c(4,'H')],'D'),[0,1])
+    const trick=[{p:0,c:c(13)},{p:1,c:c(1)},{p:2,c:c(2,'H')},{p:3,c:c(1,'D')}]
+    assert.equal(t.winning(trick,'H').p,2)
+    assert.equal(t.winning(trick,'C').p,1)
+  },
+  async 'scorpion-solitaire'(){
+    const r=await load('scorpion-solitaire'),{SEEDS}=await load('scorpion-deals')
+    assert(SEEDS.length>100&&new Set(SEEDS).size===SEEDS.length)
+    const size=s=>s.columns.flat().length+s.reserve.length+13*s.homes.length
+    // Repeat a depth-first search on a sample to show the deals can be won.
+    for(const seed of SEEDS.filter((_,i)=>i%12===0)){
+      const seen=new Set()
+      let left=2600,won=false
+      const go=s=>{
+        assert.equal(size(s),52)
+        if(s.homes.length===4)return won=true
+        const code=s.columns.map(x=>x.map(y=>y.id+y.faceUp).join()).sort().join('|')+s.reserve.length
+        if(seen.has(code)||!left--)return false
+        seen.add(code)
+        for(const m of r.moves(s))if(go({...r.move({...s,source:m.col,index:m.index},m.dest),history:[]})||left<0)return won
+        return s.reserve.length>0&&go({...r.draw3(s),history:[]})
+      }
+      go({mode:'classic',...r.layout(seed),homes:[],history:[],moves:0})
+      assert(won,'Deal '+seed+' has no known solution')
+    }
+  },
+  async idiot(){
+    const r=await load('idiot')
+    const base=x=>({mode:'two',hands:[[c(5),c(5,'H'),c(9)],[c(3),c(4)]],up:[[],[]],down:[[c(6)],[c(7)]],stock:[],pile:[c(5,'D'),c(5,'C')],burnt:0,out:[],turn:0,phase:'play',log:'',result:'',...x})
+    let s=r.advance(base(),[0,1])
+    assert.deepEqual([s.pile.length,s.burnt,s.turn],[0,4,0],'Four of a kind clears and plays again')
+    assert(r.playable(c(3),[c(2)])&&r.playable(c(2),[c(1)])&&!r.playable(c(13),[c(1)]))
+    s=r.advance(base({hands:[[],[c(3)]],down:[[c(4)],[c(7)]],pile:[c(9)]}),['blind',0])
+    assert.deepEqual([s.hands[0].length,s.turn],[2,1],'A failed hidden card picks up the pile')
+    s=r.advance(base({hands:[[c(10)],[c(3)]],down:[[],[c(7)]]}),[0])
+    assert.match(s.result,/You win/)
+  },
+  async oware(){
+    const r=await load('oware')
+    const long=r.sow([0,0,0,0,0,13,0,0,0,0,0,0],5)
+    assert.equal(long.pits[5],0,'The first pit is skipped')
+    assert.equal(long.pits.reduce((a,b)=>a+b)+long.won,13)
+    const take=r.sow([0,0,0,0,0,2,2,1,4,0,0,0],5)
+    assert.deepEqual([take.won,take.pits[6],take.pits[7]],[5,0,0],'Captures run back')
+    assert.equal(r.sow([0,0,0,0,0,2,1,1,0,0,0,0],5).won,0,'Taking everything captures nothing')
+    assert.deepEqual(r.moves([1,0,0,0,0,1,0,0,0,0,0,0],0),[5],'You must feed an empty side')
+  },
+  async 'count-the-hand'(){
+    const r=await load('count-the-hand'),{handScore}=await load('cribbage'),{pack}=await load('kit')
+    for(let i=0;i<6000;i++){
+      const x=pack().slice(0,5),crib=i%2===1
+      assert.equal(r.explain(x.slice(0,4),x[4],crib).reduce((a,g)=>a+g[2],0),handScore(x.slice(0,4),x[4],crib))
+    }
+    assert.equal(r.explain([c(5),c(5,'H'),c(5,'D'),c(11,'C')],c(5,'C')).reduce((a,g)=>a+g[2],0),29)
+  },
+  async spit(){
+    const r=await load('spit')
+    const all=s=>s.phase==='between'?s.packs.flat().length:[...s.sides.flatMap(x=>[...x.piles.flat(),...x.spit]),...s.centre.flat()].length
+    const ends={}
+    for(const mode of ['relaxed','quick','match'])for(let i=0;i<150;i++){
+      let s=r.start(mode),at=0
+      for(let n=0;!s.result;n++){
+        assert(n<20000,'Spit stalled')
+        if(s.phase==='between'){s=r.nextRound(s);continue}
+        at=s.elapsed+400
+        r.advance(s,at,Math.random()<.18?r.options(s,0)[0]:undefined)
+        assert.equal(all(s),52)
+        s=JSON.parse(JSON.stringify(s))
+      }
+      const e=mode+' '+s.result.replace(/\d+/g,'#');ends[e]=(ends[e]||0)+1
+    }
+    console.log('spit',ends)
+  },
   async 'tic-tac-toe'(){
     const r=await load('tic-tac-toe')
     // Hard never loses from either side, whatever the player tries.

@@ -76,3 +76,55 @@
 .cc-pad .cc-peg{width:44px;max-width:none;height:44px;font-size:22px}
 .cc-pad .cc-peg:disabled{opacity:.4}
 .sb-grid button:disabled,.ttt button:disabled,.cc-row button:disabled{opacity:1}
+
+/* Tricks */
+.tk-area{display:grid;grid-template:"a north b" 24cqw "west mid east" 24cqw "c south d" 24cqw/1fr 1fr 1fr;place-items:center;max-width:400px;margin:auto}
+.tk0{grid-area:south}.tk1{grid-area:west}.tk2{grid-area:north}.tk3{grid-area:east}.tk-mid{grid-area:mid}
+.tk-spot{font-weight:700;color:#ffffffa8;font-size:min(4cqw,16px)}
+.tk-spot .card{width:15.5cqw;max-width:66px;font-size:min(5.3cqw,23px)}
+.tk-mid{font-weight:750;color:#ffedb2;font-size:min(4.2cqw,17px)}
+#moves .k-num{min-width:48px}
+
+/* Idiot */
+.id-rivals{display:flex;justify-content:space-around;gap:6px;font-size:min(3.6cqw,14px);font-weight:700;min-height:24px;align-items:center}
+.id-up{display:flex;gap:3px}
+.k-mini{background:#fff7e6;color:#142331;border-radius:5px;padding:2px 4px;line-height:1.2;box-shadow:0 1px 2px #0008}
+.k-mini.red{color:#b42231}
+.k-back.empty{background:#0003;border-style:dashed}
+.id-table{display:flex;align-items:center;justify-content:center;gap:2cqw;padding:2cqw 0 3.4cqw;border-bottom:1px solid #ffedb440;margin-bottom:3cqw}
+.id-table .card,.id-table .k-back{width:14cqw;font-size:5cqw}
+.k-small{font-size:min(3.8cqw,15px);font-weight:700}
+.id-table button.k-back{padding:0;min-height:0;opacity:1}
+.kit .tight .card{width:10.6cqw;font-size:4.2cqw}
+@container (max-width:310px){.kit .tight .card{width:12cqw}}
+
+/* Oware */
+.ow-board{display:grid;grid-template-columns:repeat(6,1fr);gap:4cqw 1.4cqw;padding:3cqw 2cqw;background:linear-gradient(#a7682f,#74401b);border-radius:9cqw;box-shadow:inset 0 2px 3px #ffdca580,0 6px 10px #0007;margin:2cqw 0 3cqw}
+.ow-pit{position:relative;padding:0;min-height:0;aspect-ratio:.8;border:0;border-radius:45%;background:radial-gradient(ellipse at 50% 30%,#3a1c0b,#6b3a18);box-shadow:inset 0 5px 9px #1d0b03,0 1px #d99c5f;color:#fff}
+.ow-pit:disabled{opacity:1}
+.ow-pit.sown{box-shadow:inset 0 5px 9px #1d0b03,0 0 0 2px #ffd98a}
+.ow-pit.from{box-shadow:inset 0 5px 9px #1d0b03,0 0 0 3px #7fe9ff}
+.ow-pit.taken{box-shadow:inset 0 5px 9px #1d0b03,0 0 0 3px #ff9a7a}
+.ow-seeds{position:absolute;inset:12% 12% 30%;display:flex;flex-wrap:wrap;gap:2px;align-content:center;justify-content:center}
+.ow-seed{width:min(2.7cqw,13px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff6cf,#d9b45f 60%,#8d6a24);box-shadow:0 1px 2px #0009}
+.ow-count{position:absolute;bottom:3%;left:0;right:0;font-weight:800;font-size:min(4cqw,17px)}
+
+/* Count the Hand */
+.ct-pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.ct-pad button{padding:0;font-size:1.05rem}
+.kit .card.cut{outline:3px solid #ffcf62;margin-left:2cqw}
+.k-centre:has(.cut) .card{width:15cqw}
+.ct-list{display:grid;gap:4px;font-weight:650;font-size:min(4.2cqw,17px)}
+.ct-line{display:grid;grid-template-columns:1fr 1.5fr 32px;padding:5px 10px;background:#0003;border-radius:8px;text-align:left}
+.ct-line :last-child{text-align:right;font-weight:800;color:#ffe08a}
+
+/* Spit */
+.sp-row,.sp-centre{display:flex;justify-content:center;gap:2cqw}
+.sp-centre{gap:8cqw;margin:4cqw 0}
+.sp-slot{display:grid;justify-items:center;gap:3px;font-weight:700;font-size:min(3.6cqw,14px)}
+.sp-slot .card{width:16cqw;font-size:5.6cqw}
+.rival .card{width:11cqw;font-size:4cqw}
+.sp-gap{display:block;width:16cqw;aspect-ratio:.69;border:1px dashed #fff8;border-radius:8px}
+.rival .sp-gap{width:11cqw}
+.sp-centre .card,.sp-centre .sp-gap{width:20cqw}
+.kit .shed-hand+.sc-info{margin-top:3cqw}
