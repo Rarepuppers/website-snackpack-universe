@@ -2,6 +2,13 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — Canasta, Go, Cryptogram, Rummy and Pinochle
+
+- [Canasta](../play/brain-games/canasta/), [Go](../play/brain-games/go/), [Cryptogram](../play/brain-games/cryptogram/), [Rummy](../play/brain-games/rummy/) and [Pinochle](../play/brain-games/pinochle/) are new. The game count is now 137.
+- [Hand and Foot](../play/brain-games/hand-and-foot/) is a mode of Canasta.
+- Go thinks in a worker, so the page stays responsive. Panda plays at a beginner's level.
+- Cryptogram has 169 quotes from books out of copyright. `scripts/verify-quotes.mjs` checks each against the book's text.
+
 ## 2026-12-24 — Oh Hell, Whist, Idiot, Scorpion and three more modes
 
 - [Oh Hell](../play/brain-games/oh-hell/), [Whist](../play/brain-games/whist/), [Idiot](../play/brain-games/idiot/) and [Scorpion Solitaire](../play/brain-games/scorpion-solitaire/) are new. Every Scorpion deal has a known solution. The game count is now 132.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Cryptogram puzzle online for free | SnackPack Arcade</title>
+<meta name="description" content="Crack the letter code to reveal a line from a classic book. Play the Cryptogram puzzle for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/cryptogram/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cryptogram","url":"https://www.snackpackuniverse.com/play/brain-games/cryptogram/","description":"Crack the letter code to reveal a line from a classic book.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"cryptogram","name":"Cryptogram","modes":{"daily":"Quote of the day","short":"Short · three letters given","medium":"Medium · two letters given","long":"Long · no letters given"},"layout":"kit"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Cryptogram puzzle online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/cryptogram/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="cryptogram" style="--accent:#3d3f8f">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/cryptogram.png" alt="" width="48" height="48"><h1>Cryptogram</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Each letter of a quote has been swapped for another letter. The same code letter always stands for the same real letter, and no letter stands for itself. Tap a space and choose the letter you think it is. Every copy fills in at once. Letters in green are given. A hint reveals the letter you have selected. When every space is full, you can clear the letters that are wrong. Everyone gets the same quote of the day.</p></details>
+<section aria-label="Cryptogram game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Cryptogram game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Cryptogram</h2>
+<p>Cryptograms are secret-code word puzzles. Our quotes come from books long out of copyright, and each was checked against the text of the book.</p>
+<h3>Tips</h3>
+<ul><li>A single letter on its own is nearly always A or I.</li><li>The most common three-letter word is THE.</li><li>Look at endings such as ING, ED and LY.</li><li>After an apostrophe, try S or T.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

@@ -28,8 +28,16 @@ Object.assign(cards,{
   idiot:s=>assert.equal([s.hands,s.up,s.down].flat(2).length+s.stock.length+s.pile.length+s.burnt,52),
   oware:s=>assert.equal(s.pits.reduce((a,b)=>a+b,0)+s.scores[0]+s.scores[1],48),
 })
+const packs=(size,s)=>assert.equal([s.stock,s.hands,s.feet,s.pile,...s.melds.map(m=>Object.values(m))].flat(3).length+s.reds[0]+s.reds[1],size)
+Object.assign(cards,{
+  canasta:s=>{packs(108,s);s.melds.forEach(m=>Object.values(m).forEach(x=>assert(x.length>=3&&x.filter(c=>c.rank===0||c.rank===2).length<=3)))},
+  'hand-and-foot':s=>packs(162,s),
+  rummy:s=>assert.equal([s.stock,s.hands,s.pile,s.melds].flat(2).length,52),
+  pinochle:s=>s.phase!=='between'&&!s.result&&assert.equal(s.hands.flat().length+s.trick.length+4*(s.tricks[0]+s.tricks[1]),48),
+  go:s=>assert.equal(s.board.length,s.n*s.n),
+})
 const skip={'russian-solitaire':1,'scorpion-solitaire':1,spit:1}
-const runs={'colour-code':20,'tic-tac-toe':40,'sea-battle':80,oware:12}
+const runs={'colour-code':20,'tic-tac-toe':40,'sea-battle':80,oware:12,canasta:60,'hand-and-foot':60,rummy:120,pinochle:60,go:2}
 async function simulate(g){
   const r=await load(g.id),out=[]
   for(const mode of Object.keys(g.modes)){
@@ -56,6 +64,82 @@ async function simulate(g){
   console.log(g.id+'\n'+out.join('\n'))
 }
 const special={
+  async canasta(){
+    const r=await load('canasta')
+    const base=x=>({...r.start('deal'),phase:'meld',turn:0,opened:[true,true],melds:[{},{}],feet:[[],[]],pile:[c(9,'H')],frozen:false,...x})
+    assert.deepEqual([r.first(-5),r.first(0),r.first(1500),r.first(3000)],[15,50,90,120])
+    const hand=[c(9),c(9,'D'),c(2),c(0,'X'),c(4),c(5)]
+    let s=base({hands:[hand,[c(4)]]})
+    assert(!r.allowed(s,['meld',9,[0,2,3]]),'A meld needs two natural cards')
+    assert(r.allowed(s,['meld',9,[0,1,2,3]]))
+    assert(!r.allowed(s,['meld',3,[4]]))
+    s=base({phase:'draw',hands:[hand,[c(4)]]})
+    assert(r.allowed(s,'pile'))
+    assert(!r.allowed({...s,pile:[c(3)]},'pile'),'A black three blocks the pile')
+    const one=[c(9),c(2),c(4),c(5)]
+    assert(r.allowed({...s,hands:[one,[c(4)]]},'pile'))
+    assert(!r.allowed({...s,hands:[one,[c(4)]],frozen:true},'pile'),'A frozen pile needs a natural pair')
+    s=base({hands:[[c(9)],[c(4)]]})
+    assert(!r.allowed(s,['discard',0]),'Two canastas are needed to go out')
+    const seven=k=>Array.from({length:7},()=>c(k))
+    s=base({hands:[[c(9)],[c(4)]],melds:[{8:seven(8),10:[...seven(10).slice(1),c(2)]},{}],reds:[1,2],opened:[true,false],scores:[0,0]})
+    s=r.advance(s,['discard',0])
+    assert.deepEqual(s.sheet[0],{cards:70+80,canastas:800,threes:100,out:100,held:0,total:1150})
+    assert.deepEqual([s.sheet[1].threes,s.sheet[1].held],[-200,-5])
+  },
+  async rummy(){
+    const r=await load('rummy')
+    assert(r.valid([c(4),c(5),c(6)])&&r.valid([c(4),c(4,'H'),c(4,'D')]))
+    assert(!r.valid([c(12),c(13),c(1)])&&!r.valid([c(4),c(5,'H'),c(6)])&&!r.valid([c(4),c(5)]))
+    const s={...r.start('two'),turn:0,phase:'draw',pile:[c(9)]}
+    const n=r.advance(s,'pile'),i=n.hands[0].findIndex(x=>x.id===c(9).id)
+    assert(!r.allowed(n,['discard',i]),'The card just taken cannot go back')
+  },
+  async pinochle(){
+    const r=await load('pinochle'),sum=h=>r.meld(h,'S').reduce((a,x)=>a+x[1],0)
+    const run=[c(1),c(10),c(13),c(12),c(11)]
+    assert.equal(sum(run),15)
+    assert.equal(sum([...run,c(13),c(12)]),19)
+    assert.equal(sum([c(12),c(11,'D')]),4)
+    assert.equal(sum([c(12),c(11,'D'),c(12),c(11,'D')]),30)
+    assert.equal(sum([c(1),c(1,'H'),c(1,'D'),c(1,'C')]),10)
+    assert.equal(sum([c(13,'H'),c(12,'H'),c(9)]),3)
+    const trick=[{p:1,c:c(13,'H')}]
+    assert.deepEqual(r.follow([c(10,'H'),c(9,'H'),c(9)],trick,'S'),[0],'You must beat the card if you can')
+    assert.deepEqual(r.follow([c(9),c(1,'D')],trick,'S'),[0],'You must trump')
+    assert.equal(r.winning([{p:1,c:c(1,'H')},{p:2,c:c(1,'H')}],'S').p,1,'The first equal card wins')
+  },
+  async cryptogram(){
+    const r=await load('cryptogram'),{QUOTES,BOOKS}=await load('quotes')
+    assert(QUOTES.length>=150&&new Set(QUOTES.map(q=>q[1])).size===QUOTES.length)
+    assert(QUOTES.every(([book,text])=>BOOKS[book]&&/^[A-Za-z ’.,;:!?-]+$/.test(text)))
+    assert.equal(JSON.stringify(r.start('daily',20000)),JSON.stringify(r.start('daily',20000)))
+    const long=QUOTES.filter(([,t])=>t.replace(/[^A-Za-z]/g,'').length>38).length
+    assert.equal(new Set(Array.from({length:long},(_,i)=>r.start('daily',21000+i).quote)).size,long,'No daily repeats')
+    const s=r.start('long'),x=r.used(s)[0],right=r.plain(s,x)
+    assert.notEqual(x,right)
+    let n=r.advance({...s,at:0},['set',right==='Z'?'Q':'Z'])
+    while(!r.full(n)){const m=['at',[...r.text(n)].findIndex(ch=>/[A-Z]/.test(ch)&&!n.guess[r.secret(n,ch)])];n=r.advance(n,m);const t=r.plain(n,r.secret(n,r.text(n)[n.at]));n=r.advance(n,['set',t]);if(n.result)break}
+    assert(n.result||r.full(n))
+  },
+  async go(){
+    const r=await load('go'),b=await load('go-board')
+    const board=rows=>rows.join('').replaceAll('.','0').replaceAll('X','1').replaceAll('O','2')
+    const s={...r.start('local'),board:board(['.XO......','XO.O.....','.XO......','.........','.........','.........','.........','.........','.........'])}
+    const taken=r.advance(s,11)
+    assert.deepEqual([taken.taken[0],taken.board[10]],[1,'0'],'A surrounded stone is captured')
+    assert.equal(r.advance(taken,10),taken,'Ko: the board may not repeat')
+    const eye={...r.start('local'),turn:1,board:board(['.X.......','X........',...Array(7).fill('.........')])}
+    assert.equal(r.advance(eye,0),eye,'Suicide is not allowed')
+    const wall=board(Array(9).fill('...XO....'))
+    const score=b.area(9,wall)
+    assert.deepEqual([score.black,score.white],[36,45+b.KOMI])
+    assert.equal(b.area(9,wall,[4,13,22,31,40,49,58,67,76]).white,b.KOMI,'Dead stones leave the board')
+    // Two big groups share one last space. Whoever plays there wins the fight.
+    const free={n:9,colour:1,tries:4000,time:9e4,board:board(['XXXXXXXXX','XXXXXXXXX','OOOOOOOO.','XXXXXXXXX','.........','OOOOOOOOO','.........','.........','.........'])}
+    assert.equal(b.search(free).move,26)
+    assert.equal(b.search({...free,colour:2}).move,26)
+  },
   async 'oh-hell'(){
     const r=await load('oh-hell')
     for(let i=0;i<300;i++){

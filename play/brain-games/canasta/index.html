@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Canasta card game online for free | SnackPack Arcade</title>
+<meta name="description" content="Build melds of seven with wild cards and win the pile. Play the Canasta card game for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/canasta/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Canasta","url":"https://www.snackpackuniverse.com/play/brain-games/canasta/","description":"Build melds of seven with wild cards and win the pile.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"canasta","name":"Canasta","modes":{"deal":"One deal","short":"First to 3,000","full":"First to 5,000"},"layout":"kit","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Canasta card game online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/canasta/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="canasta" style="--accent:#8a2f3c">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/canasta.png" alt="" width="48" height="48"><h1>Canasta</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>You and Panda get fifteen cards each from two packs with four jokers. On your turn draw two cards, meld if you like, then discard one. A meld is three or more cards of one rank with at least two natural cards. Jokers and twos are wild, with at most three in a meld. A meld of seven or more is a canasta: 500 points if it has no wild cards, 300 if it has. Your first melds in a deal must add up to 50 points, or 90 once you have 1,500 points and 120 once you have 3,000. Instead of drawing, you may take the whole pile if you can meld its top card with two matching cards from your hand. If the pile is not frozen you may also add the top card to your own meld, or use one matching card and a wild card. A wild card in the pile freezes it. A three on top blocks it. Red threes go straight to the table for 100 points each, or 800 for all four, but count against you if you never meld. You need two canastas to go out, worth 100 more. Cards left in your hand count against you.</p></details>
+<section aria-label="Canasta game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Canasta game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<nav class="ways" aria-label="More ways to play"><b>More ways to play</b> <a href="../hand-and-foot/">Hand and Foot</a></nav><section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Canasta</h2>
+<p>Canasta swept the world in the 1950s. This is the two-player game: big hands, wild cards and a discard pile worth fighting over.</p>
+<h3>Tips</h3>
+<ul><li>Hold pairs. They let you take the pile.</li><li>Keep a black three to block the pile when it is large.</li><li>Do not empty your hand too fast. You need cards to finish canastas.</li><li>Watch how many cards Panda holds near the end.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

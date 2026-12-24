@@ -15,6 +15,9 @@ async function check(browser,g){
     let seed=Number(localStorage.getItem('test.seed')||46)
     Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296
     const delay=setTimeout
+    // Go thinks for seconds a move. A shorter search still goes through the worker.
+    const post=Worker.prototype.postMessage
+    Worker.prototype.postMessage=function(d){window.workerUsed=true;return post.call(this,d?.tries?{...d,tries:100}:d)}
     window.setTimeout=(fn,ms,...a)=>delay(fn,ms>=100&&ms<=2000?2:ms,...a)
   })
   const key='sp.port.'+g.id+'.v1'
@@ -122,6 +125,7 @@ async function check(browser,g){
     if(!before.finished&&!before.state.turn)assert.deepEqual(await saved(),before)
     assert(await play(9999),g.id+' '+mode+' did not finish')
     assert.equal(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/complete')).length),1,g.id+' complete once')
+    if(g.id==='go'&&!mode.startsWith('local'))assert(await p.evaluate(()=>window.workerUsed),'Go should think off the page')
     await shot(mode+'-end')
     const end=await p.innerText('#status')
     await p.reload()

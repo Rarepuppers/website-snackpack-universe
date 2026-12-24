@@ -1,15 +1,19 @@
 # More games plan · 24 December 2026
 
-Mark asked for a detailed plan for the 24 games picked from [My Game Closet's list](https://mygamecloset.com/): 2 new games, 13 modes and 9 for later. We build traditional rules with our own code, art and words. Nothing below is approved to build except President, which is done.
+Mark asked for a detailed plan for the 24 games picked from [My Game Closet's list](https://mygamecloset.com/): 2 new games, 13 modes and 9 for later. We build traditional rules with our own code, art and words. On 24 December he approved building and publishing all of it, so the waiting steps below no longer apply.
 
 ## Where we are
 
 | Group | Games | Status |
 | --- | --- | --- |
-| New | President | Built 24 December, website only |
-| New | Canasta | Planned below. Recommended only if President finds players |
-| Modes | 13 of their games, which become 11 pieces of work for us | Planned below |
-| Later | 9 | Planned below, not scheduled |
+| New | President, Canasta | Built, website only |
+| Modes | 13 of their games, which became 11 pieces of work for us | Built |
+| Later | Oh Hell, Whist, Scorpion, Idiot, Cryptogram, Rummy, Pinochle, Go | Built |
+| On hold | Koi-Koi | See its row under Later |
+
+**Changed while building.** Tic-Tac-Toe has no best of five. In Sea Battle you tap to move a ship instead of dragging it. Canasta was built without waiting for the President check.
+
+**Not done.** No one has tried these games on a physical phone. Browser checks used phone-sized screens. Read starts, finishes and repeat play from 7 January 2027, using the check in step 3.
 
 ## Order
 
@@ -167,8 +171,3 @@ Covers two of their games, **Hue Hunt** and **Rival Rows**.
 ## Skipped
 
 Casino and betting games, party games that need a group, their own inventions and versions of modern branded games.
-
-## What Mark needs to decide
-
-1. Approve step 1: Tic-Tac-Toe, Fives and Threes, and Russian Solitaire.
-2. Keep Canasta waiting for the President check, or build it straight away. Waiting is recommended because it is the largest job in the first five steps.
