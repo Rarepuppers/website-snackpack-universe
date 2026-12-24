@@ -166,7 +166,7 @@ export function cardFor(f) {
   if (f.variant==='mailBundle') return {name:'Mail bundle',clue:'Flat letters, crossed straps and a round seal'};
   if (f.variant==='tallGift') return {name:'Tall gift',clue:'A tall box tied with two loops of ribbon'};
   if (f.extra==='crew') return {name:'Parade crew',clue:'A striped cap and a sash'};
-  if (f.extra==='marshal') return {name:'Major Marzipan',clue:'Denim vest, feathered cap and a baton'};
+  if (f.extra==='marshal') return {name:'Major Merriweather',clue:'Denim vest, feathered cap and a baton'};
   if (f.kind === 'cast') { const c = CAST.find(c => c.id === f.look); return { name: c.name, clue: c.clue }; }
   if (f.kind === 'object') { const o = OBJECTS.find(o => o.id === f.look); return { name: o.name, clue: o.clue }; }
   if (f.kind === 'golden') return { name: 'Golden snack', clue: 'Something shiny' };

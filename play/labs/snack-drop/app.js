@@ -431,7 +431,7 @@ function ordersSheet() {
         <strong>Corner Snack Shop</strong>
         <div class="shop-keeper">
           <span data-art="art/menu/nell-nougat.webp" aria-hidden="true"></span>
-          <div><b>Nell Nougat</b><br>“I stack by eye. Who needs a ladder?”</div>
+          <div><b>Nell Hobbs</b><br>“I stack by eye. Who needs a ladder?”</div>
         </div>
         <div class="stamp-rail" aria-hidden="true">${ORDERS.map(o => `<i class="${cleared.includes(o) ? "ink" : ""}">${stars.includes(o) ? "★" : cleared.includes(o) ? "✓" : "·"}</i>`).join("")}</div>
         <b>${count}/${ORDERS.length} stamps · ${stars.length} gold</b>
