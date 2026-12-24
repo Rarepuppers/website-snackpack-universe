@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-only="boxes">
+<head>
+<meta charset="utf-8">
+<base href="../table/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Dots &amp; Boxes online for free | SnackPack Arcade</title>
+<meta name="description" content="Play Dots and Boxes online for free against the computer or a friend. Two board sizes, clear last move and no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/dots-and-boxes/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Dots & Boxes","url":"https://www.snackpackuniverse.com/play/brain-games/dots-and-boxes/","description":"Play Dots and Boxes online for free against the computer or a friend. Two board sizes, clear last move and no ads or sign-in.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script>
+<script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="../table-art/presentation.css">
+<script src="../table-art/catalog.js"></script>
+<script src="../table-art/presentation.js"></script>
+<link rel="stylesheet" href="../arcade/about.css">
+<!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Dots & Boxes online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/dots-and-boxes/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body>
+<main>
+<header><a class="arcade-return" href="../arcade/index.html">‹ All games</a><span>SnackPack</span></header>
+<script>
+'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script>
+<script src="../arcade/return.js"></script>
+<div class="row"><h1>Dots &amp; Boxes</h1><button id="new">New game</button></div>
+<dialog><form method="dialog">
+<h2>Start a new game</h2>
+<label id="opponent">Opponent<select id="level"><option value="casual">Casual CPU</option><option value="standard" selected>Standard CPU</option><option value="sharp">Sharp CPU</option><option value="local">Two players</option></select></label>
+<label id="length">First to<select id="target"><option>50</option><option>100</option><option>250</option></select></label>
+<label id="size">Board<select id="n"><option value="3">3 × 3</option><option value="4">4 × 4</option></select></label>
+<p>This replaces the current game.</p>
+<div class="row"><button value="cancel">Cancel</button><button value="start" class="primary">Start</button></div>
+</form></dialog>
+<div class="row" id="score"></div>
+<section id="board"></section>
+<p id="status" role="status"></p>
+<div id="actions"></div>
+<details><summary>How to play</summary><p id="help"></p></details>
+<small id="save"></small>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Dots &amp; Boxes</h2>
+<p>Dots and Boxes is the pencil and paper classic. Choose a board of nine or sixteen boxes and play the computer or a friend on the same device.</p>
+<h3>Tips</h3>
+<ul><li>Avoid drawing the third side of a box. It hands the next box to your rival.</li><li>Count the safe lines left. The player who runs out first has to give boxes away.</li><li>When you must give something up, open the shortest chain of boxes.</li><li>Near the end, leaving the last two boxes of a long chain can force your rival to open the next one.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+<p><a href="/privacy/arcade/">Privacy</a></p>
+</section>
+</main>
+<script src="rules.js"></script>
+<script src="table.js"></script>
+</body></html>

@@ -96,7 +96,8 @@ function option(){
 function loadGame(){
   if(dialog.open)dialog.close('cancel')
   $('details').open=false
-  game=Object.hasOwn(names,location.hash.slice(1))?location.hash.slice(1):'eights'
+  const chosen=document.documentElement.dataset.only||location.hash.slice(1)
+  game=Object.hasOwn(names,chosen)?chosen:'eights'
   document.body.className=game
   for(const a of document.links)a.toggleAttribute('aria-current',a.hash==='#'+game)
   $('h1').textContent=names[game]

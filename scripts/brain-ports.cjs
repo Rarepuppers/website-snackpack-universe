@@ -14,7 +14,9 @@ const ports=[
   id,name,volume,category,tint,aliases,description,rules,port:true,url:id+'/',
   image:'../../apps/snackpack-brain-games'+(volume===1?'':'-vol-'+volume)+'/assets/game-icons/'+id+(id==='speed'?'.png':'.webp')
 }))
+const {about}=require('./classic-pages.cjs')
 function page(g,link){
+  const full=(g.search||g.name)+(g.also?' ('+g.also+')':'')
   const url='https://www.snackpackuniverse.com/play/brain-games/'+g.url
   const extra=g.web?'<script>window.arcadeGames.push('+JSON.stringify({id:g.id,name:g.name})+')</script>':''
   const back=g.web?'/play/?back=1#games':'../arcade/'
@@ -22,14 +24,14 @@ function page(g,link){
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Play ${g.name} online for free | SnackPack Arcade</title>
-<meta name="description" content="${g.description} Play ${g.name} for free with no ads or sign-in.">
+<title>Play ${full} online for free | SnackPack Arcade</title>
+<meta name="description" content="${g.description} Play ${g.search?'the '+full:g.name} for free with no ads or sign-in.">
 <link rel="canonical" href="${url}">
 <link rel="stylesheet" href="../ports/style.css">
-<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'VideoGame',name:g.name,url,description:g.description,isAccessibleForFree:true,gamePlatform:'Web browser'})}</script>
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'VideoGame',name:g.name,...(g.also?{alternateName:g.also}:{}),url,description:g.description,isAccessibleForFree:true,gamePlatform:'Web browser'})}</script>
 <script src="../arcade/catalog.js"></script>${extra}<script src="../arcade/library.js"></script>
 <script src="../../game-events.js"></script>
-${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}</head><body data-game="${g.id}" style="--accent:${g.tint}">
+${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.about?'<link rel="stylesheet" href="../arcade/about.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}</head><body data-game="${g.id}" style="--accent:${g.tint}">
 <main>
 <header><a class="arcade-return" href="${back}">‹ All games</a><span>${g.web?'SnackPack Arcade':'Brain Games · Vol '+g.volume}</span></header>
 <script>${link}</script>${g.web?'<script>arcadeLibrary.remember(document.body.dataset.game)</script>':'<script src="../arcade/return.js"></script>'}
@@ -40,7 +42,7 @@ ${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.id==='me
 <div id="status" role="status">Loading game…</div><div id="moves"></div>
 </section>
 <dialog><form method="dialog"><h2>New ${g.name} game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
-<footer>${related}<a href="/privacy/arcade/">Privacy</a></footer>
+${g.about?about({...g,title:g.name}):''}<footer>${related}<a href="/privacy/arcade/">Privacy</a></footer>
 </main><script type="module" src="../ports/game.js"></script></body></html>
 `
 }

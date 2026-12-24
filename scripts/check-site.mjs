@@ -70,9 +70,11 @@ for (const file of htmlFiles) {
   // JSON-LD is still checked below, straight from the full source.
   const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
 
+  // Games with their own page can load files from a shared folder through <base>.
+  const base = path.resolve(here, markup.match(/<base\b[^>]*\bhref="([^":]+)"/i)?.[1] ?? ".");
   const toUrlPath = (href) => {
     if (href.startsWith("/")) return href;
-    const abs = path.resolve(here, href.split("#")[0].split("?")[0]);
+    const abs = path.resolve(base, href.split("#")[0].split("?")[0]);
     return "/" + path.relative(ROOT, abs).split(path.sep).join("/");
   };
 

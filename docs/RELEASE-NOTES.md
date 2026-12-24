@@ -2,6 +2,12 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — President and eight classics with their own pages
+
+- [President](../play/brain-games/president/) is new: four players, one quick round, a five round match with card swaps, or Daifugo rules where eights end the trick and four of a kind turns the ranking over.
+- [Gin Rummy](../play/brain-games/gin-rummy/), [Mancala](../play/brain-games/mancala/), [Dots & Boxes](../play/brain-games/dots-and-boxes/), [Crazy Eights](../play/brain-games/crazy-eights/), [Five in a Row](../play/brain-games/five-in-a-row/), [Nine Men’s Morris](../play/brain-games/nine-mens-morris/), [Dominoes](../play/brain-games/dominoes/) and [Peg Solitaire](../play/brain-games/peg-solitaire/) each have their own address, title and tips. They sat on shared pages that asked search engines not to list them. Saved games carry over and old links move to the new pages.
+- The other 44 games on shared pages are unchanged.
+
 ## 2026-12-24 — Yukon and Cribbage
 
 - [Yukon Solitaire](../play/brain-games/yukon-solitaire/) has a Hint button, sends a card home on a second tap and says when no moves are left.

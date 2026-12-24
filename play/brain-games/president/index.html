@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play President card game (Daifugo) online for free | SnackPack Arcade</title>
+<meta name="description" content="Play higher, go out first and become President. Play the President card game (Daifugo) for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/president/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"President","alternateName":"Daifugo","url":"https://www.snackpackuniverse.com/play/brain-games/president/","description":"Play higher, go out first and become President.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"president","name":"President"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play President card game (Daifugo) online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/president/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="president" style="--accent:#0f5f55">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/president.png" alt="" width="48" height="48"><h1>President</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Race Panda, Beakon and Honey to empty your hand. Threes are lowest, then up to king, ace and two. Lead one card or a set of the same rank. Everyone else must play the same number of cards in a higher rank, or pass. A pass sits out until the trick ends. The last player to play leads next. The three of clubs decides who leads the first round. First out is President, then Vice President, Citizen and Last place, for 3, 2, 1 and 0 points. In a five round match, the last player gives the President their two best cards and gets two back. The Citizen and Vice President swap one. The President leads the next round. Daifugo adds two Japanese rules. Eights end the trick at once and you lead again. Four of a kind starts a revolution that turns the ranking upside down until another four or the end of the round.</p></details>
+<section aria-label="President game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New President game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About President <small>(Daifugo)</small></h2>
+<p>President is a climbing card game for four, known in Japan as Daifugo. If you like Thirteen or Big Two, you will know the feeling: get rid of your cards by always playing higher. Play one quick round, a five round match, or Daifugo rules.</p>
+<h3>Tips</h3>
+<ul><li>Lead your lowest cards while others still have plenty of answers.</li><li>Keep pairs and triples together. Breaking one to win a small trick often costs you later.</li><li>Hold a two or an ace to win the lead just before you go out.</li><li>With two sets left, lead the stronger one. If nobody beats it, the other goes out next.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>
