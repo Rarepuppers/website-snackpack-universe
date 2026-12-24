@@ -47,7 +47,7 @@ ${picks.map(a=>`    <article class="shop-card">
         <p><b>Optional unlock</b> · ${esc(a.extra)}</p>
         <p class="text-link">Explore ${esc(a.name)} →</p>
       </a>
-      ${['snack-haul','tabletop-hole'].includes(a.slug)?'<a class="shop-more" href="/play/labs/'+a.slug+'/">Try '+esc(a.name)+' in your browser →</a>':''}
+      ${['snack-haul','tabletop-hole','peg-pop-pinball'].includes(a.slug)?'<a class="shop-more" href="/play/labs/'+a.slug+'/">Try '+esc(a.name)+' in your browser →</a>':''}
     </article>`).join('\n')}
   </div>
   <section class="studio-promise">

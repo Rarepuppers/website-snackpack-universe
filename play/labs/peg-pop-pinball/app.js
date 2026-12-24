@@ -7,7 +7,7 @@
  * A gesture belongs to the phase it STARTED in, so a finger still holding a
  * flipper when the ball drains can never fire the next shot by accident.
  *
- * On the website everything is open (an unlisted lab). In the app,
+ * On the website everything is open. In the app,
  * window.PegPopHost exists: it carries the save, Full Game ownership, haptics,
  * the privacy link, the purchase sheet and clip sharing.
  */

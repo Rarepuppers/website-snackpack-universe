@@ -232,6 +232,7 @@ const gameLinks = ids => ids.map(id => {
   if (id === "scribble-parade") return link("#scribble-guide", snackverse.games[id]);
   if (id === "lilyhook-bay") return link("#lilyhook-guide", snackverse.games[id]);
   if (id === "tiny-tracks") return link("#tracks-guide", snackverse.games[id]);
+  if (id === "peg-pop-pinball") return link("#pinball-guide", snackverse.games[id]);
   if (id === "good-luck-parking") return link("#parking-guide", snackverse.games[id]);
   if (unfinished(id)) return link(`#visit-${id}`, snackverse.games[id]);
   const route = gameRoute(id);
@@ -307,7 +308,7 @@ assert(fs.existsSync(local("snackverse/crew/pip-pollen.png")));
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animal characters")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#pinball-guide", "Peg Pop Pinball")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animal characters")}</div></section>
 <figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
@@ -322,6 +323,11 @@ ${worldGroups}
 <section class="cast-section" id="lilyhook-guide"><h2>${escape(snackverse.games["lilyhook-bay"])}</h2>
 <p>Follow the ferry from ${link("#honey-harbour","Honey Harbour")} to ${link("#lilyhook-bay","Lilyhook Bay")}. Listen for rain at Lantern Garden and watch for lanternfish in Midnight Deep. The next update adds Reed Inlet and River Bend off Lily Pond, and Coral Atoll beyond the broken mast in Kelp Cove.</p>
 <div class="snackverse-places">${bayCrew}</div></section>
+<section class="cast-section" id="pinball-guide"><h2>Peg Pop Pinball</h2>
+<p>In <a href="#bakery-hills">Bakery Hills</a>, Mabel Crumb has a trick for the Clockwork Oven. Watch the door for a beat, then flip a ball through the opening to reach the gold inside.</p>
+<p>At the Crumb Cellar repair counter, <a href="#mina-spring">Mina Spring</a> explains how the flippers share three saves. Try her lesson in Practice. After your first clear, <a href="#bix-bounce">Bix Bounce</a> the sugar glider has a record book to fill. Can you clear First Batch again without a nudge?</p>
+<p>At <a href="#honey-harbour">Honey Harbour</a>, wait for Captain Comb’s Tide Bell to swing aside. Up on <a href="#chilli-ridge">Chilli Ridge</a>, the Rat King takes the gold for a ride in his cart. Back beneath the bakery, the Stale Baron guards two turning cheese wheels in the Crumb Cellar.</p>
+<div class="cast-actions">${button("/play/labs/peg-pop-pinball/", "Play Peg Pop Pinball", true)}${button("/apps/peg-pop-pinball/", "Get the app")}</div></section>
 <section class="cast-section" id="tracks-guide"><h2>${escape(snackverse.games["tiny-tracks"])}</h2>
 <article class="cast-detail"><img src="/snackverse/crew/pip-pollen.png" alt="" width="96" height="96" loading="lazy">
 <h3>${link("#pip-pollen",beekeeper.name)} at Beehive Hill</h3>
