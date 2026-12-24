@@ -6,7 +6,7 @@
   // Apps that are also on the App Store. Their /go/ pages send iPhone and iPad
   // visitors to Apple (scripts/build-go-links.mjs), so on those devices the
   // prompt names the App Store instead of promising an Android app.
-  var IOS_APPS = /\/go\/[^/]+\/[^/]+\/(braingames|abcalphabet|snackhaul|sentencesspelling)\/$/;
+  var IOS_APPS = /\/go\/[^/]+\/[^/]+\/(braingames2?|abcalphabet|snackhaul|sentencesspelling)\/$/;
   // iPadOS reports a Mac user agent; touch points tell the two apart.
   var APPLE_DEVICE = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

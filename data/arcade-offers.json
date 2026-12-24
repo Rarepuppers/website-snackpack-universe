@@ -10,7 +10,7 @@
     },
     "braingames2": {
       "play": "com.snackpackuniverse.braingames2",
-      "apple": null
+      "apple": "6850524240"
     },
     "braingames3": {
       "play": "com.snackpackuniverse.braingames3",
@@ -55,7 +55,7 @@
     "backgammon": {"app": "braingames3", "kind": "exact"},
     "cascade": {"app": "braingames", "kind": "exact"},
     "block-puzzle": {"app": "braingames3", "kind": "exact"},
-    "thirteen": {"app": "braingames2", "kind": "exact", "appleApp": "braingames"},
+    "thirteen": {"app": "braingames2", "kind": "exact"},
     "hearts": {"app": "braingames", "kind": "exact"},
     "spades": {"app": "braingames", "kind": "exact"},
     "rummy-500": {"app": "braingames2", "kind": "exact"},

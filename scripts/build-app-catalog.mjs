@@ -1,5 +1,6 @@
 // Run before build-go-links.mjs. Keep working store links in the HTML without JS.
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { buildPicks } from './build-app-picks.mjs';
 const read = path => fs.readFileSync(path, 'utf8').replaceAll('\r\n','\n');
 const groups = JSON.parse(read('data/app-picks.json'));
@@ -109,10 +110,10 @@ save('apps/index.html',insert(read('apps/index.html'),'directory',directory.repl
 let home = insert(read('index.html'),'promise',promise);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on the App Store)/, apps.filter(a=>a.apple).length);
-for (const [tag,store,slugs] of [['ios','apple',['tiny-tracks','lilyhook-bay','little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['lilyhook-bay','atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
+for (const [tag,store,slugs] of [['ios','apple',['snackpack-brain-games-vol-2','tiny-tracks','lilyhook-bay','little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['peg-pop-pinball','tiny-tracks','lilyhook-bay','atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
   home = insert(home,'latest-'+tag,slugs.map(slug=>{
     const a=bySlug(slug);
-    const icon=['tiny-tracks','lilyhook-bay','whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
+    const icon=slug==='peg-pop-pinball'?'icon.webp':['tiny-tracks','lilyhook-bay','whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
     return `<li class="home-ios-card">
   <img class="home-ios-icon" src="/apps/${slug}/${icon}" alt="" width="72" height="72" loading="lazy">
   <h3><a class="home-ios-link" href="/apps/${slug}/">${esc(a.name)}</a></h3>
@@ -132,6 +133,30 @@ for (const a of catalog) {
   if (html.includes('name="twitter:card"') || !html.includes('property="og:image"')) continue;
   const card = /icon|mark/.test(a.image) ? 'summary' : 'summary_large_image';
   save(file, html.replace(/<meta property="og:image"[^>]*>/, tag => tag+'\n<meta name="twitter:card" content="'+card+'">'));
+}
+
+// Games in the app's Arcade that are not also in its main library. A library
+// game has a file in game-icons; a finished Arcade picture goes in arcade-icons.
+const arcade = {};
+vm.runInNewContext(read('play/brain-games/arcade/catalog.js'),arcade);
+function arcadeSection(a) {
+  const volume = +(a.play.match(/\d$/)?.[0] ?? 1);
+  const picture = g => 'assets/arcade-icons/'+g.id+'.webp';
+  const has = file => fs.existsSync('apps/'+a.slug+'/'+file);
+  const games = arcade.arcadeGames.filter(g=>g.volume===volume && !g.port && !has('assets/game-icons/'+g.id+'.webp'))
+    .sort((x,y)=>has(picture(y))-has(picture(x)) || x.name.localeCompare(y.name));
+  if (games.length < 10) throw Error('Check Arcade games for '+a.slug);
+  const items = games.map(g=>`<li><a href="/play/brain-games/${g.url}">${has(picture(g))?`<img src="./${picture(g)}" width="56" height="56" alt="" loading="lazy" decoding="async">`:''}<span><strong>${esc(g.name)}</strong><span>${esc(g.description)}</span></span></a></li>`);
+  return `<section class="arcade-extra" aria-labelledby="in-the-arcade">
+  <div class="shell">
+    <h2 class="section-title" id="in-the-arcade">And ${games.length} more in the Arcade</h2>
+    <p class="section-copy">The app has ${counts['vol'+volume]} games in its main library plus these quick puzzles and table games. Try any of them free in your browser.</p>
+    <ul>
+${items.join('\n')}
+    </ul>
+    <a class="btn btn-secondary" href="/play/brain-games/arcade/?vol=${volume}">See every Vol ${volume} game you can play here</a>
+  </div>
+</section>`;
 }
 
 for (const a of apps) {
@@ -168,6 +193,7 @@ for (const a of apps) {
   ${codes.map(key=>`<div class="shop-qr"><img width="108" height="108" src="/assets/qrcodes/${a.slug}-${key}.svg" alt="" loading="lazy">Scan to open ${key==='apple'?'the App Store':'Google Play'}</div>`).join('')}
   <div class="shop-links">${links.map(b=>`<a href="/apps/${b.slug}/">${esc(b.name)} →</a>`).join(' ')} <a href="/apps/">All apps →</a></div>
 </div>`;
+  if (brain) html = insert(html,'arcade',arcadeSection(a));
   html = insert(html,'more-apps',more.replace(/ +$/gm,''));
   const description=esc(a.searchDescription ?? (genre+' · '+a.pitch+' '+a.free+' No ads.'));
   html=html.replace(/((?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*/g,(_,prefix)=>prefix+description)
@@ -216,9 +242,9 @@ const guideCopy = {
   printable: ['Letter tracing after the story','For families who want to practise on a phone, SnackPack ABC includes six free First Letters sessions. Keep using the PDFs for free.'],
   satpin: ['From letter cards to tracing','Use SnackPack ABC for six free First Letters sessions. Practise tracing with Ted-E-Bear, then try Pip Sits together.'],
   offline: ['Take a collection offline','Brain Games Vol 1 keeps Solitaire, Sudoku and Mahjong together in one app. Every game has a free mode.'],
-  rules: ['Practise on Android','Play Standard Thirteen offline in Brain Games Vol 2. The optional unlock adds Classic. Keep the browser version for online tables.'],
-  friends: ['Practise solo between games','For offline practice on Android, Brain Games Vol 2 includes Standard Thirteen. Use the browser link above to play online with friends.'],
-  shared: ['Taking a trip with one Android phone?','Brain Games Vol 2 includes Table Tennis and Snakes and Ladders. Try a free mode in every game offline.'],
+  rules: ['Practise offline','Play Standard Thirteen offline in Brain Games Vol 2. The optional unlock adds Classic. Keep the browser version for online tables.'],
+  friends: ['Practise solo between games','For offline practice, Brain Games Vol 2 includes Standard Thirteen. Use the browser link above to play online with friends.'],
+  shared: ['Taking a trip with one phone?','Brain Games Vol 2 includes Table Tennis and Snakes and Ladders. Try a free mode in every game offline.'],
   towers: ['Try the first six battles','Defend Bakery Hills for free in Pantry Ramparts. You can replay a battle to test a different route.'],
   hunt: ['Try a hunt on your phone or tablet','Start with Bakery Hills in Who’s Hiding? The Daily Hunt and four Storybook hunts are free.']
 };

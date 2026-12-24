@@ -202,8 +202,7 @@ for (const file of walkHtml(root)) {
 // failure, so "matched zero times" is reported as an error rather than ignored.
 const phraseFiles = {
   "llms.txt": [
-    { key: "vol1", re: /(Every game has a free mode\. )(\d+)( games on Android)/ },
-    { key: "vol1Ios", re: /(games on Android, )(\d+)( on iPhone and iPad)/ },
+    { key: "vol1", re: /(Play a free mode in all )(\d+)( games)/ },
     { key: "vol2", re: /(Play free modes in all )(\d+)( games offline)/ },
     { key: "vol3", re: /(Try all )(\d+)( games offline, including Backgammon)/ },
     { key: "arcade", re: /(\n)(\d+)( classic games playable instantly)/ },

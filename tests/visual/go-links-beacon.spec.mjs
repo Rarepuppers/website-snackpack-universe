@@ -110,18 +110,29 @@ for (const [name, ua, touch, expected] of [
   });
 }
 
+test("an iPhone visitor reaches the App Store from Thirteen and its printed code", async ({ browser }) => {
+  for (const campaign of ["thirteen", "thirteen-qr"]) {
+    const { context, page } = await device(browser, IPHONE, true);
+    await page.goto(`/go/arcade/${campaign}/braingames2/`, { waitUntil: "commit" });
+    await page.waitForURL(/apps\.apple\.com\/us\/app\/thirteen-ludo-brain-games\/id6850524240$/, { timeout: 5_000 });
+    await context.close();
+  }
+});
+
 test("an iPhone visitor stays on Play for an app that is not on the App Store", async ({ browser }) => {
   const { context, page } = await device(browser, IPHONE, true);
-  await page.goto(GO, { waitUntil: "commit" });
+  await page.goto("/go/arcade/sokoban/braingames3/", { waitUntil: "commit" });
   await page.waitForURL(/play\.google\.com/, { timeout: 5_000 });
   await context.close();
 });
 
-test("iPhone players only see compatible badges", { tag: ["@game-typing", "@game-flappy-snacky"] }, async ({ browser }) => {
+test("iPhone players only see compatible badges", { tag: ["@game-typing", "@game-flappy-snacky", "@game-sokoban"] }, async ({ browser }) => {
   const { context, page } = await device(browser, IPHONE, true);
   await page.goto("/play/typing/");
   await expect(page.locator(".brain-offer [data-store]:visible")).toHaveAttribute("href", /id6840190050/);
   await page.goto("/play/flappy-snacky/");
+  await expect(page.locator(".brain-offer [data-store]:visible")).toHaveAttribute("href", /id6850524240/);
+  await page.goto("/play/sokoban/");
   await expect(page.locator(".brain-offer")).toBeHidden();
   await context.close();
 });

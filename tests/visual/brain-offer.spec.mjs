@@ -106,7 +106,7 @@ test("every arcade card and footer matches its destination", { tag: "@game-all" 
   }
 });
 
-for (const [device,store,app] of [["iPhone","apple","Snackpack Brain Games has Hearts"],["Android","play","Brain Games Vol 2 includes Standard Thirteen"]]) {
+for (const [device,store] of [["iPhone","apple"],["Android","play"]]) {
   test("Thirteen offers the right app on " + device, { tag: "@game-thirteen" }, async ({browser}) => {
     const page = await browser.newPage({userAgent: device, viewport: {width: 375, height: 830}});
     await page.clock.setFixedTime(new Date("2026-12-13T18:00:00"));
@@ -115,8 +115,7 @@ for (const [device,store,app] of [["iPhone","apple","Snackpack Brain Games has H
     const card = page.locator(".brain-offer");
     await expect(card).toBeVisible();
     await expect(card.locator("[data-store]:visible")).toHaveAttribute("data-store", store);
-    await expect(card.locator("p:visible").filter({hasText: app})).toHaveCount(1);
-    await expect(card.locator("[data-store-copy]:visible")).toHaveCount(1);
+    await expect(card.locator("p:visible").filter({hasText: "Brain Games Vol 2 includes Standard Thirteen"})).toHaveCount(1);
     await page.evaluate(async () => {
       document.querySelector("#after-game").hidden = false;
       await window.SnackPack.roundComplete();

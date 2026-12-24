@@ -2,6 +2,14 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-25 — Brain Games Vol 2 on the App Store
+
+- [Brain Games Vol 2](../apps/snackpack-brain-games-vol-2/) has App Store buttons and a QR code on its page, the homepage and its arcade games. The App Store calls it Thirteen & Ludo: Brain Games. iPhone players on those games now go to the App Store.
+- The three Brain Games pages list the extra Arcade games: 15 in Vol 1, 16 in Vol 2 and 16 in Vol 3.
+- Vol 1 has 26 games on Android too, now that Nertz is there.
+- Atlas Quest, Oven to Order and Brain Games Vols 1 and 3 have a Short that loads YouTube only after a tap.
+- Seven more app pages show Apple's app banner in Safari on iPhone and iPad.
+
 ## 2026-12-24 — Peg Pop Pinball on Google Play
 
 - The [Peg Pop Pinball](../apps/peg-pop-pinball/) page has its Google Play link and QR code. The app directory, physics guide and Snackverse guide include it too.

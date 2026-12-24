@@ -23,7 +23,8 @@
       note.append(link)
     }
     store('Google Play','https://play.google.com/store/apps/details?id=com.snackpackuniverse.braingames'+(game.volume===1?'':game.volume),'store-play')
-    if (game.volume===1) store('App Store','https://apps.apple.com/us/app/snackpack-brain-games/id6837927540','store-apple')
+    const apple = {1:'snackpack-brain-games/id6837927540', 2:'thirteen-ludo-brain-games/id6850524240'}[game.volume]
+    if (apple) store('App Store','https://apps.apple.com/us/app/'+apple,'store-apple')
     document.body.append(note)
   }
   // Register after the engines so hash changes use the new game before paint.

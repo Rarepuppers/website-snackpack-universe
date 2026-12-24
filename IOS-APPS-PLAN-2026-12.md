@@ -24,7 +24,7 @@ Live on the App Store (US and Australian lookups, 25 December 2026): **17 apps**
 | SnackPack Brain Games (Vol 1) | [6837927540](https://apps.apple.com/us/app/id6837927540) | Linked |
 | Spelling & Sentence Games | [6840190050](https://apps.apple.com/us/app/id6840190050) | Linked |
 | Tabletop Hole | [6843481209](https://apps.apple.com/us/app/id6843481209) | Linked |
-| **Thirteen & Ludo: Brain Games (Vol 2)** | [6850524240](https://apps.apple.com/us/app/id6850524240) | **No Apple link anywhere on the site** |
+| **Thirteen & Ludo: Brain Games (Vol 2)** | [6850524240](https://apps.apple.com/us/app/id6850524240) | Linked |
 | Tilt Survivors | [6842694663](https://apps.apple.com/us/app/id6842694663) | Linked |
 | Tiny Tracks | [6849513149](https://apps.apple.com/us/app/id6849513149) | Linked |
 | Who's Hiding? | [6846215690](https://apps.apple.com/us/app/id6846215690) | Linked |
@@ -86,7 +86,13 @@ page changes below has been made yet.
 | New videos for all the learning apps | **Reject for now** | Costly, and there is no sign that video brings installs to those apps |
 | Show all 192 web games on the app pages | **Reject** | Most are not in the apps, so it would mislead |
 
-### P1. Do next, in one website change
+### P1. Done 25 December
+
+All eight items below are on the site. `IOS_APPS` in `play/funnel.js` is still
+kept by hand; add Vol 3 there when it goes live. The Arcade lists come from
+`scripts/build-app-catalog.mjs`: save a finished icon as
+`apps/<volume>/assets/arcade-icons/<game-id>.webp`, rerun the script, and the game
+gets its picture.
 
 1. **Brain Games Vol 2 on iOS.**
    - `data/app-catalog.json`: set `apple` to
