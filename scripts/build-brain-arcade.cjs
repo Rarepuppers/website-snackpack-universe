@@ -12,7 +12,7 @@ require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/
 const expansions=source.arcadeGames.filter(g=>g.expansion)
 for(const game of [...ports,...expansions,...web]){
   const file=path.join(root,'play/brain-games',game.id,'index.html')
-  const html=withBreadcrumbs(page(game,fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8')),
+  const html=withBreadcrumbs(page(game,fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8'),web),
     'play/brain-games/'+game.id+'/index.html')
   if(check){
     if(fs.readFileSync(file,'utf8')!==html)throw Error('Stale '+game.id)
@@ -91,7 +91,7 @@ const scope = {}
 require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'play/brain-games/arcade/catalog.js'),'utf8'), scope)
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const base = 'https://www.snackpackuniverse.com/play/brain-games/'
-const cards = [...scope.arcadeGames,...web].map(g => {
+const cards = [...scope.arcadeGames,...web.filter(g=>!g.of)].map(g => {
   const url = new URL(g.url,base)
   url.searchParams.set('browse','hub=1')
   // The painted area sits off-centre in some supplied pictures.

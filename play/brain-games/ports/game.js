@@ -23,7 +23,7 @@ const variants={
   euchre:{standard:'Standard',casual:'Casual',sharp:'Sharp'},
   battleships:{easy:'Harbor Patrol · 6 × 6',hard:'Open Sea · 8 × 8'},
   'bubble-shooter':{classic:'Classic',zen:'Zen',expert:'Expert',survival:'Survival'}
-}[id]
+}[id]||window.arcadeGames.find(g=>g.id===id).modes
 for(const [value,title] of Object.entries(variants))mode.add(new Option(title,value))
 function el(parent,tag,cls='',label=''){
   const node=document.createElement(tag)
@@ -124,10 +124,10 @@ function card(row,rank,suit,act,extra=''){
 }
 const ui={table,stats,moves,status,play,later,finish,draw,pause,el,button,action,card,portrait,save}
 async function init(){
-  const layout=expansion?'expansion':['sevens','durak'].includes(id)?'shedding':id
+  const layout=window.arcadeGames.find(g=>g.id===id)?.layout||(expansion?'expansion':['sevens','durak'].includes(id)?'shedding':id)
   const [rules,view]=await Promise.all([import('./'+id+'.js'),import('./'+layout+'-view.js')])
   game=view.create(ui,rules)
-  if(['president','sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
+  if(window.arcadeGames.find(g=>g.id===id)?.cards||['president','sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
     const faces=button($('details'),'Card faces · '+(characters?'SnackPack':'Classic'),()=>{
       characters=!characters
       try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}

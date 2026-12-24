@@ -407,6 +407,10 @@ jobs:
           node tests/arcade/unified.cjs
           node tests/arcade/ports.cjs
           node tests/arcade/expansion.cjs
+          node tests/arcade/classic-pages.cjs
+          node tests/arcade/president.cjs
+          node tests/arcade/more-games-rules.mjs
+          node tests/arcade/more-games.cjs
       - name: Run affected browser checks
         env:
           SCOPE: ${{ needs.changes.outputs.visual }}

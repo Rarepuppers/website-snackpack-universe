@@ -2,7 +2,8 @@ import {describe,readTallies,tally} from './record.js'
 // The app and browser render the same legal actions and positions.
 const id=document.body.dataset.game
 const recordKey='sp.port.'+id+'.record.v1'
-const keeps=['yukon-solitaire','cribbage'].includes(id)
+const keeps=['yukon-solitaire','russian-solitaire','cribbage'].includes(id)
+const rule=id==='russian-solitaire'?'yukon-solitaire':id
 function records(){
   try{return readTallies(localStorage.getItem(recordKey))}catch{return {}}
 }
@@ -12,7 +13,7 @@ export function create({el,table,moves,stats,status,play,later,finish,button,car
     const end=keeps&&engine.view(next,()=>{}).end
     if(end){
       const all=records()
-      all[next.mode]=tally(id,next.mode,all[next.mode],next,end)
+      all[next.mode]=tally(rule,next.mode,all[next.mode],next,end)
       try{localStorage.setItem(recordKey,JSON.stringify(all))}catch{}
     }
     play(next,human)
@@ -48,7 +49,7 @@ export function create({el,table,moves,stats,status,play,later,finish,button,car
     })
     if(scene.end){
       finish(scene.end)
-      const results=keeps&&describe(id,records()[state.mode])
+      const results=keeps&&describe(rule,records()[state.mode])
       if(results)el(status,'small','results',results)
       return
     }

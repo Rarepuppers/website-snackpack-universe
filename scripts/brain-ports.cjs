@@ -15,10 +15,19 @@ const ports=[
   image:'../../apps/snackpack-brain-games'+(volume===1?'':'-vol-'+volume)+'/assets/game-icons/'+id+(id==='speed'?'.png':'.webp')
 }))
 const {about}=require('./classic-pages.cjs')
-function page(g,link){
+// Other ways to play the same game, on both the parent page and each mode.
+function ways(id,web){
+  const parent=web.find(g=>g.id===id)?.of||id
+  const links=web.filter(g=>g.of===parent&&g.id!==id).map(g=>[g.id,g.name])
+  if(parent!==id)links.unshift([parent,parentNames[parent]])
+  return links.length?`<nav class="ways" aria-label="More ways to play"><b>More ways to play</b> ${links.map(([url,name])=>`<a href="../${url}/">${name}</a>`).join(' · ')}</nav>`:''
+}
+const parentNames={dominoes:'Dominoes','crazy-eights':'Crazy Eights',mancala:'Mancala','ultimate-tic-tac-toe':'Ultimate Tic-Tac-Toe','yukon-solitaire':'Yukon Solitaire',
+  battleships:'Battleships puzzle','bulls-and-cows':'Bulls and Cows',scopa:'Scopa',speed:'Speed',cribbage:'Cribbage',canasta:'Canasta'}
+function page(g,link,web=[]){
   const full=(g.search||g.name)+(g.also?' ('+g.also+')':'')
   const url='https://www.snackpackuniverse.com/play/brain-games/'+g.url
-  const extra=g.web?'<script>window.arcadeGames.push('+JSON.stringify({id:g.id,name:g.name})+')</script>':''
+  const extra=g.web?'<script>window.arcadeGames.push('+JSON.stringify({id:g.id,name:g.name,...(g.modes?{modes:g.modes,layout:g.layout||'kit',cards:g.cards}:{})})+(g.of?','+JSON.stringify({id:g.of,name:parentNames[g.of]}):'')+')</script>':''
   const back=g.web?'/play/?back=1#games':'../arcade/'
   const related=g.web?'<a href="/play/">Browse all games</a>':`<a href="../arcade/?vol=${g.volume}">More Vol ${g.volume} games</a>`
   return `<!doctype html>
@@ -31,10 +40,10 @@ function page(g,link){
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'VideoGame',name:g.name,...(g.also?{alternateName:g.also}:{}),url,description:g.description,isAccessibleForFree:true,gamePlatform:'Web browser'})}</script>
 <script src="../arcade/catalog.js"></script>${extra}<script src="../arcade/library.js"></script>
 <script src="../../game-events.js"></script>
-${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.about?'<link rel="stylesheet" href="../arcade/about.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}</head><body data-game="${g.id}" style="--accent:${g.tint}">
+${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.modes?'<link rel="stylesheet" href="../ports/kit.css">':''}${g.about?'<link rel="stylesheet" href="../arcade/about.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}</head><body data-game="${g.id}" style="--accent:${g.tint}">
 <main>
 <header><a class="arcade-return" href="${back}">‹ All games</a><span>${g.web?'SnackPack Arcade':'Brain Games · Vol '+g.volume}</span></header>
-<script>${link}</script>${g.web?'<script>arcadeLibrary.remember(document.body.dataset.game)</script>':'<script src="../arcade/return.js"></script>'}
+<script>${link}</script>${g.web?'<script>arcadeLibrary.remember('+(g.of?JSON.stringify(g.of):'document.body.dataset.game')+')</script>':'<script src="../arcade/return.js"></script>'}
 <div class="heading"><img src="../${g.image}" alt="" width="48" height="48"><h1>${g.name}</h1><button id="new" disabled>New game</button></div>
 <details><summary>How to play</summary><p>${g.rules}</p></details>
 <section aria-label="${g.name} game">
@@ -42,8 +51,8 @@ ${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.about?'<
 <div id="status" role="status">Loading game…</div><div id="moves"></div>
 </section>
 <dialog><form method="dialog"><h2>New ${g.name} game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
-${g.about?about({...g,title:g.name}):''}<footer>${related}<a href="/privacy/arcade/">Privacy</a></footer>
+${ways(g.id,web)}${g.about?about({...g,title:g.name}):''}<footer>${related}<a href="/privacy/arcade/">Privacy</a></footer>
 </main><script type="module" src="../ports/game.js"></script></body></html>
 `
 }
-module.exports={ports,page}
+module.exports={ports,page,ways}

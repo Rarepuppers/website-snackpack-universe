@@ -1,0 +1,12 @@
+# Website-only games and modes · scorecard
+
+24 December 2026. One card for the games in [scripts/more-games.cjs](../../scripts/more-games.cjs), which share one table, one test and one source of page text. The [plan](../../docs/MORE-GAMES-PLAN-2026-12.md) has the rules version, computer opponent and special cases for each.
+
+- **Names:** traditional names only. No trademark clearance claim. Battleship, Mastermind and Uno are brand names and are not used.
+- **Demand:** no independent search-volume claim. Our Search Console shows no searches for these games yet. Established browser versions exist for all of them.
+- **Source and tests:** original rules in `play/brain-games/ports/`. `tests/arcade/more-games-rules.mjs` plays many computer games of each mode and checks special cases. `tests/arcade/more-games.cjs` plays each mode through the page at phone size and checks saving, finishing and layout.
+- **Risks:** phone fit with large hands, long rules and computer strength. Difficult games say so on the page.
+- **Art:** shared cards, tiles, felt and portraits. Tiles are 144px and drawn from our own game pieces. No separate social picture.
+- **Fit:** free, no ads, no sign-in, saves on the device. No daily mode, because random deals are the point.
+- **Counting:** a mode of another game has its own page but no tile, and does not add to the game count.
+- **Measure:** starts, finishes and repeat play after two full weeks. Drop the tile, not the page, for any game nobody starts.

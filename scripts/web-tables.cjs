@@ -7,6 +7,7 @@ const more={
     'Hold a two or an ace to win the lead just before you go out.',
     'With two sets left, lead the stronger one. If nobody beats it, the other goes out next.']},
 }
+const kit=require('./more-games.cjs').map(g=>({url:g.id+'/',image:'table-art/'+(g.art||g.id)+'.png',web:true,...g}))
 module.exports=[
   ['president','President','#0f5f55','Play higher, go out first and become President.',
    'Race Panda, Beakon and Honey to empty your hand. Threes are lowest, then up to king, ace and two. Lead one card or a set of the same rank. Everyone else must play the same number of cards in a higher rank, or pass. A pass sits out until the trick ends. The last player to play leads next. The three of clubs decides who leads the first round. First out is President, then Vice President, Citizen and Last place, for 3, 2, 1 and 0 points. In a five round match, the last player gives the President their two best cards and gets two back. The Citizen and Vice President swap one. The President leads the next round. Daifugo adds two Japanese rules. Eights end the trick at once and you lead again. Four of a kind starts a revolution that turns the ranking upside down until another four or the end of the round.'],
@@ -28,4 +29,4 @@ module.exports=[
    'Empty your hand before Panda and Beakon. Choose a glowing tile, then a train with the matching end. You may play on your own train, the shared Mexican Train or any open train. A double requires another play on that train, even from the next player if you pass. A final double wins immediately. When blocked, draw once and play the new tile if possible. Passing opens your train until you play on it. With an empty yard, three consecutive passes end the round and fewest pips wins. Choose double six or double nine under New game.'],
   ['hex','Hex','#224f95','Connect opposite edges before your rival does.',
    'Coral circles go first and connect the top and bottom red edges. Blue diamonds connect the left and right blue edges. Choose any empty hexagon. Pieces stay in place. Link neighbours that share a side. The first continuous path between your edges wins. New game offers a larger board or two players sharing one device. This quick version has no swap move.']
-].map(([id,name,tint,description,rules])=>({id,name,tint,description,rules,url:id+'/',image:'table-art/'+id+'.png',web:true,...more[id]}))
+].map(([id,name,tint,description,rules])=>({id,name,tint,description,rules,url:id+'/',image:'table-art/'+id+'.png',web:true,...more[id]})).concat(kit)

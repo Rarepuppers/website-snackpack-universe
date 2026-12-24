@@ -2,6 +2,10 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — New ways to play seven games
+
+- [Tic-Tac-Toe](../play/brain-games/tic-tac-toe/), [Fives and Threes](../play/brain-games/fives-and-threes/), [Russian Solitaire](../play/brain-games/russian-solitaire/), [Sea Battle](../play/brain-games/sea-battle/), [Switch](../play/brain-games/switch/) with Dirty Sevens, [Colour Code](../play/brain-games/colour-code/) and [Escoba](../play/brain-games/escoba/) are free modes with their own pages. Each parent game links to its modes. The game count stays at 128.
+
 ## 2026-12-24 — President and eight classics with their own pages
 
 - [President](../play/brain-games/president/) is new: four players, one quick round, a five round match with card swaps, or Daifugo rules where eights end the trick and four of a kind turns the ranking over.
