@@ -461,6 +461,10 @@ a {
 .home-ios-store img { display: block; }
 /* The Google Play artwork has its own clear space; line its edge up with the text. */
 .home-ios-store .store-badge--google-play { margin-left: -8px; }
+/* On a phone, four apps are enough. "See all apps" has the rest. */
+@media (max-width: 700px) {
+  .home-ios-grid > li:nth-child(n+5) { display: none; }
+}
 .home-ios-note { margin: 16px 0 0; color: var(--muted); font-size: 0.95rem; }
 
 @media (prefers-reduced-motion: reduce) {

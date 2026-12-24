@@ -2,6 +2,11 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-25 — Shorter pages with fewer labels
+
+- On phones, the homepage shows four apps from each store. "See all apps" opens the full list for that store.
+- The small green labels above headings are gone from the homepage and app pages where they repeated the heading or the store buttons. Book levels, seasons, "Coming soon" and the World Cup archive label stay.
+
 ## 2026-12-25 — Brain Games Vol 2 on the App Store
 
 - [Brain Games Vol 2](../apps/snackpack-brain-games-vol-2/) has App Store buttons and a QR code on its page, the homepage and its arcade games. The App Store calls it Thirteen & Ludo: Brain Games. iPhone players on those games now go to the App Store.
