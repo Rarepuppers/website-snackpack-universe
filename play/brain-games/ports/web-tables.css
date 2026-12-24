@@ -164,3 +164,21 @@
  .sevens .shed-hand .card{width:17cqw;font-size:5cqw}
  .sevens .shed-hand{gap:3cqw 1.6cqw}
 }
+/* President */
+#table.president{background:linear-gradient(#0b3d36a8,#082d3ad6),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+.pr-idle{opacity:.62}
+.pr-trick{display:flex;align-items:center;justify-content:center;gap:1.6cqw;min-height:27cqw;position:relative}
+.pr-trick .card{border:0;width:17cqw;font-size:5.6cqw}
+.pr-by,.pr-empty,.pr-title{font-weight:750;color:#ffe7a8}
+.pr-by{margin-left:2cqw}
+.pr-flip{background:#7e2f63;border-radius:99px;padding:6px 12px;margin:0 auto 8px;width:fit-content;font-weight:700;font-size:min(3.8cqw,15px)}
+.president .shed-hand{gap:2.4cqw 1.6cqw;padding-top:5px}
+.president .shed-hand .card{width:12.4cqw;font-size:4.8cqw}
+.president .shed-hand .card.chosen{outline:3px solid #ffcf62;translate:0 -7px}
+.pr-title{font-size:1.2rem;margin:4px 0 10px}
+.pr-standings{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pr-standings li{display:flex;align-items:center;gap:10px;background:#04262d8f;border-radius:14px;padding:8px 12px;text-align:left}
+.pr-standings .pr-you{outline:2px solid #ffcf62}
+.pr-standings b{flex:1}
+.pr-points{min-width:52px;text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.president .shed-hand .card{width:12.8cqw}}

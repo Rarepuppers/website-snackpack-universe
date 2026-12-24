@@ -1,12 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-only="dominoes">
+<head>
 <meta charset="utf-8">
+<base href="../dominoes/">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<title>Play Dominoes online for free | SnackPack Arcade</title>
+<meta name="description" content="Play Dominoes online for free against the computer. Draw or Block rules, one hand or a race to 50, and no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/dominoes/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Dominoes","url":"https://www.snackpackuniverse.com/play/brain-games/dominoes/","description":"Play Dominoes online for free against the computer. Draw or Block rules, one hand or a race to 50, and no ads or sign-in.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
 <script src="../arcade/catalog.js"></script>
 <script src="../arcade/library.js"></script>
 <script src="../../game-events.js"></script>
-<title>Dominoes · SnackPack</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:780px;padding:clamp(10px,3vw,24px);background:#fff9ed;color:#282033;font:16px/1.45 system-ui,sans-serif}
 header,.row,#ends{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
@@ -52,6 +56,36 @@ footer+p{font-size:14px;color:#695745}
 <link rel="stylesheet" href="../table-art/presentation.css">
 <script src="../table-art/catalog.js"></script>
 <script src="../table-art/presentation.js"></script>
+<link rel="stylesheet" href="../arcade/about.css">
+<!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Dominoes online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/dominoes/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body>
 <main>
 <header><div><small><a class="arcade-return" href="../arcade/index.html">‹ All games</a></small><h1>Dominoes</h1></div><b id="goal"></b></header>
 <script>
@@ -88,6 +122,15 @@ footer+p{font-size:14px;color:#695745}
 <button id="restart">New match</button>
 </footer>
 <p>Settings apply to your next match. <span id="save-note"></span></p>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Dominoes</h2>
+<p>Play classic two-hand Dominoes against the computer. Pick Draw or Block rules, then play one hand or race to 50 points.</p>
+<h3>Tips</h3>
+<ul><li>Play heavy tiles early. The dots left in your hand score for the other player.</li><li>Doubles fit only one number, so place them when you can.</li><li>Keep a mix of numbers in your hand to leave yourself more choices.</li><li>When your rival draws or passes, remember the open numbers. They probably do not have them.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+<p><a href="/privacy/arcade/">Privacy</a></p>
+</section>
 </main>
 <script src="rules.js"></script>
 <script>
@@ -242,4 +285,4 @@ if(game){
   render();
 }else restart();
 </script>
-</html>
+</body></html>

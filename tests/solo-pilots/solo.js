@@ -2,7 +2,8 @@
 const $ = (id) => document.getElementById(id)
 let key, pack, save, storage, hint, confirming
 function load() {
-  const id = location.hash.slice(1)
+  const only = document.documentElement.dataset.only
+  const id = only || location.hash.slice(1)
   key = Object.hasOwn(boards, id) ? id : 'peg-solitaire'
   pack = boards[key]
   storage = 'snackpack.solo.' + key + '.v1'
@@ -68,7 +69,7 @@ function render() {
   board.style.setProperty('--n', s.n)
   board.style.setProperty('--base', s.info.base)
   board.setAttribute('aria-label', s.info.name)
-  document.title = s.info.name + ' · SnackPack'
+  if (!document.documentElement.dataset.only) document.title = s.info.name + ' · SnackPack'
   document.querySelector('h1').textContent = s.info.name
   $('rule').textContent = s.info.rule
   $('level').textContent = s.label + (save.cleared.includes(save.level) ? ' ✓' : '')

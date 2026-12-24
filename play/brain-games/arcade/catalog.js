@@ -866,6 +866,8 @@ globalThis.arcadeGames=[
   }
 ];
 
+for(const [id,url] of Object.entries({"gin-rummy":"gin-rummy/","mancala":"mancala/","dots-and-boxes":"dots-and-boxes/","crazy-eights":"crazy-eights/","gomoku":"five-in-a-row/","morris":"nine-mens-morris/","dominoes":"dominoes/","peg-solitaire":"peg-solitaire/"}))globalThis.arcadeGames.find(g=>g.id===id).url=url
+
 globalThis.arcadeGames.push(...[
   {
     "id": "ludo",

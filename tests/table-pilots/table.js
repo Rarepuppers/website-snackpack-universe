@@ -56,7 +56,8 @@ function start(){
 }
 function openGame(){
   instructions.open=false
-  kind=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'gin'
+  const chosen=document.documentElement.dataset.only||location.hash.slice(1)
+  kind=Object.hasOwn(titles,chosen)?chosen:'gin'
   document.body.className=kind
   document.querySelector('h1').textContent=titles[kind]
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+kind))

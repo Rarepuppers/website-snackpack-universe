@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-only="eights">
+<head>
+<meta charset="utf-8">
+<base href="../classics/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Crazy Eights online for free | SnackPack Arcade</title>
+<meta name="description" content="Play Crazy Eights online for free with one, two or three computer players. Match suits, call a new suit and no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/crazy-eights/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Crazy Eights","url":"https://www.snackpackuniverse.com/play/brain-games/crazy-eights/","description":"Play Crazy Eights online for free with one, two or three computer players. Match suits, call a new suit and no ads or sign-in.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script>
+<script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../table/table.css">
+<link rel="stylesheet" href="classic.css">
+<link rel="stylesheet" href="../table-art/presentation.css">
+<script src="../table-art/catalog.js"></script>
+<script src="../table-art/presentation.js"></script>
+<link rel="stylesheet" href="../arcade/about.css">
+<!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Crazy Eights online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/crazy-eights/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body>
+<main>
+<header><a class="arcade-return" href="../arcade/index.html">‹ All games</a><span>SnackPack</span></header>
+<script>
+'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script>
+<script src="../arcade/return.js"></script>
+<div class="row"><h1>Crazy Eights</h1><button id="new">New game</button></div>
+<dialog><form method="dialog">
+<h2>Replace this game?</h2>
+<label>Choose <select></select></label>
+<div class="row"><button value="cancel">Cancel</button><button value="start" class="primary">Start</button></div>
+</form></dialog>
+<div class="row" id="score"></div>
+<section id="board"></section>
+<p role="status" id="status"></p>
+<div id="actions"></div>
+<details><summary>How to play</summary><p></p></details>
+<small id="save"></small>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Crazy Eights</h2>
+<p>Crazy Eights is a quick matching game for the whole family. Choose two, three or four players at the table. The computer plays the other hands.</p>
+<h3>Tips</h3>
+<ul><li>Save an eight until you are stuck. It can be played on anything.</li><li>When you call a suit, choose the one you hold most of.</li><li>Change suit when a rival is down to one or two cards.</li><li>If two cards fit, play from your longest suit so you keep more ways to match next turn.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+<p><a href="/privacy/arcade/">Privacy</a></p>
+</section>
+</main>
+<script src="rules.js"></script>
+<script src="classic.js"></script>
+</body></html>

@@ -6,6 +6,7 @@ const { withBreadcrumbs } = require('./lib/breadcrumbs.mjs')
 const check = process.argv.includes('--check')
 const {ports,page}=require('./brain-ports.cjs')
 const web=require('./web-tables.cjs')
+const classic=require('./classic-pages.cjs')
 const source={}
 require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/catalog.js'),'utf8'),source)
 const expansions=source.arcadeGames.filter(g=>g.expansion)
@@ -31,6 +32,8 @@ function release(text, folder, file) {
     .replaceAll(' · Private preview','').replaceAll('SnackPack · Private','SnackPack')
     .replaceAll('SnackPack preview','SnackPack').replaceAll('PRIVATE PREVIEW','BRAIN GAMES')
   if(folder==='arcade' && file==='catalog.js'){
+    // Games with their own page are linked there instead of the shared one.
+    text+='\nfor(const [id,url] of Object.entries('+JSON.stringify(Object.fromEntries(classic.pages.map(p=>[p.id,p.slug+'/'])))+'))globalThis.arcadeGames.find(g=>g.id===id).url=url\n'
     text+='\nglobalThis.arcadeGames.push(...'+JSON.stringify(ports.map(({rules,...g})=>g),null,2)+')\n'
   }
   if(file === 'index.html') {
@@ -61,7 +64,21 @@ for (const [dir,out] of Object.entries(folders)) {
     if (!/\.(js|css|png|webp|html)$/.test(name)) continue
     const file = path.join(dest,name)
     const raw = fs.readFileSync(path.join(src,name))
-    const bytes = /\.(png|webp)$/.test(name) ? raw : Buffer.from(release(raw.toString(),dir,name))
+    const text = /\.(png|webp)$/.test(name) ? null : release(raw.toString(),dir,name)
+    if (text !== null && name === 'index.html') {
+      // Dominoes has its folder to itself, so its page replaces the shared one below.
+      for (const p of classic.pages.filter(p => p.folder === out && p.slug !== out)) {
+        const own = path.join(root,'play/brain-games',p.slug,'index.html')
+        const html = classic.page(p,text,withBreadcrumbs)
+        if (check) {
+          if (fs.readFileSync(own,'utf8') !== html) throw Error('Stale '+p.slug)
+        } else {
+          fs.mkdirSync(path.dirname(own),{recursive:true})
+          fs.writeFileSync(own,html)
+        }
+      }
+    }
+    const bytes = text === null ? raw : Buffer.from(name === 'index.html' ? classic.build(text,out,withBreadcrumbs) : text)
     if (check) {
       if(!fs.readFileSync(file).equals(bytes)) throw Error('Stale release file '+file)
     } else fs.writeFileSync(file,bytes)

@@ -25,13 +25,18 @@ They use the same web shell but stay out of the volume catalogue. Run
 `node tests/arcade/web-tables-two.cjs` for Batch 2 and
 `node tests/arcade/web-tables-three.cjs` for Batch 3.
 
+Eight classics from the shared pages also have their own. Titles, descriptions and
+tips are in `scripts/classic-pages.cjs`, and the build writes each page from its
+shared source. Run `node tests/arcade/classic-pages.cjs` for the pages, old links
+and saves, and `node tests/arcade/president.cjs` for President.
+
 ## Before merging
 
 - Run `node tests/arcade/expansion.cjs` for the six new boards. Yukon uses a
   saved endgame for the final move. The other five play through via controls.
 
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 127 links.
+  `node tests/arcade/unified.cjs` for all 128 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.

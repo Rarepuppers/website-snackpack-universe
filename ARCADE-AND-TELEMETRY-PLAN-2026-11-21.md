@@ -6,7 +6,7 @@ The December baseline covered 54 games and 30 daily challenges. Keep free play, 
 
 ## Live catalog and next review
 
-The [main grid](play/index.html) lists 127 games. Its [volume browser](play/brain-games/arcade/index.html) holds the shared games and ports. Count each destination once. Keep Koi-Koi hidden.
+The [main grid](play/index.html) lists 128 games. Its [volume browser](play/brain-games/arcade/index.html) holds the shared games and ports. Count each destination once. Keep Koi-Koi hidden.
 
 [Completed discovery and game rollout](docs/archive/ARCADE-phases-1-3-2026-12-22.md) · [Generation and release checks](tests/arcade/RELEASE.md) · [Arcade privacy](privacy/arcade/index.html)
 
@@ -39,7 +39,7 @@ The website part is finished: 52 games share the toolbar, settings, larger board
 | Only if Thirteen rooms are used at the January read | Friends online in Hearts or Spades |
 | Only once tips are regular | Let Stripe confirm a tip to a signed-in profile so that player is never asked again. Needs a privacy page update |
 
-**More games from their list.** Checked 23 December: they list 249, we list 127. Every classic with clear demand is already here or in progress. Codex has Briscola, 15 Puzzle, Fox and Geese, Word Ladder, Aces Up and Pig on a branch. Do not chase the total. Between 23 November and 20 December, Thirteen, Rummy 500 and 2048 brought 139 of the 164 search clicks to `/play/`. If the January read supports more, start with their relatives, one at a time: President, then Canasta. Leave out casino and betting games, party games that need a group, and their own invented games.
+**More games from their list.** Checked 24 December: they list 252 and 56 match ours. Mark chose to start now instead of after the January read. President is built, and Gin Rummy, Mancala, Dots & Boxes, Crazy Eights, Five in a Row, Nine Men’s Morris, Dominoes and Peg Solitaire have their own pages for search. The [detailed plan](docs/MORE-GAMES-PLAN-2026-12.md) covers Canasta, the 13 modes and the 9 later games. Codex has Briscola, 15 Puzzle, Fox and Geese, Word Ladder, Aces Up and Pig finished on an unreleased local branch. Do not chase the total. Leave out casino and betting games, party games that need a group, and their own invented games. The January read now includes a game added on 24 December, so report President separately.
 
 ## Priorities after measurement
 
