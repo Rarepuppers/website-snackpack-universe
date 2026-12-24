@@ -1,5 +1,7 @@
 # More games plan · 24 December 2026
 
+Finished and archived on 24 December. Open work is in the [arcade plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md).
+
 Mark asked for a detailed plan for the 24 games picked from [My Game Closet's list](https://mygamecloset.com/): 2 new games, 13 modes and 9 for later. We build traditional rules with our own code, art and words. On 24 December he approved building and publishing all of it, so the waiting steps below no longer apply.
 
 ## Where we are
@@ -44,13 +46,13 @@ Build one step at a time. Stop after any step whose games find no players.
 - **Same look.** Slim title bar, one row of controls, pieces that glide, no motion when the player has asked for less. Use the shared deck, felt and court cards.
 - **Saves.** Every mode saves to its own key and never touches the parent game's save.
 - **Names.** Use traditional names. Avoid Battleship, Mastermind, Uno and other brand names in titles, addresses and artwork.
-- **Finished means:** rules tests for each special case, 100 or more full computer games without a stall or lost card, a full game through the page's own buttons, reload and resume, layout at 320, 390 and 1280 px, a finished [scorecard](../play/NEW-GAME-SCORECARD.md), release notes and a live check.
+- **Finished means:** rules tests for each special case, 100 or more full computer games without a stall or lost card, a full game through the page's own buttons, reload and resume, layout at 320, 390 and 1280 px, a finished [scorecard](../../play/NEW-GAME-SCORECARD.md), release notes and a live check.
 
 ## New games
 
 ### President · done
 
-Four players. One round, five rounds with card swaps, or Daifugo rules. [Play](../play/brain-games/president/) · [Scorecard](../play/brain-games/president/SCORECARD.md)
+Four players. One round, five rounds with card swaps, or Daifugo rules. [Play](../../play/brain-games/president/) · [Scorecard](../../play/brain-games/president/SCORECARD.md)
 
 If it does well: add a harder computer player, then a joker option.
 
@@ -175,4 +177,4 @@ Casino and betting games, party games that need a group, their own inventions an
 
 ## Second round
 
-Mark asked for the remaining traditional games on 24 December. 53 pages were built: 47 games and six modes, listed in the [release notes](RELEASE-NOTES.md). Not built: Carrom, Swoop, Double Solitaire and group activities such as Spoons and Rock Paper Scissors. 15 Puzzle, Aces Up, Briscola, Fox and Geese, Pig and Word Ladder were built in separate work.
+Mark asked for the remaining traditional games on 24 December. 53 pages were built: 47 games and six modes, listed in the [release notes](../RELEASE-NOTES.md). Not built: Carrom, Swoop, Double Solitaire and group activities such as Spoons and Rock Paper Scissors. 15 Puzzle, Aces Up, Briscola, Fox and Geese, Pig and Word Ladder were built in separate work.

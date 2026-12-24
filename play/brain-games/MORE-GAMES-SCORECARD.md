@@ -1,6 +1,6 @@
 # Website-only games and modes · scorecard
 
-24 December 2026. One card for the games in [scripts/more-games.cjs](../../scripts/more-games.cjs), which share one table, one test and one source of page text. The [plan](../../docs/MORE-GAMES-PLAN-2026-12.md) has the rules version, computer opponent and special cases for each.
+24 December 2026. One card for the games in [scripts/more-games.cjs](../../scripts/more-games.cjs), which share one table, one test and one source of page text. The [plan](../../docs/archive/MORE-GAMES-2026-12-24.md) has the rules version, computer opponent and special cases for each.
 
 - **Names:** traditional names only. No trademark clearance claim. Battleship, Mastermind and Uno are brand names and are not used.
 - **Demand:** no independent search-volume claim. Our Search Console shows no searches for these games yet. Established browser versions exist for all of them.
