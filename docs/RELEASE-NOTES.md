@@ -2,6 +2,12 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — Peg Pop Pinball on Google Play
+
+- The [Peg Pop Pinball](../apps/peg-pop-pinball/) page has its Google Play link and QR code. The app directory, physics guide and Snackverse guide include it too.
+- The [browser game](../play/labs/peg-pop-pinball/) is now on Play. The game count is now 192.
+- When Apple releases the iPhone and iPad version, add its link to `data/app-catalog.json`, add its QR code and remove the "on its way" line.
+
 ## 2026-12-24 — Lilyhook Bay 1.3 and Zoo World 1.18
 
 - The [Lilyhook Bay](../play/lilyhook-bay/) browser game has the rebuilt decorations and Make room for a full tank. The product, support and privacy pages match 1.3.0, which is public on both stores.

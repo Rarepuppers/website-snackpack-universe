@@ -33,14 +33,14 @@
 - [Pawsitive Dose](https://www.snackpackuniverse.com/apps/pawsitive-dose/) (Google Play). Enjoy cute animal photos, positive quotes and animal facts twice a day. Save seven favourites for a letter from Pip. Free on Android. No ads or subscriptions.
 - [Lilyhook Bay: Cozy Fishing](https://www.snackpackuniverse.com/apps/lilyhook-bay/) (Google Play and App Store). Catch a Lily Koi, fill your fishing journal and decorate a home for your favourites. Play Lily Pond free with no ads or subscriptions. Keep five favourites in the Round Bowl. Find all ten Lily Pond species to earn the eight-fish Large Bowl for free.
 - [Tiny Tracks](https://www.snackpackuniverse.com/apps/tiny-tracks/) (Google Play and App Store). Build a wooden railway across islands, bridge gaps and deliver apples in Tiny Tracks. Play 12 offline 3D train puzzles free with no ads or subscriptions.
-- [Peg Pop Pinball](https://www.snackpackuniverse.com/apps/peg-pop-pinball/) (Coming soon). Aim for gold, save the ball with a flipper and land in the ×5 basket. Play 12 free offline pinball stages with no ads. Coming to iPhone, iPad and Android.
+- [Peg Pop Pinball](https://www.snackpackuniverse.com/apps/peg-pop-pinball/) (Google Play). Aim for gold, save the ball with a flipper and land in the ×5 basket. Play 12 pinball stages free, even offline. No ads or subscriptions.
 - [Scribble Parade](https://www.snackpackuniverse.com/apps/scribble-parade/) (Coming soon). Colour a pal and bring it to life at a 3D picnic. Coming to iPhone, iPad and Android.
 - [Brasshawk](https://www.snackpackuniverse.com/apps/brasshawk/) (Coming soon). Shoot a drill, rockets or a bomb bay off an enemy plane, catch it and bolt it onto yours. 8 free missions, offline, no ads. Coming to iPhone, iPad and Android.
 
 ## SnackPack staff picks
 
 - [Cargo hauling or kart racing?](https://www.snackpackuniverse.com/guides/cargo-hauling-and-racing-games/) — Snack Haul, Snack Karts, Good Luck Parking
-- [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Snack Stacker, Neat Pack
+- [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Snack Stacker, Neat Pack, Peg Pop Pinball
 - [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors, Atlas Quest Offline, Little Jar Worlds, Lilyhook Bay: Cozy Fishing, Tiny Tracks
 - [Which offline Brain Games volume should I try?](https://www.snackpackuniverse.com/guides/offline-brain-games/) — Brain Games Vol 1, Brain Games Vol 2, Brain Games Vol 3
 - [Alphabet and counting apps for early learners](https://www.snackpackuniverse.com/guides/alphabet-and-counting-apps/) — SnackPack ABC, SnackPack 123, Sentences & Spelling
@@ -77,7 +77,7 @@
 
 [Atlas Quest](https://www.snackpackuniverse.com/atlas-quest/) is SnackPack Studios' free, ad-free world geography game. It uses an interactive physical and political globe for country, capital, flag, border, landmark and sourced world-fact challenges. It requires no account, keeps learning progress on the device, supports export and import, and can be installed for offline play. The linked page contains the permanent Atlas Quest FAQ, privacy, support and troubleshooting information; the game itself is at https://atlas.snackpackuniverse.com/.
 
-191 classic games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. A taster for the Brain Games apps above. Selected highlights:
+192 classic games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. A taster for the Brain Games apps above. Selected highlights:
 
 - [Play Sudoku](https://www.snackpackuniverse.com/play/sudoku/): Free browser Sudoku with Easy/Medium/Hard/Expert puzzles (unique solutions), pencil notes, hints and mistake checking that never ends your game. Includes rules, strategy, and history.
 - [Play Solitaire](https://www.snackpackuniverse.com/play/solitaire/): Free browser Klondike Solitaire with Draw 1 and Draw 3 modes, click-to-move, undo, timer and move counter. Includes rules, strategy, and history.

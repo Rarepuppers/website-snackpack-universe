@@ -1,6 +1,6 @@
 # Peg Pop Pinball · cabinet review
 
-Unlisted lab (`noindex`, no hub or sitemap entry). The same files ship inside the iOS and Android app (`apps/peg-pop-pinball/` in the monorepo bundles a pinned commit of this folder). The plan and the Codex art handover live in the monorepo at `apps/peg-pop-pinball/docs/`.
+Listed on the Arcade and linked from the mobile app page. The same files ship inside the iOS and Android app (`apps/peg-pop-pinball/` in the monorepo bundles a pinned commit of this folder). The plan and the Codex art handover live in the monorepo at `apps/peg-pop-pinball/docs/`.
 
 - Play: `/play/labs/peg-pop-pinball/`. Add `?all` to open every stage, `?stage=hh-12` (or `practice`, `daily`) to jump in, `?fps` for a frame counter, `?q=low` to turn off shadows.
 - The lab includes Full Game. Normal progression still applies unless you use the all-stages preview. In the app, `window.PegPopHost` carries the save, Full Game ownership, haptics, the privacy link, purchases and clip sharing.
