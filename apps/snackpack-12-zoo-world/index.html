@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SnackPack Zoo World | SnackPack Studios</title>
-<meta name="description" content="Animal learning app · Hear animal calls and take on Keeper Adventures. Meet 39 animals across four areas and try five adventures. No ads.">
+<meta name="description" content="Animal learning app · Match calls to photos and follow a wildlife trail. Meet 24 animals free and earn four more in the Field Journal. No ads.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/apps/snackpack-12-zoo-world/">
 <script type="application/ld+json">
 {
@@ -12,7 +12,7 @@
   "name": "SnackPack Zoo World",
   "applicationCategory": "EducationalApplication",
   "operatingSystem": "Android",
-  "description": "SnackPack Zoo World is live on Google Play. Explore 68 animals across 7 zones with real photos, selected animal recordings, 13 Keeper Adventures, 11 mini-games, 17 story books, and conservation profiles.",
+  "description": "SnackPack Zoo World is live on Google Play. Explore 174 animals across 14 habitats with real photos, selected animal recordings, 17 Keeper Adventures, 17 games, 24 books, and conservation profiles.",
   "url": "https://play.google.com/store/apps/details?id=com.snackpackuniverse.zooworld",
   "downloadUrl": "https://play.google.com/store/apps/details?id=com.snackpackuniverse.zooworld",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
@@ -20,7 +20,7 @@
 }
 </script><link rel="icon" type="image/png" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
 <meta property="og:title" content="SnackPack Zoo World | SnackPack Studios">
-<meta property="og:description" content="Animal learning app · Hear animal calls and take on Keeper Adventures. Meet 39 animals across four areas and try five adventures. No ads.">
+<meta property="og:description" content="Animal learning app · Match calls to photos and follow a wildlife trail. Meet 24 animals free and earn four more in the Field Journal. No ads.">
 <meta property="og:image" content="https://www.snackpackuniverse.com/apps/snackpack-12-zoo-world/assets/feature-graphic-1024-500.webp">
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/snackpack-12-zoo-world/">
 <meta property="og:type" content="website">
@@ -87,6 +87,12 @@
 <!-- /theme:generated -->
 <link rel="stylesheet" href="/apps/catalog.css">
 <script defer src="/apps/store-events.js"></script>
+<style>
+.shot-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.shot-strip figure { width: 100%; max-width: 236px; justify-self: center; }
+@media (min-width: 640px) { .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1120px) { .shot-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } }
+</style>
 </head><body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="../../"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">App 12</span></span></a><nav aria-label="Primary">
   <ul class="nav-links">
@@ -109,8 +115,8 @@
   <p class="shop-terms">Free to start. No ads. No subscriptions.</p>
   <div class="shop-buttons"><a class="shop-button" data-platform="play" data-app="snackpack-12-zoo-world" href="/go/app-page/snackpack-12-zoo-world/zooworld/" aria-label="Get Zoo World on Google Play"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>
 
-  <dl><dt>Included free</dt><dd>Meet 39 animals across four areas and try five adventures.</dd>
-  <dt>Optional one-time unlock</dt><dd>Explore the full zoo and all 13 adventures.</dd></dl>
+  <dl><dt>Included free</dt><dd>Meet 24 animals free and earn four more in the Field Journal.</dd>
+  <dt>Optional one-time unlock</dt><dd>Open all 174 animals, 14 habitats, 17 games, 24 books, 17 Keeper Adventures and four field trips.</dd></dl>
 
 </div>
 <!-- /offer --><div class="stack-inline"><a class="btn btn-secondary" href="../../privacy/snackpack-12-zoo-world/">Privacy policy</a><a class="btn btn-secondary" href="../">Back to all apps</a></div><div class="featured-qr"><img src="../../assets/qrcodes/qr-code-zoo-world.png" alt="QR code to download SnackPack Zoo World on Google Play" loading="lazy" decoding="async"><span>Scan to download<br>Zoo World<br>on Android</span></div></div></div></section>
@@ -118,19 +124,25 @@
 <section>
   <div class="shell showcase-shell">
     <div class="showcase-copy">
-      <span class="eyebrow">New: Keeper Adventures</span>
-      <h2 class="section-title">Four stops turn curiosity into a discovery.</h2>
-      <p class="section-copy">Thirteen short Keeper Adventures connect real animal features across a habitat or theme. Five are included free, and every other adventure has a free first stop to try. Each adventure has four stops that mix choosing an answer, looking closely, listening to real animal recordings and comparing size, speed or lifespan, with supportive retries, clear explanations, and a conversation prompt for families.</p>
+      <span class="eyebrow">Wildlife passport</span>
+      <h2 class="section-title">What does a keeper notice?</h2>
+      <p class="section-copy">Read the night keeper’s notes and choose a new way for elephants to find their food. The whole zoo visit is free. Try the first scene on a small farm, at an animal shelter and beside a wildlife crossing, then finish all four trips with Full Zoo.</p>
       <ul class="showcase-points">
-        <li>Real photos and swipeable fact cards for all 68 animals, plus 41 real animal recordings, 27 of them free to replay.</li>
-        <li>Habitat hotspots, size/speed/wow comparisons, and a mini timeline per animal.</li>
-        <li>13 Keeper Adventures, 11 mini-games, 17 story books, and 65 badges to earn.</li>
-        <li>Wildlife Guardian conservation profiles for 38 animals, each with its Red List status, or a clear note where a group of species has no single status.</li>
+        <li>Collect six regional stamps. In Asia, compare a snow leopard’s paws with an elephant’s feet.</li>
+        <li>Try Zoom Lens together. Start with a tiny patch of fur or feathers, then zoom out to see the whole animal.</li>
+        <li>Read <em>Who Planted the Oak?</em> and open a wildlife profile from a photo on the page.</li>
+        <li>Compare two animals side by side. Look for differences in size, food and the way they move.</li>
       </ul>
     </div>
     <div class="showcase-frame">
       <picture><source srcset="./assets/feature-graphic-1024-500.webp" type="image/webp"><img class="showcase-feature" src="./assets/feature-graphic-1024-500.png" loading="lazy" alt="SnackPack Zoo World feature graphic."></picture>
       <div class="showcase-tiles">
+        <div class="showcase-tile"><img src="./assets/game-icons/zoom-lens.webp" alt="" loading="lazy"><span>Zoom Lens</span></div>
+        <div class="showcase-tile"><img src="./assets/game-icons/odd-one.webp" alt="" loading="lazy"><span>Habitat Outsider</span></div>
+        <div class="showcase-tile"><img src="./assets/game-icons/life-order.webp" alt="" loading="lazy"><span>Growing Up</span></div>
+        <div class="showcase-tile"><img src="./assets/game-icons/field-pairs.webp" alt="" loading="lazy"><span>Field Pairs</span></div>
+        <div class="showcase-tile"><img src="./assets/game-icons/detective.webp" alt="" loading="lazy"><span>Animal Detective</span></div>
+        <div class="showcase-tile"><img src="./assets/game-icons/food-chain.webp" alt="" loading="lazy"><span>Build a Food Chain</span></div>
         <div class="showcase-tile"><picture><source srcset="./assets/game-icons/sound-quiz.webp" type="image/webp"><img src="./assets/game-icons/sound-quiz.png" loading="lazy" alt="Sound Quiz game icon."></picture><span>Sound Quiz</span></div>
         <div class="showcase-tile"><picture><source srcset="./assets/game-icons/habitat-match.webp" type="image/webp"><img src="./assets/game-icons/habitat-match.png" loading="lazy" alt="Habitat Match game icon."></picture><span>Habitat Match</span></div>
         <div class="showcase-tile"><picture><source srcset="./assets/game-icons/memory-cards.webp" type="image/webp"><img src="./assets/game-icons/memory-cards.png" loading="lazy" alt="Memory Cards game icon."></picture><span>Memory Cards</span></div>
@@ -150,29 +162,37 @@
 <section>
   <div class="shell" style="text-align:center;">
     <span class="eyebrow">See it in action</span>
-    <h2 class="section-title" style="margin:0 auto 12px;max-width:640px;">A peek at the everyday Zoo World experience</h2>
+    <h2 class="section-title" style="margin:0 auto 12px;max-width:640px;">Inside Zoo World</h2>
     <div class="shot-strip">
       <figure>
-        <picture><source srcset="./screenshots/home-dashboard.webp" type="image/webp"><img src="./screenshots/home-dashboard.png" loading="lazy" alt="SnackPack Zoo World home screen with the Your First Safari adventure and the daily challenge."></picture>
-        <figcaption class="shot-caption">Zoo Home</figcaption>
+        <img src="./screenshots/zoo37-lion.jpg" loading="lazy" width="640" height="1210" alt="A lion on the savanna with a button to hear its roar">
+        <figcaption class="shot-caption">Lion</figcaption>
       </figure>
       <figure>
-        <picture><source srcset="./screenshots/conservation.webp" type="image/webp"><img src="./screenshots/conservation.png" loading="lazy" alt="SnackPack Zoo World conservation profile screen."></picture>
-        <figcaption class="shot-caption">Conservation</figcaption>
+        <img src="./screenshots/zoo37-keeper.jpg" loading="lazy" width="640" height="1210" alt="A keeper taking notes and two choices about uneaten hay">
+        <figcaption class="shot-caption">A morning at the zoo</figcaption>
       </figure>
       <figure>
-        <img src="./screenshots/stories-library.png" loading="lazy" alt="SnackPack Zoo World story books library.">
-        <figcaption class="shot-caption">Story Books</figcaption>
+        <img src="./screenshots/zoo37-zoom.jpg" loading="lazy" width="640" height="1210" alt="A close-up of a clownfish among anemone tentacles">
+        <figcaption class="shot-caption">Zoom Lens</figcaption>
       </figure>
       <figure>
-        <img src="./screenshots/mini-games.png" loading="lazy" alt="SnackPack Zoo World mini-games screen.">
-        <figcaption class="shot-caption">Mini-Games</figcaption>
+        <img src="./screenshots/zoo37-book.jpg" loading="lazy" width="640" height="1210" alt="An elephant on the cover of a read-aloud story">
+        <figcaption class="shot-caption">A Morning on the Savanna</figcaption>
+      </figure>
+      <figure>
+        <img src="./screenshots/zoo37-asia.jpg" loading="lazy" width="640" height="1210" alt="An Asian elephant and a snow leopard in a photo challenge">
+        <figcaption class="shot-caption">World trails</figcaption>
+      </figure>
+      <figure>
+        <img src="./screenshots/zoo37-sounds.jpg" loading="lazy" width="640" height="1210" alt="Two lion calls in the animal sound library">
+        <figcaption class="shot-caption">Sound Library</figcaption>
       </figure>
     </div>
   </div>
 </section>
 
-<section><div class="shell grid two-up"><article class="content-card"><h2>Features</h2><ul class="list-clean"><li><strong>Animal zones:</strong> Safari, Ocean, Jungle, Farm Friends, Arctic, Australia and Night Animals.</li><li><strong>Zoo Exhibit:</strong> a passport-style visit for every animal with habitat hotspots, compare stats, a timeline, and a stamp-earning quiz.</li><li><strong>Learning depth:</strong> animal details, daily facts, bundled image galleries, conservation profiles, and story books.</li><li><strong>Keeper Adventures:</strong> five free guided journeys, with 13 in Full Zoo and a free first stop in each of the others.</li><li><strong>Sound Library:</strong> 27 of the 41 bundled animal recordings are free to replay.</li><li><strong>Mini-games:</strong> 11 games, including Sound Quiz, Habitat Match, Memory Cards, Diet Sorter, Silhouette Safari and Zone Rush.</li><li><strong>Progression:</strong> stickers, badges, visit streaks, and local progress tracking.</li></ul></article><article class="content-card"><h2>Family-friendly design</h2><p class="section-copy">Zoo World is a child-directed family learning app with no account, no third-party ads, local progress storage, and grown-up actions placed behind a parental gate. Free play includes 39 animals, four full zones plus Beaver and Reindeer samplers, six stories, six games and five adventures. Full Zoo is one purchase that opens the complete catalogue — no subscriptions, ever.</p></article></div></section>
+<section><div class="shell grid two-up"><article class="content-card"><h2>Features</h2><ul class="list-clean"><li><strong>Animal zones:</strong> Explore Safari and Farm Friends free. Full Zoo opens 12 more habitats, from the desert to the deep ocean.</li><li><strong>Zoo Exhibit:</strong> a passport-style visit for every animal with habitat hotspots, compare stats, a timeline, and a stamp-earning quiz.</li><li><strong>Learning depth:</strong> animal details, daily facts, bundled image galleries, conservation profiles, and story books.</li><li><strong>Keeper Adventures:</strong> two free guided journeys, with 17 in Full Zoo and a free first stop in each of the others.</li><li><strong>Sound Library:</strong> 24 recordings are free. Full Zoo has 109 recordings from 100 animals, including nine pairs of sounds to compare.</li><li><strong>Mini-games:</strong> 17 games, including Habitat Outsider, Growing Up, Field Pairs and Zoom Lens.</li><li><strong>Progression:</strong> stickers, badges, visit streaks, and local progress tracking.</li></ul></article><article class="content-card"><h2>Family-friendly design</h2><p class="section-copy">Zoo World is a child-directed family learning app with no account, no third-party ads, local progress storage, and grown-up actions placed behind a parental gate. Start with 24 animals, two full habitats, three books, four games and two adventures. Earn four more animals through play. Returning families keep their earlier free library. After a reinstall, a grown-up can recover it in Settings. Full Zoo is one purchase that opens the complete catalogue — no subscriptions, ever.</p></article></div></section>
 
 <section>
   <div class="shell">
