@@ -41,7 +41,7 @@ export function advance(s,m){
       n.hands[loser]=sort([...n.hands[loser],...n.pile])
       n.pile=[]
       n.shown=cards
-    }else{n.log=(by?names[by]:'You')+(by?' gets':' get')+' away with '+title(s.rank,size)+'.';n.shown=null}
+    }else{n.log=(by?names[by]:'You')+(by?' gets':' get')+' away with '+title(s.rank,size).replace(/^1 /,'one ')+'.';n.shown=null}
     if(!n.hands[by].length){n.result=by?names[by]+' is out of cards and wins.':'You are out of cards. You win!';return n}
     n.phase='play'
     n.claim=null

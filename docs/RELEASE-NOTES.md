@@ -2,6 +2,19 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — 47 traditional games and six more modes
+
+The game count is now 185. All rules, wording and art are our own.
+
+- **Mahjong for four:** [Hong Kong Mahjong](../play/brain-games/hong-kong-mahjong/), [Sichuan Mahjong](../play/brain-games/sichuan-mahjong/), [Riichi Mahjong](../play/brain-games/riichi-mahjong/).
+- **Trick and shedding games:** [Skat](../play/brain-games/skat/), [Sheepshead](../play/brain-games/sheepshead/), [Sueca](../play/brain-games/sueca/), [Tarneeb](../play/brain-games/tarneeb/), [Bid Euchre](../play/brain-games/bid-euchre/), [Pitch](../play/brain-games/pitch/), [Forty-Fives](../play/brain-games/forty-fives/), [King](../play/brain-games/king/), [Minibridge](../play/brain-games/minibridge/), [German Whist](../play/brain-games/german-whist/), [Getaway](../play/brain-games/getaway/), [Dou Dizhu](../play/brain-games/dou-dizhu/).
+- **Family card games:** [Go Fish](../play/brain-games/go-fish/), [Old Maid](../play/brain-games/old-maid/), [Cheat](../play/brain-games/cheat/), [Pişti](../play/brain-games/pishti/), [Thirty-One](../play/brain-games/thirty-one/), [Six-Card Golf](../play/brain-games/six-card-golf/), [Kings in the Corners](../play/brain-games/kings-in-the-corners/), [Spite and Malice](../play/brain-games/spite-and-malice/), [Slapjack](../play/brain-games/slapjack/), [Snap](../play/brain-games/snap/), [Egyptian Rat Slap](../play/brain-games/egyptian-rat-slap/), [War](../play/brain-games/war/), [Beggar-My-Neighbour](../play/brain-games/beggar-my-neighbour/).
+- **Solitaires:** [Eight Off Solitaire](../play/brain-games/eight-off/), [Seahaven Towers](../play/brain-games/seahaven-towers/), [Baker’s Dozen](../play/brain-games/bakers-dozen/), [Beleaguered Castle](../play/brain-games/beleaguered-castle/), [La Belle Lucie](../play/brain-games/la-belle-lucie/), [Crescent Solitaire](../play/brain-games/crescent/), [Black Hole Solitaire](../play/brain-games/black-hole/), [Elevens](../play/brain-games/elevens/), [Monte Carlo Solitaire](../play/brain-games/monte-carlo/), [Addiction Solitaire](../play/brain-games/addiction/), [Clock Solitaire](../play/brain-games/clock-solitaire/), [Poker Squares](../play/brain-games/poker-squares/). Most shuffles are test-played first and a deal that was just won is used. Crescent is dealt at random.
+- **Boards:** [Xiangqi](../play/brain-games/xiangqi/), [Hnefatafl](../play/brain-games/hnefatafl/), [Surakarta](../play/brain-games/surakarta/), [Bagh Chal](../play/brain-games/bagh-chal/), [Senet](../play/brain-games/senet/), [Tock](../play/brain-games/tock/), [Nim](../play/brain-games/nim/), [Hus](../play/brain-games/hus/).
+- **Dice, numbers and words:** [Liar’s Dice](../play/brain-games/liars-dice/), [Bunco](../play/brain-games/bunco/), [Ship, Captain and Crew](../play/brain-games/ship-captain-crew/), [Bingo](../play/brain-games/bingo/), [Hangman](../play/brain-games/hangman/).
+- Sichuan Mahjong, Bid Euchre, German Whist, Snap, Beggar-My-Neighbour and Hus are modes with their own pages. They have no tile and do not add to the count.
+- Rules text and page copy are in `scripts/classic-games.cjs`.
+
 ## 2026-12-24 — Koi-Koi, Canasta, Go, Cryptogram, Rummy and Pinochle
 
 - [Canasta](../play/brain-games/canasta/), [Go](../play/brain-games/go/), [Cryptogram](../play/brain-games/cryptogram/), [Rummy](../play/brain-games/rummy/) and [Pinochle](../play/brain-games/pinochle/) are new. The game count is now 138.

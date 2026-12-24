@@ -223,6 +223,7 @@ button.rm-meld{min-height:44px;background:#0b6b57}
 .pt-fans .pt-card:not(:last-child){flex:0 1 6cqw}
 .pt-fans.four .pt-card:not(:last-child){flex:0 1 4.6cqw}
 .kit .pt-fans .pt-col .card,.kit .pt-fans .pt-col .pt-slot{width:11.4cqw;max-width:62px}
+.kit .pt-piles .pt-card{height:auto}
 .pt-piles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2cqw 1cqw}
 .pt-count{font-size:12px;font-weight:700;color:#ffedb2;text-align:center}
 .pt-grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1.8cqw;max-width:420px;margin:auto}
@@ -269,7 +270,7 @@ button.rm-meld{min-height:44px;background:#0b6b57}
 .kc-board{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;max-width:290px;margin:auto;justify-items:center}
 .kc-board .card,.kc-board .pt-slot,.kc-board .k-back{width:15cqw;max-width:72px}
 .kc-spot{position:relative}
-.kc-base{position:absolute;left:0;right:0;top:-6px;z-index:2;margin:auto;width:max-content;padding:0 6px;border-radius:9px;background:#ffedb2;color:#142331;font-weight:800;font-size:12px}
+.kc-base{position:absolute;left:0;right:0;bottom:-7px;z-index:2;margin:auto;width:max-content;padding:0 6px;border-radius:9px;background:#ffedb2;color:#142331;font-weight:800;font-size:12px}
 .kc-base.warm{color:#a01d2c}
 .sm-row{display:flex;justify-content:center;gap:2cqw;margin:2.4cqw 0}
 .sm-row .card,.sm-row .pt-slot{width:14cqw;max-width:72px}
@@ -411,3 +412,9 @@ button.rm-meld{min-height:44px;background:#0b6b57}
 .mj-row.small.melds{margin-top:4px;gap:6px}
 .mj-set{display:flex;gap:1px}
 .mj.back{background:#2c7d5b}
+
+/* Resting pieces and cards stay clear. Glows show what can move. */
+.kit :is(.pt-slot,.ck-pile,.bd-spot,.bg-sq,.nm-star,.sn-sq,.tc-man,.dc-die,.mj,.ad-card,.sg-grid .k-back,.om-row .k-back,.sg-spot .k-back,.cg-key.right):disabled{opacity:1}
+.kit .bg-sq.dim:disabled{opacity:.6}
+.kit .card.pt-slot{display:flex;background:linear-gradient(135deg,#fff,#fff9ed);border:0;color:#142331;opacity:1}
+.kit .card.pt-slot.red{color:#c02d37}

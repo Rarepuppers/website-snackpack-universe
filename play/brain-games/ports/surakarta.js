@@ -34,7 +34,7 @@ function moves(c,turn){
   })
 }
 const count=(c,p)=>c.filter(v=>v===p+1).length
-const spot=i=>[20+i%6*12,20+Math.floor(i/6)*12]
+const spot=i=>[24+i%6*10.4,24+Math.floor(i/6)*10.4]
 export const {start,legal,advance,choose,draw,auto,pace,clicks}=make({
   sides:['Red','Black'],depth:3,limit:50,flip:false,
   start:()=>range(36).map(i=>i<12?2:i>23?1:0),moves,play:(c,[a,b])=>{const n=[...c];n[b]=n[a];n[a]=0;return n},
@@ -49,5 +49,5 @@ export const {start,legal,advance,choose,draw,auto,pace,clicks}=make({
   tell:(c,m)=>c[m[1]]?'looped round and captured.':'moved.',why:(c,e)=>count(c,e)+' pieces left to '+count(c,1-e)+'.',
   points:c=>c,place:spot,name:i=>'Row '+(Math.floor(i/6)+1)+', column '+(i%6+1),piece:v=>v?{cls:v===1?'coral':'dark',name:v===1?'red piece':'black piece'}:null,
   ask:()=>'Step to a point beside you, or capture by running round a corner loop.',cls:'lined pale',
-  back:()=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".6">${range(6).map(i=>`<path d="M20 ${20+i*12}H80M${20+i*12} 20V80"/>`).join('')}</g>${[[1,'#c2552d'],[2,'#1f6f8b']].map(([n,c])=>{const r=n*12;return `<g fill="none" stroke="${c}" stroke-width="1.3"><path d="M20 ${20+r}H80M20 ${80-r}H80M${20+r} 20V80M${80-r} 20V80M20 ${20+r}A${r} ${r} 0 1 1 ${20+r} 20M${80-r} 20A${r} ${r} 0 1 1 80 ${20+r}M80 ${80-r}A${r} ${r} 0 1 1 ${80-r} 80M${20+r} 80A${r} ${r} 0 1 1 20 ${80-r}"/></g>`}).join('')}</svg>`,
+  back:()=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".6">${range(6).map(i=>`<path d="M24 ${24+i*10.4}H76M${24+i*10.4} 24V76"/>`).join('')}</g>${[[1,'#c2552d'],[2,'#1f6f8b']].map(([n,c])=>{const r=n*10.4;return `<g fill="none" stroke="${c}" stroke-width="1.3"><path d="M24 ${24+r}H76M24 ${76-r}H76M${24+r} 24V76M${76-r} 24V76M24 ${24+r}A${r} ${r} 0 1 1 ${24+r} 24M${76-r} 24A${r} ${r} 0 1 1 76 ${24+r}M76 ${76-r}A${r} ${r} 0 1 1 ${76-r} 76M${24+r} 76A${r} ${r} 0 1 1 24 ${76-r}"/></g>`}).join('')}</svg>`,
 })

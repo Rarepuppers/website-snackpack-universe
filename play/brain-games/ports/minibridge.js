@@ -48,5 +48,5 @@ export const {start,legal,advance,choose,draw,auto,pace,clicks}=make({
   },
   wide:true,middle:s=>title(s.strain)+(s.game?' game':''),label:m=>title(m.slice(5))+(m.startsWith('game')?' game · '+need[m.slice(5)]:' · 7'),
   ask:()=>'Choose the suit and how many tricks to aim for. Game scores 300 extra.',centre:(s,k,row)=>k.text(row,s.log,'k-note'),
-  note:(s,p)=>s.points[p]+' HCP'+(p===2?' · partner':''),stat:s=>s.mode==='match'?'Deal '+(s.round+1)+'/4':'',info:s=>'Tricks · Us '+(s.tricks[0]+s.tricks[2])+' · Them '+(s.tricks[1]+s.tricks[3])+'  |  Points '+s.scores.join(' – '),detail:(s,i)=>s.last[i]+' tricks',
+  note:(s,p)=>s.points[p]+' pts'+(p===2?' · partner':''),stat:s=>s.mode==='match'?'Deal '+(s.round+1)+'/4':'',info:s=>'Tricks · Us '+(s.tricks[0]+s.tricks[2])+' · Them '+(s.tricks[1]+s.tricks[3])+'  |  Points '+s.scores.join(' – '),detail:(s,i)=>s.last[i]+' tricks',
 })

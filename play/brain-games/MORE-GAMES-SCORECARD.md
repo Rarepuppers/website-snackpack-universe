@@ -12,3 +12,4 @@
 - **Computer strength:** Go plays at a beginner's level and says so. The others make sensible moves but do not count every card.
 - **Counting:** a mode of another game has its own page but no tile, and does not add to the game count.
 - **Measure:** starts, finishes and repeat play after two full weeks. Drop the tile, not the page, for any game nobody starts.
+- **Second round, 24 December:** 53 more traditional pages in `scripts/classic-games.cjs` use the same tests and limits. Board rivals search for under a second a move and are casual players. Rivals only use cards they could see. Most solitaire shuffles are test-played before they are dealt.

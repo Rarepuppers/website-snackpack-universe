@@ -97,7 +97,7 @@ export function make(g){
   }
   function draw(s,k){
     const over=s.phase==='between'||s.result
-    for(let p=1;p<players;p++)k.seat(p,names[p]+(g.note?' · '+g.note(s,p):''),{on:s.turn===p&&!over&&s.phase!=='took'})
+    for(let p=1;p<players;p++)k.seat(p,names[p]+(g.note?.(s,p)?' · '+g.note(s,p):''),{on:s.turn===p&&!over&&s.phase!=='took'})
     if(g.stat)k.stat(g.stat(s))
     if(over){
       k.standings(s.result?'Final score':'Hand over',(g.rows?g.rows(s):s.scores.map((v,i)=>[i,g.team?i?names[1]+(players>3?' and '+names[3]:''):'You and '+names[2]:names[i],g.detail?.(s,i)||'',v+' pts'])))

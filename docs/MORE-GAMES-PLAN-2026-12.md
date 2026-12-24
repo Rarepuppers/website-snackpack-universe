@@ -172,3 +172,7 @@ Covers two of their games, **Hue Hunt** and **Rival Rows**.
 ## Skipped
 
 Casino and betting games, party games that need a group, their own inventions and versions of modern branded games.
+
+## Second round
+
+Mark asked for the remaining traditional games on 24 December. 53 pages were built: 47 games and six modes, listed in the [release notes](RELEASE-NOTES.md). Not built: Carrom, Swoop, Double Solitaire and group activities such as Spoons and Rock Paper Scissors. 15 Puzzle, Aces Up, Briscola, Fox and Geese, Pig and Word Ladder were built in separate work.
