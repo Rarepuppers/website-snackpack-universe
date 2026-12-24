@@ -23,7 +23,8 @@ function ways(id,web){
   return links.length?`<nav class="ways" aria-label="More ways to play"><b>More ways to play</b> ${links.map(([url,name])=>`<a href="../${url}/">${name}</a>`).join(' · ')}</nav>`:''
 }
 const parentNames={dominoes:'Dominoes','crazy-eights':'Crazy Eights',mancala:'Mancala','ultimate-tic-tac-toe':'Ultimate Tic-Tac-Toe','yukon-solitaire':'Yukon Solitaire',
-  battleships:'Battleships puzzle','bulls-and-cows':'Bulls and Cows',scopa:'Scopa',speed:'Speed',cribbage:'Cribbage',canasta:'Canasta'}
+  battleships:'Battleships puzzle','bulls-and-cows':'Bulls and Cows',scopa:'Scopa',speed:'Speed',cribbage:'Cribbage',canasta:'Canasta',
+  whist:'Whist',euchre:'Euchre',slapjack:'Slapjack',war:'War','hong-kong-mahjong':'Hong Kong Mahjong'}
 function page(g,link,web=[]){
   const full=(g.search||g.name)+(g.also?' ('+g.also+')':'')
   const url='https://www.snackpackuniverse.com/play/brain-games/'+g.url

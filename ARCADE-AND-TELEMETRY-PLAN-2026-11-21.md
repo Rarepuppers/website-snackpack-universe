@@ -6,7 +6,7 @@ The December baseline covered 54 games and 30 daily challenges. Keep free play, 
 
 ## Live catalog and next review
 
-The [main grid](play/index.html) lists 138 games. Its [volume browser](play/brain-games/arcade/index.html) holds the shared games and ports. Count each destination once. Keep Koi-Koi hidden.
+The [main grid](play/index.html) lists 191 games. Its [volume browser](play/brain-games/arcade/index.html) holds the shared games and ports. Count each destination once. Koi-Koi is public on the web. Its app version stays hidden until its own playtest passes.
 
 [Completed discovery and game rollout](docs/archive/ARCADE-phases-1-3-2026-12-22.md) · [Generation and release checks](tests/arcade/RELEASE.md) · [Arcade privacy](privacy/arcade/index.html)
 
@@ -39,7 +39,11 @@ The website part is finished: 52 games share the toolbar, settings, larger board
 | Only if Thirteen rooms are used at the January read | Friends online in Hearts or Spades |
 | Only once tips are regular | Let Stripe confirm a tip to a signed-in profile so that player is never asked again. Needs a privacy page update |
 
-**More games from their list.** Checked 24 December: they list 252 and 56 match ours. Mark chose to start now instead of after the January read. President is built, and Gin Rummy, Mancala, Dots & Boxes, Crazy Eights, Five in a Row, Nine Men’s Morris, Dominoes and Peg Solitaire have their own pages for search. The [detailed plan](docs/MORE-GAMES-PLAN-2026-12.md) covers Canasta, the 13 modes and the 9 later games. Codex has Briscola, 15 Puzzle, Fox and Geese, Word Ladder, Aces Up and Pig finished on an unreleased local branch. Do not chase the total. Leave out casino and betting games, party games that need a group, and their own invented games. The January read now includes a game added on 24 December, so report President separately.
+**More games.** Finished 24 December. Play now has 191 games, after adding the traditional ones from their list and six that Codex had finished. [Full record](docs/archive/MORE-GAMES-2026-12-24.md) · [What shipped](docs/RELEASE-NOTES.md) · [Scorecard](play/brain-games/MORE-GAMES-SCORECARD.md)
+
+- **7 January:** read starts, finishes and repeat play for the new games. Report them apart from the 54 older games, because they all arrived on 24 December. Add no more games before this read.
+- Keep the page but drop the tile of any new game that nobody starts. Fix a game people start but do not finish.
+- Not built: Carrom, Swoop, Double Solitaire, casino and betting games, party games that need a group, modern branded games and their own invented games.
 
 ## Priorities after measurement
 

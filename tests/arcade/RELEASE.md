@@ -23,7 +23,9 @@ Website-only tables live in `scripts/web-tables.cjs` and `play/brain-games/ports
 They use the same web shell but stay out of the volume catalogue. Run
 `node tests/arcade/web-tables.cjs` for Batch 1 and
 `node tests/arcade/web-tables-two.cjs` for Batch 2 and
-`node tests/arcade/web-tables-three.cjs` for Batch 3.
+`node tests/arcade/web-tables-three.cjs` for Batch 3,
+`node tests/arcade/web-tables-four.cjs` for Batch 4 and
+`node tests/arcade/web-tables-five.cjs` for Batch 5.
 
 Eight classics from the shared pages also have their own. Titles, descriptions and
 tips are in `scripts/classic-pages.cjs`, and the build writes each page from its
@@ -36,7 +38,7 @@ and saves, and `node tests/arcade/president.cjs` for President.
   saved endgame for the final move. The other five play through via controls.
 
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 138 links.
+  `node tests/arcade/unified.cjs` for all 191 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.

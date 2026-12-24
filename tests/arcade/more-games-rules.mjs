@@ -15,6 +15,9 @@ if(!only.length){
   console.log('All rules passed')
   process.exit()
 }
+// Board rivals think for a set time. A faster clock keeps these runs short.
+const clock=performance.now.bind(performance)
+if(['xiangqi','hnefatafl','surakarta','bagh-chal','hus'].includes(only[0]))performance.now=()=>clock()*12
 const load=id=>import('../../play/brain-games/ports/'+id+'.js')
 const c=(rank,suit='S')=>({rank,suit,id:suit+rank})
 const cards={
@@ -28,6 +31,32 @@ Object.assign(cards,{
   idiot:s=>assert.equal([s.hands,s.up,s.down].flat(2).length+s.stock.length+s.pile.length+s.burnt,52),
   oware:s=>assert.equal(s.pits.reduce((a,b)=>a+b,0)+s.scores[0]+s.scores[1],48),
 })
+const held=(...x)=>x.flat(9).filter(Boolean).length
+const count=(n,list)=>s=>assert.equal(held(list(s)),n)
+Object.assign(cards,{
+  ...Object.fromEntries(['slapjack','snap','egyptian-rat-slap','beggar-my-neighbour'].map(id=>[id,count(52,s=>[s.hands,s.pile])])),
+  war:count(52,s=>[s.hands,s.pot]),
+  'go-fish':s=>assert.equal(held(s.hands,s.stock)+4*held(s.books),52),
+  cheat:count(52,s=>[s.hands,s.pile]),
+  'old-maid':s=>assert.equal(held(s.hands)%2,1),
+  'kings-in-the-corners':count(52,s=>[s.hands,s.piles,s.stock]),
+  'spite-and-malice':count(104,s=>[s.piles,s.hands,s.side,s.centre,s.stock]),
+  pishti:s=>s.phase==='play'&&!s.result&&assert.equal(held(s.hands,s.pile,s.stock,s.won),52),
+  'thirty-one':s=>s.lives.every(v=>v>0)&&s.phase!=='between'&&!s.marks&&assert.equal(held(s.hands,s.open,s.stock),52),
+  'six-card-golf':count(52,s=>[s.hands,s.open,s.stock,s.held]),
+  'dou-dizhu':s=>s.phase==='bid'&&assert.equal(held(s.hands,s.extra),54),
+  ...Object.fromEntries(['eight-off','seahaven-towers','bakers-dozen','beleaguered-castle','la-belle-lucie'].map(id=>[id,s=>assert.equal(held(s.board.columns,s.board.cells)+s.board.homes.reduce((a,h)=>a+h.count,0),52)])),
+  crescent:s=>assert.equal(held(s.board.columns)+s.board.homes.reduce((a,h)=>a+h.count,0),104),
+  addiction:count(48,s=>s.board.cells),
+  hus:s=>assert.equal(s.sides.flat().reduce((a,b)=>a+b,0),48),
+  ...Object.fromEntries(['hong-kong-mahjong','sichuan-mahjong','riichi-mahjong'].map(id=>[id,s=>{
+    // A discard that wins is still on the table, and the zero tile counts too.
+    const n=[s.wall,s.dead,s.hands,s.thrown,...s.melds.map(m=>m.map(x=>x.tiles))].flat(4).length
+    assert.equal(n,id==='sichuan-mahjong'?108:136)
+    if(id==='riichi-mahjong')assert.equal(s.scores.reduce((a,b)=>a+b,0)+s.pot,100000)
+    else assert.equal(s.scores.reduce((a,b)=>a+b,0),0)
+  }])),
+})
 const packs=(size,s)=>assert.equal([s.stock,s.hands,s.feet,s.pile,...s.melds.map(m=>Object.values(m))].flat(3).length+s.reds[0]+s.reds[1],size)
 Object.assign(cards,{
   canasta:s=>{packs(108,s);s.melds.forEach(m=>Object.values(m).forEach(x=>assert(x.length>=3&&x.filter(c=>c.rank===0||c.rank===2).length<=3)))},
@@ -38,7 +67,7 @@ Object.assign(cards,{
   go:s=>assert.equal(s.board.length,s.n*s.n),
 })
 const skip={'russian-solitaire':1,'scorpion-solitaire':1,spit:1}
-const runs={'colour-code':20,'tic-tac-toe':40,'sea-battle':80,oware:12,canasta:60,'hand-and-foot':60,rummy:120,pinochle:60,go:2}
+const runs={'colour-code':20,'tic-tac-toe':40,'sea-battle':80,oware:12,canasta:60,'hand-and-foot':60,rummy:120,pinochle:60,go:2,xiangqi:1,hnefatafl:2,surakarta:2,'bagh-chal':1,tock:8,'spite-and-malice':12,'riichi-mahjong':12,'hong-kong-mahjong':12,'sichuan-mahjong':12,hangman:40,hus:4}
 async function simulate(g){
   const r=await load(g.id),out=[]
   for(const mode of Object.keys(g.modes)){
@@ -65,6 +94,68 @@ async function simulate(g){
   console.log(g.id+'\n'+out.join('\n'))
 }
 const special={
+  async 'riichi-mahjong'(){
+    const r=await load('riichi-mahjong'),h=await load('mahjong-hands')
+    const tiles=x=>[...x.matchAll(/(\d+)([dbcz])/g)].flatMap(m=>[...m[1]].map(n=>({d:0,b:9,c:18,z:27})[m[2]]+ +n-1))
+    const read=(t,last,o)=>{const x=r.hand({tiles:tiles(t),melds:[],last:tiles(last)[0],own:false,seat:1,...o});return x&&[x.han,x.fu]}
+    assert.deepEqual(read('234d567d234b678c55b','2d'),[2,30])
+    assert.deepEqual(read('234d567d234b678c55b','2d',{own:true}),[3,20])
+    assert.equal(read('111d234b567b789c33c','3c'),null,'A hand needs a yaku')
+    assert.deepEqual(read('111d234b567b789c33c','3c',{ready:1}),[1,40])
+    assert.deepEqual(read('1122334455667d7d'.replace('7d7d','77d'),'7d'),[10,30])
+    assert.equal(h.shanten(h.tally(tiles('19d19b19c1234567z')),0,{orphans:true}),0)
+    assert.equal(r.bonus(8),0)
+    assert.equal(r.bonus(30),27)
+    assert.equal(r.bonus(33),32)
+  },
+  async skat(){
+    const r=await load('skat'),x=(...l)=>l.map(v=>({suit:v[0],rank:+v.slice(1)}))
+    assert.equal(r.matadors(x('C11','S11','D11'),'G'),2)
+    assert.equal(r.matadors(x('H11'),'G'),2,'Missing the top two jacks')
+    assert.equal(r.matadors(x('C11','S11','H11','D11','S1'),'S'),5)
+  },
+  async 'dou-dizhu'(){
+    const r=await load('dou-dizhu'),x=l=>l.split(' ').map((v,i)=>({rank:+v,suit:'CDSH'[i%4],id:'x'+i})),k=l=>r.kind(x(l))?.type
+    assert.equal(k('3 4 5 6 7'),'straight')
+    assert.equal(k('10 11 12 13 1'),'straight')
+    assert.equal(k('11 12 13 1 2'),undefined,'Twos stay out of rows')
+    assert.equal(k('3 3 3 4 4 4'),'plane')
+    assert.equal(k('3 3 3 4 4 4 7 9'),'plane with cards')
+    assert.equal(k('3 3 3 4 4 4 7 7 9 9'),'plane with pairs')
+    assert.equal(k('5 5 5 5'),'bomb')
+    assert(r.beats(r.kind(x('4 4 4 4')),r.kind(x('2'))))
+    assert(!r.beats(r.kind(x('4 4')),r.kind(x('3'))))
+  },
+  async xiangqi(){
+    const r=await load('xiangqi'),s=r.start('local')
+    // The well-known count of opening moves.
+    assert.equal(r.legal(s).length,44)
+    let n=0
+    for(const m of r.legal(s))n+=r.legal(r.advance(s,m)).length
+    assert.equal(n,1920)
+  },
+  async surakarta(){
+    const r=await load('surakarta'),s=r.start('local')
+    assert(!r.legal(s).some(([,b])=>s.pos[b]),'No capture is open at the start')
+  },
+  async 'poker-squares'(){
+    const {hand}=await load('poker-squares'),x=l=>l.split(' ').map(v=>({suit:v[0],rank:+v.slice(1)}))
+    assert.equal(hand(x('C1 C13 C12 C11 C10'))[1],100)
+    assert.equal(hand(x('C1 D2 C3 C4 C5'))[1],15)
+    assert.equal(hand(x('C1 D1 C3 S3 H3'))[1],25)
+  },
+  async minibridge(){
+    const {worth}=await load('minibridge')
+    assert.equal(worth('N',true,9),400)
+    assert.equal(worth('H',true,10),420)
+    assert.equal(worth('C',false,8),90)
+    assert.equal(worth('S',true,8),-100)
+  },
+  async nim(){
+    const r=await load('nim')
+    assert.equal(r.perfect([1,3,5,7],false),undefined,'The opening is balanced')
+    assert.deepEqual(r.perfect([0,0,0,5],false),[3,4])
+  },
   async 'koi-koi'(){
     const r=await load('koi-rules')
     const points=(...ids)=>r.score(ids).total

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Six-Card Golf online for free | SnackPack Arcade</title>
+<meta name="description" content="Swap cards, match columns and finish with the lowest score. Play the Six-Card Golf for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/six-card-golf/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Six-Card Golf","url":"https://www.snackpackuniverse.com/play/brain-games/six-card-golf/","description":"Swap cards, match columns and finish with the lowest score.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"six-card-golf","name":"Six-Card Golf","modes":{"quick":"One hole · four players","nine":"Nine holes · four players","pair":"Three holes · you and Panda"},"layout":"kit","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Six-Card Golf online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/six-card-golf/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="six-card-golf" style="--accent:#2f6f38">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/six-card-golf.png" alt="" width="48" height="48"><h1>Six-Card Golf</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>You have six cards in two rows, face down. Turn over two. On your turn take the open card or a hidden one, then swap it for any of your cards. You may drop a hidden card you do not want. Two of the same rank in a column score nothing. Otherwise aces count 1, twos −2, kings 0, jacks and queens 10, and the rest their number. When someone has turned over all six, everyone else gets one more turn. The lowest total wins.</p></details>
+<section aria-label="Six-Card Golf game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Six-Card Golf game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Six-Card Golf</h2>
+<p>Six-Card Golf is a relaxed game where low is good. A pair in a column wipes out two bad cards at once.</p>
+<h3>Tips</h3>
+<ul><li>Match a high card rather than hiding it.</li><li>Replace face-down cards first. They cost about five on average.</li><li>Keep twos wherever you can, but not two in one column.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

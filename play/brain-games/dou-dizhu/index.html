@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Dou Dizhu online (Fight the Landlord) online for free | SnackPack Arcade</title>
+<meta name="description" content="Take on two farmers as landlord, or team up to stop one. Play the Dou Dizhu online (Fight the Landlord) for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/dou-dizhu/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Dou Dizhu","alternateName":"Fight the Landlord","url":"https://www.snackpackuniverse.com/play/brain-games/dou-dizhu/","description":"Take on two farmers as landlord, or team up to stop one.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"dou-dizhu","name":"Dou Dizhu","modes":{"standard":"You against two rivals"},"layout":"kit","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Dou Dizhu online (Fight the Landlord) online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/dou-dizhu/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="dou-dizhu" style="--accent:#8a3a1c">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/dou-dizhu.png" alt="" width="48" height="48"><h1>Dou Dizhu</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Use a full pack with both jokers. Bid one, two or three. The highest bidder is the landlord, takes three extra cards and leads. The other two are a team. Beat the last play with the same kind of set in a higher rank, or pass. Two passes end the trick. Threes are lowest, then up to king, ace, two, small joker and big joker. Sets are single cards, pairs, threes (alone, or with one card or a pair), five or more in a row, three or more pairs in a row, planes (two or more threes in a row, with or without matching extras), and four with two cards or two pairs. Twos and jokers cannot join a row. Four of a kind is a bomb and beats any other set. Two jokers are the rocket and beat everything. Each bomb or rocket doubles the points. The landlord wins by going out first. Otherwise both farmers win.</p></details>
+<section aria-label="Dou Dizhu game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Dou Dizhu game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Dou Dizhu <small>(Fight the Landlord)</small></h2>
+<p>Dou Dizhu, or Fight the Landlord, is one of the most played card games in China. One player has more cards and the lead. The other two have each other.</p>
+<h3>Tips</h3>
+<ul><li>Count jokers, twos and bombs before you bid.</li><li>Lead long rows early while rivals cannot answer.</li><li>Do not beat your partner when they are nearly out.</li><li>Save a bomb until it wins the hand.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

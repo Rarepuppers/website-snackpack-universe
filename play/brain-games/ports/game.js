@@ -7,6 +7,12 @@ const expansion=window.arcadeGames.find(g=>g.id===id)?.expansion
 const versus={cpu:'Play computer',local:'Two on one device'}
 const variants={
   president:{quick:'One round',match:'Five rounds · swap cards',daifugo:'Daifugo · eights and revolution'},
+  briscola:{cpu:'Panda · 20 tricks'},
+  'fifteen-puzzle':{classic:'Classic',easy:'Easy',hard:'Hard'},
+  'fox-and-geese':{geese:'You play the geese',fox:'You play the fox',local:'Two on one device'},
+  'word-ladder':{practice:'Practice',daily:'Daily ladder'},
+  'aces-up':{classic:'Classic · four columns'},
+  pig:versus,
   sevens:{cpu:'Four players · three rivals'},
   durak:{cpu:'Two players · Panda'},
   'royal-game-of-ur':versus,
@@ -127,7 +133,7 @@ async function init(){
   const layout=window.arcadeGames.find(g=>g.id===id)?.layout||(expansion?'expansion':['sevens','durak'].includes(id)?'shedding':id)
   const [rules,view]=await Promise.all([import('./'+id+'.js'),import('./'+layout+'-view.js')])
   game=view.create(ui,rules)
-  if(window.arcadeGames.find(g=>g.id===id)?.cards||['president','sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
+  if(window.arcadeGames.find(g=>g.id===id)?.cards||['briscola','aces-up','president','sevens','durak','forty-thieves','scopa','canfield','speed','euchre','yukon-solitaire','cribbage'].includes(id)){
     const faces=button($('details'),'Card faces · '+(characters?'SnackPack':'Classic'),()=>{
       characters=!characters
       try{localStorage.setItem(faceKey,characters?'characters':'classic')}catch{}

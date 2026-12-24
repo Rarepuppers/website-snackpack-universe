@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Hong Kong Mahjong online for free | SnackPack Arcade</title>
+<meta name="description" content="Draw, call and build four sets and a pair. Play the Hong Kong Mahjong for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/hong-kong-mahjong/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Hong Kong Mahjong","url":"https://www.snackpackuniverse.com/play/brain-games/hong-kong-mahjong/","description":"Draw, call and build four sets and a pair.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"hong-kong-mahjong","name":"Hong Kong Mahjong","modes":{"hand":"One hand","round":"Four hands"},"layout":"kit"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Hong Kong Mahjong online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/hong-kong-mahjong/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="hong-kong-mahjong" style="--accent:#17614f">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/hong-kong-mahjong.png" alt="" width="48" height="48"><h1>Hong Kong Mahjong</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Build four sets and a pair. A set is three or four of the same tile, or three in a row in one suit. Draw a tile, then drop one. Tap a tile twice to drop it. Call pung for three alike or kong for four alike from any rival’s drop. Call chow, three in a row, only from the player before you. Call win when a tile finishes your hand. Special patterns add faan. More faan means more points. The player who dropped the winning tile pays double. Everyone pays double when you draw it yourself. Any finished hand may win, even with no faan. There are no flower tiles.</p></details>
+<section aria-label="Hong Kong Mahjong game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Hong Kong Mahjong game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<nav class="ways" aria-label="More ways to play"><b>More ways to play</b> <a href="../sichuan-mahjong/">Sichuan Mahjong</a></nav><section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Hong Kong Mahjong</h2>
+<p>This is real four-player mahjong, not the matching puzzle. Hong Kong rules are the friendliest place to learn, because any complete hand can win.</p>
+<h3>Tips</h3>
+<ul><li>Keep tiles in the middle of a suit. They join more runs.</li><li>Drop lonely winds first.</li><li>Do not call every tile. A hidden hand is worth an extra faan.</li><li>When the page says Ready, it lists the tiles that will win.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>
