@@ -11,8 +11,8 @@ async function run(browser) {
   await p.reload()
   const tiles=p.locator('.game-grid a.game-tile')
   const games=await tiles.evaluateAll(nodes=>nodes.map(t=>[t.dataset.slug,t.href]))
-  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,128)
-  assert.equal(new Set(games.map(([,href])=>href)).size,128)
+  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,138)
+  assert.equal(new Set(games.map(([,href])=>href)).size,138)
   assert.deepEqual(games.slice(0,2).map(g=>g[0]),['thirteen','2048'])
   for(const [,href] of games){
     const u=new URL(href)
@@ -20,7 +20,7 @@ async function run(browser) {
   }
   await tiles.locator('img').evaluateAll(images=>Promise.all(images.map(i=>{i.loading='eager';return i.decode()})))
   await p.selectOption('.arcade-sort select','new')
-  assert.deepEqual(await tiles.evaluateAll(a=>a.slice(0,22).map(t=>t.dataset.slug)),['president','lilyhook-bay','sevens','durak','royal-game-of-ur','forty-thieves','scopa','bulls-and-cows','canfield','mexican-train','hex','shut-the-box','farkle','yukon-solitaire','cribbage','ultimate-tic-tac-toe','chinese-checkers','ludo','speed','euchre','battleships','bubble-shooter'])
+  assert.deepEqual(await tiles.evaluateAll(a=>a.slice(0,32).map(t=>t.dataset.slug)),['koi-koi','canasta','go','cryptogram','rummy','pinochle','oh-hell','whist','idiot','scorpion-solitaire','president','lilyhook-bay','sevens','durak','royal-game-of-ur','forty-thieves','scopa','bulls-and-cows','canfield','mexican-train','hex','shut-the-box','farkle','yukon-solitaire','cribbage','ultimate-tic-tac-toe','chinese-checkers','ludo','speed','euchre','battleships','bubble-shooter'])
   await p.selectOption('.arcade-sort select','featured')
   await p.click('[data-category=favourites]')
   assert.equal(await p.locator('.game-grid a:visible').count(),1)
@@ -60,12 +60,12 @@ async function run(browser) {
   assert.equal(await p.evaluate(()=>arcadeLibrary.stars().length),0)
   await search.fill('Tiến Lên')
   assert(await p.locator('.game-tile[data-slug=thirteen]').isVisible())
-  for(const width of [320,390,1280]){
+  for(const width of [320,390,1380]){
     await p.setViewportSize({width,height:844})
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     if(process.env.SHOTS)await p.locator('.arcade-tools').screenshot({path:path.join(process.env.SHOTS,'filters-'+width+'.png')})
   }
   assert.deepEqual(errors,[])
-  console.log('128 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
+  console.log('138 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
 }
 chromium.launch().then(async browser=>{try{await run(browser)}finally{await browser.close()}})

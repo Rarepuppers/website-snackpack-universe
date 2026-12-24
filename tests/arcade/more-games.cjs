@@ -15,6 +15,9 @@ async function check(browser,g){
     let seed=Number(localStorage.getItem('test.seed')||46)
     Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296
     const delay=setTimeout
+    // Go thinks for seconds a move. A shorter search still goes through the worker.
+    const post=Worker.prototype.postMessage
+    Worker.prototype.postMessage=function(d){window.workerUsed=true;return post.call(this,d?.tries?{...d,tries:100}:d)}
     window.setTimeout=(fn,ms,...a)=>delay(fn,ms>=100&&ms<=2000?2:ms,...a)
   })
   const key='sp.port.'+g.id+'.v1'
@@ -84,7 +87,28 @@ async function check(browser,g){
       }
       return read().finished
     },{id:g.id,key,limit,layout:g.layout})
-    if(g.id==='russian-solitaire'){
+    if(g.id==='spit'){
+      // A live race: tap glowing cards until the round is won.
+      const done=await p.evaluate(async key=>{
+        const read=()=>JSON.parse(localStorage.getItem(key)),q=x=>document.querySelector(x),until=performance.now()+45000
+        while(!read().finished&&performance.now()<until){
+          (q('#run')||q('#next')||q('.sp-centre button')||q('.sp-row button.playable'))?.click()
+          await new Promise(done=>setTimeout(done,15))
+        }
+        return read().finished
+      },key)
+      assert(done,'Spit did not finish')
+      assert.equal(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/complete')).length),1)
+      console.log(g.id,mode,'·',(await p.innerText('#status')).split('\n')[0])
+      await p.getByText('Play again',{exact:true}).tap()
+      await p.click('#run')
+      await p.getByText('Pause',{exact:true}).click()
+      await p.reload()
+      await p.waitForSelector('#run,.rest')
+      await shot(mode)
+      continue
+    }
+    if(g.layout==='expansion'){
       await p.getByText('Hint',{exact:true}).click()
       await p.locator('#table .target').first().click()
       assert.equal((await saved()).state.moves,1)
@@ -101,6 +125,7 @@ async function check(browser,g){
     if(!before.finished&&!before.state.turn)assert.deepEqual(await saved(),before)
     assert(await play(9999),g.id+' '+mode+' did not finish')
     assert.equal(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/complete')).length),1,g.id+' complete once')
+    if(g.id==='go'&&!mode.startsWith('local'))assert(await p.evaluate(()=>window.workerUsed),'Go should think off the page')
     await shot(mode+'-end')
     const end=await p.innerText('#status')
     await p.reload()

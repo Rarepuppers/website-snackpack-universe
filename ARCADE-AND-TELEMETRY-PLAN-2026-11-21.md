@@ -6,7 +6,7 @@ The December baseline covered 54 games and 30 daily challenges. Keep free play, 
 
 ## Live catalog and next review
 
-The [main grid](play/index.html) lists 128 games. Its [volume browser](play/brain-games/arcade/index.html) holds the shared games and ports. Count each destination once. Keep Koi-Koi hidden.
+The [main grid](play/index.html) lists 138 games. Its [volume browser](play/brain-games/arcade/index.html) holds the shared games and ports. Count each destination once. Keep Koi-Koi hidden.
 
 [Completed discovery and game rollout](docs/archive/ARCADE-phases-1-3-2026-12-22.md) · [Generation and release checks](tests/arcade/RELEASE.md) · [Arcade privacy](privacy/arcade/index.html)
 

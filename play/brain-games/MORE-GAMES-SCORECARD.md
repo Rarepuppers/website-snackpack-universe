@@ -7,6 +7,8 @@
 - **Source and tests:** original rules in `play/brain-games/ports/`. `tests/arcade/more-games-rules.mjs` plays many computer games of each mode and checks special cases. `tests/arcade/more-games.cjs` plays each mode through the page at phone size and checks saving, finishing and layout.
 - **Risks:** phone fit with large hands, long rules and computer strength. Difficult games say so on the page.
 - **Art:** shared cards, tiles, felt and portraits. Tiles are 144px and drawn from our own game pieces. No separate social picture.
-- **Fit:** free, no ads, no sign-in, saves on the device. No daily mode, because random deals are the point.
+- **Fit:** free, no ads, no sign-in, saves on the device. Only Cryptogram has a daily puzzle. Random deals are the point of the others.
+- **Quotes:** Cryptogram uses lines from books out of copyright. `scripts/verify-quotes.mjs` checks each against the book's Project Gutenberg text.
+- **Computer strength:** Go plays at a beginner's level and says so. The others make sensible moves but do not count every card.
 - **Counting:** a mode of another game has its own page but no tile, and does not add to the game count.
 - **Measure:** starts, finishes and repeat play after two full weeks. Drop the tile, not the page, for any game nobody starts.

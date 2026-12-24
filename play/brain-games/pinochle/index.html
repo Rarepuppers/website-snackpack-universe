@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Pinochle card game online for free | SnackPack Arcade</title>
+<meta name="description" content="Bid, show your melds and win tricks with Beakon. Play the Pinochle card game for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/pinochle/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Pinochle","url":"https://www.snackpackuniverse.com/play/brain-games/pinochle/","description":"Bid, show your melds and win tricks with Beakon.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"pinochle","name":"Pinochle","modes":{"hand":"One hand","match":"First to 150"},"layout":"kit","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Pinochle card game online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/pinochle/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="pinochle" style="--accent:#2f4f8c">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/pinochle.png" alt="" width="48" height="48"><h1>Pinochle</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>You and Beakon play against Panda and Honey with a 48-card pack: two each of nine, jack, queen, king, ten and ace in every suit. Cards rank ace, ten, king, queen, jack, nine. Each player bids once, from 20 upwards, or passes. The highest bidder names trumps and leads. All players then score melds. In trumps: a run of ace, ten, king, queen and jack scores 15, a king and queen 4 and each nine 1. A king and queen in another suit score 2. The queen of spades with the jack of diamonds is a pinochle and scores 4. Aces in all four suits score 10, kings 8, queens 6 and jacks 4. Two pinochles score 30 and two runs 150. In play, follow suit and beat the best card if you can. With none of the suit, play a trump if you can. The first of two equal cards wins. Aces, tens and kings taken score one each, and the last trick one more. A team that wins no scoring card loses its meld. If the bidding team falls short, it loses the bid instead.</p></details>
+<section aria-label="Pinochle game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Pinochle game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Pinochle</h2>
+<p>Pinochle mixes bidding, scoring melds and strict trick play. This is the partnership game with a single round of bidding.</p>
+<h3>Tips</h3>
+<ul><li>Count your meld first, then add about one point for each ace and long trump.</li><li>Lead aces early, before rivals run out of the suit.</li><li>Drop tens and kings on tricks Beakon is winning.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

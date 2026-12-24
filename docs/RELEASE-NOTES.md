@@ -2,6 +2,19 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — Koi-Koi, Canasta, Go, Cryptogram, Rummy and Pinochle
+
+- [Canasta](../play/brain-games/canasta/), [Go](../play/brain-games/go/), [Cryptogram](../play/brain-games/cryptogram/), [Rummy](../play/brain-games/rummy/) and [Pinochle](../play/brain-games/pinochle/) are new. The game count is now 138.
+- [Hand and Foot](../play/brain-games/hand-and-foot/) is a mode of Canasta.
+- [Koi-Koi](../play/brain-games/koi-koi/) uses the rules and flower cards made for Brain Games Volume 3. The app version stays hidden until its own playtest passes.
+- Go thinks in a worker, so the page stays responsive. Panda plays at a beginner's level.
+- Cryptogram has 169 quotes from books out of copyright. `scripts/verify-quotes.mjs` checks each against the book's text.
+
+## 2026-12-24 — Oh Hell, Whist, Idiot, Scorpion and three more modes
+
+- [Oh Hell](../play/brain-games/oh-hell/), [Whist](../play/brain-games/whist/), [Idiot](../play/brain-games/idiot/) and [Scorpion Solitaire](../play/brain-games/scorpion-solitaire/) are new. Every Scorpion deal has a known solution. The game count is now 132.
+- [Oware](../play/brain-games/oware/), [Spit](../play/brain-games/spit/) and [Count the Hand](../play/brain-games/count-the-hand/) are modes of Mancala, Speed and Cribbage.
+
 ## 2026-12-24 — New ways to play seven games
 
 - [Tic-Tac-Toe](../play/brain-games/tic-tac-toe/), [Fives and Threes](../play/brain-games/fives-and-threes/), [Russian Solitaire](../play/brain-games/russian-solitaire/), [Sea Battle](../play/brain-games/sea-battle/), [Switch](../play/brain-games/switch/) with Dirty Sevens, [Colour Code](../play/brain-games/colour-code/) and [Escoba](../play/brain-games/escoba/) are free modes with their own pages. Each parent game links to its modes. The game count stays at 128.
