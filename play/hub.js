@@ -38,8 +38,8 @@
   categories.board.push("royal-game-of-ur","hex","mexican-train");
   categories.together.push("hex","royal-game-of-ur");
   categories.strategy = ["go","canasta","pinochle","oh-hell","whist","president","sevens","durak","royal-game-of-ur","forty-thieves","scopa","hex","mexican-train","canfield","last-bastion","chess","chess-puzzles","checkers","reversi","backgammon","connect-4","thirteen","big-two","spades","hearts"];
-  var localTables = ["mancala","dots-and-boxes","gomoku","morris","ludo","farkle","ultimate-tic-tac-toe","chinese-checkers"];
-  var cpuTables = localTables.concat(["koi-koi","canasta","rummy","pinochle","go","oh-hell","whist","idiot","president","sevens","durak","royal-game-of-ur","scopa","hex","mexican-train","crazy-eights","dominoes","gin-rummy","speed","euchre","cribbage"]);
+  var localTables = ["go","mancala","dots-and-boxes","gomoku","morris","ludo","farkle","ultimate-tic-tac-toe","chinese-checkers"];
+  var cpuTables = localTables.concat(["koi-koi","canasta","rummy","pinochle","oh-hell","whist","idiot","president","sevens","durak","royal-game-of-ur","scopa","hex","mexican-train","crazy-eights","dominoes","gin-rummy","speed","euchre","cribbage"]);
   (window.arcadeGames || []).forEach(function (g) {
     if (extras.has(g.id)) return;
     extras.set(g.id,g);
