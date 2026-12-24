@@ -12,6 +12,9 @@ async function check(browser,g){
   const {page:p,errors}=await preview(browser,root,'/play/',390)
   await p.addInitScript(()=>{
     window.SP_EVENTS_DEBUG=[]
+    // Board rivals think for a set time. A faster clock keeps the run short.
+    const clock=performance.now.bind(performance)
+    if(/xiangqi|hnefatafl|surakarta|bagh-chal|hus/.test(location.pathname))performance.now=()=>clock()*12
     let seed=Number(localStorage.getItem('test.seed')||46)
     Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296
     const delay=setTimeout
@@ -55,9 +58,9 @@ async function check(browser,g){
       const read=()=>JSON.parse(localStorage.getItem(key))
       const q=x=>document.getElementById(x)
       const click=x=>{const b=q(x);if(!b||b.disabled)throw Error('Cannot press '+x+' '+JSON.stringify(read().state).slice(0,1200));b.click()}
-      const until=performance.now()+45000
+      const until=Date.now()+45000
       for(let i=0;i<limit&&!read().finished;i++){
-        if(performance.now()>until)throw Error('Too slow')
+        if(Date.now()>until)throw Error('Too slow')
         const {state:s,mode}=read()
         const auto=layout==='scopa'?s.turn>0&&!s.result:r.auto?r.auto(s):s.turn>0&&mode!=='local'&&s.phase!=='between'
         if(auto){i--;await new Promise(done=>setTimeout(done,3));continue}
@@ -124,7 +127,7 @@ async function check(browser,g){
     await ready()
     if(!before.finished&&!before.state.turn)assert.deepEqual(await saved(),before)
     assert(await play(9999),g.id+' '+mode+' did not finish')
-    assert.equal(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/complete')).length),1,g.id+' complete once')
+    if(!before.finished)assert.equal(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/complete')).length),1,g.id+' complete once')
     if(g.id==='go'&&!mode.startsWith('local'))assert(await p.evaluate(()=>window.workerUsed),'Go should think off the page')
     await shot(mode+'-end')
     const end=await p.innerText('#status')

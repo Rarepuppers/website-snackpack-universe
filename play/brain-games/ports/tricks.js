@@ -11,10 +11,10 @@ export const sorted=hand=>[...hand].sort(bySuit)
 /** Tricks stay on the table for a moment before the next lead. */
 export const auto=s=>s.phase==='took'||s.turn>0&&s.phase!=='between'
 export const pace=s=>s.phase==='took'?1100:520
-export function table(s,k,note){
+export function table(s,k,note,players=4){
   const area=k.box('tk-area')
-  for(const p of [0,1,2,3]){
-    const spot=k.box('tk-spot tk'+p,'',area),x=s.trick.find(t=>t.p===p)
+  for(const p of [0,1,2,3].slice(0,players)){
+    const spot=k.box('tk-spot tk'+(players===2&&p?2:players===3&&p===2?3:p),'',area),x=s.trick.find(t=>t.p===p)
     if(x)k.face(spot,x.c,{cls:s.phase==='took'&&s.took===p?'chosen':''})
     else k.text(spot,p?names[p]:'You')
   }

@@ -176,4 +176,4 @@ module.exports=[
       'The sake cup works in two different sets.',
       'Take a card Panda needs, even if it helps you little.',
       'Call koi-koi only with several cards left in your hand.']},
-]
+].concat(require('./classic-games.cjs'))

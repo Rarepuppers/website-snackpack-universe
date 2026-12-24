@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Nim game online for free | SnackPack Arcade</title>
+<meta name="description" content="Take stars, but do not take the last one. Play the Nim game for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/nim/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Nim","url":"https://www.snackpackuniverse.com/play/brain-games/nim/","description":"Take stars, but do not take the last one.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"nim","name":"Nim","modes":{"classic":"Four rows","short":"Three rows","last":"Take the last star to win","local":"Two on one device"},"layout":"kit"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Nim game online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/nim/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="nim" style="--accent:#3f418d">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/nim.png" alt="" width="48" height="48"><h1>Nim</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Take turns. Choose one row and take as many stars from it as you like, at least one. Tap a star to take it and every star to its right. In the usual game, whoever takes the last star loses. In the third version, whoever takes the last star wins. The first move changes sides each game.</p></details>
+<section aria-label="Nim game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Nim game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Nim</h2>
+<p>Nim is a tiny game with a perfect strategy hidden inside. Panda knows it, but slips now and then.</p>
+<h3>Tips</h3>
+<ul><li>Two equal rows are good to leave behind.</li><li>Try to leave one, two and three. It is a winning trap.</li><li>Near the end, count how many single stars you will leave.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

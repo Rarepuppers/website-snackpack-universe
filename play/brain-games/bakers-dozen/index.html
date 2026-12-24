@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Baker’s Dozen Solitaire online for free | SnackPack Arcade</title>
+<meta name="description" content="Thirteen columns with every king at the bottom. Play the Baker’s Dozen Solitaire for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/bakers-dozen/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Baker’s Dozen","url":"https://www.snackpackuniverse.com/play/brain-games/bakers-dozen/","description":"Thirteen columns with every king at the bottom.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"bakers-dozen","name":"Baker’s Dozen","modes":{"classic":"Classic deal"},"layout":"kit","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Baker’s Dozen Solitaire online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/bakers-dozen/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="bakers-dozen" style="--accent:#75501e">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/bakers-dozen.png" alt="" width="48" height="48"><h1>Baker’s Dozen</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>The cards are dealt open into 13 columns and kings go to the bottom. Move one card at a time. Build columns down in any suit. Empty columns stay empty. Build each home from ace to king. Undo as often as you like. Shuffles are tried out first, so most deals can be won.</p></details>
+<section aria-label="Baker’s Dozen game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Baker’s Dozen game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Baker’s Dozen</h2>
+<p>Baker’s Dozen is calm and open. Suits do not matter in the columns, so there is nearly always something to try.</p>
+<h3>Tips</h3>
+<ul><li>Uncover aces and twos first.</li><li>Think before you cover a low card.</li><li>Spread moves around. A tall column is hard to dig out.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

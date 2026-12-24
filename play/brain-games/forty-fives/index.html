@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Forty-Fives card game online for free | SnackPack Arcade</title>
+<meta name="description" content="Trump with the five in Ireland’s quick trick game. Play the Forty-Fives card game for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/forty-fives/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Forty-Fives","url":"https://www.snackpackuniverse.com/play/brain-games/forty-fives/","description":"Trump with the five in Ireland’s quick trick game.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"forty-fives","name":"Forty-Fives","modes":{"hand":"One deal","match":"First to 45"},"layout":"kit","cards":true})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Forty-Fives card game online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/forty-fives/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="forty-fives" style="--accent:#1d6440">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember(document.body.dataset.game)</script>
+<div class="heading"><img src="../table-art/forty-fives.png" alt="" width="48" height="48"><h1>Forty-Fives</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Each player gets five cards and a turned-up card sets trumps. Each trick scores five points. The best trumps are the five, the jack, then the ace of hearts whatever the trump suit, then the ace of trumps, king and queen. After that, red suits run from ten down to two, while black suits run backwards from two up to ten. Outside trumps, red aces are lowest and black aces rank under the jack. Follow suit or play a trump. If a trump is led and your only trumps are the five, jack or ace of hearts, you may keep back one that beats the card led. This version leaves out swapping for the turned-up card.</p></details>
+<section aria-label="Forty-Fives game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Forty-Fives game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Forty-Fives</h2>
+<p>Forty-Fives grew from an Irish game called Spoil Five and is still played in Ireland, Canada and New England. The card order is famous for confusing newcomers.</p>
+<h3>Tips</h3>
+<ul><li>High in red, low in black. Say it until it sticks.</li><li>Hold the five of trumps for a trick that matters.</li><li>You can trump even when you could follow suit.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

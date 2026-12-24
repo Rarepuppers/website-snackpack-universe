@@ -36,7 +36,7 @@ and saves, and `node tests/arcade/president.cjs` for President.
   saved endgame for the final move. The other five play through via controls.
 
 - Run `node tests/arcade/ports.cjs` for the five app ports and
-  `node tests/arcade/unified.cjs` for all 138 links.
+  `node tests/arcade/unified.cjs` for all 185 links.
 
 - Run `node scripts/build-brain-arcade.cjs --check` and
   `node tests/arcade/release.cjs` from this repository with Chromium available.

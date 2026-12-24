@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Sichuan Mahjong (Bloody Mahjong) online for free | SnackPack Arcade</title>
+<meta name="description" content="Give up a suit and play on until three players win. Play Sichuan Mahjong for free with no ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/brain-games/sichuan-mahjong/">
+<link rel="stylesheet" href="../ports/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Sichuan Mahjong","alternateName":"Bloody Mahjong","url":"https://www.snackpackuniverse.com/play/brain-games/sichuan-mahjong/","description":"Give up a suit and play on until three players win.","isAccessibleForFree":true,"gamePlatform":"Web browser"}</script>
+<script src="../arcade/catalog.js"></script><script>window.arcadeGames.push({"id":"sichuan-mahjong","name":"Sichuan Mahjong","modes":{"hand":"One hand","round":"Four hands"},"layout":"kit"},{"id":"hong-kong-mahjong","name":"Hong Kong Mahjong"})</script><script src="../arcade/library.js"></script>
+<script src="../../game-events.js"></script>
+<link rel="stylesheet" href="../ports/web-tables.css"><link rel="stylesheet" href="../ports/kit.css"><link rel="stylesheet" href="../arcade/about.css"><!-- breadcrumbs:generated -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.snackpackuniverse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Play",
+      "item": "https://www.snackpackuniverse.com/play/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Play Sichuan Mahjong (Bloody Mahjong) online for free",
+      "item": "https://www.snackpackuniverse.com/play/brain-games/sichuan-mahjong/"
+    }
+  ]
+}
+</script>
+<!-- /breadcrumbs:generated -->
+</head><body data-game="sichuan-mahjong" style="--accent:#7a3420">
+<main>
+<header><a class="arcade-return" href="/play/?back=1#games">‹ All games</a><span>SnackPack Arcade</span></header>
+<script>'use strict'
+// Accept a fixed destination, never a caller-provided return URL.
+{
+  const filters = new URLSearchParams(new URLSearchParams(location.search).get('browse') || '')
+  const link = document.querySelector('.arcade-return')
+  const url = new URL(link.href)
+  for (const key of ['back','vol','type','show']) {
+    if (filters.has(key)) url.searchParams.set(key, filters.get(key))
+  }
+  const fromHub = filters.get('hub') === '1'
+  link.href = fromHub ? '/play/?back=1#games' : url.href
+  if (fromHub) link.textContent = '‹ All online games'
+}
+</script><script>arcadeLibrary.remember("hong-kong-mahjong")</script>
+<div class="heading"><img src="../table-art/sichuan-mahjong.png" alt="" width="48" height="48"><h1>Sichuan Mahjong</h1><button id="new" disabled>New game</button></div>
+<details><summary>How to play</summary><p>Use only dots, bamboo and characters. First choose a suit to give up. You must drop all of it before other tiles, and you cannot win while you hold any. There are no chows, so call only pungs and kongs, but runs in your hand still count. A winner leaves the table and the others play on until three have won or the wall is empty. The dropper pays a win on a discard. A self-drawn win is paid by everyone still playing. Each doubling makes a hand worth twice as much: all pungs, four of a kind and a self-drawn win are one each, while one suit and seven pairs are two each. This version leaves out the opening tile swap and kong payments.</p></details>
+<section aria-label="Sichuan Mahjong game">
+<div id="stats"></div><div id="table"></div>
+<div id="status" role="status">Loading game…</div><div id="moves"></div>
+</section>
+<dialog><form method="dialog"><h2>New Sichuan Mahjong game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
+<nav class="ways" aria-label="More ways to play"><b>More ways to play</b> <a href="../hong-kong-mahjong/">Hong Kong Mahjong</a></nav><section class="about-game" aria-labelledby="about-game">
+<h2 id="about-game">About Sichuan Mahjong <small>(Bloody Mahjong)</small></h2>
+<p>Sichuan Mahjong is fast and lively. Losing one suit makes hands quicker, and the hand does not stop at the first winner.</p>
+<h3>Tips</h3>
+<ul><li>Give up the suit you hold least of.</li><li>Seven pairs is a strong plan if you start with four or five pairs.</li><li>Stay alert after someone wins. You can still finish second.</li></ul>
+<h3>More classic games</h3>
+<p><a href="../gin-rummy/">Gin Rummy</a> · <a href="../mancala/">Mancala</a> · <a href="../dots-and-boxes/">Dots &amp; Boxes</a> · <a href="../crazy-eights/">Crazy Eights</a> · <a href="../five-in-a-row/">Five in a Row</a> · <a href="../nine-mens-morris/">Nine Men’s Morris</a> · <a href="../dominoes/">Dominoes</a> · <a href="../peg-solitaire/">Peg Solitaire</a> · <a href="/play/">All games</a></p>
+</section>
+<footer><a href="/play/">Browse all games</a><a href="/privacy/arcade/">Privacy</a></footer>
+</main><script type="module" src="../ports/game.js"></script></body></html>

@@ -11,8 +11,8 @@ async function run(browser) {
   await p.reload()
   const tiles=p.locator('.game-grid a.game-tile')
   const games=await tiles.evaluateAll(nodes=>nodes.map(t=>[t.dataset.slug,t.href]))
-  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,138)
-  assert.equal(new Set(games.map(([,href])=>href)).size,138)
+  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,185)
+  assert.equal(new Set(games.map(([,href])=>href)).size,185)
   assert.deepEqual(games.slice(0,2).map(g=>g[0]),['thirteen','2048'])
   for(const [,href] of games){
     const u=new URL(href)
@@ -66,6 +66,6 @@ async function run(browser) {
     if(process.env.SHOTS)await p.locator('.arcade-tools').screenshot({path:path.join(process.env.SHOTS,'filters-'+width+'.png')})
   }
   assert.deepEqual(errors,[])
-  console.log('138 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
+  console.log('185 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
 }
 chromium.launch().then(async browser=>{try{await run(browser)}finally{await browser.close()}})
