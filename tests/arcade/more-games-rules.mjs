@@ -34,6 +34,7 @@ Object.assign(cards,{
   'hand-and-foot':s=>packs(162,s),
   rummy:s=>assert.equal([s.stock,s.hands,s.pile,s.melds].flat(2).length,52),
   pinochle:s=>s.phase!=='between'&&!s.result&&assert.equal(s.hands.flat().length+s.trick.length+4*(s.tricks[0]+s.tricks[1]),48),
+  'koi-koi':s=>{const r=s.round;assert.equal(r.hands.flat().length+r.field.length+r.stock.length+r.captures.flat().length+(r.pending?1:0),48)},
   go:s=>assert.equal(s.board.length,s.n*s.n),
 })
 const skip={'russian-solitaire':1,'scorpion-solitaire':1,spit:1}
@@ -64,6 +65,22 @@ async function simulate(g){
   console.log(g.id+'\n'+out.join('\n'))
 }
 const special={
+  async 'koi-koi'(){
+    const r=await load('koi-rules')
+    const points=(...ids)=>r.score(ids).total
+    assert.equal(r.DECK.length,48)
+    assert.deepEqual(['bright','animal','ribbon','plain'].map(k=>r.DECK.filter(x=>x.kind===k).length),[5,9,10,24])
+    assert.equal(points('01-crane','03-curtain','08-moon'),5)
+    assert.equal(points('01-crane','03-curtain','11-rain'),0,'The rain man does not count towards three')
+    assert.equal(points('01-crane','03-curtain','08-moon','11-rain'),7)
+    assert.equal(points('01-crane','03-curtain','08-moon','12-phoenix'),8)
+    assert.equal(points('08-moon','09-cup'),3)
+    assert.equal(points('06-blue','09-blue','10-blue'),5)
+    // A rival who scores after your call gets double.
+    const base=r.deal(5)
+    const called={...base,phase:'decide',turn:1,calledAt:[3,0],captures:[['01-crane'],['08-moon','09-cup']]}
+    assert.equal(r.advance(called,{type:'bank'}).result.points,6)
+  },
   async canasta(){
     const r=await load('canasta')
     const base=x=>({...r.start('deal'),phase:'meld',turn:0,opened:[true,true],melds:[{},{}],feet:[[],[]],pile:[c(9,'H')],frozen:false,...x})

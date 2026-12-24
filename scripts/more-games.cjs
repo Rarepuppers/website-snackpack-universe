@@ -167,4 +167,13 @@ module.exports=[
       'Keep your stones connected.',
       'A group with two separate empty eyes can never be captured.',
       'Panda plays a friendly beginner’s game, not a master’s.']},
+  {id:'koi-koi',name:'Koi-Koi',search:'Koi-Koi card game',also:'Hanafuda',tint:'#4b2f74',
+    modes:{quick:'One deal',match:'Three deals',year:'Twelve deals · sharp Panda'},
+    description:'Match Japanese flower cards and decide when to stop.',
+    rules:'The deck has 48 flower cards, four for each month. The number in the corner shows the month. Play a card from your hand. If a card on the table has the same month, you capture both. If two match, choose one. If three match, take them all. With no match, your card stays on the table. Then the top card of the stock is played the same way. Captured cards build sets. Three brights score 5, four 8 and five 10. Four brights with the rain man score 7, and he does not count towards three. Boar, deer and butterflies score 5. The three poetry ribbons (pine, plum, cherry) score 5 and the three blue ribbons (peony, chrysanthemum, maple) score 5. The moon with the sake cup scores 3, and so does the curtain with the cup. Any five animals, five ribbons or ten plain cards score 1, plus 1 for each extra. When you add to your score, bank it to end the deal or call koi-koi to keep playing. If your rival then scores first, they get double and you get nothing. If the hands run out, nobody scores.',
+    about:['Koi-Koi is the best-known game played with hanafuda, the flower cards of Japan. Its heart is one question: stop now or risk it for more? These cards use our own artwork.',
+      'Take bright cards early. They belong to the best sets.',
+      'The sake cup works in two different sets.',
+      'Take a card Panda needs, even if it helps you little.',
+      'Call koi-koi only with several cards left in your hand.']},
 ]

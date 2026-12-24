@@ -214,7 +214,7 @@ function finish(n,out,why){
   n.log=why||(out?'Panda goes out.':'You go out!')
   const [a,b]=n.scores,goal=goals[n.mode]
   if(goal&&(Math.max(a,b)<goal||a===b))n.phase='between'
-  else n.result=(a===b?'A draw':a>b?'You win!':'Panda wins.')+' '+a+' – '+b+'.'
+  else n.result=(a===b?'A draw.':a>b?'You win!':'Panda wins.')+' '+a+' – '+b+'.'
   return n
 }
 export function choose(s){

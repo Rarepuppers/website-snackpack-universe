@@ -188,3 +188,21 @@ button.rm-meld{min-height:44px;background:#0b6b57}
 .go-own{position:absolute;inset:36%;border-radius:2px;z-index:2}
 .go-own.c1{background:#15181d}.go-own.c2{background:#fff}
 @media(hover:hover){.go-pt:enabled:hover{background-color:#fff5}}
+
+/* Koi-Koi */
+.hk{position:relative;display:block;width:13.6cqw;max-width:78px;min-height:0;aspect-ratio:5/8;padding:0;border:0;border-radius:6px;background:url(koi/cards.webp) calc(var(--x)*100%/11) calc(var(--y)*100%/3)/1200% 400%;box-shadow:0 2px 4px #0009}
+.hk:disabled{opacity:1}
+.hk-month{position:absolute;left:2px;top:2px;min-width:18px;padding:1px 3px;border-radius:5px;background:#15162cd9;color:#fff;font:800 12px/1.25 system-ui;text-align:center}
+.hk-field,.hk-hand{display:flex;flex-wrap:wrap;justify-content:center;gap:1.6cqw;padding:8px 0}
+.hk-hand{max-width:min(62cqw,340px);margin:auto}
+.hk-back{background:url(koi/back.webp) center/cover;color:#fff;font:800 16px/1 system-ui;display:grid;place-items:center;text-shadow:0 0 5px #000,0 0 3px #000}
+.hk.playable{outline:3px solid #ffcf62}
+.hk.pending{outline:3px solid #7fe9ff;translate:0 -4px}
+.hk-taken{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center;min-height:52px;font-size:min(3.8cqw,15px);font-weight:700}
+.hk-group{display:grid;justify-items:center;gap:2px}
+.hk-fan{display:flex}
+.hk-fan .hk{width:24px;border-radius:3px}
+.hk-fan .hk+.hk{margin-left:-11px}
+.hk-fan .hk-month{display:none}
+.hk-kind{font-size:12px;color:#d7dcff}
+.hk-sets{color:#ffdf88;font-weight:700;font-size:min(3.8cqw,15px);padding:2px 0 4px}

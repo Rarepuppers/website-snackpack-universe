@@ -8,10 +8,11 @@ Mark asked for a detailed plan for the 24 games picked from [My Game Closet's li
 | --- | --- | --- |
 | New | President, Canasta | Built, website only |
 | Modes | 13 of their games, which became 11 pieces of work for us | Built |
-| Later | Oh Hell, Whist, Scorpion, Idiot, Cryptogram, Rummy, Pinochle, Go | Built |
-| On hold | Koi-Koi | See its row under Later |
+| Later | Oh Hell, Whist, Scorpion, Idiot, Cryptogram, Rummy, Pinochle, Go, Koi-Koi | Built |
 
 **Changed while building.** Tic-Tac-Toe has no best of five. In Sea Battle you tap to move a ship instead of dragging it. Canasta was built without waiting for the President check.
+
+Koi-Koi copies the rules and art of the hidden Volume 3 game. Its rules checks and the website's browser checks passed. The app's own playtest still has open items (relaunch, mute, unlock and reset on a phone), so the app version stays hidden.
 
 **Not done.** No one has tried these games on a physical phone. Browser checks used phone-sized screens. Read starts, finishes and repeat play from 7 January 2027, using the check in step 3.
 
