@@ -2,9 +2,9 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
-## 2026-12-24 — 47 traditional games and six more modes
+## 2026-12-24 — 53 traditional games and six more modes
 
-The game count is now 185. All rules, wording and art are our own.
+The game count is now 191. All rules, wording and art are our own.
 
 - **Mahjong for four:** [Hong Kong Mahjong](../play/brain-games/hong-kong-mahjong/), [Sichuan Mahjong](../play/brain-games/sichuan-mahjong/), [Riichi Mahjong](../play/brain-games/riichi-mahjong/).
 - **Trick and shedding games:** [Skat](../play/brain-games/skat/), [Sheepshead](../play/brain-games/sheepshead/), [Sueca](../play/brain-games/sueca/), [Tarneeb](../play/brain-games/tarneeb/), [Bid Euchre](../play/brain-games/bid-euchre/), [Pitch](../play/brain-games/pitch/), [Forty-Fives](../play/brain-games/forty-fives/), [King](../play/brain-games/king/), [Minibridge](../play/brain-games/minibridge/), [German Whist](../play/brain-games/german-whist/), [Getaway](../play/brain-games/getaway/), [Dou Dizhu](../play/brain-games/dou-dizhu/).
@@ -12,6 +12,7 @@ The game count is now 185. All rules, wording and art are our own.
 - **Solitaires:** [Eight Off Solitaire](../play/brain-games/eight-off/), [Seahaven Towers](../play/brain-games/seahaven-towers/), [Baker’s Dozen](../play/brain-games/bakers-dozen/), [Beleaguered Castle](../play/brain-games/beleaguered-castle/), [La Belle Lucie](../play/brain-games/la-belle-lucie/), [Crescent Solitaire](../play/brain-games/crescent/), [Black Hole Solitaire](../play/brain-games/black-hole/), [Elevens](../play/brain-games/elevens/), [Monte Carlo Solitaire](../play/brain-games/monte-carlo/), [Addiction Solitaire](../play/brain-games/addiction/), [Clock Solitaire](../play/brain-games/clock-solitaire/), [Poker Squares](../play/brain-games/poker-squares/). Most shuffles are test-played first and a deal that was just won is used. Crescent is dealt at random.
 - **Boards:** [Xiangqi](../play/brain-games/xiangqi/), [Hnefatafl](../play/brain-games/hnefatafl/), [Surakarta](../play/brain-games/surakarta/), [Bagh Chal](../play/brain-games/bagh-chal/), [Senet](../play/brain-games/senet/), [Tock](../play/brain-games/tock/), [Nim](../play/brain-games/nim/), [Hus](../play/brain-games/hus/).
 - **Dice, numbers and words:** [Liar’s Dice](../play/brain-games/liars-dice/), [Bunco](../play/brain-games/bunco/), [Ship, Captain and Crew](../play/brain-games/ship-captain-crew/), [Bingo](../play/brain-games/bingo/), [Hangman](../play/brain-games/hangman/).
+- **Six more:** [Briscola](../play/brain-games/briscola/), [15 Puzzle](../play/brain-games/fifteen-puzzle/), [Fox and Geese](../play/brain-games/fox-and-geese/), [Word Ladder](../play/brain-games/word-ladder/), [Aces Up](../play/brain-games/aces-up/) and [Pig](../play/brain-games/pig/). Word Ladder has a new puzzle every day. Their rules text is in `scripts/web-tables.cjs`.
 - Sichuan Mahjong, Bid Euchre, German Whist, Snap, Beggar-My-Neighbour and Hus are modes with their own pages. They have no tile and do not add to the count.
 - Rules text and page copy are in `scripts/classic-games.cjs`.
 

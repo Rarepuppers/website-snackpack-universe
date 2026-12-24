@@ -182,3 +182,80 @@
 .pr-standings b{flex:1}
 .pr-points{min-width:52px;text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.president .shed-hand .card{width:12.8cqw}}
+
+/* Word Ladder, Aces Up and Pig */
+#table.ladder{background:linear-gradient(#252041ab,#161634ea),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-arcade-night.webp) center/cover}
+.wl-label,.au-mark{font-size:.85rem;color:#ffde86;letter-spacing:.15em;text-transform:uppercase}
+.wl-tiles,.wl-keys>div{display:flex;justify-content:center;gap:1.8cqw}
+.wl-tiles{margin:2cqw auto}
+.wl-tiles>*{display:grid;place-items:center;width:min(16cqw,72px);aspect-ratio:.9;border-radius:2cqw;font-size:min(7cqw,30px);padding:0;font-weight:800}
+.wl-current>*{background:linear-gradient(#fff,#e3defb);box-shadow:0 3px #8c83ad;color:#261e41}
+.wl-current .match{background:#adf5cd}
+.wl-goal>*{border:1px solid #fcd47588;background:#151332aa;color:#ffe090;width:min(12cqw,52px);font-size:min(5.6cqw,24px)}
+.wl-trail{padding:2cqw;margin:3cqw 0;max-height:78px;overflow:auto;font-size:.9rem;font-weight:650;color:#e0dcfa}
+.wl-keys{margin-top:6cqw}
+.wl-keys>div{gap:1cqw;margin:2cqw 0}
+.wl-keys button{width:9.1cqw;min-height:44px;padding:0;font-size:min(4.5cqw,20px);background:#f8f6ff;color:#231f43;border-radius:1.8cqw;box-shadow:0 2px #998fbe}
+.wl-current button.picked{background:#ffe2a1}
+#table.aces{background:linear-gradient(#053d31a6,#053629c9),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+.au-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5cqw;margin:4cqw 0 6cqw;min-height:50cqw}
+.au-col .card,.au-empty{width:100%;border:0;padding:1.5cqw 0;aspect-ratio:.72}
+.au-empty{background:#07302966;border:2px dashed #ffeba699;color:#ffeba6;font-size:min(4cqw,18px)}
+.au-col .card.playable{box-shadow:0 0 12px #98ffae,0 3px 5px #17271a}
+.au-mark{padding:2cqw 0;border-top:1px solid #ffffff45;font-size:1.2rem}
+#table.pig{background:linear-gradient(#4621185c,#361711bb),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-walnut.webp) center/cover}
+.pig-scores{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
+.pig-seat{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1cqw;padding:2.5cqw;border-radius:15px;background:#301c19ac;border:2px solid transparent}
+.pig-seat .avatar{width:min(10cqw,44px);height:min(10cqw,44px)}
+.pig-seat.lit{border-color:#ffda88;background:#153d34d9}
+.pig-seat strong,.pig-track{grid-column:1/-1}
+.pig-seat strong{font-size:min(10cqw,46px)}
+.pig-track{background:#0006;height:7px;border-radius:8px;overflow:hidden}
+.pig-track div{height:100%;background:#ffd678}
+.pig-die{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:min(26cqw,122px);aspect-ratio:1;border-radius:18%;background:linear-gradient(125deg,#fff,#ffedcd);margin:6cqw auto;padding:4%;gap:8%;box-shadow:0 5px #c39566,0 9px 13px #220f0dbb,inset 0 0 4px #ddba92}
+.pig-die i{background:#242439;border-radius:50%}
+.pig-die i:only-child{background:#bf2433}
+.pig-die span{grid-area:1/1/4/4;color:#723526;font-size:min(11cqw,44px);align-self:center;font-weight:bold;line-height:1}
+.pig-pot{font-size:1.35rem;font-weight:800;color:#ffdf91}
+.pig-log{font-size:.94rem;margin:5px 0}
+[data-game=pig] #moves button{min-width:34%}
+@media(prefers-reduced-motion:no-preference){
+ .pig-die,.wl-current,.au-col .card.playable{animation:place-piece .18s ease-out}
+}
+
+/* Briscola, 15 Puzzle and Fox and Geese */
+#table.briscola{background:linear-gradient(#0343339e,#072f2bdb),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-felt-emerald.webp) center/cover}
+.br-field{display:flex;justify-content:center;gap:9cqw;margin:4cqw auto 2cqw}
+.br-slot{display:grid;justify-items:center;gap:1.6cqw;font-size:.88rem}
+.briscola .card,.br-ghost{width:min(21cqw,92px);aspect-ratio:.72;min-height:0;border:0;border-radius:2cqw;font-size:min(5.6cqw,26px);padding:1cqw 0}
+.br-ghost{border:2px dashed #ffebc381;background:#00221e54}
+.briscola .br-trump{background:linear-gradient(#fff9e0,#ffce65);box-shadow:0 0 0 2px #f3bc43,0 3px 6px #031c19}
+.br-win{color:#ffdc78}
+.br-win .card{outline:3px solid #86ffcc;outline-offset:2px}
+.briscola .sc-log{white-space:pre-wrap;font-size:min(4cqw,17px)}
+.briscola .sc-hand{min-height:min(30cqw,130px);margin-bottom:1cqw}
+#table.fifteen{background:linear-gradient(#24234991,#10152ccb),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-arcade-night.webp) center/cover}
+.slide-board{display:grid;grid-template-columns:repeat(4,1fr);gap:1.8cqw;padding:1cqw;margin:0 auto 1cqw;max-width:454px}
+.slide-tile,.slide-empty{aspect-ratio:1;border-radius:14%;font-size:min(9cqw,46px);padding:0;border:0;line-height:1;min-height:0;box-shadow:0 1cqw #bc8a54,inset 0 2px 0 #fff8,0 6px 10px #12122d99;color:#412716;background:linear-gradient(145deg,#fff8e5,#f9c483)}
+.slide-tile:disabled{opacity:1}
+.slide-tile.aligned{background:linear-gradient(145deg,#c2ffed,#61cdc2);color:#133943;box-shadow:0 1cqw #297b85,inset 0 2px 0 #fff7}
+.slide-empty{background:#13143299;box-shadow:inset 0 3px 9px #08071b88}
+#table.flock{background:linear-gradient(#603d2326,#391b0b80),url(../../shared-assets/game-ui/pro-hand-painted/table-themes/png/painted-walnut.webp) center/cover}
+.fg-board{display:grid;position:relative;grid-template:repeat(7,1fr)/repeat(7,1fr);aspect-ratio:1;max-width:482px;margin:auto}
+.fg-board svg{position:absolute;width:100%;height:100%;stroke:#ffdda198;stroke-width:.045;pointer-events:none}
+.fg-point{display:grid;place-items:center;position:relative;border:0;background:none;padding:0;min-height:0;box-shadow:none;border-radius:50%}
+.fg-point:disabled{opacity:1}
+.fg-point:before{content:"";width:33%;aspect-ratio:1;border-radius:50%;background:#411e13;box-shadow:inset 0 2px 3px #200d05,0 1px 1px #ffedb7}
+.fg-point.goal:before{width:57%;background:#5ed7aa;box-shadow:0 0 0 2px #dcfff7,0 0 9px #86ffe0}
+.fg-point .avatar,.fg-goose{position:absolute;width:77%;height:77%;border-radius:50%;box-shadow:0 2px 0 #cc9e62,0 4px 6px #321106a8}
+.fg-point .avatar{background:#ffc76b;box-shadow:0 0 0 2px #bd5026,0 4px 5px #220f08}
+.fg-point.chosen{outline:2px solid #ffdb66}
+.fg-goose{background:radial-gradient(circle at 37% 25%,white,#fff4d7 57%,#c49758)}
+.fg-goose:after,.fg-goose:before{content:"";position:absolute}
+.fg-goose:before{inset:24% 26% 27% 24%;border-radius:55% 55% 45% 40%;background:radial-gradient(circle at 59% 36%,#241713 0 9%,transparent 11%),#fff;box-shadow:0 1px 3px #b67b40}
+.fg-goose:after{width:25%;height:19%;background:#f28d20;right:12%;top:48%;clip-path:polygon(0 0,100% 80%,0 100%)}
+.fg-log{font-weight:bold;font-size:.9rem;color:#fff2c9;margin:8px 0 0}
+@media(prefers-reduced-motion:no-preference){
+ .br-field .card,.fg-point.goal:before{animation:place-piece .18s ease-out}
+}
+.sv-seat .fg-goose{position:relative;width:25px;height:25px}

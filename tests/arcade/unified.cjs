@@ -11,8 +11,8 @@ async function run(browser) {
   await p.reload()
   const tiles=p.locator('.game-grid a.game-tile')
   const games=await tiles.evaluateAll(nodes=>nodes.map(t=>[t.dataset.slug,t.href]))
-  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,185)
-  assert.equal(new Set(games.map(([,href])=>href)).size,185)
+  assert.equal(new Set(games.map(([id])=>id).filter(Boolean)).size,191)
+  assert.equal(new Set(games.map(([,href])=>href)).size,191)
   assert.deepEqual(games.slice(0,2).map(g=>g[0]),['thirteen','2048'])
   for(const [,href] of games){
     const u=new URL(href)
@@ -20,7 +20,7 @@ async function run(browser) {
   }
   await tiles.locator('img').evaluateAll(images=>Promise.all(images.map(i=>{i.loading='eager';return i.decode()})))
   await p.selectOption('.arcade-sort select','new')
-  assert.deepEqual(await tiles.evaluateAll(a=>a.slice(0,79).map(t=>t.dataset.slug)),['hong-kong-mahjong','riichi-mahjong','skat','sheepshead','sueca','tarneeb','pitch','forty-fives','king','minibridge','getaway','dou-dizhu','go-fish','old-maid','cheat','pishti','thirty-one','six-card-golf','kings-in-the-corners','spite-and-malice','slapjack','egyptian-rat-slap','war','eight-off','seahaven-towers','bakers-dozen','beleaguered-castle','la-belle-lucie','crescent','black-hole','elevens','monte-carlo','addiction','clock-solitaire','poker-squares','xiangqi','hnefatafl','surakarta','bagh-chal','senet','tock','nim','liars-dice','bunco','ship-captain-crew','bingo','hangman','koi-koi','canasta','go','cryptogram','rummy','pinochle','oh-hell','whist','idiot','scorpion-solitaire','president','lilyhook-bay','sevens','durak','royal-game-of-ur','forty-thieves','scopa','bulls-and-cows','canfield','mexican-train','hex','shut-the-box','farkle','yukon-solitaire','cribbage','ultimate-tic-tac-toe','chinese-checkers','ludo','speed','euchre','battleships','bubble-shooter'])
+  assert.deepEqual(await tiles.evaluateAll(a=>a.slice(0,85).map(t=>t.dataset.slug)),['hong-kong-mahjong','riichi-mahjong','skat','sheepshead','sueca','tarneeb','pitch','forty-fives','king','minibridge','getaway','dou-dizhu','go-fish','old-maid','cheat','pishti','thirty-one','six-card-golf','kings-in-the-corners','spite-and-malice','slapjack','egyptian-rat-slap','war','eight-off','seahaven-towers','bakers-dozen','beleaguered-castle','la-belle-lucie','crescent','black-hole','elevens','monte-carlo','addiction','clock-solitaire','poker-squares','xiangqi','hnefatafl','surakarta','bagh-chal','senet','tock','nim','liars-dice','bunco','ship-captain-crew','bingo','hangman','briscola','fifteen-puzzle','fox-and-geese','word-ladder','aces-up','pig','koi-koi','canasta','go','cryptogram','rummy','pinochle','oh-hell','whist','idiot','scorpion-solitaire','president','lilyhook-bay','sevens','durak','royal-game-of-ur','forty-thieves','scopa','bulls-and-cows','canfield','mexican-train','hex','shut-the-box','farkle','yukon-solitaire','cribbage','ultimate-tic-tac-toe','chinese-checkers','ludo','speed','euchre','battleships','bubble-shooter'])
   await p.selectOption('.arcade-sort select','featured')
   await p.click('[data-category=favourites]')
   assert.equal(await p.locator('.game-grid a:visible').count(),1)
@@ -66,6 +66,6 @@ async function run(browser) {
     if(process.env.SHOTS)await p.locator('.arcade-tools').screenshot({path:path.join(process.env.SHOTS,'filters-'+width+'.png')})
   }
   assert.deepEqual(errors,[])
-  console.log('185 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
+  console.log('191 destinations and icons, both navigation surfaces, saved lists, visibility, private search and responsive widths passed')
 }
 chromium.launch().then(async browser=>{try{await run(browser)}finally{await browser.close()}})
