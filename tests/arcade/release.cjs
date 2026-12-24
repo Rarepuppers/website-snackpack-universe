@@ -39,7 +39,7 @@ require('../../play/brain-games/arcade/catalog.js')
     await p.waitForFunction(id=>document.body.dataset.game===id,g.id,{timeout:3000})
     assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG),[])
     assert.equal(await p.locator('a[href*="play.google.com"]').count(),1,g.id)
-    assert.equal(await p.locator('a[href*="apps.apple.com"]').count(),Number(g.volume===1),g.id)
+    assert.equal(await p.locator('a[href*="apps.apple.com"]').count(),Number(g.volume!==3),g.id)
     assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
     assert(!/private|SnackPack preview/i.test(await p.locator('body').innerText()))
     if(!g.solo){
