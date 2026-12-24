@@ -1,3 +1,4 @@
+import {resident,residentSwim} from "./residents.js";
 import {specimen,profiles,ids} from "./specimens.js";
 import {aquarium} from "./aquarium.js";
 import {findMesh} from "./finds.js";
@@ -40,7 +41,7 @@ export function createRenderer(canvas, opts = {}) {
   /* ---------------- fish ---------------- */
   const art = lilyArt(window.LilyhookArt,low);
   const originalSwim=art.swim;
-  art.swim=id=>profiles[ids.indexOf(id)]||originalSwim(id);
+  art.swim=id=>profiles[ids.indexOf(id)]||residentSwim(id)||originalSwim(id);
   const tier=value=>typeof value==="boolean"?(value?2:0):(value??0);
   const fishGeo = {}, fishMat = {}, glowMats = [];
   function speciesKey(sp, rare) {
@@ -68,7 +69,7 @@ export function createRenderer(canvas, opts = {}) {
   }
   function geoFor(sp, rare, animate=false) {
     const k = speciesKey(sp, rare)+(animate?":tank":"");
-    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = (s?.spot || sp==="bass")?bonusGeometry(sp,tier(rare)):ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2); }
+    if (!fishGeo[k]) { const s = BB.BY_ID[sp]; fishGeo[k] = s?.spot && resident(sp,tier(rare),low,animate) || (s?.spot || sp==="bass"?bonusGeometry(sp,tier(rare)):ids.includes(sp)?specimen(sp,tier(rare),low,animate):art.geometry(sp, tier(rare), animate) || buildFishGeometry(Object.assign({ seed: sp.length * 1.7 }, s.look), tier(rare)>=2)); }
     return fishGeo[k];
   }
   // Glowing fish draw after the darkness veil, so they shine in the deep.
@@ -943,8 +944,6 @@ export function createRenderer(canvas, opts = {}) {
     bowl: bowlShape,
     galleon: () => boxShape(5.6, 3.4, 2.6, "#8a5a34", (g, b) => {
       const stand = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.6, 0.35, b.d + 0.5), std("#6a4428")); stand.position.y = b.bottom - 0.18; g.add(stand);
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), std("#2a2a30", { side: THREE.DoubleSide })); flag.position.set(b.w / 2 - 0.4, b.top + 0.85, -b.d / 2); g.add(flag);
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 5), std("#6a4428")); mast.position.set(b.w / 2 - 0.05, b.top + 0.6, -b.d / 2); g.add(mast);
     }),
     zen: () => boxShape(5, 3, 2.4, "#c8b070", (g, b) => {
       const stalks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), std("#a8c060"), 6);
@@ -968,7 +967,8 @@ export function createRenderer(canvas, opts = {}) {
   const flakes = new THREE.Points(flakeGeo, new THREE.PointsMaterial({ color: col("#e59a4a"), size: 0.09 })); flakes.frustumCulled = false;
   let harmony = false;
 
-  /* Decorations: code-built stand-ins, about 1 unit across, sitting on y 0. */
+  /* Decorations come from the Blender packs. These plain shapes only appear if
+   * a pack fails to load. About 1 unit across, sitting on y 0. */
   function decoModel(id) {
     const model=art.model(id); if(model)return model;
     const d = BB.DECO_BY_ID[id], c = d.colour, g = new THREE.Group(), M = std(c);
@@ -1010,7 +1010,9 @@ export function createRenderer(canvas, opts = {}) {
     const sets = {};
     (decoList || []).forEach((did, i) => {
       if (!did || !BB.DECO_BY_ID[did] || !spots[i]) return;
-      const m = decoModel(did); m.position.set(spots[i][0], shape.floorY, spots[i][1]); m.rotation.y = ((i * 1.3) % 1) - 0.5;
+      const m = decoModel(did); m.rotation.y = ((i * 1.3) % 1) - 0.5;
+      // Sit on the gravel, not in it.
+      m.scale.setScalar(1.18); m.position.set(spots[i][0], shape.floorY + 0.1, spots[i][1]);
       // Local bounds include the prop's rotation, before parenting it.
       if(!["lilypads","cattails","kelptuft","blossombranch","raked"].includes(did)){
         const box=new THREE.Box3().setFromObject(m);
@@ -1759,7 +1761,7 @@ export function createRenderer(canvas, opts = {}) {
     if(prop){
       const box=new THREE.Box3().setFromObject(m);
       const size=box.getSize(new THREE.Vector3());
-      const fit=1/Math.max(size.x*.75,size.y,size.z*.75);
+      const fit=.94/Math.max(size.x*.75,size.y,size.z*.75);
       m.scale.setScalar(fit);
       m.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-fit);
     }

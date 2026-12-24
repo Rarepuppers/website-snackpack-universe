@@ -100,9 +100,9 @@
     "play": "zooworld",
     "apple": null,
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Hear animal calls and take on Keeper Adventures.",
-    "free": "Meet 39 animals across four areas and try five adventures.",
-    "extra": "Explore the full zoo and all 13 adventures."
+    "pitch": "Match calls to photos and follow a wildlife trail.",
+    "free": "Meet 24 animals free and earn four more in the Field Journal.",
+    "extra": "Open all 174 animals, 14 habitats, 17 games, 24 books, 17 Keeper Adventures and four field trips."
   },
   {
     "slug": "whos-hiding",
@@ -357,7 +357,7 @@
     "image": "lily-koi.jpg",
     "pitch": "Catch a Lily Koi, fill your fishing journal and decorate a home for your favourites. Play Lily Pond free with no ads or subscriptions.",
     "free": "Keep five favourites in the Round Bowl. Find all ten Lily Pond species to earn the eight-fish Large Bowl for free.",
-    "extra": "One Full Game purchase opens unlimited fishing in Kelp Cove, Lantern Garden and Midnight Deep, plus Coral Atoll and River Bend in version 1.2. Earn four more tanks, including Panorama.",
+    "extra": "One Full Game purchase opens unlimited fishing in Kelp Cove, Lantern Garden and Midnight Deep, plus Coral Atoll and River Bend. Earn four more tanks, including Panorama.",
     "apple": "https://apps.apple.com/us/app/lilyhook-bay-cozy-fishing/id6849797308",
     "play": "bobberbay"
   },

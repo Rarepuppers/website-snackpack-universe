@@ -53,6 +53,21 @@ function paint(look, p, x, yn, zs, out) {
     case "dace": a=Math.abs(yn+.1)<.2?.92:0;break;
     case "goby": a=yn>-.5 && Math.sin(x*34+yn)>.15?.86:0;break;
     case "sockeye": a=x>.24-.035*yn || (yn>.4 && Math.sin(x*76+zs)>.7)?.94:0;break;
+    case "trout":
+      if(Math.abs(yn+.02)<.17 && x<.34)out.set("#e88a78");
+      a=yn>-.12 && Math.sin(x*62)*Math.sin(yn*9+zs*5)>.5 ? .9 : 0;break;
+    case "grayling":
+      if(Math.abs(yn+.32)<.07)out.set("#d9b45c");
+      a=x>.02 && x<.3 && yn>-.1 && Math.sin(x*70)*Math.sin(yn*8)>.62 ? .95 : yn>.55?.3:0;break;
+    case "sturgeon":
+      if(yn<-.35)out.copy(p.belly);
+      a=x<.34 && (Math.abs(yn-.08)<.13 || yn>.86) && Math.sin(x*58)>.1 ? 1 : 0;break;
+    case "hawkfish": a=x<.36 && (Math.abs(Math.sin(x*21))<.36 || Math.abs(Math.abs(yn)-.31)<.06 || Math.abs(yn-.81)<.06) ? 1 : 0;break;
+    case "parrotfish":
+      if(Math.sin(x*48+Math.sin(yn*9))*Math.sin(yn*9)>.5)out.multiplyScalar(.82);
+      a=x>.2 && Math.abs(Math.sin(yn*4.4+x*5))<.2 || Math.abs(yn+.62)<.1 ? 1 : 0;
+      if(x>.45)out.set("#fff2cf"),a=0;
+      break;
     case "bass":
       a=x<.3 && Math.abs(yn-.05)<.23 ? .8+.15*Math.cos(x*90) : 0;
       if(yn>.15)out.multiplyScalar(.86+.14*Math.cos(56*x+yn*3));
@@ -147,9 +162,28 @@ export function buildFishGeometry(look, rare) {
     }
   }else fin(TAILS[look.tail] || TAILS.fork, x0 + 0.02, 0, 1, ts, finCol);
   if(look.pattern==="stickleback")for(let i=0;i<3;i++)fin([[0,0],[-.034,.115],[.046,0]],.012+i*.072,.115,1,1,p.accent);
+  // A long muzzle, and the bony ridge along a sturgeon's back.
+  const muzzle=(length,lift)=>{
+    const from=.42,r=depth*.235,end=look.pattern==="hawkfish"?.014:.02,tint=q=>p.belly.clone().lerp(p.body,smooth(-.5,.3,Math.sin(q))),red=look.pattern==="hawkfish"?.55:0;
+    for(let j=0;j<12;j++){
+      const [a,b]=[j,j+1].map(k=>k/12*Math.PI*2);
+      const P=(q,x,s,y)=>[x,y+Math.sin(q)*s,Math.cos(q)*s*.7],n=q=>[.2,Math.sin(q),Math.cos(q)];
+      const c0=tint(a),c1=c0.clone().lerp(p.accent,red);
+      const A=P(a,from,r,-.01),B1=P(b,from,r,-.01),C=P(b,from+length,end,lift),D=P(a,from+length,end,lift);
+      B.tri(A,D,C,n(a),n(a),n(b),c0,c1,c1);B.tri(A,C,B1,n(a),n(b),n(b),c0,c1,c0);
+      B.tri(D,[from+length+.01,lift,0],C,n(a),[1,0,0],n(b),c1,c1,c1);
+    }
+  };
+  if(look.pattern==="hawkfish")muzzle(.17,.004);
+  if(look.pattern==="sturgeon"){
+    muzzle(.15,-.018);
+    for(let i=0;i<9;i++)fin([[-.03,-.01],[-.012,.034],[.03,-.01]],-.3+i*.072,.08,1,1,p.accent);
+    for(const z of [-.022,.022])for(const x of [.5,.53])B.tri([x,-.02,z],[x-.012,-.085,z*1.5],[x-.014,-.02,z],[0,0,1],[0,0,1],[0,0,1],p.belly,p.belly,p.belly);
+  }
   // Dorsal fin follows the back.
   const top = (x) => { const u = (x - x0) / (x1 - x0); return -0.06 * depth * Math.sin(Math.PI * u) + 0.5 * depth * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85); };
-  const dx0 = look.tail === "veil" ? -0.2 : -0.1, dx1 = 0.2, dh = look.pattern==="stickleback"?.025:0.11 * ts + 0.03;
+  const sail=look.pattern==="grayling",rear=look.pattern==="sturgeon";
+  const dx0 = sail||look.tail === "veil" ? -0.2 : rear?-.3:-0.1, dx1 = sail?.24:rear?-.14:0.2, dh = sail?.2:look.pattern==="stickleback"?.025:0.11 * ts + 0.03;
   const dors = [];
   for (let k = 0; k <= 6; k++) { const x = dx0 + (dx1 - dx0) * (k / 6); dors.push([x, top(x) - 0.01]); }
   for (let k = 6; k >= 0; k--) { const x = dx0 + (dx1 - dx0) * (k / 6); dors.push([x - 0.06, top(x) + dh * Math.sin(Math.PI * Math.pow(k / 6, 0.7))]); }

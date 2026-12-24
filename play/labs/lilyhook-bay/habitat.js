@@ -165,6 +165,20 @@ export function habitat(scene,low){
         p(.63,.02,0,.36,.27,.22,"#99ae6d");
         for(const x of [-.43,.39])p(x,-.24,.12,.09,.25,.08,ivory,-.65);
         p(.76,.1,.2,.055,.055,.04,ink);
+      }else if(name==="cleaner"){
+        // Two shrimp on a coral ledge, white feelers waving for customers.
+        p(0,-.52,-.1,1.05,.3,.34,"#6f8f86");
+        for(let i=-3;i<=3;i++)p(i*.26,-.27,-.06,.16,.15,.2,i%2?"#ffb699":"#e08273");
+        for(const [x,y,s] of [[-.05,.02,1],[.62,-.02,.6]]){
+          for(let i=0;i<6;i++){
+            const u=x-i*.15*s,v=y+.17*s*Math.sin(.5+i*.55);
+            p(u,v,.1,.13*s,.14*s-i*.011*s,.1*s,"#d63b32");
+            p(u,v+.1*s,.12,.125*s,.045*s,.09*s,ivory);
+          }
+          for(let i=0;i<4;i++)p(x-.05*s-i*.12*s,y-.12*s,.16,.014,.12*s,.02,"#f3a08c",-.3);
+          for(const lean of [.25,.75])p(x+(.09+.36*Math.cos(lean))*s,y+(.12+.36*Math.sin(lean))*s,.12,.36*s,.014,.014,"#ffffff",lean);
+          p(x+.09*s,y+.13*s,.21,.032*s,.036*s,.03,ink);
+        }
       }else if(name==="shrimp"){
         for(let i=0;i<6;i++)p(.45-i*.25,.32*Math.sin(i*.82),0,.24,.28-i*.024,.16,i%2?ivory:"#cf826b");
         for(let i=0;i<4;i++)p(.35-i*.19,-.19,.09,.026,.21,.04,"#ecbc94",-.53);
@@ -230,7 +244,7 @@ export function habitat(scene,low){
       }else if(kind==="sand"){
         for(let i=-3;i<=3;i++)p(i*.125,-.15+.055*Math.sin(i*1.4),0,.216,.22,.09,i%2?"#eac28b":"#ffda95");
         for(let i=0;i<13;i++)p(.55*Math.cos(i*5),-.18+.12*Math.sin(i*4),.09,.034,.02,.016,"#fff1b4");
-      }else if(kind==="clown" || kind==="butterfly" || kind==="tang"){
+      }else if(["clown","butterfly","tang","hawkfish","parrotfish"].includes(kind)){
         for(let i=-5;i<=5;i++){
           const h=.27+.12*Math.sin(i*4);
           p(i*.13,0,0,.079,h,.055,"#d77578",-.09*i);
@@ -275,6 +289,7 @@ export function habitat(scene,low){
     const t=calm?0:time;
     creature.position.set(2.35*encounter.side+.42*Math.sin(t*.84),-encounter.depth+.23*Math.sin(t*1.3),-1.05);
     creature.rotation.z=.1*Math.sin(t*1.42);
+    if(kind==="cleaner"){creature.position.y=-encounter.depth;creature.rotation.z=.025*Math.sin(t*2.2);}
     creature.scale.x=-encounter.side;
     if(kind==="hammerhead" || kind==="pup"){
       const size=kind==="pup"?.67:1;

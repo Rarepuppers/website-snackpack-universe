@@ -2,6 +2,11 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-24 — Lilyhook Bay 1.3 and Zoo World 1.18
+
+- The [Lilyhook Bay](../play/lilyhook-bay/) browser game has the rebuilt decorations and Make room for a full tank. The product, support and privacy pages match 1.3.0, which is public on both stores.
+- The [Zoo World](../apps/snackpack-12-zoo-world/) page describes 1.18.0, with 174 animals, the smaller free start and six new screenshots.
+
 ## 2026-12-24 — 53 traditional games and six more modes
 
 The game count is now 191. All rules, wording and art are our own.

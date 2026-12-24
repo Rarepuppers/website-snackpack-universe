@@ -77,6 +77,7 @@ body.relax .hud, body.relax .tank-actions, body.relax .tank-hint, body.relax .ro
 .tag.new { background: var(--coral); color: #fff; }
 .tag.rare { background: linear-gradient(90deg, #ffe08a, #f7b6de, #a9d8ff); }
 .tag.bronze { background: #e7c3a0; } .tag.silver { background: #dfe4e8; } .tag.gold { background: #f6d36b; } .tag.crown { background: #7a4fd0; color: #fff; }
+.card .where { margin-top: 4px; font-size: 13px; font-weight: 800; color: #1f666d; }
 .choice { display: flex; flex-direction: column; gap: 4px; }
 .choice button { padding: 6px 10px; border-radius: 10px; font-weight: 800; font-size: 13px; background: #efe3cc; }
 .choice button:disabled { opacity: .4; }

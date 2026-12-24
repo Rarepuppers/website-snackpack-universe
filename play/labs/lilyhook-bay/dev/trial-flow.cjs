@@ -138,7 +138,12 @@ const {chromium}=require((process.env.PLAYWRIGHT_HOME||site)+'/node_modules/play
     b.g.caught=[b.g.fish.find(f=>f.home!=null)]
     b.showResults()
   })
-  assert(await p.isDisabled('[data-c=keep]'))
+  // A full bowl offers Make room. Backing out must change nothing.
+  assert.match(await p.innerText('[data-c=keep]'),/make room/i)
+  await p.click('[data-c=keep]')
+  assert.equal(await p.locator('[data-space]').count(),0)
+  assert.equal(await p.locator('[data-out]').count(),5)
+  await p.click('#room-back')
   await p.click('[data-c=release]')
   await p.click('#res-done')
   data=await save()

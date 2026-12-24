@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const B=require('../engine.js')
 const sides=new Set(),modes=new Set()
-let peeks=0,early=0,protectedRare=0
+let peeks=0,early=0,landed=0,protectedRare=0
 for(let seed=0;seed<1200;seed++){
   const opts={seed,casts:15,water:"kelp",spot:"reef",upgrades:{line:1,hook:0,lantern:0},scatter:true,calm:seed%2===0}
   const g=B.createCast(opts)
@@ -34,12 +34,14 @@ for(let seed=0;seed<1200;seed++){
     if(a.done && a.at!=null && g.t-f.departed>.15)break
   }
   if(start==null)continue
+  // Landing the goby on its way out ends the peek early.
+  if(f.caught && !a.done){landed++;continue}
   assert(a.done && !a.mask && end-start<.96)
   if(a.bait)assert(end-start<.44)
   assert.equal(g.events.filter(e=>e.type==="peek").length,1)
   sides.add(a.side);modes.add(a.calm);peeks++
 }
-assert(peeks>100 && protectedRare && early===peeks && sides.size===2 && modes.size===2)
+assert(peeks>100 && protectedRare && early===peeks+landed && landed<5 && sides.size===2 && modes.size===2)
 for(const key of [null,"invalid","__proto__","reef",["river"]]){
   const s=B.migrateSave({v:3,water:"lily",spot:key})
   assert.equal(s.spot,null)

@@ -147,9 +147,9 @@ const {chromium}=require((process.env.PLAYWRIGHT_HOME||site)+'/node_modules/play
     }
     document.body.append(grid);return images.size
   })
-  assert.equal(totals,42)
+  assert.equal(totals,72)
   await snap('species')
   assert.deepEqual(errors,[])
-  console.log('PASS inlet unlock, kept bonus, Book, aquarium, reef, river, sharks and 42 distinct portraits')
+  console.log('PASS inlet unlock, kept bonus, Book, aquarium, reef, river, sharks and 72 distinct portraits')
  }finally{await browser.close()}
 })()
