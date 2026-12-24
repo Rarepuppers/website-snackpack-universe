@@ -401,5 +401,19 @@
     "pitch": "Draw a heart on a pal and watch it jump off the page.",
     "free": "Five pals, four gifts, twelve drawings and a daily bonus.",
     "extra": "Full Game opens all 22 pals and portraits, 58 drawings, 13 gifts and four places."
+  },
+  {
+    "slug": "brasshawk",
+    "caption": "Plane shooter",
+    "name": "Brasshawk",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/harbour.jpg",
+    "searchDescription": "Shoot a drill, rockets or a bomb bay off an enemy plane, catch it and bolt it onto yours. 8 free missions, offline, no ads. Coming to iPhone, iPad and Android.",
+    "pitch": "Shoot the parts off enemy planes and bolt them onto yours.",
+    "free": "Fly 8 missions over Honey Harbour, take two bosses apart and try a new Daily Flight every day.",
+    "extra": "Full Game adds 16 missions, four more bosses, two more planes and the endless Long Flight."
   }
 ]
