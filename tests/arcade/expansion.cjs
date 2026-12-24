@@ -19,6 +19,10 @@ async function run(browser){
   for(const {id} of games){
     await p.goto('http://localhost/play/brain-games/'+id+'/?browse=hub%3D1')
     await p.waitForSelector('#table .surface')
+    if(id==='cribbage'){
+      const ranks=await p.evaluate(()=>JSON.parse(localStorage.getItem('sp.port.cribbage.v1')).state.hands[0].map(c=>c.rank))
+      assert.deepEqual(ranks,[...ranks].sort((a,b)=>a-b))
+    }
     for(const width of [320,390,1100]){
       await p.setViewportSize({width,height:850})
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id)
@@ -39,8 +43,11 @@ async function run(browser){
         localStorage.setItem(key,JSON.stringify(save))
       })
       await p.reload()
+      await p.getByRole('button',{name:'Hint',exact:true}).click()
+      assert.equal(await p.locator('#part-1-0').getAttribute('aria-pressed'),'true')
+      assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG),[])
+      // A second tap sends the king home.
       await p.click('#part-1-0')
-      await p.click('#part-0-0')
     }else await p.evaluate(async id=>{
       const engine=await import('/play/brain-games/ports/'+id+'.js')
       const q=s=>document.querySelector(s)
@@ -73,7 +80,15 @@ async function run(browser){
       throw Error(id+' did not finish')
     },id)
     assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG),['/arcade/'+id+'/start','/arcade/'+id+'/complete'],id)
+    const results=()=>p.locator('#status .results').allTextContents()
+    const expected={'yukon-solitaire':/^Deals solved: 1 · Fewest moves: 1$/,cribbage:/^Won [01] of 1$/}[id]
+    const shown=await results()
+    if(expected)assert.match(shown[0],expected)
+    else assert.deepEqual(shown,[])
     await p.reload()
+    await p.getByText('Play again',{exact:true}).waitFor()
+    // Reopening a finished game must not count it again.
+    assert.deepEqual(await results(),shown)
     await p.getByText('Play again',{exact:true}).click()
     assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG),[])
     assert.deepEqual(errors,[])

@@ -37,7 +37,7 @@ globalThis.arcadeGames=[
     "aliases": "patience klondike",
     "url": "yukon-solitaire/",
     "expansion": true,
-    "rules": "Select any face-up card. All cards below it travel with it, even when unordered. Tap a highlighted column to build down by alternating colour. Only kings fill empty columns. Move exposed aces to their suits and build up to kings. Undo lets you try another line. Random deals can get stuck.",
+    "rules": "Select any face-up card. All cards below it travel with it, even when unordered. Tap a highlighted column to build down by alternating colour. Only kings fill empty columns. Move exposed aces to their suits and build up to kings. Tap a selected card again to send it to its suit. Hint picks out a useful move. Undo lets you try another line. Random deals can get stuck.",
     "solo": false,
     "image": "table-art/yukon-solitaire.png",
     "tint": "#117458"

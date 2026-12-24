@@ -34,6 +34,30 @@ export function move(s, dest, home = false) {
     const history = s.history.slice(-49).concat({ columns: s.columns, homes: s.homes });
     return { mode: s.mode, columns, homes, history, moves: s.moves + 1, source: -1, index: -1 };
 }
+/** Every legal move, best first. Empty when the deal is stuck. */
+export function moves(s) {
+    const found = [];
+    for (const [col, pile] of s.columns.entries())
+        for (const [index, c] of pile.entries()) {
+            if (!c.faceUp)
+                continue;
+            const from = { ...s, source: col, index }, above = pile[index - 1];
+            const suit = 'CDSH'.indexOf(c.suit);
+            if (move(from, suit, true) !== from)
+                found.push({ col, index, dest: suit, home: true, worth: 4 });
+            for (let dest = 0; dest < s.columns.length; dest++) {
+                if (move(from, dest) === from)
+                    continue;
+                const filled = s.columns[dest].length > 0;
+                // Moving a whole column into another empty one changes nothing.
+                if (!filled && !index)
+                    continue;
+                const settled = above?.faceUp && (s.mode === 'advanced' ? above.suit === c.suit && above.rank === c.rank + 1 : canStackTableau(c, above));
+                found.push({ col, index, dest, home: false, worth: above && !above.faceUp ? 3 : !index ? 2 : settled ? 0 : 1 });
+            }
+        }
+    return found.sort((a, b) => b.worth - a.worth);
+}
 export function view(s, set) {
     const count = s.homes.flat().length;
     const scene = { layout: 'tableau', stats: ['Home · ' + count + '/52', 'Moves · ' + s.moves], actions: [],
@@ -52,13 +76,21 @@ export function view(s, set) {
         scene.rows.push(!pile.length ? [key('K', target, target ? 'target' : 'slot')] : pile.map((c, i) => {
             const selected = s.source === col && i >= s.index;
             const drop = i === pile.length - 1 && target;
-            const pick = () => set({ ...s, source: s.source === col && i === s.index ? -1 : col, index: i }, false);
+            const again = s.source === col && i === s.index;
+            // A second tap sends the card to its foundation, or puts the stack down.
+            const sent = again ? move(s, 'CDSH'.indexOf(c.suit), true) : s;
+            const pick = () => sent !== s ? set(sent) : set({ ...s, source: again ? -1 : col, index: i }, false);
             return card(c, drop || pick, drop ? 'target' : selected ? 'selected' : '');
         }));
     }
     if (s.source >= 0 && !scene.rows.some(row => row.some(k => k.style === 'target')))
         scene.message = 'No landing for this stack. Pick another face-up card.';
     scene.actions.push(key('Undo', s.history.length ? () => set({ ...s, ...s.history[s.history.length - 1], history: s.history.slice(0, -1), source: -1, moves: s.moves - 1 }, false) : undefined));
+    const next = count < 52 ? moves(s)[0] : undefined;
+    if (next)
+        scene.actions.push(key('Hint', () => set({ ...s, source: next.col, index: next.index }, false)));
+    else if (count < 52)
+        scene.message = 'No moves left. Undo or start a new game.';
     if (s.source >= 0)
         scene.actions.push(key('Cancel', () => set({ ...s, source: -1 }, false)));
     return scene;

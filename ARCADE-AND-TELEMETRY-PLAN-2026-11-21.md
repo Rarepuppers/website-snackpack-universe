@@ -1,4 +1,4 @@
-# Arcade and classroom plan · 23 December 2026
+# Arcade and classroom plan · 24 December 2026
 
 [Play](https://www.snackpackuniverse.com/play/) · [Daily](https://www.snackpackuniverse.com/play/daily/) · [December baseline](docs/archive/ARCADE-2026-12-14.md) · [November decisions](docs/archive/ARCADE-2026-11-delivery.md) · [Release notes](docs/RELEASE-NOTES.md)
 
@@ -36,7 +36,6 @@ The website part is finished: 52 games share the toolbar, settings, larger board
 | Once timing is agreed with Codex | Add the toolbar to the shared Brain Games shells, then rebuild those pages |
 | 6 January | Compare first moves, finishes and tip counts before and after these changes. Hold further changes if first moves or finishes fell |
 | When the court cards arrive | Swap them in under the optional SnackPack characters setting ([batch 3](CODEX-ASSET-BRIEF-2026-10-17.md)) |
-| Next Brain Games app update | Win celebration, four-colour suits, faster animations and a phone check. Card movement is on main for ten games and is in no store build. Ask Mark before any store submission |
 | Only if Thirteen rooms are used at the January read | Friends online in Hearts or Spades |
 | Only once tips are regular | Let Stripe confirm a tip to a signed-in profile so that player is never asked again. Needs a privacy page update |
 
