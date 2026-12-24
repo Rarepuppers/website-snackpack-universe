@@ -18,7 +18,7 @@ export function autoQuality(initial) {
   };
 }
 
-export const visitors={hammerhead:"Hammerhead shark",pup:"Shark pup",newt:"Pond newt",shrimp:"Garden shrimp",squid:"Ribbon squid",maris:"Maris",dangler:"Great dangler",blobfish:"Blobfish"};
+export const visitors={hammerhead:"Hammerhead shark",pup:"Shark pup",newt:"Pond newt",shrimp:"Garden shrimp",cleaner:"Cleaner shrimp",squid:"Ribbon squid",maris:"Maris",dangler:"Great dangler",blobfish:"Blobfish"};
 export function observe(g,seconds,visible,day){
   if(!g.sighting || g.observed)return;
   g.visibleTime=visible?(g.visibleTime||0)+seconds:0;

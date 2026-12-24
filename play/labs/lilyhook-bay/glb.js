@@ -7,6 +7,13 @@ function bytes(str) {
   return Uint8Array.from(atob(str), x => x.charCodeAt(0));
 }
 
+// Decorations store sRGB bytes, which hold dark shading better than linear ones.
+const LINEAR=Uint16Array.from({length:256},(_,i)=>Math.round(65535*(i<11?i/3294.6:((i/255+.055)/1.055)**2.4)));
+function linear(colour){
+  const from=colour.array, to=new Uint16Array(from.length);
+  for(let k=0;k<from.length;k++)to[k]=k%4===3?from[k]*257:LINEAR[from[k]];
+  return new T.BufferAttribute(to,4,true);
+}
 export function decode(str,low=false) {
   const data = bytes(str);
   const view = new DataView(data.buffer);
@@ -16,9 +23,14 @@ export function decode(str,low=false) {
   const gltf = JSON.parse(new TextDecoder().decode(data.subarray(20,end)));
   function attribute(i) {
     const a = gltf.accessors[i], b = gltf.bufferViews[a.bufferView];
-    const Type = {5121:Uint8Array,5123:Uint16Array,5126:Float32Array}[a.componentType];
-    const size = {SCALAR:1,VEC3:3,VEC4:4}[a.type];
-    const values = new Type(data.buffer, end+8+b.byteOffset, size*a.count);
+    const Type = {5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5126:Float32Array}[a.componentType];
+    const size = {SCALAR:1,VEC3:3,VEC4:4}[a.type], step = b.byteStride ? b.byteStride/Type.BYTES_PER_ELEMENT : size;
+    let values = new Type(data.buffer, end+8+b.byteOffset, step*a.count);
+    if(step!==size){   // padded rows
+      const packed=new Type(size*a.count);
+      for(let k=0;k<a.count;k++)for(let j=0;j<size;j++)packed[k*size+j]=values[k*step+j];
+      values=packed;
+    }
     return new T.BufferAttribute(values, size, !!a.normalized);
   }
   return gltf.nodes.filter(n=>n.mesh != null).map(node=>{
@@ -38,7 +50,8 @@ export function decode(str,low=false) {
       });
     }
     const colors = [a.COLOR_0,a.COLOR_1,a.COLOR_2].filter(i=>i!=null).map(attribute);
-    return {name:node.name,g,colors};
+    if(p.extras?.srgb)colors[0]=linear(colors[0]);
+    return {name:node.name,g,colors,scale:node.scale?.[0]||1};
   });
 }
 
@@ -66,14 +79,26 @@ export function lilyArt(pack = {},low=false) {
   const models={...packs("decos_"),...pack.props,...pack.tanks};
   const cache=new Map();
   const vinyl=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide});
+  // Decorations say how shiny they are in vertex alpha: 1 vinyl, .9 matte, .72
+  // polished, and below .5 a light that glows brighter towards 0.
+  const decor=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide});
+  decor.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader
+      .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+        roughnessFactor=vColor.a>.95?.48:vColor.a>.5?mix(.26,.86,clamp((vColor.a-.72)/.18,0.,1.)):.4;`)
+      .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+        totalEmissiveRadiance+=vColor.rgb*clamp(1.-2.*vColor.a,0.,1.);`);
+  };
+  decor.customProgramCacheKey=()=>"lilyhook-decor";
   function model(id){
     if(!models[id])return null;
     return optional(()=>{
       if(!cache.has(id)){
         const group=new T.Group();
-        for(const {name,g,colors} of decode(models[id],low)){
+        for(const {name,g,colors,scale} of decode(models[id],low)){
           g.setAttribute("color",colors[0]);
-          const mesh=new T.Mesh(g,vinyl);
+          const mesh=new T.Mesh(g,name.startsWith("Deco_")?decor:vinyl);
+          mesh.scale.setScalar(scale);
           mesh.name=name;
           group.add(mesh);
         }

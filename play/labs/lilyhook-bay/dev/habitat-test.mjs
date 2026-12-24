@@ -5,14 +5,15 @@ const B=createRequire(import.meta.url)("../engine.js")
 const save=B.freshSave()
 for(const [spot,s] of Object.entries(B.SPOTS)){
   const seen=new Set()
-  for(let seed=1;seed<=100;seed++){
-    const o={water:s.water,seed,casts:16}
+  for(let seed=1;seed<=200;seed++){
+    // The free trips lend at least this much line, so every fish must be in reach.
+    const o={water:s.water,seed,casts:16,upgrades:{line:B.TRIPS[spot]?.line||0,hook:0,lantern:0}}
     const g=B.createCast({...o,spot}),base=B.createCast(o)
     const f=g.fish.find(f=>f.home!=null)
     assert(f && s.fish.includes(f.sp))
     seen.add(f.sp)
     assert.deepEqual(g.fish.filter(x=>x!==f),base.fish.filter(x=>!x.runner))
-    assert(!g.run && !g.tactic)
+    assert(!g.run && (!g.tactic || g.tactic.kind==="cave" && f.sp==="goby"))
     assert(f.d<=g.limit && f.d*g.scale>=B.BY_ID[f.sp].min && f.d*g.scale<=B.BY_ID[f.sp].max)
     assert(Number.isFinite(B.fishValue(f)))
     // A normal collision with a visible side-spot fish on ascent settles once.
@@ -27,6 +28,28 @@ for(const [spot,s] of Object.entries(B.SPOTS)){
   assert.equal(B.guideCount(save,s.water),0)
   assert(!B.largeEarned(save))
 }
+// Every fish at a spot earns its decoration once.
+for(const [spot,s] of Object.entries(B.SPOTS)){
+  const book=B.freshSave()
+  for(const id of s.fish){
+    assert.equal(B.spotReward(book,spot),null)
+    book.guide[id]={n:1,best:0}
+  }
+  assert.equal(B.spotReward(book,spot),s.reward||null)
+  if(s.reward)book.decos[s.reward]=1
+  assert.equal(B.spotReward(B.migrateSave(JSON.parse(JSON.stringify(book))),spot),null)
+}
+// A cleaner shrimp never adds a fish or changes the catch.
+let stations=0
+for(let seed=0;seed<600;seed++){
+  const o={water:'kelp',spot:'reef',casts:16,seed}
+  const g=B.createCast(o),asked=B.createCast({...o,request:true})
+  assert.equal(asked.sighting.kind,'cleaner')
+  assert(asked.sighting.depth<asked.limit)
+  assert.deepEqual(asked.fish,g.fish)
+  if(g.sighting?.kind==='cleaner'){stations++;assert(!g.tactic)}
+}
+assert(stations>50 && stations<150,'stations '+stations)
 const visitors=new Set()
 for(let seed=0;seed<500;seed++){
   const g=B.createCast({water:'kelp',seed,casts:12})
@@ -76,4 +99,4 @@ for(let seed=0;seed<6000;seed++){
   if(a.at!=null)assert(a.done && !a.mask)
 }
 assert.deepEqual([...found].sort(),['bait','early','feint','grass','sand'])
-console.log('PASS seven side-spot fish, core rewards, shark stamp, repeat sightings, protected targets, feint, cover, bait and early reel')
+console.log('PASS twelve side-spot fish, core rewards, shark stamp, repeat sightings, protected targets, feint, cover, bait and early reel')
