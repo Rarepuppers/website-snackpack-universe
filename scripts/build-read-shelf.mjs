@@ -334,7 +334,6 @@ function homeBlock() {
   return `    <div class="shell">
       <div class="section-head">
         <div>
-          <span class="eyebrow">Free bookshelf</span>
           <h2 class="section-title">${words(SHELF.length).replace(/^./, (c) => c.toUpperCase())} illustrated readers, free to read or print</h2>
           <p class="section-copy">Explore alphabet pictures, staged phonics with adult preparation, Reading Trail practice, shared stories, number adventures and animal facts from SnackPack apps, alongside original web picture books. Read them in your browser or print the PDF. No account, no ads, no download.</p>
         </div>
