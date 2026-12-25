@@ -14,6 +14,8 @@
     const thanksgivingDay = 22 + (4 - novemberFirst.getUTCDay() + 7) % 7;
     const christmasStart = Date.UTC(year, 10, thanksgivingDay + 1);
     if (date >= Date.UTC(year, 10, thanksgivingDay - 7) && date < christmasStart) return "thanksgiving";
+    // The studio's 2026 greeting covers Christmas Day and the day after.
+    if (date >= Date.UTC(2026, 11, 25) && date <= Date.UTC(2026, 11, 26)) return "greeting";
     if (date >= christmasStart && date <= Date.UTC(year, 11, 25)) return "christmas";
     if (date >= Date.UTC(year, 11, 26) || date <= Date.UTC(year, 0, 7)) return "new-year";
     return "";

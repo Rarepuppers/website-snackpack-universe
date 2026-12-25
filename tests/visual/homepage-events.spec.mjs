@@ -89,8 +89,12 @@ test("the active banner fits at 320px and 200% text on dark mode", async ({ page
 
 test("the New Year banner takes over after Christmas and lasts through January 7", async ({ page }) => {
   const dates = [
-    ["2026-12-26T04:59:00Z", "christmas"],
-    ["2026-12-26T05:01:00Z", "new-year"],
+    ["2026-12-25T04:59:00Z", "christmas"],
+    ["2026-12-25T05:01:00Z", "greeting"],
+    ["2026-12-27T04:59:00Z", "greeting"],
+    ["2026-12-27T05:01:00Z", "new-year"],
+    ["2027-12-26T04:59:00Z", "christmas"],
+    ["2027-12-26T05:01:00Z", "new-year"],
     ["2027-01-08T04:59:00Z", "new-year"],
     ["2027-01-08T05:01:00Z", null],
   ];
