@@ -2,6 +2,10 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-25 — Christmas greeting on the homepage
+
+- On 25 and 26 December the homepage panel shows a Merry Christmas picture from the SnackPack Studios team and links to the Christmas stories. The New Year panel takes over on 27 December. Dates follow each visitor's own clock.
+
 ## 2026-12-25 — ABC and 123 artwork, a Scribble Parade clip and steadier pages
 
 - SnackPack ABC and SnackPack 123 show their feature graphics again on the apps page, their own pages, the guides and link previews.
