@@ -414,5 +414,19 @@
     "pitch": "Shoot the parts off enemy planes and bolt them onto yours.",
     "free": "Fly 8 missions over Honey Harbour, take two bosses apart and try a new Daily Flight every day.",
     "extra": "Full Game adds 16 missions, four more bosses, two more planes and the endless Long Flight."
+  },
+  {
+    "slug": "lampwick-lane",
+    "caption": "Shadow puzzles",
+    "name": "Lampwick Lane",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/window.webp",
+    "searchDescription": "Move a lamp to meet 32 night visitors and solve 60 light puzzles. Coming to iPhone, iPad and Android.",
+    "pitch": "A giant with antlers is on the wall. Move the lamp and meet a snail.",
+    "free": "The Workshop, eight visitors and 15 gatherings.",
+    "extra": "Full Game adds the Bakery, Greenhouse and Attic, 24 visitors and 45 gatherings."
   }
 ]
