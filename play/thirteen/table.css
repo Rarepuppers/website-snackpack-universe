@@ -79,3 +79,9 @@
 }
 .th-quick-chat { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
 .th-quick-chat .btn-game { min-height: 36px; padding: 4px 10px; font-size: 0.86rem; }
+
+/* Keep the mandatory opening card visible without replacing keyboard focus. */
+#t-hand button.th-card.opening-card:not(.is-selected):not(:focus-visible) {
+  outline: 3px solid #ffcf55;
+  outline-offset: -3px;
+}

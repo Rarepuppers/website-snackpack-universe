@@ -134,7 +134,7 @@ test("the hub counts the opened tile and where it sat", async ({ page }) => {
   const href = await first.getAttribute("href");
   const slug = href === "/atlas-quest/" ? "atlas-quest" : href.replace(/^(\.\/|\/play\/)/, "").replace(/\/$/, "");
   await first.click();
-  expect((await events(page)).filter(e=>!e.endsWith("/hub-view"))).toEqual(["/arcade/"+slug+"/grid-open", "/arcade/hub/" + slug, "/arcade/hub-position/1-5"]);
+  expect((await events(page)).filter(e=>!/(hub|rotation|suggested)-view$/.test(e))).toEqual(["/arcade/"+slug+"/grid-open", "/arcade/hub/" + slug, "/arcade/hub-position/1-5"]);
 
   const later = page.locator("#games .game-grid a.game-tile").nth(14);
   await later.scrollIntoViewIfNeeded();
@@ -205,7 +205,7 @@ test("the hub leads with the played games and offers a friend row", async ({ pag
   await expect(row).toHaveCount(4);
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
   await row.first().click();
-  expect((await events(page)).filter(e=>!e.endsWith("/hub-view"))).toEqual(["/arcade/hub/connect-4", "/arcade/hub-position/together"]);
+  expect((await events(page)).filter(e=>!/(hub|rotation|suggested)-view$/.test(e))).toEqual(["/arcade/hub/connect-4", "/arcade/hub-position/together"]);
 
   if (await page.isVisible('.hub-filter-toggle')) await page.click('.hub-filter-toggle');
   await page.locator('[data-category="together"]').click();
@@ -225,4 +225,38 @@ test("the homepage leads with free games and books on fresh and returning visits
   await expect(books).toBeVisible();
   await expect(page.locator('.hero-quick a[href="/play/typing/"]')).toBeVisible();
   await expect(page.locator('.hero-quick a[href="/play/math-facts/"]')).toBeVisible();
+});
+
+test("rotation, search and picker count placements without copying queries", async ({ page }) => {
+  await debugPage(page);
+  await page.goto("/play/");
+  await page.waitForFunction(() => window.__spGameEvents);
+  await page.evaluate(() => window.addEventListener("click", e => {
+    if (e.target.closest("a")) e.preventDefault();
+  }));
+  const trial = page.locator('.game-grid [data-discovery="rotation"]');
+  await expect(trial).toHaveCount(3);
+  const id = await trial.first().getAttribute("data-slug");
+  await trial.first().click();
+  await expect.poll(() => events(page)).toContain("/arcade/" + id + "/rotation-view");
+  expect(await events(page)).toContain("/arcade/" + id + "/rotation-open");
+  await page.locator(".arcade-search input").fill("Tiến Lên");
+  await page.locator('.game-grid [data-slug="thirteen"]').click();
+  await expect.poll(() => events(page)).toContain("/arcade/thirteen/search-view");
+  await page.locator(".hub-pick").click();
+  await page.locator(".hub-picker a").click();
+  expect(await events(page)).toEqual(expect.arrayContaining(["/arcade/thirteen/search-open", "/arcade/thirteen/picker-open"]));
+  expect((await events(page)).join(" ")).not.toContain("Tiến");
+});
+
+test("Thirteen accepts a pasted invite but never follows a different host", { tag: "@game-thirteen" }, async ({ page }) => {
+  await page.setViewportSize({width:320,height:720});
+  await page.goto("/play/thirteen/#online");
+  const input = page.locator("#th-code");
+  await input.fill("https://example.org/play/thirteen/?room=ABCDEF");
+  await input.press("Enter");
+  await expect(page.locator("[data-join] + [data-error]")).toContainText("six letters");
+  await input.fill("https://www.snackpackuniverse.com/play/thirteen/?room=abcdef&other=extra");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/\/play\/thirteen\/\?room=ABCDEF$/);
 });

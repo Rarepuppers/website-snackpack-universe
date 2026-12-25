@@ -261,7 +261,7 @@
           <button class="btn-game" id="rm-discard-btn" type="button" disabled>Discard</button>
           <button class="btn-game" id="rm-sort" type="button">Sort by rank</button>
         </div>
-        <p class="game-hint rm-hint" id="rm-hint"></p>
+        <p class="game-hint rm-hint" id="rm-hint" role="status"></p>
       </div>
     </div>
   </section>
@@ -962,9 +962,19 @@ function cpuPlayTurn(state) {
   }
 
   function hint(laying, sel) {
-    if (myTurn() && st.phase === "draw") { hintEl.textContent = "Draw from stock or take the top discard. You must keep or play a pickup."; return; }
+    if (myTurn() && st.phase === "draw") { hintEl.textContent = "Tap Stock for a new card, or take the top discard and keep or play it."; return; }
     if (!laying) { hintEl.textContent = ""; return; }
-    if (!sel.length) { hintEl.textContent = "Select cards to lay a meld, one card to lay off on a highlighted meld, or one card to discard."; return; }
+    if (!sel.length) {
+      var hand = st.hands[0];
+      var meld = !daily && candidateMelds(hand).find(indices => meldKindOf(indices.map(i => hand[i])));
+      var fit = !daily && !meld && hand.find(c => st.melds.some(m => canLayOff(m, c)));
+      function label(c) { return rankLabel(c.r) + "♣♦♠♥"[c.s]; }
+      hintEl.textContent = meld ? "Try " + meld.map(i => label(hand[i])).join(" ") + ", then tap Lay meld."
+        : fit ? "Select " + label(fit) + ", then tap a highlighted meld to add it."
+        : st.takenDiscardId ? "Keep or play the card you picked up. Discard a different card."
+        : "Group three of a rank or a run in one suit, or select one card and tap Discard.";
+      return;
+    }
     if (sel.length === 1) {
       var fits = st.melds.some(function (m) { return canLayOff(m, sel[0]); });
       var pickup = st.hands[0].length > 1 && cardId(sel[0]) === st.takenDiscardId;
