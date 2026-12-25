@@ -635,6 +635,7 @@ function banner(html, ms = 1200) {
 }
 
 function startStage(stage, mode, options = {}) {
+  window.dispatchEvent(new Event("peg-reset"));
   clearStageFeedback();
   S.mode = mode;
   if (mode === 'campaign') { save.lastBoard = stage.id; persist(); }
@@ -680,6 +681,7 @@ function shoot() {
     audio.fire();
     haptic('flip');
     save.shots += 1;
+    window.dispatchEvent(new Event("peg-shot"));
   }
 }
 
@@ -695,6 +697,7 @@ function doNudge(dx) {
 }
 
 function recordResult(run) {
+  window.dispatchEvent(new Event("peg-end"));
   const won = run.outcome === 'won';
   if (S.mode === 'encore') return recordEncore(save, S.stage.id, run);
   if (S.mode === 'campaign' && won) {

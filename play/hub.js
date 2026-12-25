@@ -246,11 +246,30 @@
       recentGrid.appendChild(link);
     });
   }
+  // Compare each pair in the same slot for a week at a time. Keep the first
+  // five familiar games stable. Use only device-local history for the next pick.
+  function featureGames(history) {
+    var week = Math.floor((Date.now() - Date.UTC(2026, 11, 27)) / 604800000);
+    var pairs = [["word-ladder", "hangman"], ["canasta", "rummy"], ["hex", "gomoku"]];
+    featuredFirst.length = 5;
+    pairs.forEach(function (pair) { featuredFirst.push(pair[week & 1]); });
+    var last = records.find(r => r.slug === history[0]);
+    var genres = ["cards", "puzzles", "word", "board", "strategy", "arcade", "soccer"];
+    var fresh = records.filter(r => !featuredFirst.includes(r.slug) && !history.includes(r.slug));
+    var related = last && fresh.filter(r => genres.some(cat => last.cats.includes(cat) && r.cats.includes(cat)));
+    var pool = related && related.length ? related : fresh;
+    if (pool.length) featuredFirst.push(pool[Math.floor(Date.now() / 86400000) % pool.length].slug);
+  }
   function render() {
     var query = input.value.trim().toLowerCase();
     var visible = 0;
     var historyIds = (library ? library.recent() : []).map(item => item.slug);
+    var home = !query && !seats && activeCategory === "all" && select.value === "featured";
+    if (home) featureGames(historyIds);
+    else featuredFirst.length = 5;
     records.forEach(function (record) {
+      var slot = featuredFirst.indexOf(record.slug);
+      record.tile.dataset.discovery = query ? "search" : home && slot >= 5 ? (slot === 8 ? "suggested" : "rotation") : "";
       var matchesCategory = activeCategory === "recent" ? historyIds.includes(record.slug) :
         activeCategory === "favourites" ? favs.includes(record.slug) : activeCategory === "all" || record.cats.indexOf(activeCategory) >= 0;
       var matchesText = library ? library.matches(record.text,query) : record.text.includes(query);
@@ -342,6 +361,7 @@
     picker.querySelector(".hub-picker-text").textContent = (choice.tile.querySelector("p") || {}).textContent || "";
     picker.querySelector(".hub-picker-people").textContent = people(choice.slug)[1];
     picker.querySelector("a").href = choice.tile.href;
+    picker.querySelector("a").dataset.slug = choice.slug;
     picker.querySelector("[data-another]").hidden = shown.length === 1;
     if (!picker.open) picker.showModal();
   }

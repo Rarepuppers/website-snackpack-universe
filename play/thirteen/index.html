@@ -1148,6 +1148,10 @@ function cpuChoosePlay(state, playerIdx) {
 
   function updateActions() {
     var myTurn = gs.phase === "playing" && gs.currentPlayer === 0 && !(practice && practice.done);
+    var opener = myTurn && gs.isFirstTurn && gs.players[0].hand.find(c => c.value === 3 && c.suit === 0);
+    handEl.querySelectorAll("button.th-card").forEach(function (button) {
+      button.classList.toggle("opening-card", !!opener && button.dataset.id === opener.id);
+    });
     var combo = identifyCombo(selected, gs.mode);
     var advice = coach(gs, selected), validPlay = advice.valid;
     playBtn.disabled = !(myTurn && validPlay);
@@ -1166,7 +1170,7 @@ function cpuChoosePlay(state, playerIdx) {
       return;
     }
     if (gs.isFirstTurn && !selected.some(c => c.value === 3 && c.suit === 0))
-      hintEl.textContent = "Include 3♠ in your opening play.";
+      hintEl.textContent = "Select 3♠ on its own or in a combination, then tap Play.";
     else if (validPlay) hintEl.textContent = selected.length === gs.players[0].hand.length
       ? "Play these cards to win the deal." : "Ready: " + comboName(combo) + ".";
     else if (stuck) hintEl.textContent = "You’ll sit out until the next trick.";

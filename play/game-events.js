@@ -2,7 +2,7 @@
  *
  * Cloudflare Web Analytics only sees page arrivals, so it cannot say which
  * games get played. This sends fixed event names and nothing else: no IDs,
- * scores, free text or storage.
+ * scores or free text. Repeat play uses a local completion flag.
  *
  * On a game page (loaded by funnel.js):
  *   start             first real input in the game area (a page view is not a game)
@@ -63,6 +63,10 @@
   // The collection serves several games on each page. Never use a URL fragment
   // or search string as an event name, and never count a restored final screen.
   var seen = new Set(), observer, surface;
+  var sourceViews = new Set();
+  function sourceOf(tile) {
+    return ["search", "rotation", "suggested"].includes(tile.dataset.discovery) ? tile.dataset.discovery : "";
+  }
   function observe(root, name) {
     if (!root || !window.IntersectionObserver) return;
     surface = name;
@@ -71,14 +75,20 @@
       entries.forEach(function(entry) {
         var tile = entry.target, id = tile.dataset.catalogId || tile.dataset.slug;
         if (entry.intersectionRatio < 0.5 || !entry.isIntersecting || document.hidden ||
-            !tile.isConnected || !id || seen.has(id)) return;
+            !tile.isConnected || !id) return;
+        var source = sourceOf(tile);
+        if (source && !sourceViews.has(id + "/" + source)) {
+          sourceViews.add(id + "/" + source);
+          send(id + "/" + source + "-view", id + " " + source + " view");
+        }
+        if (seen.has(id)) return;
         seen.add(id);
-        observer.unobserve(tile);
+        if (name !== "hub") observer.unobserve(tile);
         send(id + "/" + surface + "-view", id + " " + surface + " view");
       });
     }, {threshold: 0.5});
     root.querySelectorAll("a[data-catalog-id],a.game-tile[data-slug]").forEach(function(tile) {
-      if (!seen.has(tile.dataset.catalogId || tile.dataset.slug)) observer.observe(tile);
+      if (name === "hub" || !seen.has(tile.dataset.catalogId || tile.dataset.slug)) observer.observe(tile);
     });
   }
   document.addEventListener("visibilitychange", function() {
@@ -188,6 +198,29 @@
   }
 
   if (location.pathname === "/play/") { hub(); return; }
+  // Standalone canvas games have no .game-stage. Keep these counters apart
+  // from the general input listener and never count boot, menus or page loads.
+  if (location.pathname === "/play/labs/peg-pop-pinball/") {
+    var activeRun;
+    window.addEventListener("peg-shot", function () {
+      if (!activeRun) send("peg-pop-pinball/start", "Peg Pop first shot");
+      activeRun = true;
+    });
+    window.addEventListener("peg-end", function () {
+      if (activeRun) send("peg-pop-pinball/complete", "Peg Pop finish");
+      activeRun = false;
+    });
+    window.addEventListener("peg-reset", function () { activeRun = false; });
+    return;
+  }
+  if (location.pathname === "/play/last-bastion/") {
+    document.addEventListener("pointerdown", function firstCanvasInput(event) {
+      if (!event.target.closest?.("#game-root canvas")) return;
+      send("last-bastion/start", "Last Bastion first canvas input");
+      document.removeEventListener("pointerdown", firstCanvasInput, true);
+    }, true);
+    return;
+  }
 
   var match = /^\/play\/([a-z0-9-]+)\/$/.exec(location.pathname);
   var RESERVED = { daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1 };
@@ -368,7 +401,16 @@
 
   // ── hub tile clicks ──
   function hub() {
-    observe(document.querySelector("#games .game-grid"), "hub");
+    var grid = document.querySelector("#games .game-grid");
+    observe(grid, "hub");
+    // A visible tile can change placement without crossing the observer threshold.
+    var refresh;
+    function refreshPlacement() {
+      clearTimeout(refresh);
+      refresh = setTimeout(function () { observe(grid, "hub"); }, 180);
+    }
+    var tools = document.querySelector(".arcade-tools");
+    ["click", "change", "input"].forEach(function (type) { tools?.addEventListener(type, refreshPlacement); });
     function slugOf(href) {
       var url = new URL(href, location.href);
       if (url.origin === "https://atlas.snackpackuniverse.com" || url.pathname === "/atlas-quest/") return "atlas-quest";
@@ -376,12 +418,18 @@
       return m ? m[1] : "";
     }
     document.addEventListener("click", function (event) {
-      var tile = event.target && event.target.closest && event.target.closest(".hero-preview a, .arcade-recent-grid a, .arcade-together-grid a, a.game-tile");
+      var tile = event.target && event.target.closest && event.target.closest(".hero-preview a, .arcade-recent-grid a, .arcade-together-grid a, .hub-picker a, a.game-tile");
       if (!tile) return;
       var slug = tile.dataset.slug || slugOf(tile.href);
       if (!slug) return;
       var place;
-      if (tile.closest(".hero-preview")) place = "featured";
+      var source = sourceOf(tile);
+      if (source) send(slug + "/" + source + "-open", slug + " " + source + " open", true);
+      if (tile.closest(".hub-picker")) {
+        place = "picker";
+        send(slug + "/picker-open", slug + " picker open", true);
+      }
+      else if (tile.closest(".hero-preview")) place = "featured";
       else if (tile.closest(".arcade-recent-grid")) place = "recent";
       else if (tile.closest(".arcade-together-grid")) place = "together";
       else {

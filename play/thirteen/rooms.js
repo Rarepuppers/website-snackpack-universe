@@ -73,8 +73,8 @@
       '<h3>Play with friends</h3>' +
       '<p>Start a table and send the link or code to up to three friends.</p>' +
       '<div class="th-actions"><button class="btn-game" type="button" data-new>Start a friend table</button></div>' +
-      '<form class="th-code-form" data-join><label for="th-code">Have a code?</label>' +
-      '<input id="th-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="6 letters" required>' +
+      '<form class="th-code-form" data-join><label for="th-code">Code or invite link</label>' +
+      '<input id="th-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="512" placeholder="6 letters or link" required>' +
       '<button class="btn-game" type="submit">Join</button></form>' +
       '<p class="game-hint" data-error role="alert"></p>' +
       '<p class="game-hint">Want a nickname, avatar and badge at the table? <a class="text-link" href="/play/profile/">Make a profile</a> (optional).</p>' +
@@ -95,8 +95,17 @@
     startNew.addEventListener("click", function () { go(startNew, "/rooms"); });
     dialog.querySelector("[data-join]").addEventListener("submit", function (event) {
       event.preventDefault();
-      var value = dialog.querySelector("#th-code").value.replace(/\s+/g, "").toUpperCase();
-      if (!/^[A-Z]{6}$/.test(value)) { dialog.querySelector("[data-error]").textContent = "Codes are 6 letters."; return; }
+      var value = dialog.querySelector("#th-code").value.trim();
+      // Use only a verified room code. Never follow a pasted URL or copy its server settings.
+      if (/^https?:/i.test(value)) {
+        try {
+          var invite = new URL(value);
+          value = (invite.origin === location.origin || invite.origin === "https://www.snackpackuniverse.com") &&
+            invite.pathname === "/play/thirteen/" ? invite.searchParams.get("room") || "" : "";
+        } catch (_) { value = ""; }
+      }
+      value = value.replace(/\s+/g, "").toUpperCase();
+      if (!/^[A-Z]{6}$/.test(value)) { dialog.querySelector("[data-error]").textContent = "Enter six letters or paste a Thirteen invite link."; return; }
       location.href = roomLink(value);
     });
 
@@ -467,7 +476,9 @@
     var button = el("r-copy"), link = roomLink(code);
     function done() { button.textContent = "Link copied"; setTimeout(function () { button.textContent = "Invite"; }, 2000); }
     if (navigator.share && window.matchMedia && matchMedia("(pointer: coarse)").matches) {
-      navigator.share({ title: "Thirteen", text: "Join my Thirteen table, code " + code, url: link }).catch(function () {});
+      navigator.share({ title: "Thirteen", text: "Join my Thirteen table, code " + code, url: link }).catch(function (error) {
+        if (error.name !== "AbortError") window.prompt("Copy this link", link);
+      });
       return;
     }
     if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, function () { window.prompt("Copy this link", link); });
