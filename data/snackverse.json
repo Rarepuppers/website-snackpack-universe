@@ -817,6 +817,358 @@
       "bio": "She lights the way for the little fish and has never lost one.",
       "kind": "animal",
       "look": "Deep indigo with pale yellow lights."
+    },
+    {
+      "id": "lampwick-snail",
+      "name": "Bramble the snail",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Something with antlers. Not a monster. Two twigs, for luck.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-moth",
+      "name": "Flannel the moth",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Something with enormous wings. Came for the light. Stayed for the scarf.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-mouse",
+      "name": "Prong the mouse",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Something with a trident. It is a cake fork. There had better be cake.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-woodlouse",
+      "name": "Rollo the woodlouse",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A cannonball. It is rolling. It is only shy. It unrolled to say hello.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-hedgehog",
+      "name": "Thistle the hedgehog",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A hill made of knives. She fell asleep in the leaves. The leaves came too.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-robin",
+      "name": "Monty the robin",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A villain. Look at that moustache. It is a wood shaving. He thinks it suits him.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-toad",
+      "name": "Brolly the toad",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A flying saucer. It has landed. She borrowed the parasol from a pudding.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-spider",
+      "name": "Agnes the spider",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Far too many legs. Eight legs. Eight odd socks. She lost the other eight.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-ant",
+      "name": "Hob the ant",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A face with three eyes. One pretzel. She carried it by herself, and would like that noted.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-weevil",
+      "name": "Humphrey the weevil",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "An elephant. Indoors. The nose is all his.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-dormouse",
+      "name": "Nod the dormouse",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A king. He is swaying. The crown is a cake case. The king is asleep.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-sparrow",
+      "name": "Merle the sparrow",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A wizard. It is an icing nozzle. It does make her feel powerful.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-ladybird",
+      "name": "Speckle the ladybird",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A burglar. Arms up. He is gingerbread. She has nibbled one foot.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-crab",
+      "name": "Dunstan the hermit crab",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Claws. And a tower. A teacup is a very good house. It has a handle.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-gecko",
+      "name": "Cinder the gecko",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A dragon. Two bay leaves and a big imagination.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-cricket",
+      "name": "Fiddle the cricket",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Something in a cage. It is a whisk. He says the acoustics are lovely.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-caterpillar",
+      "name": "Wilbur the caterpillar",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A sea serpent. The hat is a foxglove. He is saving up for wings.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-mantis",
+      "name": "Percival the mantis",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Something with scythes. He was only bowing. His manners are perfect.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-firefly",
+      "name": "Glim the firefly",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "An explosion. A very slow one. She holds the dandelion. She lights herself.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-dragonfly",
+      "name": "Whirr the dragonfly",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A flying machine. Four wings, no engine and no licence.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-newt",
+      "name": "Rex the newt",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A dinosaur. He is ten centimetres long, and has asked us not to say so.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-bee",
+      "name": "Drummond the bumblebee",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A helmet. Nobody is in it. He got into the flowerpot. He will get out later.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-frog",
+      "name": "Lido the tree frog",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A giant’s mask. It is a leaf with holes. He is hiding. Do not tell him.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-slug",
+      "name": "Rocky the slug",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A boxer. Gloves up. They are raspberries. He is saving them for later.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-bunny",
+      "name": "Fluff the dust bunny",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A cloud with ears. Not a rabbit. Dust, with ambition.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-squirrel",
+      "name": "Query the squirrel",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A giant question mark. The tail is the question. She is the dot.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-tortoise",
+      "name": "Keep the tortoise",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A castle. It is getting closer. It is a toy. He was asked to look after it in 1962.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-owlet",
+      "name": "Hush the owlet",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A ghost with no neck. She has a neck. It is under all that.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-beetle",
+      "name": "Pushkin the dung beetle",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Someone is pushing the moon. It is a marble. He traded up.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-stick",
+      "name": "Slim the stick insect",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "The coat stand has moved. He came as furniture. It nearly worked.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-bat",
+      "name": "Flitter the bat",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "A count. In a cape. It belongs to a doll. He bows to her every night.",
+      "kind": "animal"
+    },
+    {
+      "id": "lampwick-cat",
+      "name": "Tabitha the cat",
+      "role": "Lampwick Lane visitor",
+      "place": "bakery-hills",
+      "appearances": [
+        "lampwick-lane"
+      ],
+      "bio": "Two very small hills. The shadow was small. She is not.",
+      "kind": "animal"
     }
   ],
   "places": [
@@ -907,7 +1259,8 @@
         "Crumble Ridge",
         "Bakery Hills orchard",
         "Bakery back window",
-        "Bakery Hills Café"
+        "Bakery Hills Café",
+        "Lampwick Lane"
       ],
       "appearances": [
         "snack-karts",
@@ -919,7 +1272,8 @@
         "pantry-ramparts",
         "little-jar-worlds",
         "good-luck-parking",
-        "peg-pop-pinball"
+        "peg-pop-pinball",
+        "lampwick-lane"
       ],
       "world": "delivery-towns"
     },
@@ -1616,7 +1970,8 @@
     "lilyhook-bay",
     "tiny-tracks",
     "peg-pop-pinball",
-    "brasshawk"
+    "brasshawk",
+    "lampwick-lane"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -1639,7 +1994,8 @@
     "peg-pop-pinball": "Peg Pop Pinball",
     "atlas-quest": "Atlas Quest",
     "pawsitivedose": "Pawsitive Dose",
-    "brasshawk": "Brasshawk Skies"
+    "brasshawk": "Brasshawk Skies",
+    "lampwick-lane": "Lampwick Lane"
   },
   "parkingTour": [
     {
