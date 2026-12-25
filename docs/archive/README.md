@@ -5,6 +5,7 @@ work from these; the live plans are at the repository root.
 
 | File | Archived | Why |
 |---|---|---|
+| [App pages through 25 December](APP-PAGES-2026-12-25.md) | 2026-12-25 | The audit, Vol 2 launch steps and Arcade section are done. Open items are in the [app pages plan](../../IOS-APPS-PLAN-2026-12.md). |
 | [More games](MORE-GAMES-2026-12-24.md) | 2026-12-24 | All 24 planned games and a second round of 53 pages are built. Open items are in the [arcade plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md). |
 | [One look for every game](ARCADE-ONE-LOOK-2026-12-23.md) | 2026-12-23 | Website rollout finished. Open items are in the [arcade plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md). |
 | [Website test audit](WEBSITE-TEST-PLAN-2026-12-22.md) | 2026-12-23 | Implemented. Follow [browser checks](../browser-checks.md). |
