@@ -2,6 +2,13 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-25 — ABC and 123 artwork, a Scribble Parade clip and steadier pages
+
+- SnackPack ABC and SnackPack 123 show their feature graphics again on the apps page, their own pages, the guides and link previews.
+- The Scribble Parade page plays a 12-second clip of a coloured Corgi drawing landing in the meadow and bursting out as a 3D toy. It loops without sound and stays still for visitors who ask for less motion.
+- The header and app filters hold their space, so the apps page no longer jumps while loading.
+- Mathematics buttons and Snack Haul's "Free to start" line are readable on their dark backgrounds.
+
 ## 2026-12-25 — Shorter pages with fewer labels
 
 - On phones, the homepage shows four apps from each store. "See all apps" opens the full list for that store.

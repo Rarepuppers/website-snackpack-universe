@@ -2526,6 +2526,7 @@ button:focus-visible {
 /* Mathematics pre-launch page */
 .mathematics-hero .app-hero-card{background:radial-gradient(circle at 88% 12%,rgba(255,207,80,.2),transparent 30%),radial-gradient(circle at 8% 84%,rgba(77,214,196,.16),transparent 34%),#140e25;color:#fff}
 .mathematics-hero .app-hero-card .lead{color:#e9e2f5}
+.mathematics-hero .btn-secondary{background:#fff8eb;color:#201713}
 .mathematics-tags{margin:24px 0}
 .mathematics-tags .tag{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff}
 .math-numbers-section{padding-top:10px}
@@ -2753,7 +2754,7 @@ button:focus-visible {
    (play/pinball/index.html, --pb-dock-top). Phones keep only the brand mark;
    its alt text still names the link. */
 @media (max-width: 980px) {
-  .topbar-inner{flex-direction:row;align-items:center;min-height:0;padding:8px 0;gap:12px}
+  .topbar-inner{flex-direction:row;align-items:center;min-height:60px;padding:8px 0;gap:12px}
   .topbar-inner>nav{flex:1;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
   .topbar-inner>nav::-webkit-scrollbar{display:none}
   .topbar-inner .nav-links{flex-wrap:nowrap;gap:14px;width:max-content;padding:2px 28px 2px 2px;white-space:nowrap}

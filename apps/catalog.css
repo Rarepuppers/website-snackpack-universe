@@ -4,7 +4,7 @@
 .shop-intro em,.shop-more,.shop-links a,.shop-terms { color:#126756; }
 [data-theme=dark] :is(.shop-intro em,.shop-more,.shop-links a,.shop-terms) { color:#8ce0ca; }
 .shop-intro p { max-width:64ch; font-size:1.1rem; margin:14px 0; }
-.shop-filters:not([hidden]) { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:22px 0; }
+.shop-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:22px 0; }
 .shop-filters label { display:grid; gap:5px; font-size:.88rem; font-weight:bold; flex:1 1 140px; min-width:0; }
 .shop-filters :is(select,input,button) { min-width:0; width:100%; min-height:46px; padding:9px; background:var(--surface-strong); border:1px solid var(--line-strong); border-radius:12px; font:normal 1rem var(--sans); color:var(--ink); }
 .shop-filters button { background:var(--ink); color:var(--on-ink); cursor:pointer; width:auto; padding-inline:16px; }
@@ -41,7 +41,7 @@
 @media(max-width:700px) {
   .store-qr-list,.featured-qr,.stacker-release { display:none!important; }
   .app-hero-card:has(.shop-offer) { grid-template-columns:minmax(0,1fr); }
-  .shop-filters:not([hidden]) { gap:8px; margin:14px 0; }
+  .shop-filters { gap:8px; margin:14px 0; }
   .shop-filters label { flex-basis:40%; }
   .shop-filters label:last-of-type { flex-basis:55%; }
   .shop-intro p { font-size:1rem; }
@@ -53,7 +53,9 @@
   .shop-filters select { font-size:.9rem; }
 }
 .shop-button[hidden] { display:none; }
-.shop-intro h1 { font-family:var(--serif); font-size:clamp(2rem,4.7vw,3.75rem); text-wrap:balance; }
+/* Georgia narrowed to Fraunces' width, so the heading keeps its line count while the font loads. */
+@font-face { font-family:"Heading Fallback"; src:local("Georgia Bold"),local("Georgia"); font-weight:700; size-adjust:76.7%; }
+.shop-intro h1 { font-family:"Fraunces","Heading Fallback",Georgia,serif; font-size:clamp(2rem,4.7vw,3.75rem); text-wrap:balance; }
 .shop-intro em { white-space:nowrap; }
 .app-hero-card:has(.shop-offer) h1 { text-wrap:balance; }
 .shop-offer .shop-terms { color:#126756; margin:10px 0; }
@@ -124,3 +126,12 @@
 .arcade-extra li img { flex:none; width:56px; height:56px; border-radius:12px; }
 .arcade-extra li strong,.arcade-extra li span span { display:block; }
 .arcade-extra li span span { font-size:.88rem; color:var(--muted); }
+/* catalog.js shows the filters. Hold their space until then so the list does not move. */
+.shop-filters[hidden] { visibility:hidden; }
+@media (scripting:none) { .shop-filters[hidden] { display:none; } }
+.app-art { display:block; width:100%; height:auto; border-radius:16px; margin-bottom:18px; }
+@media (min-width:900px) {
+  .app-hero-card:has(.app-art) { position:relative; padding-right:48%; }
+  .app-art { position:absolute; right:3%; top:50%; transform:translateY(-50%); width:42%; margin:0; }
+}
+@media (min-width:861px) { .sh-copy .shop-offer .shop-terms { color:#a8f9df; } }

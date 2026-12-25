@@ -100,7 +100,7 @@ const directory = `<div class="shell shop">
     <label>Category<select name="category"><option value="">All apps</option>${categories.map(c=>'<option>'+c+'</option>').join('')}</select></label>
     <label>Find an app<input name="q" type="search" placeholder="Name or genre"></label>
     <button type="reset">Show all</button>
-    <output aria-live="polite"></output>
+    <output aria-live="polite">${apps.length + upcoming.length} apps</output>
   </form>
   <div class="shop-grid">${cards}</div>
   <div id="featured-storybooks" class="shop-links"><a href="/read/">Read free storybooks →</a><a href="/play/">Play in your browser →</a></div>

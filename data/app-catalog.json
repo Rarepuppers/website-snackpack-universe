@@ -247,7 +247,7 @@
     "category": "Learning",
     "play": "abcalphabet",
     "apple": "https://apps.apple.com/us/app/snackpack-abc-learn-to-read/id6839158143",
-    "image": "screenshots/first-letters-2026-11.webp",
+    "image": "assets/feature-graphic-1024-500.webp",
     "pitch": "Trace letters with Ted-E-Bear and read Pip Sits.",
     "free": "Start with six First Letters sessions. On iPhone and iPad, try four card games and five illustrated themes. Look for ABC Read on Google Play.",
     "extra": "Open the full library of reading activities and books."
@@ -259,7 +259,7 @@
     "category": "Learning",
     "play": "counting",
     "apple": null,
-    "image": "screenshots/home.webp",
+    "image": "assets/feature-graphic-1024-500.webp",
     "pitch": "Count with the SnackPack crew and learn number shapes.",
     "free": "Explore all 30 number cards, from 1 to 30.",
     "extra": "Open the full counting activity and story library."

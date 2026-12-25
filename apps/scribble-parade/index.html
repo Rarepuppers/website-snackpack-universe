@@ -60,6 +60,12 @@
 }
 </script>
 <!-- /breadcrumbs:generated -->
+<style>
+.sp-demo{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(18px,4vw,44px);align-items:center;margin:20px 0 30px}
+.sp-demo video{display:block;width:100%;height:auto;border-radius:20px;background:#8cc9ee}
+.sp-demo h2{margin-top:0}.sp-demo li{margin-bottom:12px;line-height:1.5}
+@media(max-width:640px){.sp-demo{grid-template-columns:minmax(0,1fr)}.sp-demo video{max-width:300px;margin:auto}}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="/"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Scribble Parade</span></span></a><nav aria-label="Primary">
@@ -82,11 +88,18 @@
   <section><div class="shell"><article class="content-card">
 
 <p><strong>Coming soon for iPhone, iPad and Android.</strong> Free to start, with one optional Full Game purchase and no ads.</p>
+<div class="sp-demo">
+<video src="assets/drawing-to-3d.mp4" poster="assets/drawing-to-3d-poster.webp" width="720" height="1280" autoplay muted loop controls playsinline preload="metadata" aria-label="A coloured Corgi drawing drops into a meadow, bursts out of the paper and becomes a waving 3D toy."></video>
+<script>if(matchMedia('(prefers-reduced-motion: reduce)').matches){const v=document.querySelector('.sp-demo video');v.removeAttribute('autoplay');v.pause();}</script>
+<div><h2>Watch a drawing come to life</h2>
+<ol><li><strong>Colour the picture.</strong> Give Corgi one purple paw and a heart sticker.</li>
+<li><strong>Tap Play.</strong> The flat drawing lands in the meadow.</li>
+<li><strong>Meet your toy.</strong> Corgi bursts through the paper in soft 3D, with the same purple paw and heart. Stroke the fur or share a strawberry.</li></ol></div></div>
+<h2>From paper to picnic</h2><p>Try a rainbow crayon, mirror your marks or fill a shape with stripes. Feed your pal, take a picture of the scene and save the pair in your own book. A grown-up can print a copy.</p>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2%">
 <img style="width:100%;border-radius:12px" src="assets/paint.webp" alt="Ted-E-Bear with a painted orange face">
 <img style="width:100%;border-radius:12px" src="assets/play.webp" alt="Ted-E-Bear brings those colours to the picnic">
 <img style="width:100%;border-radius:12px" src="assets/book.webp" alt="Ted’s storybook portrait with the same colouring"></div>
-<h2>From paper to picnic</h2><p>Try a rainbow crayon, mirror your marks or fill a shape with stripes. Feed your pal, take a picture of the scene and save the pair in your own book. A grown-up can print a copy.</p>
 <h2>What’s free?</h2><p>Start with five pals, four gifts, twelve drawings and a daily bonus drawing. Earn five portraits by playing. Today’s featured portrait opens right away.</p>
 <h2>Full Game</h2><p>A single purchase opens all 22 pals and portraits, 58 illustrated drawings, 13 gifts and four places. Every drawing tool is free. A grown-up can check the local price or restore a purchase.</p>
 <p><a href="mailto:support@snackpackuniverse.com">Contact SnackPack Studios</a></p>
