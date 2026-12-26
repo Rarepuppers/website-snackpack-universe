@@ -1,0 +1,23 @@
+dialog.app-trailer {
+  background: #17161b;
+  color: #fffaf1;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 20px 90px #0008;
+  width: min(960px, 94vw, calc((100dvh - 84px) * 16 / 9));
+  padding: 0;
+  margin: auto;
+}
+.app-trailer::backdrop { background: #100e16cf; }
+.app-trailer > div { display: flex; align-items: center; justify-content: space-between; padding: 5px 12px; }
+.app-trailer a, .app-trailer button {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  font: 600 15px/1.3 system-ui, sans-serif;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.app-trailer button { cursor: pointer; background: transparent; border: 0; }
+.app-trailer :focus-visible { outline: 2px solid #ffd567; border-radius: 8px; }
+.app-trailer iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; }
