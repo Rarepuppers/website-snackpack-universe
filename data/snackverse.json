@@ -676,37 +676,37 @@
     },
     {
       "id": "the-kettle",
-      "name": "The Kettle",
-      "role": "Overwound steam gunship",
+      "name": "Breakwater",
+      "role": "Fleet carrier",
       "place": "honey-harbour",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "The Overwound Works wound it too tight. Over Ironkeel Yard, the two side pods fire fans of shots. Break the whistling spout to stop the rings.",
+      "bio": "Two runways lead to the bow of this captured carrier at Ironkeel Yard. The side batteries fire in fans. Take out the bow cannon to stop the rings.",
       "kind": "machine",
       "villain": true
     },
     {
       "id": "the-mincer",
-      "name": "The Mincer",
-      "role": "Overwound crawling fortress",
+      "name": "Ironjaw",
+      "role": "Siege gunship",
       "place": "chilli-ridge",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "It has crawled all the way from the quarries to Hollowgate Dam on two pods and two jaws. Take the pieces off and the spring runs down.",
+      "bio": "Ironjaw’s split bow skims the spillway at Hollowgate Dam. Pick off a mortar to thin the mines, or take out a railgun to open a lane.",
       "kind": "machine",
       "villain": true
     },
     {
       "id": "the-carousel",
-      "name": "The Carousel",
-      "role": "Overwound flying carrier",
+      "name": "Eclipse Array",
+      "role": "Orbital fortress",
       "place": "midnight-market",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "Four tin ponies turn above Spindle Pier and keep firing until each one is unbolted.",
+      "bio": "Four gun platforms turn around a single reactor high above Spindle Pier. Follow one platform until it breaks and watch for the dive drones. The whole array can reverse.",
       "kind": "machine",
       "villain": true
     },
@@ -760,37 +760,37 @@
     },
     {
       "id": "the-toaster",
-      "name": "The Toaster",
-      "role": "Overwound popping machine",
+      "name": "Redshift",
+      "role": "Strike interceptor",
       "place": "honey-harbour",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "The Toaster has drifted as far as Gannet Shoals and still knows only one setting. Break the slot on each side and the middle opens.",
+      "bio": "Over Gannet Shoals, Redshift cuts both engines and drops into a steep dive. Look for the swept red wings. A gun hangs under each one.",
       "kind": "machine",
       "villain": true
     },
     {
       "id": "the-grater",
-      "name": "The Grater",
-      "role": "Overwound shredding machine",
+      "name": "Crosscut",
+      "role": "Experimental fighter",
       "place": "chilli-ridge",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "Two blades hang over Dustwing Field and never quite line up. The Grater has been cross about that for years.",
+      "bio": "Crosscut is back over Dustwing Field with a pair of disc launchers. A cutter that misses you on the way out can still catch you on the way back.",
       "kind": "machine",
       "villain": true
     },
     {
       "id": "the-lamplighter",
-      "name": "The Lamplighter",
-      "role": "Overwound lantern machine",
+      "name": "Vesper",
+      "role": "Alien mothership",
       "place": "midnight-market",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "It was built to light the market lamps at dusk. Now it lights Lampwick Canals too, and can’t stop. It carries three lamps of its own.",
+      "bio": "Three lenses shine under Vesper’s crescent hull. Break the first and the lights go out across Lampwick Canals. Watch the gaps between the rings.",
       "kind": "machine",
       "villain": true
     },
@@ -1342,37 +1342,37 @@
     },
     {
       "id": "the-tin-duchess",
-      "name": "The Tin Duchess",
-      "role": "Armoured ship",
+      "name": "Duchess",
+      "role": "Coastal warship",
       "place": "honey-harbour",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "The Tin Duchess takes her two deck guns down Greenlock River to Ironkeel Yard. One scatters shots while the other lobs them over the water.",
+      "bio": "Duchess patrols the water between Greenlock River and Ironkeel Yard. One deck gun scatters shots. The other lobs them over the water. Break both to reach the reactor.",
       "kind": "machine",
       "villain": true
     },
     {
       "id": "the-crawler",
-      "name": "The Crawler",
-      "role": "Factory patrol ship",
+      "name": "Crawler",
+      "role": "Mobile siege platform",
       "place": "the-overwound-works",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "The Crawler guards the factory on two broad tracks. Take off both deck guns and the lid slides back. Mind the missiles underneath.",
+      "bio": "Crawler guards the foundry on two broad tracks. Under the armoured cover sits a missile launcher. When the guns come off, be ready to shoot down the missiles.",
       "kind": "machine",
       "villain": true
     },
     {
       "id": "the-lantern-barge",
-      "name": "The Lantern Barge",
-      "role": "Lantern ship",
+      "name": "Nightglass",
+      "role": "Alien patrol ship",
       "place": "midnight-market",
       "appearances": [
         "brasshawk"
       ],
-      "bio": "The Lantern Barge sails out of Midnight Market with a lamp on each side. Even the pilots at Northlight Station know to slip between its lines of light.",
+      "bio": "Two bright emitters give Nightglass away as it glides above Midnight Market. Pilots at Northlight Station know to follow the dark lanes between its beams.",
       "kind": "machine",
       "villain": true
     },
@@ -1726,7 +1726,8 @@
         "Skewer Skyway",
         "Gannet Shoals",
         "Greenlock River",
-        "Ironkeel Yard"
+        "Ironkeel Yard",
+        "Beacon Coast"
       ],
       "appearances": [
         "scribble-parade",
@@ -1775,7 +1776,9 @@
         "Ember Bakehouse",
         "Baron Outpost",
         "Dustwing Field",
-        "Hollowgate Dam"
+        "Hollowgate Dam",
+        "Redrock Range",
+        "Windlass Pass"
       ],
       "appearances": [
         "snack-haul",
@@ -1804,7 +1807,8 @@
         "Maple Street service lane",
         "Post Box Power",
         "Cable Corner",
-        "Snackville Airfield"
+        "Snackville Airfield",
+        "Wren’s Hangar"
       ],
       "appearances": [
         "whos-hiding",
@@ -2447,6 +2451,33 @@
     ],
     "duncan-rusk": [
       "Duncan"
+    ],
+    "the-toaster": [
+      "The Toaster"
+    ],
+    "the-kettle": [
+      "The Kettle"
+    ],
+    "the-grater": [
+      "The Grater"
+    ],
+    "the-mincer": [
+      "The Mincer"
+    ],
+    "the-lamplighter": [
+      "The Lamplighter"
+    ],
+    "the-carousel": [
+      "The Carousel"
+    ],
+    "the-tin-duchess": [
+      "The Tin Duchess"
+    ],
+    "the-crawler": [
+      "The Crawler"
+    ],
+    "the-lantern-barge": [
+      "The Lantern Barge"
     ]
   },
   "gameNames": {

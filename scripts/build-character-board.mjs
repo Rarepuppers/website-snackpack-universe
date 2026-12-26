@@ -245,10 +245,16 @@ const alsoCalled = id => snackverse.alsoKnownAs[id] ? `<br>Also called ${snackve
 const gameNames = id => Object.entries(snackverse.gameNames?.[id] ?? {}).map(([game, name]) => `<br>Known as ${escape(name)} in ${escape(snackverse.games[game])}`).join("");
 // Optional portrait: snackverse/crew/<id>.webp.
 const personPortrait = person => fs.existsSync(local("snackverse/crew/"+person.id+".webp")) ? `<img src="/snackverse/crew/${person.id}.webp" alt="" width="96" height="96" loading="lazy"><br>` : "";
+const previousName = person => {
+  const names = snackverse.alsoKnownAs[person.id];
+  if (!names?.length || person.kind !== "machine" || !person.appearances.includes("brasshawk")) return "";
+  return `<details><summary>Earlier name</summary>${names.map(escape).join(", ")}</details>`;
+};
 const worldCharacter = person => {
   const place = placeById.get(person.place);
   assert(place, person.id);
-  return `<li id="${escape(person.id)}">${personPortrait(person)}<strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}${alsoCalled(person.id)}${gameNames(person.id)}${person.look ? `<br>${escape(person.look)}` : ""}${person.bio ? `<br>${escape(person.bio)}` : ""}<br>${gameLinks(person.appearances)}</li>`;
+  const former = previousName(person);
+  return `<li id="${escape(person.id)}">${personPortrait(person)}<strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}${former ? "" : alsoCalled(person.id)}${gameNames(person.id)}${person.look ? `<br>${escape(person.look)}` : ""}${person.bio ? `<br>${escape(person.bio)}` : ""}<br>${gameLinks(person.appearances)}${former}</li>`;
 };
 for (const id of Object.keys(snackverse.animalAppearances)) assert(byId.has(id), id);
 const worldAnimal = record => {
