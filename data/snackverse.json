@@ -390,6 +390,18 @@
       ],
       "bio": "Dash races you on roads you have already delivered. Beat his time with two stars and a clean stop, or he says it doesn’t count. He has never once said well done.",
       "kind": "human"
+    },
+    {
+      "id": "wren-rivet",
+      "name": "Wren Rivet",
+      "role": "Airfield mechanic",
+      "place": "snackville",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Wren keeps the planes flying at Snackville Airfield. There’s a spanner in one hand and a little brass bird on her shoulder. Both are welcome in the hangar.",
+      "kind": "human",
+      "look": "Teal cap and overalls, brass goggles, a spanner and a golden wind-up bird."
     }
   ],
   "otherCharacters": [
@@ -658,7 +670,7 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "A clockwork factory wound its machines too tight. This one hangs over the harbour with a missile pod on each side and a steaming spout.",
+      "bio": "The Overwound Works wound it too tight. Now it steams over Ironkeel Yard with a missile pod on each side and a whistling spout.",
       "kind": "machine",
       "villain": true
     },
@@ -670,7 +682,7 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "It crawls through the quarries on two pods and two jaws. Take the pieces off and the spring runs down.",
+      "bio": "It has crawled all the way from the quarries to Hollowgate Dam on two pods and two jaws. Take the pieces off and the spring runs down.",
       "kind": "machine",
       "villain": true
     },
@@ -682,7 +694,7 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "Four tin ponies turn around the middle and keep firing until each one is unbolted.",
+      "bio": "Four tin ponies turn above Spindle Pier and keep firing until each one is unbolted.",
       "kind": "machine",
       "villain": true
     },
@@ -742,7 +754,7 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "It only knows one setting. Break the slot on each side and the middle opens.",
+      "bio": "The Toaster has drifted as far as Gannet Shoals and still knows only one setting. Break the slot on each side and the middle opens.",
       "kind": "machine",
       "villain": true
     },
@@ -754,7 +766,7 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "Two blades hang over the quarry road and never quite line up. It has been cross about that for years.",
+      "bio": "Two blades hang over Dustwing Field and never quite line up. The Grater has been cross about that for years.",
       "kind": "machine",
       "villain": true
     },
@@ -766,7 +778,7 @@
       "appearances": [
         "brasshawk"
       ],
-      "bio": "It was built to light the market lamps at dusk. Now it can’t stop, and it carries three lamps of its own.",
+      "bio": "It was built to light the market lamps at dusk. Now it lights Lampwick Canals too, and can’t stop. It carries three lamps of its own.",
       "kind": "machine",
       "villain": true
     },
@@ -1279,6 +1291,78 @@
       ],
       "bio": "A green tin frog with a brass key. Pippa fixed his spring. Mostly. Watch for the moment it winds down, then slip past.",
       "kind": "machine"
+    },
+    {
+      "id": "jackdaw",
+      "name": "Jackdaw",
+      "role": "Brass Challenger",
+      "place": "honey-harbour",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Jackdaw will leave a perfectly good dogfight for a handful of scrap. Watch for a straight dive over Greenlock River. Knock off the Magnet Scoop and the scrap is yours.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "shrike",
+      "name": "Shrike",
+      "role": "Brass Challenger",
+      "place": "chilli-ridge",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Over Hollowgate Dam, Shrike follows your every turn. When the purple plane holds still, move sideways. The Drill Beam fires straight down.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "nightjar",
+      "name": "Nightjar",
+      "role": "Brass Challenger",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Nightjar hides in the smoke over Lampwick Canals. Two little lamps give the game away. Take the Smoke Screen off one wing to keep the teal plane in sight.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-tin-duchess",
+      "name": "The Tin Duchess",
+      "role": "Armoured ship",
+      "place": "honey-harbour",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "The Tin Duchess takes her two deck guns down Greenlock River to Ironkeel Yard. One scatters shots while the other lobs them over the water.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-crawler",
+      "name": "The Crawler",
+      "role": "Factory patrol ship",
+      "place": "the-overwound-works",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "The Crawler guards the factory on two broad tracks. Take off both deck guns and the lid slides back. Mind the missiles underneath.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-lantern-barge",
+      "name": "The Lantern Barge",
+      "role": "Lantern ship",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "The Lantern Barge sails out of Midnight Market with a lamp on each side. Even the pilots at Northlight Station know to slip between its lines of light.",
+      "kind": "machine",
+      "villain": true
     }
   ],
   "places": [
@@ -1421,7 +1505,10 @@
         "Boardwalk shops",
         "Fish Market",
         "Lighthouse Laps",
-        "Skewer Skyway"
+        "Skewer Skyway",
+        "Gannet Shoals",
+        "Greenlock River",
+        "Ironkeel Yard"
       ],
       "appearances": [
         "scribble-parade",
@@ -1468,7 +1555,9 @@
         "Ridge Pizzeria",
         "Drawbridge Pass",
         "Ember Bakehouse",
-        "Baron Outpost"
+        "Baron Outpost",
+        "Dustwing Field",
+        "Hollowgate Dam"
       ],
       "appearances": [
         "snack-haul",
@@ -1496,11 +1585,13 @@
         "Maple Mews",
         "Maple Street service lane",
         "Post Box Power",
-        "Cable Corner"
+        "Cable Corner",
+        "Snackville Airfield"
       ],
       "appearances": [
         "whos-hiding",
-        "good-luck-parking"
+        "good-luck-parking",
+        "brasshawk"
       ],
       "world": "delivery-towns"
     },
@@ -1511,7 +1602,9 @@
       "landmarks": [
         "Night Kiosk",
         "Market Sushi",
-        "Checkout Express"
+        "Checkout Express",
+        "Lampwick Canals",
+        "Spindle Pier"
       ],
       "appearances": [
         "snack-haul",
@@ -1881,6 +1974,32 @@
         "teeter-racers"
       ],
       "world": "tabletop"
+    },
+    {
+      "id": "the-overwound-works",
+      "name": "The Overwound Works",
+      "description": "The factory wound its machines a turn too far. The Crawler still patrols the doors of the hidden hangar.",
+      "landmarks": [
+        "Pipe gallery",
+        "Hidden hangar"
+      ],
+      "appearances": [
+        "brasshawk"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "northlight-station",
+      "name": "Northlight Station",
+      "description": "The railway runs through a snowbound research station. The Lantern Barge brings its own lights, even when the northern lights are out.",
+      "landmarks": [
+        "Snowbound railway",
+        "Research outpost"
+      ],
+      "appearances": [
+        "brasshawk"
+      ],
+      "world": "delivery-towns"
     }
   ],
   "animalAppearances": {
