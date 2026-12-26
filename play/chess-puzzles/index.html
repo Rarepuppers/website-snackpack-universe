@@ -1872,7 +1872,7 @@ const PUZZLE_SETS = [
                 toMove: 'b',
                 theme: "Fool's Mate",
                 name: "Fool's Mate",
-                fact: "The fastest possible checkmate in chess — just two moves each. It only happens if White opens with careless pawn pushes like 1.f3 and 2.g4, letting the queen deliver mate from d8 in one diagonal swoop.",
+                fact: "After White pushes the f- and g-pawns, the queen can slide from d8 to h4. Nothing can block the diagonal to e1.",
             },
             {
                 id: 't2',
@@ -1880,7 +1880,7 @@ const PUZZLE_SETS = [
                 toMove: 'w',
                 theme: "Scholar's Mate",
                 name: "Scholar's Mate",
-                fact: 'A classic four-move trap: the queen and bishop team up on f7, the weakest square on Black\'s side at the start of the game. Well worth knowing — both to spring it and to spot it coming.',
+                fact: "The queen captures on f7. The bishop on c4 protects the queen, so the king cannot take it.",
             },
             {
                 id: 't3',
@@ -1888,7 +1888,7 @@ const PUZZLE_SETS = [
                 toMove: 'w',
                 theme: "Legall's Mate",
                 name: "Legall's Mate",
-                fact: "Named after 18th-century French master Legall de Kermeur. White offers the queen as bait — once Black grabs it, a knight hops to d5 for a smothered-style checkmate that's worth far more than the material given up.",
+                fact: "The bishop took the offered queen on d1. Now the knight on d5 checks the king on e7, while the bishop on f7 and knight on e5 seal its escape.",
             },
         ],
     },
@@ -1901,9 +1901,9 @@ const PUZZLE_SETS = [
             { id: 'm1', fen: '6k1/5ppp/8/8/8/8/8/Q5K1 w - - 0 1', toMove: 'w', theme: 'Queen on the file', fact: "The three pawns meant to shield the king wall it in, so one queen check along the back rank has no answer." },
             { id: 'm2', fen: '6k1/5ppp/8/8/8/8/8/1Q4K1 w - - 0 1', toMove: 'w', theme: 'Queen on the file', fact: "The queen reaches the back rank in one move, and the king's own pawns take away every escape." },
             { id: 'm3', fen: '6k1/4Q1pp/5p2/8/8/8/8/6K1 w - - 0 1', toMove: 'w', theme: 'Queen infiltration', fact: "The queen checks along the back rank and also watches f7, so the square the pawn opened is no way out." },
-            { id: 'm4', fen: '7k/8/6KQ/8/8/8/8/8 w - - 0 1', toMove: 'w', theme: 'King and queen box', fact: "Your king guards the squares beside the enemy king, so the queen can stand right next to it and give mate." },
+            { id: 'm4', fen: '7k/8/6K1/8/8/8/4Q3/8 w - - 0 1', toMove: 'w', theme: 'King and queen box', fact: "From e8 the queen controls the back rank, while your king on g6 covers both g7 and h7." },
             { id: 'm5', fen: '6k1/8/6K1/8/8/8/6Q1/8 w - - 0 1', toMove: 'w', theme: 'King and queen box', fact: "Your king holds the rank in front of the enemy king, and the queen only has to check along the edge." },
-            { id: 'm6', fen: '7k/8/7K/8/8/8/8/Q7 w - - 0 1', toMove: 'w', theme: 'Corner mate', fact: "A king in the corner has three squares at most: your king covers them and the queen delivers the check." },
+            { id: 'm6', fen: '7k/8/7K/8/8/8/8/6Q1 w - - 0 1', toMove: 'w', theme: 'Corner mate', fact: "Your king on h6 protects the queen on g7. The queen covers every exit from the corner." },
             { id: 'm7', fen: '5k2/R7/5K2/8/8/8/8/8 w - - 0 1', toMove: 'w', theme: 'King and rook', fact: "The rook checks along the edge while your king takes away every square on the next rank." },
             { id: 'm8', fen: '3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', toMove: 'b', theme: 'Black to move', fact: "The same back-rank idea works for Black: the rook captures on the edge and White's own pawns block the king." },
             { id: 'm9', fen: '1r4k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1', toMove: 'b', theme: 'Black to move', fact: "White never made an escape square, so Black's rook on the back rank is mate." },
@@ -1921,15 +1921,15 @@ const PUZZLE_SETS = [
                 toMove: 'w',
                 theme: 'Smothered Mate',
                 name: 'Smothered Mate',
-                fact: "The king is boxed in by its own rook and pawns, so a single knight check is enough — there's nowhere to run and nothing that can capture the knight. One of the oldest named patterns in chess.",
+                fact: "The knight on f7 attacks h8. Black’s rook and pawns trap the king, and a knight check cannot be blocked.",
             },
             {
                 id: 'p2',
-                fen: '7k/6R1/5N2/8/8/8/8/K7 w - - 0 1',
+                fen: '7k/2R5/5N2/8/8/8/8/K7 w - - 0 1',
                 toMove: 'w',
                 theme: 'Arabian Mate',
                 name: 'Arabian Mate',
-                fact: 'A rook and knight team up in the corner: the rook checks along the rank (and covers the file), while the knight guards the last flight square. Named for its early appearance in Arabic chess manuscripts.',
+                fact: "The rook checks from h7 and covers g7. The knight on f6 guards both the rook and the escape square g8.",
             },
             {
                 id: 'p3',
@@ -1937,31 +1937,31 @@ const PUZZLE_SETS = [
                 toMove: 'w',
                 theme: "Anastasia's Mate",
                 name: "Anastasia's Mate",
-                fact: 'A knight cuts off the king\'s escape back toward the center while a rook delivers mate along the file. Named after the 1803 novel "Anastasia und das Schachspiel," where the pattern first appeared in print.',
+                fact: "The rook checks up the h-file. The knight covers g5 and g7, and Black’s pawn occupies g6.",
             },
             {
                 id: 'p4',
-                fen: '2kn4/1p1p4/2P5/4B3/8/7B/8/K7 w - - 0 1',
+                fen: '2kr4/3p4/8/1B2B3/8/8/8/K7 w - - 0 1',
                 toMove: 'w',
                 theme: "Boden's Mate",
                 name: "Boden's Mate",
-                fact: "Two bishops on crossing diagonals trap a king that's boxed in by its own pieces — often after the king has castled queenside. Named after Samuel Boden, who produced it in a famous 1853 game.",
+                fact: "The bishop on a6 checks along the diagonal to c8. Its partner covers b8 and c7, while Black’s rook and pawn block d8 and d7.",
             },
             {
                 id: 'p5',
-                fen: '7k/4N1pp/7P/8/8/2B5/8/K7 w - - 0 1',
+                fen: '7k/6pp/8/5N2/2B5/2B5/8/K7 w - - 0 1',
                 toMove: 'w',
                 theme: "Blackburne's Mate",
                 name: "Blackburne's Mate",
-                fact: "A bishop sacrifices itself onto the corner pawn cover, backed up by a knight guarding the only other flight square. Named after 19th-century English champion Joseph Henry Blackburne.",
+                fact: "The bishop takes on g7, protected by the knight on f5. The other bishop covers g8, and Black’s own pawn blocks h7.",
             },
             {
                 id: 'p6',
-                fen: '7k/Q6p/7P/8/8/8/8/K7 w - - 0 1',
+                fen: '7k/7p/7P/8/8/8/8/K5Q1 w - - 0 1',
                 toMove: 'w',
                 theme: "Damiano's Mate",
                 name: "Damiano's Mate",
-                fact: 'The queen delivers mate right next to the king, protected by a pawn so it can never be captured. One of the oldest recorded mating patterns, described by Pedro Damiano all the way back in 1512.',
+                fact: "The queen checks from g7, protected by the pawn on h6. The king cannot take her or escape to g8.",
             },
             {
                 id: 'p7',
@@ -2005,6 +2005,9 @@ function mirrorFen(fen) {
         }
         return out;
     }).join('/');
+    // Reflected kings start on the d-file, so original castling rights cannot apply.
+    parts[2] = '-';
+    parts[3] = '-';
     return parts.join(' ');
 }
 // Rotating the board 180 degrees while swapping piece colours and the side to
@@ -2055,12 +2058,14 @@ function rotateSwapFen(fen) {
 const originals = PUZZLE_SETS.flatMap((set) => set.puzzles);
 const practiceVariants = Array.from({ length: 36 }, (_, index) => {
     const source = originals[index % originals.length];
+    const fen = index < originals.length ? mirrorFen(source.fen) : rotateSwapFen(source.fen);
     return {
         ...source,
         id: `practice-${index + 1}`,
-        fen: index < originals.length ? mirrorFen(source.fen) : rotateSwapFen(source.fen),
+        fen,
+        toMove: fen.split(' ')[1] === 'b' ? 'b' : 'w',
         name: `Pattern practice ${index + 1}`,
-        fact: 'A fresh board orientation reinforces the same mating pattern. Look for the checking move first, then count every flight square and capture.'
+        fact: 'Count the king’s escape squares, then check whether a defender could capture the attacker or block the check.'
     };
 });
 PUZZLE_SETS[0].puzzles.push(...practiceVariants.slice(0, 12));
@@ -2339,7 +2344,7 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
     var sq = +b.dataset.sq, p = pos.board[sq];
     if (picked != null) {
       var moves = legalMovesFrom(pos, picked).filter(function (m) { return m.to === sq; });
-      // Puzzles promote to a queen, as in the app.
+      // This browser set uses queen promotion.
       var move = moves.find(function (m) { return m.flag !== "promo" || m.promotion === "q"; }) || moves[0];
       if (move) return playerMove(move);
     }
