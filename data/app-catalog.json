@@ -430,6 +430,20 @@
     "extra": "Full Game adds 50 trays, Midnight Market, Frosty Pass and unlimited Open Kitchen play."
   },
   {
+    "slug": "four-seats-left",
+    "caption": "Zombie road trip",
+    "name": "Four Seats Left",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/feature.png",
+    "searchDescription": "A zombie survival drive for teens and adults. Coast quietly, rescue passengers and keep the engine running.",
+    "pitch": "Slip past a sleeping crowd or sound the horn to save a passenger.",
+    "free": "The suburbs, the railway crossing and three passengers. Replay as often as you like.",
+    "extra": "One purchase opens the plains and mountains, five more passengers, two more vehicles, two endings and Daily Trip."
+  },
+  {
     "slug": "lampwick-lane",
     "caption": "Shadow puzzles",
     "name": "Lampwick Lane",
