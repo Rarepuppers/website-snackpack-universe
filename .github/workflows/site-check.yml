@@ -86,6 +86,10 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/visual-scope.mjs
+            /scripts/more-games.cjs
+            /scripts/classic-games.cjs
+            /play/brain-games/ports/
+            /tests/arcade/rules/
       - name: Classify changed files
         id: filter
         env:
@@ -374,7 +378,7 @@ jobs:
   # These standalone journeys used to block the first screenshot shard.
   arcade-release:
     needs: changes
-    if: needs.changes.outputs.visual == 'all'
+    if: needs.changes.outputs.visual == 'all' || startsWith(needs.changes.outputs.visual, 'ports-')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -389,7 +393,13 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Check affected Brain Games rules and browser journeys
+        if: startsWith(needs.changes.outputs.visual, 'ports-')
+        env:
+          SCOPE: ${{ needs.changes.outputs.visual }}
+        run: node scripts/visual-scope.mjs "$SCOPE"
       - name: Check game test selection, Brain Games release files and offline completion events
+        if: needs.changes.outputs.visual == 'all'
         run: |
           node scripts/check-game-scopes.mjs
           node scripts/build-brain-arcade.cjs --check
@@ -412,7 +422,7 @@ jobs:
 
   visual-regression:
     needs: changes
-    if: needs.changes.outputs.visual != 'none'
+    if: needs.changes.outputs.visual != 'none' && !startsWith(needs.changes.outputs.visual, 'ports-')
     strategy:
       fail-fast: false
       matrix:

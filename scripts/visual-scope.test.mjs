@@ -44,6 +44,19 @@ assert.equal(scope(['play/labs/lilyhook-bay/engine.js']), 'game-lilyhook-bay');
 assert.equal(scope(['play/labs/lilyhook-bay/dev/sim.js']), 'none');
 assert.ok(selection('game-lilyhook-bay').files.includes('lilyhook-page.spec.mjs'));
 
+const port = id => 'play/brain-games/ports/' + id + '.js';
+const husRules = 'tests/arcade/rules/hus.mjs';
+assert.equal(scope([port('hus')]), 'ports-hus');
+assert.equal(scope([husRules]), 'ports-hus');
+assert.equal(scope([port('hus'), husRules, '']), 'ports-hus');
+assert.equal(scope([port('nim'), port('hus')]), 'ports-hus+nim');
+assert.equal(scope([port('canasta')]), 'ports-canasta+hand-and-foot');
+assert.equal(scope([port('bunco')]), 'ports-bunco+liars-dice+ship-captain-crew');
+for (const shared of [port('kit'), port('unknown'), 'tests/arcade/more-games-rules.mjs',
+  'tests/arcade/more-games.cjs', 'scripts/more-games.cjs', 'theme.js']) {
+  assert.equal(scope([port('hus'), shared]), 'all', shared);
+}
+
 const game = 'play/thirteen/index.html';
 assert.equal(scope([game]), 'game-thirteen');
 assert.equal(scope(['play/typing/index.html']), 'game-typing');

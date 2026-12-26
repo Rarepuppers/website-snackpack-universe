@@ -14,6 +14,12 @@ The website has its own Git checkout. From the parent SnackPack repository, with
 
 Use the scope runner below for focused checks. The `npm run test:visual` command runs the full general suite.
 
+## Website-only Brain Games
+
+For games listed in `scripts/more-games.cjs`, edits confined to `play/brain-games/ports/<id>.js` and `tests/arcade/rules/<id>.mjs` run the affected games' rules and Chromium journeys. The selector follows imports so consumers of a changed game are included. Shared helpers, shared test runners, generated pages and mixed changes keep full coverage. Site integrity still runs in CI.
+
+Use `npm run test:changed` before committing or `node scripts/visual-scope.mjs ports-hus` to check Hus directly. Join multiple game IDs with `+`, for example `ports-hus+nim`. A game-specific regression file exports a default function that the rules runner calls after that game's simulations.
+
 ## Game changes
 
 Use the directory name under `play/`, for example `node scripts/visual-scope.mjs game-checkers` or `node scripts/visual-scope.mjs game-2048,game-sudoku`. A combined run includes the union of both sets and runs shared cases once. Header, mobile, layout and offer checks visit the selected pages. Keyboard bindings, store analytics and daily links run for applicable games. Mixed site and game changes keep the broader selection. Full checks still visit every applicable page.

@@ -1,6 +1,7 @@
 // The classifier runs in a sparse checkout. Only pass validated scope names
 // to the full checkout, never shell commands or regexes from changed paths.
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import portGames from './more-games.cjs';
 import { pathToFileURL } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
 
@@ -45,7 +46,58 @@ export function integrityChecks(files) {
   };
 }
 
+// Website-only Brain Games have their own Node rules and Chromium journeys.
+// Use the focused path only for isolated game files. Shared or mixed changes
+// keep the existing full release checks, including generated pages.
+const portIds = new Set(portGames.map(g => g.id));
+const portsDir = 'play/brain-games/ports/';
+function portScope(files) {
+  const ids = new Set();
+  for (const file of files) {
+    if (!file) continue;
+    const match = file.match(/^play\/brain-games\/ports\/([a-z0-9-]+)\.js$/) ??
+      file.match(/^tests\/arcade\/rules\/([a-z0-9-]+)\.mjs$/);
+    if (!match || !existsSync(file)) return;
+    ids.add(match[1]);
+  }
+  if (!ids.size) return;
+  if ([...ids].some(id => !portIds.has(id))) return;
+  // Follow imports in reverse, including transitive consumers. If a shared
+  // helper imports a game, fall back to the full suite.
+  const sources = readdirSync(portsDir).filter(f => f.endsWith('.js'))
+    .map(f => [f.slice(0, -3), readFileSync(portsDir + f, 'utf8')]);
+  for (const id of ids) {
+    for (const [other, source] of sources) {
+      if (!source.includes('/' + id + '.js')) continue;
+      if (!portIds.has(other)) return;
+      ids.add(other);
+    }
+  }
+  return 'ports-' + [...ids].sort().join('+');
+}
+
+function runPorts(mode, options) {
+  const ids = mode.slice('ports-'.length).split('+');
+  if (ids.some(id => !portIds.has(id))) throw Error('Unknown Brain Game');
+  if (options.includes('--list')) {
+    console.log('Rules and browser checks for', ids.join(', '));
+    return;
+  }
+  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('.playwright-browsers')) {
+    process.env.PLAYWRIGHT_BROWSERS_PATH = '.playwright-browsers';
+  }
+  // One rules process per game keeps game-specific clock settings isolated.
+  for (const args of [...ids.map(id => ['tests/arcade/more-games-rules.mjs', id]),
+    ['tests/arcade/more-games.cjs', ...ids]]) {
+    const child = spawnSync(process.execPath, args, { stdio: 'inherit' });
+    if (child.error) throw child.error;
+    if (child.status !== 0) process.exit(child.status ?? 1);
+  }
+}
+
 export function scope(files, base, head) {
+  const ports = portScope(files);
+  if (ports) return ports;
   const selected = new Set();
   for (const path of files) {
     // The live fishing page embeds this lab. Its dev tooling stays separate.
@@ -150,6 +202,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         ...paths('ls-files', '--others', '--exclude-standard', '-z')]);
       console.log('Browser scope:', target);
       if (target === 'none') process.exit(0);
+    }
+    if (target.startsWith('ports-')) {
+      runPorts(target, process.argv.slice(3));
+      process.exit(0);
     }
     const args = ['test'];
     delete process.env.SP_VISUAL_GAMES;

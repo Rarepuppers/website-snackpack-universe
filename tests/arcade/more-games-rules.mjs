@@ -1,5 +1,6 @@
 // Plays many computer games of every website-only game in Node, then checks the
 // rules most likely to go wrong. Run one game with: node more-games-rules.mjs id
+import {existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {spawn} from 'node:child_process'
@@ -94,18 +95,6 @@ async function simulate(g){
   console.log(g.id+'\n'+out.join('\n'))
 }
 const special={
-  async hus(){
-    const r=await load('hus')
-    // These legal positions lost two and five seeds at the relay limit.
-    for(const [move,own,rival] of [
-      [6,[4,1,4,1,0,1,2,3,2,1,0,7,0,2,1,0],[0,2,2,1,0,0,0,1,0,2,2,0,1,2,5,1]],
-      [15,[3,2,1,2,4,0,7,1,5,6,3,4,1,2,1,2],[0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,1]],
-    ]){
-      const next=r.advance({...r.start('local'),sides:[own,rival]},move)
-      assert.equal(next.turn,1)
-      cards.hus(next)
-    }
-  },
   async 'riichi-mahjong'(){
     const r=await load('riichi-mahjong'),h=await load('mahjong-hands')
     const tiles=x=>[...x.matchAll(/(\d+)([dbcz])/g)].flatMap(m=>[...m[1]].map(n=>({d:0,b:9,c:18,z:27})[m[2]]+ +n-1))
@@ -424,4 +413,6 @@ const special={
 await Promise.all(games.filter(g=>only.includes(g.id)).map(async g=>{
   if(!skip[g.id])await simulate(g)
   await special[g.id]?.()
+  const rules=new URL('./rules/'+g.id+'.mjs',import.meta.url)
+  if(existsSync(rules))await (await import(rules)).default()
 }))
