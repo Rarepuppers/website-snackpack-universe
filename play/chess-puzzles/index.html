@@ -896,7 +896,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "b",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Ra2+ gives check. White has 3 legal replies. Each allows mate in one."
     },
     {
         "id": "mt2",
@@ -904,7 +904,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rb2+ gives check. Black has 3 legal replies. Each allows mate in one."
     },
     {
         "id": "mt3",
@@ -912,7 +912,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "b",
         "theme": "Back rank",
         "mateIn": 2,
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qxa2+ gives check. White can only play Kc1. Mate follows immediately."
     },
     {
         "id": "mt4",
@@ -920,7 +920,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "b",
         "theme": "Back rank",
         "mateIn": 2,
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qxc2+ gives check. White can only play Ka1. Mate follows immediately."
     },
     {
         "id": "mt5",
@@ -928,7 +928,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Re1 sets up mate without giving check. Black can only play Kf6. Mate follows immediately."
     },
     {
         "id": "mt6",
@@ -936,7 +936,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rb5 sets up mate without giving check. Black can only play Kd4. Mate follows immediately."
     },
     {
         "id": "mt7",
@@ -944,7 +944,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "Back rank",
         "mateIn": 2,
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qxf7+ gives check. Black can only play Kh8. Mate follows immediately."
     },
     {
         "id": "mt8",
@@ -952,7 +952,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "Back rank",
         "mateIn": 2,
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qxf7+ gives check. Black can only play Kh8. Mate follows immediately."
     },
     {
         "id": "mt9",
@@ -960,7 +960,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "King and rook",
         "mateIn": 2,
-        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+        "fact": "Kf7 sets up mate without giving check. Black can only play Kh7. Mate follows immediately."
     },
     {
         "id": "mt10",
@@ -968,7 +968,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "Rook and bishop",
         "mateIn": 2,
-        "fact": "The bishop takes away the escape squares on one color while the rook delivers check on the edge."
+        "fact": "Be6 sets up mate without giving check. Black can only play h4. Mate follows immediately."
     },
     {
         "id": "mt11",
@@ -976,7 +976,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qxb6 sets up mate without giving check. Black has 2 legal replies. Each allows mate in one."
     },
     {
         "id": "mt12",
@@ -984,7 +984,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "b",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qg4 sets up mate without giving check. White has 5 legal replies. Each allows mate in one."
     },
     {
         "id": "mt13",
@@ -992,7 +992,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "King and queen",
         "mateIn": 2,
-        "fact": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate."
+        "fact": "Kc6 sets up mate without giving check. Black can only play Ka6. Mate follows immediately."
     },
     {
         "id": "mt14",
@@ -1000,7 +1000,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "b",
         "theme": "King and queen",
         "mateIn": 2,
-        "fact": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate."
+        "fact": "Qd7 sets up mate without giving check. White can only play Kg8. Mate follows immediately."
     },
     {
         "id": "mt15",
@@ -1008,7 +1008,7 @@ const MATE_IN_TWO_FREE = [
         "toMove": "w",
         "theme": "King and rook",
         "mateIn": 2,
-        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+        "fact": "Kc6 sets up mate without giving check. Black can only play Kc8. Mate follows immediately."
     }
 ];
 const MATE_IN_TWO_PRO = [
@@ -1018,7 +1018,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "King and queen",
         "mateIn": 2,
-        "fact": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate."
+        "fact": "Kf6 sets up mate without giving check. Black has 2 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp2",
@@ -1026,7 +1026,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Rook and bishop",
         "mateIn": 2,
-        "fact": "The bishop takes away the escape squares on one color while the rook delivers check on the edge."
+        "fact": "Kb6 sets up mate without giving check. Black has 2 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp3",
@@ -1034,7 +1034,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rf7 sets up mate without giving check. Black can only play Kh3. Mate follows immediately."
     },
     {
         "id": "mtp4",
@@ -1042,7 +1042,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "King and queen",
         "mateIn": 2,
-        "fact": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate."
+        "fact": "Kb3 sets up mate without giving check. White can only play Kb1. Mate follows immediately."
     },
     {
         "id": "mtp5",
@@ -1050,7 +1050,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "Rook and bishop",
         "mateIn": 2,
-        "fact": "The bishop takes away the escape squares on one color while the rook delivers check on the edge."
+        "fact": "Kc6 sets up mate without giving check. White has 4 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp6",
@@ -1058,7 +1058,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rd2 sets up mate without giving check. White can only play Kg1. Mate follows immediately."
     },
     {
         "id": "mtp7",
@@ -1066,7 +1066,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "Rook and bishop",
         "mateIn": 2,
-        "fact": "The bishop takes away the escape squares on one color while the rook delivers check on the edge."
+        "fact": "Kc7 sets up mate without giving check. White has 2 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp8",
@@ -1074,7 +1074,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rb7 sets up mate without giving check. Black can only play Kf8. Mate follows immediately."
     },
     {
         "id": "mtp9",
@@ -1082,7 +1082,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rg1 sets up mate without giving check. Black can only play Kh4. Mate follows immediately."
     },
     {
         "id": "mtp10",
@@ -1090,7 +1090,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rh2 sets up mate without giving check. Black can only play Ka1. Mate follows immediately."
     },
     {
         "id": "mtp11",
@@ -1098,7 +1098,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "King and rook",
         "mateIn": 2,
-        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+        "fact": "Rc1 sets up mate without giving check. Black can only play Ka8. Mate follows immediately."
     },
     {
         "id": "mtp12",
@@ -1106,7 +1106,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rg1 sets up mate without giving check. Black can only play Kh6. Mate follows immediately."
     },
     {
         "id": "mtp13",
@@ -1114,7 +1114,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rh7 sets up mate without giving check. Black can only play Ka6. Mate follows immediately."
     },
     {
         "id": "mtp14",
@@ -1122,7 +1122,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "King and queen",
         "mateIn": 2,
-        "fact": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate."
+        "fact": "Ke3 sets up mate without giving check. Black has 2 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp15",
@@ -1130,7 +1130,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "King and rook",
         "mateIn": 2,
-        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+        "fact": "Rg7 sets up mate without giving check. White can only play Ka5. Mate follows immediately."
     },
     {
         "id": "mtp16",
@@ -1138,7 +1138,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rc2 sets up mate without giving check. Black can only play Kf1. Mate follows immediately."
     },
     {
         "id": "mtp17",
@@ -1146,7 +1146,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qe5 sets up mate without giving check. Black has 3 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp18",
@@ -1154,7 +1154,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "King and rook",
         "mateIn": 2,
-        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+        "fact": "Kd6 sets up mate without giving check. Black can only play Kd8. Mate follows immediately."
     },
     {
         "id": "mtp19",
@@ -1162,7 +1162,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "King and queen",
         "mateIn": 2,
-        "fact": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate."
+        "fact": "Kf6 sets up mate without giving check. White can only play Kf8. Mate follows immediately."
     },
     {
         "id": "mtp20",
@@ -1170,7 +1170,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Kg3 sets up mate without giving check. White has 4 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp21",
@@ -1178,7 +1178,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qf2 sets up mate without giving check. White has 2 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp22",
@@ -1186,7 +1186,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qg3 sets up mate without giving check. White has 3 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp23",
@@ -1194,7 +1194,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "b",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Kf4 sets up mate without giving check. White has 4 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp24",
@@ -1202,7 +1202,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Queen and knight",
         "mateIn": 2,
-        "fact": "The knight covers squares the queen cannot reach, so look for a queen check landing next to the king with knight support."
+        "fact": "Qf3 sets up mate without giving check. Black has 3 legal replies. Each allows mate in one."
     },
     {
         "id": "mtp25",
@@ -1210,7 +1210,7 @@ const MATE_IN_TWO_PRO = [
         "toMove": "w",
         "theme": "Rook and bishop",
         "mateIn": 2,
-        "fact": "The bishop takes away the escape squares on one color while the rook delivers check on the edge."
+        "fact": "Kf6 sets up mate without giving check. Black has 3 legal replies. Each allows mate in one."
     }
 ];
 /**
@@ -1227,7 +1227,7 @@ const MATE_IN_THREE_FREE = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 31,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Rh7+ gives check. Black has 6 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mth2",
@@ -1236,7 +1236,7 @@ const MATE_IN_THREE_FREE = [
         "theme": "Queen and bishop",
         "mateIn": 3,
         "keyFrom": 38,
-        "fact": "Line the bishop up behind the queen first: the battery makes the last check impossible to block."
+        "fact": "Qxg7+ gives check. Black can only play Ke8. Mate follows within two moves."
     },
     {
         "id": "mth3",
@@ -1245,7 +1245,7 @@ const MATE_IN_THREE_FREE = [
         "theme": "Queen and rook",
         "mateIn": 3,
         "keyFrom": 3,
-        "fact": "Queen and rook hunt in turns: each check takes a rank or file away, until the king runs out of room."
+        "fact": "Qh4+ gives check. White has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mth4",
@@ -1254,7 +1254,7 @@ const MATE_IN_THREE_FREE = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 0,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Ra2 sets up mate without giving check. White has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mth5",
@@ -1263,7 +1263,7 @@ const MATE_IN_THREE_FREE = [
         "theme": "Queen and bishop",
         "mateIn": 3,
         "keyFrom": 58,
-        "fact": "Line the bishop up behind the queen first: the battery makes the last check impossible to block."
+        "fact": "Qc6+ gives check. Black has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mth6",
@@ -1272,7 +1272,7 @@ const MATE_IN_THREE_FREE = [
         "theme": "Queen and rook",
         "mateIn": 3,
         "keyFrom": 33,
-        "fact": "Queen and rook hunt in turns: each check takes a rank or file away, until the king runs out of room."
+        "fact": "Qb7 sets up mate without giving check. Black has 4 legal replies. Each allows mate in at most two more moves."
     }
 ];
 const MATE_IN_THREE_PRO = [
@@ -1283,7 +1283,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and knight",
         "mateIn": 3,
         "keyFrom": 27,
-        "fact": "The knight reaches squares the queen cannot, so bring it close before the final check."
+        "fact": "Kxe6 sets up mate without giving check. Black has 3 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp2",
@@ -1292,7 +1292,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 31,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Rh2 sets up mate without giving check. White has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp3",
@@ -1301,7 +1301,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Rook and bishop",
         "mateIn": 3,
         "keyFrom": 21,
-        "fact": "The bishop guards one colour of escape square while the rook drives the king towards the edge."
+        "fact": "Kg6 sets up mate without giving check. Black has 3 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp4",
@@ -1310,7 +1310,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "King and queen",
         "mateIn": 3,
         "keyFrom": 32,
-        "fact": "A lone queen needs her king: bring him closer first, because the mate happens on the edge beside him."
+        "fact": "Qe4 sets up mate without giving check. White can only play Kd1. Mate follows within two moves."
     },
     {
         "id": "mthp5",
@@ -1319,7 +1319,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Rook and bishop",
         "mateIn": 3,
         "keyFrom": 28,
-        "fact": "The bishop guards one colour of escape square while the rook drives the king towards the edge."
+        "fact": "Kf6 sets up mate without giving check. Black has 4 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp6",
@@ -1328,7 +1328,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 24,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Ra7 sets up mate without giving check. Black has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp7",
@@ -1337,7 +1337,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "King and queen",
         "mateIn": 3,
         "keyFrom": 38,
-        "fact": "A lone queen needs her king: bring him closer first, because the mate happens on the edge beside him."
+        "fact": "Qe4 sets up mate without giving check. White has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp8",
@@ -1346,7 +1346,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 27,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Ke6 sets up mate without giving check. Black has 3 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp9",
@@ -1355,7 +1355,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and rook",
         "mateIn": 3,
         "keyFrom": 24,
-        "fact": "Queen and rook hunt in turns: each check takes a rank or file away, until the king runs out of room."
+        "fact": "Ra2 sets up mate without giving check. White has 3 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp10",
@@ -1364,7 +1364,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "King and queen",
         "mateIn": 3,
         "keyFrom": 38,
-        "fact": "A lone queen needs her king: bring him closer first, because the mate happens on the edge beside him."
+        "fact": "Kf5 sets up mate without giving check. Black has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp11",
@@ -1373,7 +1373,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Rook and bishop",
         "mateIn": 3,
         "keyFrom": 27,
-        "fact": "The bishop guards one colour of escape square while the rook drives the king towards the edge."
+        "fact": "Kc6 sets up mate without giving check. Black has 3 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp12",
@@ -1382,7 +1382,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 16,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Ra7 sets up mate without giving check. Black has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp13",
@@ -1391,7 +1391,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and knight",
         "mateIn": 3,
         "keyFrom": 22,
-        "fact": "The knight reaches squares the queen cannot, so bring it close before the final check."
+        "fact": "Nf8 sets up mate without giving check. Black has 4 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp14",
@@ -1400,7 +1400,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Rook and bishop",
         "mateIn": 3,
         "keyFrom": 56,
-        "fact": "The bishop guards one colour of escape square while the rook drives the king towards the edge."
+        "fact": "Bf6 sets up mate without giving check. Black has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp15",
@@ -1409,7 +1409,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "King and queen",
         "mateIn": 3,
         "keyFrom": 55,
-        "fact": "A lone queen needs her king: bring him closer first, because the mate happens on the edge beside him."
+        "fact": "Qe5 sets up mate without giving check. Black can only play Kd8. Mate follows within two moves."
     },
     {
         "id": "mthp16",
@@ -1418,7 +1418,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 28,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Rg5 sets up mate without giving check. Black has 4 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp17",
@@ -1427,7 +1427,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and bishop",
         "mateIn": 3,
         "keyFrom": 37,
-        "fact": "Line the bishop up behind the queen first: the battery makes the last check impossible to block."
+        "fact": "Qf6 sets up mate without giving check. Black has 5 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp18",
@@ -1436,7 +1436,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and knight",
         "mateIn": 3,
         "keyFrom": 45,
-        "fact": "The knight reaches squares the queen cannot, so bring it close before the final check."
+        "fact": "Qxf6 sets up mate without giving check. Black can only play c6. Mate follows within two moves."
     },
     {
         "id": "mthp19",
@@ -1445,7 +1445,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and rook",
         "mateIn": 3,
         "keyFrom": 47,
-        "fact": "Queen and rook hunt in turns: each check takes a rank or file away, until the king runs out of room."
+        "fact": "Qd7 sets up mate without giving check. Black has 3 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp20",
@@ -1454,7 +1454,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Two rooks",
         "mateIn": 3,
         "keyFrom": 16,
-        "fact": "Two rooks climb like a ladder. Three moves ahead, count which rank each rook must hold when the last check lands."
+        "fact": "Ra7 sets up mate without giving check. Black has 2 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp21",
@@ -1463,7 +1463,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and rook",
         "mateIn": 3,
         "keyFrom": 46,
-        "fact": "Queen and rook hunt in turns: each check takes a rank or file away, until the king runs out of room."
+        "fact": "Qd6 sets up mate without giving check. Black has 4 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp22",
@@ -1472,7 +1472,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "King and queen",
         "mateIn": 3,
         "keyFrom": 34,
-        "fact": "A lone queen needs her king: bring him closer first, because the mate happens on the edge beside him."
+        "fact": "Kd5 sets up mate without giving check. Black can only play Ke8. Mate follows within two moves."
     },
     {
         "id": "mthp23",
@@ -1481,7 +1481,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and rook",
         "mateIn": 3,
         "keyFrom": 41,
-        "fact": "Queen and rook hunt in turns: each check takes a rank or file away, until the king runs out of room."
+        "fact": "Rxb2 sets up mate without giving check. White has 3 legal replies. Each allows mate in at most two more moves."
     },
     {
         "id": "mthp24",
@@ -1490,7 +1490,7 @@ const MATE_IN_THREE_PRO = [
         "theme": "Queen and knight",
         "mateIn": 3,
         "keyFrom": 18,
-        "fact": "The knight reaches squares the queen cannot, so bring it close before the final check."
+        "fact": "Qb7 sets up mate without giving check. White has 2 legal replies. Each allows mate in at most two more moves."
     }
 ];
 // Original two-move finishes verified with the mate-in-two solver.
@@ -1501,7 +1501,7 @@ const TACTICS_CHECKS = [
         "toMove": "b",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rb3 sets up mate without giving check. White can only play Ka8. Mate follows immediately."
     },
     {
         "id": "tactic-2",
@@ -1509,7 +1509,7 @@ const TACTICS_CHECKS = [
         "toMove": "w",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qc1+ gives check. Black can only play Ka2. Mate follows immediately."
     },
     {
         "id": "tactic-3",
@@ -1517,7 +1517,7 @@ const TACTICS_CHECKS = [
         "toMove": "b",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rg2 sets up mate without giving check. White can only play Kh6. Mate follows immediately."
     },
     {
         "id": "tactic-4",
@@ -1525,7 +1525,7 @@ const TACTICS_CHECKS = [
         "toMove": "w",
         "theme": "Back rank",
         "mateIn": 2,
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qxh7+ gives check. Black can only play Kf8. Mate follows immediately."
     },
     {
         "id": "tactic-5",
@@ -1533,7 +1533,7 @@ const TACTICS_CHECKS = [
         "toMove": "w",
         "theme": "King and rook",
         "mateIn": 2,
-        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+        "fact": "Re3 sets up mate without giving check. Black can only play Ka1. Mate follows immediately."
     },
     {
         "id": "tactic-6",
@@ -1541,7 +1541,7 @@ const TACTICS_CHECKS = [
         "toMove": "b",
         "theme": "King and rook",
         "mateIn": 2,
-        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+        "fact": "Kc4 sets up mate without giving check. White can only play Ka4. Mate follows immediately."
     }
 ];
 const TACTICS_QUIET = [
@@ -1551,7 +1551,7 @@ const TACTICS_QUIET = [
         "toMove": "w",
         "theme": "Back rank",
         "mateIn": 2,
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qh6 sets up mate without giving check. Black has 5 legal replies. Each allows mate in one."
     },
     {
         "id": "tactic-p2",
@@ -1559,7 +1559,7 @@ const TACTICS_QUIET = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Re7 sets up mate without giving check. Black can only play Kh8. Mate follows immediately."
     },
     {
         "id": "tactic-p3",
@@ -1567,7 +1567,7 @@ const TACTICS_QUIET = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rb5 sets up mate without giving check. Black can only play Ka1. Mate follows immediately."
     },
     {
         "id": "tactic-p4",
@@ -1575,7 +1575,7 @@ const TACTICS_QUIET = [
         "toMove": "w",
         "theme": "Two rooks",
         "mateIn": 2,
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rb5 sets up mate without giving check. Black can only play Ke7. Mate follows immediately."
     },
     {
         "id": "tactic-p5",
@@ -1583,7 +1583,7 @@ const TACTICS_QUIET = [
         "toMove": "b",
         "theme": "Queen and knight",
         "mateIn": 2,
-        "fact": "The knight covers squares the queen cannot reach, so look for a queen check landing next to the king with knight support."
+        "fact": "Qg4 sets up mate without giving check. White has 4 legal replies. Each allows mate in one."
     },
     {
         "id": "tactic-p6",
@@ -1591,7 +1591,7 @@ const TACTICS_QUIET = [
         "toMove": "b",
         "theme": "Queen and bishop",
         "mateIn": 2,
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Bf8 sets up mate without giving check. White has 3 legal replies. Each allows mate in one."
     }
 ];
 const freshMates = [
@@ -1600,252 +1600,252 @@ const freshMates = [
         "fen": "6k1/5ppp/2p5/8/5Q2/8/3K1PPP/6R1 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qb8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-2",
         "fen": "1r3q2/ppp5/8/8/8/3P4/PPP5/1K4k1 b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qf1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-3",
         "fen": "2K3k1/5ppp/8/6p1/2QR4/8/5PPP/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Rd8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-4",
         "fen": "8/3r4/7b/8/8/6k1/2P5/7K b - - 0 1",
         "toMove": "b",
         "theme": "Rook and bishop",
-        "fact": "The bishop takes away the escape squares on one color while the rook delivers check on the edge."
+        "fact": "Rd1# traps the king on h1. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-5",
         "fen": "6k1/p4ppp/8/8/8/8/5PKP/1Q4R1 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qb8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-6",
         "fen": "8/1r6/6r1/3k4/8/8/K7/8 b - - 0 1",
         "toMove": "b",
         "theme": "Two rooks",
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Ra6# traps the king on a2. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-7",
         "fen": "6k1/3p1ppp/8/8/1Q6/2K5/3R1PPP/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qb8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-8",
         "fen": "8/6r1/2r5/8/4k2K/8/8/8 b - - 0 1",
         "toMove": "b",
         "theme": "Two rooks",
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rh6# traps the king on h4. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-9",
         "fen": "6k1/3K1ppp/7p/1R6/8/7Q/5PPP/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Rb8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-10",
         "fen": "8/ppp5/8/1q6/5r2/5P2/PPP3k1/1K6 b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qf1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-11",
         "fen": "4K1k1/3p1ppp/8/8/8/8/1Q3PRP/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qxg7# traps the king on g8. Friendly pieces block f7 and h7."
     },
     {
         "id": "net-12",
         "fen": "8/8/8/2r5/3k4/8/3r4/5K2 b - - 0 1",
         "toMove": "b",
         "theme": "Two rooks",
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rc1# traps the king on f1. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-13",
         "fen": "6k1/5ppp/8/1p6/R7/KQ6/5PPP/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Ra8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-14",
         "fen": "8/7r/3r4/8/8/1k6/8/2K5 b - - 0 1",
         "toMove": "b",
         "theme": "Two rooks",
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Rh1# traps the king on c1. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-15",
         "fen": "6k1/5ppp/R2p2Q1/8/8/8/5PPP/1K6 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Ra8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-16",
         "fen": "5b2/8/4k3/2q5/K4P2/8/2P5/8 b - - 0 1",
         "toMove": "b",
         "theme": "Queen and bishop",
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qb4# traps the king on a4. The queen on b4 is protected, so the king cannot take it."
     },
     {
         "id": "net-17",
         "fen": "6k1/1R3ppp/6p1/8/8/5Q2/2K2PPP/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Rb8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-18",
         "fen": "1q6/ppp5/8/8/7P/6r1/PPP5/1K5k b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Rg1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-19",
         "fen": "6k1/3p1ppp/2R5/8/8/2Q5/5PPK/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Rc8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-20",
         "fen": "8/ppp5/8/q7/5k1r/7P/PPP5/1K6 b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qe1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-21",
         "fen": "8/8/8/2Q5/8/2K5/8/2k5 w - - 0 1",
         "toMove": "w",
         "theme": "King and queen",
-        "fact": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate."
+        "fact": "Qg1# traps the king on c1. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-22",
         "fen": "8/1r6/3r4/6k1/8/8/K7/8 b - - 0 1",
         "toMove": "b",
         "theme": "Two rooks",
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Ra6# traps the king on a2. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-23",
         "fen": "8/k7/8/5K2/2R5/8/8/1R6 w - - 0 1",
         "toMove": "w",
         "theme": "Two rooks",
-        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+        "fact": "Ra4# traps the king on a7. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-24",
         "fen": "8/ppp5/7k/3q4/8/5r2/PPP2P2/1K6 b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qd1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-25",
         "fen": "6k1/5ppp/8/Kp6/8/8/1Q3PPP/4R3 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Re8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-26",
         "fen": "8/ppr1q3/8/8/5k2/8/PPP4P/1K6 b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qe1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-27",
         "fen": "6k1/5ppp/K7/2p5/8/5Q2/5PPP/2R5 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qa8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-28",
         "fen": "6k1/ppp5/q7/r7/7P/8/PPP5/1K6 b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qf1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-29",
         "fen": "6k1/5ppp/1K6/p5R1/8/8/1Q3PPP/8 w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qxg7# traps the king on g8. Friendly pieces block f7 and h7."
     },
     {
         "id": "net-30",
         "fen": "8/ppp4r/8/6q1/4k1P1/8/PPP5/1K6 b - - 0 1",
         "toMove": "b",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Rh1# traps the king on b1. Friendly pieces block a2, b2 and c2."
     },
     {
         "id": "net-31",
         "fen": "2B5/6p1/8/2Qp4/k7/8/K7/8 w - - 0 1",
         "toMove": "w",
         "theme": "Queen and bishop",
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Bd7# traps the king on a4. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-32",
         "fen": "8/8/3b4/8/2K5/7P/2k2q1P/8 b - - 0 1",
         "toMove": "b",
         "theme": "Queen and bishop",
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qc5# traps the king on c4. The queen on c5 is protected, so the king cannot take it."
     },
     {
         "id": "net-33",
         "fen": "8/4Bp2/8/8/7R/8/2K5/k7 w - - 0 1",
         "toMove": "w",
         "theme": "Rook and bishop",
-        "fact": "The bishop takes away the escape squares on one color while the rook delivers check on the edge."
+        "fact": "Ra4# traps the king on a1. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-34",
         "fen": "Knk4q/8/8/8/8/8/3P3P/8 b - - 0 1",
         "toMove": "b",
         "theme": "Queen and knight",
-        "fact": "The knight covers squares the queen cannot reach, so look for a queen check landing next to the king with knight support."
+        "fact": "Qa1# traps the king on a8. Every nearby square is covered and no defender can block or capture the checking piece."
     },
     {
         "id": "net-35",
         "fen": "6k1/5ppp/8/1p6/1R6/8/5PPP/3Q3K w - - 0 1",
         "toMove": "w",
         "theme": "Back rank",
-        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+        "fact": "Qd8# traps the king on g8. Friendly pieces block f7, g7 and h7."
     },
     {
         "id": "net-36",
         "fen": "8/8/1k1q4/4b3/2K5/PP6/8/8 b - - 0 1",
         "toMove": "b",
         "theme": "Queen and bishop",
-        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+        "fact": "Qd4# traps the king on c4. A friendly piece blocks b3."
     }
 ];
 const PUZZLE_SETS = [
@@ -2147,13 +2147,13 @@ function dailyIndex(dayKey) {
 }
 /** The short lesson shown after a daily is solved, by theme. */
 const DAILY_THEME_TIPS = {
-    "King and queen": "With king and queen, first take squares away from the enemy king, then bring your own king close enough to support the mate.",
-    "Two rooks": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one.",
-    "King and rook": "A lone rook needs its king: put the kings opposite each other, then check along the edge.",
-    "Queen and knight": "The knight covers squares the queen cannot reach, so look for a queen check landing next to the king with knight support.",
-    "Queen and bishop": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture.",
-    "Rook and bishop": "The bishop takes away the escape squares on one color while the rook delivers check on the edge.",
-    "Back rank": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+    "King and queen": "The queen controls whole lines. Look for a square where the king can protect her or cover an escape.",
+    "Two rooks": "Two rooks can work like a ladder. One guards a rank or file while the other checks along the next one.",
+    "King and rook": "A rook can cut the board in two. Look for the squares the attacking king needs to cover.",
+    "Queen and knight": "Trace the knight’s L-shaped attacks. A knight can guard a queen or cover an escape square from a distance.",
+    "Queen and bishop": "A bishop controls just one square color. Look for a diagonal where it can help the queen.",
+    "Rook and bishop": "Look for escape squares on the bishop’s color. The rook can cover a whole rank or file at once.",
+    "Back rank": "Pawns beside their own king can block its escape. Look for a check along the back rank."
 };
 const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K4/8/8/8/2r3r1/5k2/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/1R6/8/5K1k/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "3k4/8/8/1K6/R7/2R5/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/8/5K1k/8/8/2R5 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/5R2/k7/7K/8/8/3R4/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppp3q1/r7/8/3P4/5k2/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "R7/8/8/7R/5k2/8/4K3/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/4pppp/K7/8/3R4/8/3Q1PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6B1/8/pp6/8/3K4/3Q4/8/2k5 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/p4ppp/8/8/6Q1/6K1/R4PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "R7/4K3/8/3k4/7R/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppp5/q2r4/8/8/1P6/PPP5/1K3k2 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/8/1R6/3R4/5k2/7K w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1p3ppp/8/8/8/4KR2/5PPP/2Q5 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/q7/8/8/8/8/4k3/7K b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "6k1/4pppp/R7/4K3/8/6Q1/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/R7/2R5/8/5K2/1k6 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/2R5/1p6/1Q6/8/5PPP/2K5 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "4K3/8/6k1/8/8/7R/5R2/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/2p5/8/8/8/1K3PPP/3Q1R2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2K5/k3p3/5p2/8/8/5BQ1/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/3K1ppp/3R4/1p6/8/8/5PQP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "k7/5Q2/2pp4/3B3K/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/p4ppp/8/K7/5R2/7Q/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6r1/8/8/8/2k5/8/8/K7 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/ppp5/8/1k6/8/1qP5/PPP3r1/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/7K/8/R7/8/7R/8/6k1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/1R6/8/8/8/4R3/8/2k1K3 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2K4k/8/8/8/4r3/8/3r4/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1p3ppp/8/8/3Q4/8/1K3PPR/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K4/1k6/3R4/8/4R3/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/8/4p3/8/7R/5KQP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/8/6q1/K7/8/2k5 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "6k1/5ppp/8/6p1/R7/8/5PPP/3K1Q2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6R1/k7/3K4/8/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/5ppp/8/7p/1R1K4/8/5PPP/5Q2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/6k1/R7/8/7K/2R5/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/6p1/8/8/3R4/1K3PPP/3Q4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K4/8/8/3k4/q7/8/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/7k/8/8/8/8/2K3R1/5R2 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "3r1r2/8/7k/8/8/8/8/2K5 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/8/5K1p/8/1R6/1Q3PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/5R2/7k/8/8/8/8/4R2K w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/p7/7R/6Q1/8/5PPP/7K w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/7p/1p4B1/8/8/4K3/8/5Q2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "K7/5Q2/k2p4/p7/8/4N3/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/5ppp/1p3KR1/5Q2/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/ppp5/2qk4/8/1r1P4/8/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K2k1/5ppp/7Q/4p3/8/7R/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/5ppp/8/3p1R2/4Q3/7K/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/3B3p/3p4/3k4/Q7/8/1K6/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/6R1/8/2K5/1R6/8/8/k7 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/3k4/6r1/8/4r3/1K6/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/8/8/2K5/3Q4/k7 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "6K1/R7/8/8/5R2/7k/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/2p1R3/8/8/8/5PKP/7Q w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/3K4/8/4R3/8/4R3/7k/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppp4k/2r5/8/3P4/2q5/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/7r/8/8/1r6/2K5/8/3k4 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/5p2/7K/6R1/8/5PPQ/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2K2kB1/8/1pp5/8/8/8/8/7Q w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/5B1p/1K2Q3/1p6/8/8/8/k7 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "1K6/8/8/5r2/8/8/k7/2r5 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3K2k1/5ppp/8/3p3R/Q7/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/1r6/6k1/8/6r1/8/2K5 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/p4ppp/8/7R/3Q4/8/5PPP/1K6 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "5K2/8/4b3/8/5Pk1/3q4/2P5/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6q1/ppp5/8/8/3k4/2rP4/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "2K5/8/7R/8/8/4R3/8/3k4 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/2Rp4/8/8/2Q5/5PPP/4K3 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/8/1k6/8/2r5/1K6 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "1q6/pppr4/8/8/2k4P/8/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/2K5/8/k7/8/8/8/3Q4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "6k1/5ppp/5p2/2K4Q/8/8/R4PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/7K/8/Pb1k1Pq1/8/8/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "q7/pppr4/8/8/8/P4k2/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/kpp5/8/2r5/q7/8/PPP3P1/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/5ppp/p7/2Q4R/2K5/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "5R2/8/8/5p2/8/5K2/8/5B1k w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "5k2/qpp5/8/8/8/8/PPP2rP1/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "4Q3/4p2p/8/8/3B1K2/8/7k/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/ppp5/1k6/8/1q4r1/2P5/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1k6/8/p6Q/5p2/4B3/8/8/2K5 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "1Q6/N7/3p4/k1p5/7K/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/2K5/8/8/k7/1R6/2R5/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppp2q2/8/6r1/5k2/8/PPP1P3/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/4k3/1r6/8/6r1/8/2K5 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/4Kppp/R5p1/8/8/Q7/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "5R2/7R/8/1K6/8/6k1/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/8/4p3/8/8/3R1PPQ/4K3 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K4/5k2/1p6/3p4/8/8/B7/7Q w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k1K5/4p3/8/8/8/6R1/5B2/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/K2k4/4r3/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "1rk5/ppp1q3/8/8/8/5P2/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1k1K4/8/7r/1b6/8/8/4P3/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/4R3/6p1/8/kBK5/8/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/5R2/8/7k/1R2K3/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/1p6/8/8/5K2/2Q2RPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/3R4/7R/4k3/8/8/6K1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/5p2/8/8/8/2RK1PPP/6Q1 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/8/4KR2/8/8/7R/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2K3k1/5ppp/1Q6/2p5/8/8/5PRP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "4k3/4B3/8/3K2Rp/8/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "6k1/2p2ppp/8/R7/8/8/Q4KPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6r1/K7/4k3/8/8/5r2/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/p4KQ1/8/6R1/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "1k6/8/2r5/7K/8/8/8/5r2 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/8/p2R4/8/8/3QKPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/6K1/8/4R3/k7/8/8/2R5 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/3p4/6Q1/6K1/8/5PPP/5R2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "1R6/8/6R1/8/8/8/8/4k1K1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/1p6/8/RK6/Q7/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/5ppp/5K1p/6R1/8/8/5PPP/4Q3 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/4Kppp/8/6p1/8/1Q5R/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3k4/8/8/8/6R1/8/2R1K3/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1K6/4r3/8/8/6r1/8/3k4/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/ppp5/r7/8/q1P5/4k3/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/1p3ppp/6R1/8/4K3/8/2Q2PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "k7/8/N4pp1/8/8/8/2Q5/K7 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/1B6/K4p1p/8/8/1Q6/5k2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/2R5/8/8/8/8/8/k2K4 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/2r5/8/8/8/8/7r/1K1k4 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "K7/8/8/1k4r1/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/3p1ppp/R7/4K3/8/8/5PPP/Q7 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/3K4/2p3p1/8/4Q3/8/8/2B5 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3q3k/ppp5/8/8/5r2/8/PPP2P2/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "K7/4k3/8/3n4/1q6/2P5/5P2/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/p3Kppp/8/8/R2Q4/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/3r3r/2K5/8/3k4/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1p3ppp/Q6R/8/8/8/5PPP/K7 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "5K2/8/8/5k2/4q3/8/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "K5k1/2p2ppp/8/1R6/8/5Q2/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "k7/8/3K4/5R2/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/1p3ppp/8/8/5Q2/8/K4PPP/7R w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K4/8/8/r7/8/8/2r5/4k3 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1q6/ppp1k3/8/8/8/3P4/PPP3r1/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1k6/8/2R5/4K3/8/8/5R2/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/2p2ppp/8/8/8/8/1K3PQP/7R w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/2K5/1p1p4/1k6/8/8/8/3QB3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/2R2ppp/7p/8/8/5K2/5PPP/6Q1 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/k7/4R3/8/2K5/2R5/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/4Kppp/8/R1p5/8/Q7/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/1Q6/3k1p2/5B1p/8/2K5/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/4pppp/5Q2/8/8/1K6/5PPP/3R4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/K6R/7R/8/8/8/k7 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/8/5p2/7R/1Q6/1K3PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/3p4/8/7K/3R3B/8/7k w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "2K5/4p3/8/6p1/7k/Q7/6B1/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2R5/7k/8/8/K1R5/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/4Kppp/8/4pR2/8/8/5PPP/2Q5 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/1p6/1p6/2Q5/5B2/8/8/1K5k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/ppp5/r7/8/3q4/8/PPP1P3/1K3k2 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1k6/8/8/2K5/2R5/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/K7/8/8/5r2/8/4k3/1r6 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "B7/7p/5K2/7k/8/2R5/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "6k1/5ppp/5p2/3K4/8/2Q5/5PPP/7R w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3Q4/7p/7k/5p2/2B5/8/8/K7 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "r2k4/ppp2q2/8/8/8/3P4/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/7p/4p2K/8/7k/Q7/7N/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/7k/8/8/K2R4/8/8/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "K3B3/6p1/2p5/8/8/8/7k/4Q3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/7p/8/8/Q3K3/4RPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "4K3/2k5/8/3n4/P4q2/4P3/8/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "5K1k/8/8/8/8/3Q4/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "6R1/8/8/8/2K5/8/8/k7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/5ppp/6p1/8/5K2/3R4/5PPP/5Q2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "5R2/8/8/7k/3R4/8/8/6K1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/4pppp/8/R7/7Q/8/5PPP/5K2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/8/8/8/8/4R3/5R1K/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3N1k2/2Q5/3pp3/8/8/8/8/3K4 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6K1/4k3/8/3R4/8/8/R7/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/K4p2/8/8/3R4/3Q1PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/6k1/8/2K5/8/5R2/8/3R4 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppk5/8/8/7q/r6P/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/6Q1/8/k7/8/2K5/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "6k1/3p1ppp/8/8/8/4K3/5PPP/2QR4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/4p3/6B1/7p/1K6/5Q2/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/4Rppp/8/2K1p3/5Q2/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/8/2Q5/7k/8/5K2 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/ppp5/1r4q1/8/3k4/P7/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1R2R3/8/k7/8/5K2/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1r6/ppp3q1/8/8/5k2/7P/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/1r6/4r3/8/1k6/3K4/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/R4ppp/4p3/8/6Q1/8/4KPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/2K5/2R5/8/7R/k7/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/3p1ppp/8/8/8/8/1K3PQP/1R6 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K4/8/2q5/5k2/8/P7/6P1/2n5 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/8/6rk/1r6/7K/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1k6/8/8/2K5/8/8/8/R7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/4Rppp/3p4/8/8/8/5PKP/5Q2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/3p4/K4p2/5N2/8/Q7/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "5q2/ppp5/1r6/4k3/6P1/8/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1Q6/7p/7k/1p3K2/8/6B1/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/6p1/8/8/7R/Q4PPP/4K3 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/ppp5/8/5q2/8/5r1P/PPP5/1K1k4 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/4R2K/8/7k/1R6/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/4b3/8/4K3/6qP/P5k1/8/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/3p4/8/8/K4Q2/5PPR/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/2Q2ppp/1p2K3/8/8/8/5PPP/5R2 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2k5/4R3/8/4K3/8/8/6R1/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2p2N2/7p/2Q5/k7/8/1K6/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/2K5/8/8/8/1R6/R7/4k3 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/ppp5/2r5/8/1q6/3k4/PPP2P2/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2K5/k4r2/8/8/8/8/7r/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/4p3/5K2/4p3/8/6k1/4Q3/5B2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/8/2p5/4R3/2QK4/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "1r6/8/8/8/7r/6K1/8/5k2 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1p3ppp/8/1Q6/8/8/5PPP/K5R1 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2k5/4R3/8/8/4R3/8/8/1K6 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "r4k2/ppp5/8/q7/8/3P4/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "4K3/3B4/5pp1/8/8/4Q3/8/k7 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/4pppp/8/8/8/4R3/5KPQ/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/1p3B1k/3p1Q2/8/8/8/8/K7 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4K3/q7/8/8/1b6/1k1P4/3P4/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "7K/8/q7/8/2PPb3/8/8/k7 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/7r/8/8/4k1K1/8/3r4/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/1Q6/8/8/5K2/8/3k4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "2R5/8/8/8/8/8/5K1k/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/ppp5/r7/q7/7P/8/PPP5/1K2k3 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2r5/ppp5/8/4q3/1k6/7P/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "R7/8/8/8/K7/7k/R7/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1q6/pppr4/6k1/8/8/6P1/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/8/8/8/5Q2/k2K4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "6k1/5ppp/8/1p6/8/8/R4PPP/5K1Q w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/8/4R3/5R2/3K4/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1K3ppp/8/R3p3/1Q6/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/2B5/4pK1p/8/6k1/8/5Q2/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/3K4/p7/8/5Q2/5PPP/6R1 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/6p1/8/3Np3/5Q2/8/8/6K1 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6N1/5Q2/2pp4/8/8/7k/5K2/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/8/8/n4q2/7P/2P5/8/K7 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/5ppp/4p2R/8/8/8/3K1PPQ/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/1k1r4/8/8/8/3r4/7K/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppp5/8/6k1/q3P3/6r1/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/6r1/K7/2k3P1/8/6b1/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/ppp5/8/8/8/4P1r1/PPP1q3/1K2k3 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1k6/8/8/8/8/R7/1K6/4R3 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2n5/8/8/8/8/8/1q4PP/1k5K b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/k7/8/5PP1/3qb3/K7 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4r3/ppp5/8/8/8/qPk5/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/pk6/p7/2Q5/5B2/6K1/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/4Kppp/2p5/8/6R1/8/5PPP/3Q4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "7n/4q3/8/8/k6P/1P6/8/1K6 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6K1/6R1/8/8/7k/8/8/5R2 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "3R4/8/7R/K7/2k5/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/p4ppp/8/8/8/K7/2R2PPP/5Q2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2k5/ppp5/8/8/2r5/1q6/PPP3P1/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/3K1ppp/8/p7/Q7/8/5PPP/1R6 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "1k6/3r4/7K/8/8/8/1r6/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/ppp5/3r4/8/1q6/2P5/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/4b3/7q/5P2/2P1k3/1K6 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/ppp3k1/1q6/8/8/1P2r3/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/7p/7Q/2p5/4K3/8/8/N3k3 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/5ppp/3p1KQ1/R7/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "5k2/8/6K1/8/8/R7/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/r7/4r3/7K/5k2/8/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4K3/1k6/8/8/8/2R5/8/4R3 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "K7/8/1k6/8/8/8/1r6/4r3 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/1p3K2/8/1p6/8/3B4/7Q/k7 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/2p5/2K5/1R6/8/5PPP/2Q5 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/8/8/1K6/8/5R2/1R6/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1R3ppp/8/4p2Q/8/4K3/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/R7/8/8/8/8/7k/5K2 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/r7/7K/8/7k/8/8/2r5 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/p7/5p2/Q5K1/4B3/8/5k2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/1K3ppp/8/6p1/8/Q6R/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/q7/8/8/2k5/8/8/1K6 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "3k4/ppp5/r7/8/1q6/8/PPP2P2/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "5r2/7K/8/5k2/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/1KR2ppp/8/p7/5Q2/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/7k/3R4/5R2/8/5K2/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2kq4/ppp5/8/8/8/6P1/PPPr4/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/1K6/8/qk6/7P/1P5b/8/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/2p2ppp/8/8/7R/3Q4/5KPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/4R3/K7/8/7R/8/8/3k4 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1p3ppp/8/8/5Q2/2K2R2/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "b7/8/8/8/r7/8/1P2k3/1K6 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "6k1/2R2ppp/p7/Q7/8/8/1K3PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "7k/3B2p1/K5p1/8/5Q2/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "r7/ppp1k3/8/5q2/8/8/PPPP4/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "6rk/K7/8/8/6r1/8/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/3p1ppp/8/8/8/7R/Q4PPP/1K6 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "1R6/8/8/8/3K4/8/8/2k5 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/prp5/8/3q1k2/3P4/8/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1r6/7K/8/8/3k4/8/8/5r2 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppp5/8/4r3/4q3/8/PPP1P2k/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/2k5/8/7K/2r5/8/3r4 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/1R3ppp/p7/7Q/8/8/5PPK/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "4K1k1/5ppp/5p2/8/8/4R3/Q4PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/5ppp/3p3R/6Q1/8/8/4KPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "k7/4p2p/5B2/8/4K3/8/4Q3/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/8/6p1/8/K7/5PPR/4Q3 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3R4/8/8/8/8/8/4R3/K4k2 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/ppp3r1/8/5k2/8/qP6/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/6Q1/8/8/7K/8/8/7k w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "6k1/1pK2ppp/2Q5/2R5/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "4K1k1/8/8/6r1/r7/8/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "4k1b1/8/1q6/8/8/K4P2/7P/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "5K2/2p5/p1Q5/8/8/8/3B4/k7 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "1K4k1/5ppp/8/6p1/2R5/8/5PPP/2Q5 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3R4/8/4K3/8/4k3/1R6/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/8/2p5/1Q4K1/8/5PPP/5R2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2k5/8/1R6/R7/8/8/1K6/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/4pppp/8/8/K7/1R6/4QPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/8/8/5k2/q7/2K5 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/ppp5/7k/3r4/8/q4P2/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "4R3/k7/8/8/6K1/8/7R/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/2R2ppp/2p5/2Q5/8/8/5PPK/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "3K4/8/8/3k4/8/2r5/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/k1K2R2/8/8/8/8/5R2/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/k7/Bp3pK1/2Q5/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/ppp5/8/7r/5q2/6P1/PPP5/1K1k4 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "2Kn4/4k3/8/8/7q/3P4/7P/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/2p1Kppp/3Q4/8/8/8/4RPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "6k1/3p1ppp/5K2/6R1/8/8/5PQP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/5ppp/2K2p2/8/4R3/8/4QPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/ppp5/8/5q2/8/2r3P1/PPP5/1K1k4 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/ppp5/k7/q7/8/5r2/PPP2P2/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1K6/8/q5b1/k7/3P4/8/P7/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "7k/8/8/2K5/6R1/8/4R3/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "7k/1p3Q2/p3K3/8/8/8/1N6/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/ppp5/1r6/2q5/8/P4k2/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/7k/5R2/R7/8/8/K7 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "5K2/3r4/r7/4k3/8/8/8/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "N7/4p2p/8/8/8/3K4/6Q1/k7 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "5qr1/ppp5/1k6/8/8/8/PPP2P2/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/1Q6/8/8/7k/4K3 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/p7/4Q2p/8/7k/2K2B2/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k7/8/6Q1/K7/8/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/6R1/4R3/4K3/7k/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/5K2/1R3R2/8/8/6k1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2r5/1K6/8/k7/8/8/2r5/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/8/7R/8/2R1K1k1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2q4k/ppp5/8/8/6r1/7P/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "4k3/6Qp/1p6/2K5/1N6/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/R7/8/6K1/7R/2k5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2k5/6R1/5K2/8/8/8/7R w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/7k/8/8/1r6/5r2/7K b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1Q6/6p1/4B2p/k2K4/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/8/1R6/3R4/7K/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/6k1/8/7K/q7 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/K7/2q5/2n5/8/8/2P1P3/1k6 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/1r6/7K/8/1k6/5r2/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/3R1ppp/4p3/8/6K1/8/3Q1PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/3R4/K2R4/7k/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/2p2ppp/4R3/4K3/8/8/5QPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/1p4Q1/4p3/8/6N1/4K3/8/5k2 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/4Rppp/7p/8/3K4/8/5PPP/4Q3 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/7K/R7/8/8/7R/3k4/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "7r/ppp5/6q1/8/8/8/PPPP2k1/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "2k1NK2/7p/7p/8/8/8/5Q2/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/7K/8/8/8/6r1/1k1r4 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2r5/6K1/1r6/8/8/8/4k3/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "k1K5/8/8/1p6/8/3R4/B7/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "2K5/8/8/8/8/R3R3/8/5k2 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2q5/8/8/K1k5/5P2/6Pb/8/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "5Q2/6p1/8/1Kp5/6N1/8/8/6k1 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "4r3/qpp5/5k2/8/8/8/PPP1P3/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "K7/8/3k4/8/2b5/8/2P5/1r6 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/ppp1k3/8/1r3q2/P7/8/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "4K3/5p2/8/5p2/8/8/1N4Q1/1k6 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "4Q3/p5p1/8/8/8/7k/5K2/4N3 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/5ppp/4K2R/5p1Q/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/5ppp/8/3p4/6Q1/3R4/5PPP/4K3 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/3p2Q1/5p2/8/8/4K3/8/5k1N w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/2K2ppp/8/6p1/8/8/5PPP/2QR4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "K7/6r1/2k5/8/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/1p3ppp/8/8/5R1K/8/4QPPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "K7/8/8/2k5/7q/8/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/6R1/2R5/8/7k/8/K7/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2R5/8/7K/3R4/8/8/7k/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/1p6/7R/8/8/Q4PPP/2K5 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/1p6/4Q3/k1Kp4/8/8/8/4N3 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6Q1/3p4/8/3pk2N/2K5/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "5R2/8/8/8/8/K4R2/7k/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/3R1ppp/2p3Q1/8/8/8/5PPP/3K4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/8/8/4r3/k4r2/6K1 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3K4/7r/8/k7/6r1/8/8/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/5k2/5r2/8/8/K7/5r2/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2K3k1/5ppp/8/3Q1p2/8/R7/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/8/4r3/1b6/3k4/7P/K7 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "6k1/1p3ppp/8/1R3K2/7Q/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2K5/8/8/8/8/7r/6k1/3r4 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2K5/k7/8/8/8/8/1Q6/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "5K2/8/R1R5/8/8/8/8/3k4 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3q4/ppp5/7r/3k4/8/8/PPPP4/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "3r4/1r6/k7/8/8/8/8/4K3 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3k4/p2p1Q2/8/4N2K/8/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/1R6/6R1/8/7K/2k5 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/3p4/8/R7/8/5PPK/5Q2 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "5K2/8/8/8/R5R1/8/8/1k6 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/8/5p2/8/R7/5PPK/6Q1 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "4B3/8/5p2/5R2/1K6/8/8/k7 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/ppp2q2/8/4r3/8/5P2/PPP5/1K5k b - - 0 1", "theme": "Back rank" }, "two": { "fen": "6B1/p7/8/4p2k/8/6Q1/8/1K6 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/5ppp/8/3p4/6K1/8/5PPP/Q2R4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2k5/4K3/8/8/8/1Q6/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/3r4/8/3k2r1/8/8/7K/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2K5/8/r2k4/1r6/8/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/p2K1ppp/8/8/2R5/2Q5/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/3p4/2p5/8/5Q2/3K4/1B6/7k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "1q6/ppp1r3/6k1/8/P7/8/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "k2K4/8/8/8/5Q2/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "2r5/ppp5/8/8/6q1/7P/PPP5/1K4k1 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/2R5/8/8/7k/1K2R3/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/5ppp/6Q1/1K3p2/6R1/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/k2K4/7R/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/ppk5/q7/8/8/5P2/PPP1r3/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "K7/8/3k4/7q/8/7P/5P2/1n6 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/4pppp/8/8/8/Q7/R4PPP/4K3 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "2K5/8/3p2B1/3p4/8/2Q5/8/7k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3RK3/8/8/k7/8/8/1R6/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/3q4/K7/3k4/6P1/2P5/5b2/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/3Bp3/6K1/8/7k/3R4/8/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/3KQ3/k7/8/8/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "5k2/ppp5/8/8/2P2q2/8/PPP2r2/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "1K6/4k3/8/8/3q4/P6b/7P/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/7p/8/7p/8/Q7/3KB3/1k6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/5R2/8/2K5/k7/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/5k1K/8/8/1P6/2q2b2/7P/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "7k/7B/8/4pK2/8/3R4/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "6k1/5ppp/4p3/6K1/8/2R5/5PPP/2Q5 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "1r6/ppp5/2q5/8/6P1/3k4/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/5ppp/8/2p5/8/5R2/4QPPP/3K4 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/3R4/7k/8/8/R7/5K2/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3k1K2/6p1/2Q5/5p2/8/8/8/6B1 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/4R3/8/2K5/8/8/k7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/ppp5/8/k2r4/q7/4P3/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "4K3/7r/8/b4k2/P7/8/8/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "7q/rpp5/k7/8/8/8/PPPP4/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "5R2/K7/8/3R4/8/8/k7/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/4pppp/2K5/8/Q4R2/8/5PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/8/5k2/8/2b5/1P4P1/4q3/2K5 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/3R4/4K3/2R5/8/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/3Q4/2K5/8/8/2k5 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "7k/5R2/8/8/2R5/1K6/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/k2K4/8/6R1/2R5/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/ppp1q3/8/8/4P3/6r1/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "K7/3b4/8/8/8/4qP2/k2P4/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4K1k1/5ppp/8/6Rp/8/8/1Q3PPP/8 w - - 0 1", "theme": "Back rank" }, "two": { "fen": "8/2p1Q3/7p/8/8/8/8/3K1Bk1 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/ppp5/5q1k/8/P7/5r2/PPP5/1K6 b - - 0 1", "theme": "Back rank" }, "two": { "fen": "5K2/4p2Q/4p3/8/8/8/8/kB6 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/2Q1p3/N7/p5K1/8/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/3k4/P7/P1K5/8/1q1b4 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/5K1k/8/8/3R4/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "3K2k1/1R3ppp/8/p7/2Q5/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/1p1Q2K1/6p1/8/7k/5B2/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/3q4/8/8/3k4/8/5K2 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "k7/2Q5/8/p2Np3/K7/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/1b6/8/8/1r6/2k5/4P3/2K5 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/b5k1/3q4/7K/2P4P/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/6k1/b7/7K/5P2/q7/1P6/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/2b5/8/8/3P4/3k1K2/5P2/4q3 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/q7/4P2b/1kP5/8/3K4 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/5r2/8/1P6/5b2/8/K1k5 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/4r3/8/6r1/8/3K4/1k6/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/3Rp3/8/8/8/6K1/4B3/7k w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/7K/8/k7/7R/8/6R1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "7k/4p3/6B1/4K2p/5Q2/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/7p/5R1B/2K5/8/8/k7 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "3QK3/B7/k2p2p1/8/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/5q2/7K/8/4kP2/1P5b/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/1R3K2/7R/8/8/8/k7/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "5R2/8/k7/2K5/8/2R5/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3R4/8/8/8/8/5K2/8/5k2 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/8/2R5/R3K3/8/8/1k6 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/3B4/1p6/k2p2K1/4Q3/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/ppp5/8/2r5/8/Pq6/PPP5/1K4k1 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "4R3/8/8/8/8/1K6/R7/1k6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/4R3/6R1/k7/4K3/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/2p5/4Q3/4p3/7k/5B2/8/5K2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "3B1K2/5p2/8/1p6/8/8/7Q/5k2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/3k4/3q4/4P3/K7/5P2/n7 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/3p2p1/5K1k/8/8/2N5/6Q1/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/6R1/8/8/3R4/8/8/3K1k2 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2KR4/k7/8/8/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/B3p3/5R2/8/8/k1K5 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/3r4/6K1/4k3/8/3r4/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1K6/8/1Bp1p3/8/8/8/7Q/5k2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2r5/8/8/K7/5r2/6k1/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/2Q5/p3k1K1/1Bp5/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4K3/8/8/8/k7/5R2/8/6R1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "5B2/1p5k/8/4p2K/8/8/8/6Q1 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4K2k/3p4/2N4p/8/7Q/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/8/2Rp2K1/6B1/8/8/8/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "1k1K2B1/3p4/8/8/R7/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "3K4/k4p2/8/pQ6/8/5B2/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "5K2/7k/8/8/8/8/2R5/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "2k5/K6R/5R2/8/8/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/7p/3Q1p2/8/6k1/8/6K1/5B2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/7p/3p4/8/1K6/8/5Q2/1B5k w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4K3/7p/p2B4/8/8/7k/4Q3/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/2q2k2/P7/7n/6P1/7K b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/7p/8/1p6/8/8/8/k2K2QB w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/8/2P5/k1P5/7q/1n1K4 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/5q2/8/2b5/K2k4/5P2/2P5/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2R5/8/8/8/8/K7/8/k7 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/8/8/8/8/K2k4/5r2 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7R/8/8/3R4/8/2K5/8/2k5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1K6/5B2/k5p1/7p/8/8/3Q4/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/1R6/8/8/8/4R3/5K1k/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2K5/1p6/1p2N2k/8/8/8/5Q2/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "1k6/8/1K6/6R1/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "6r1/8/8/2k5/K7/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/k3K3/8/8/8/1R6/6R1/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4b3/8/8/r7/8/7K/4k2P/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/1p6/8/6R1/8/5B2/5K1k/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "1K6/8/8/R7/8/8/7k/2R5 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1k6/8/8/7r/8/8/5r2/K7 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/1R6/8/1K2R3/6k1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "K7/8/k7/8/8/6q1/8/8 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "7K/8/1k6/2n5/4P3/3P4/8/6q1 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/2p5/2pQ4/8/8/6K1/4kN2 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "4B3/3p4/8/pQ6/7K/8/8/7k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/k7/8/1R6/8/8/3R4/2K5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/6k1/1r3r2/8/8/8/2K5 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/2pK4/8/2p5/7N/8/1Q6/6k1 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/4r1b1/8/8/k7/8/K5P1/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/5K1p/pQ6/3N4/k7/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/p7/3p4/8/Q7/7K/B4k2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/5q2/8/4PP2/7k/6n1/7K b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "7k/5p2/8/3p4/5NQ1/8/8/2K5 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/8/8/2r5/2k1r3/K7 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2R5/k7/8/8/8/5R2/2K5 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "4k3/7r/8/8/8/8/6r1/4K3 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "5r2/1K6/6r1/8/8/8/8/7k b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "K7/2kqb3/8/8/8/4P3/P7/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k7/8/8/1K6/8/8/5Q2/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "K7/8/p1p5/8/2Q5/8/8/kB6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/kB6/6p1/6p1/8/1Q6/K7/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/2R1K3/8/8/3R4/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "7K/8/8/5k2/2b5/3r3P/8/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "7k/8/4r3/8/K7/8/1r6/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/7Q/2K5/8/8/k7 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/K7/2q5/7P/2P5/3k1b2/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/p1pNQ3/k7/8/8/8/4K3 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/k7/8/2R5/8/4K3/1R6/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/R7/R7/7k/8/3K4/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/K7/8/3R4/8/8/2R5/k7 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/7K/1r6/5r2/8/8/6k1/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/2r5/7K/8/6k1/r7/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/7K/2R5/8/7k w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/7K/6p1/p7/5N2/8/5Q2/7k w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/2r5/3K4/8/4k3/5r2/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/6p1/p7/8/5B2/7K/1Q6/3k4 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k6K/7p/1p6/8/8/1Q4B1/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2k5/8/1K6/7Q/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "7k/8/3B4/pp6/8/8/2Q3K1/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/6r1/r7/k7/8/8/7K/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/4R3/8/8/2R5/6k1/4K3 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/1r6/8/4r3/8/5K1k b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "3K4/2p5/8/7p/3N4/8/4Q3/k7 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/8/8/1k6/4r3/K7 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "6r1/8/k7/8/8/K7/8/1r6 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/r5r1/8/7k/8/7K b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4k3/5p2/3Q1p2/8/8/6BK/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/3Q4/8/8/8/k1K5/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/4K3/8/5k2/1R6/8/8/3R4 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/2q5/K7/8/n6k/P4P2/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6K1/8/5r2/8/2k5/8/3r4/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/3pK3/8/4Q1p1/8/8/8/1kB5 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/5R2/1R6/k7/4K3/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/1p6/2p5/K6N/8/3Q4/6k1 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/3K4/8/8/6R1/8/6R1/4k3 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "K7/8/8/2b5/1k4q1/5P2/P7/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "7q/8/6k1/8/5nK1/4PP2/8/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "5k2/8/4pK2/3p3N/8/8/1Q6/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/R7/5K2/7k/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "Bk6/1p3Q2/8/3p4/8/8/8/1K6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2b4k/8/8/8/5P2/Pq6/8/6K1 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/7R/8/8/8/1K5R/8/1k6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "5K2/k4p2/p6Q/8/4B3/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/p7/8/kBK5/8/8/8/1R6 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "3K4/1k6/8/5R2/8/R7/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "R7/5K2/8/8/8/8/4R3/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/3p4/3p4/2K2Q2/8/3N4/k7 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/1b6/8/8/7k/8/5P1K/3r4 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/6R1/K7/2R5/8/8/k7 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "4k3/8/8/7r/8/8/3r4/K7 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "7R/8/3R4/k7/8/8/8/K7 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/5Q2/8/5K2/8/5k2 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "2R5/8/8/5R2/7k/8/3K4/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/2Q5/8/8/5K2/8/5k2 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/5K2/2r5/1r6/8/8/6k1/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/3p4/8/K4p2/8/8/1Q6/4Bk2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/7r/8/1r4k1/8/2K5 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/3k4/8/3q4/5n2/1P5P/8/6K1 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "3r4/8/8/2K5/4r3/1k6/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/2p1p3/6B1/2K1Q3/8/5k2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/2K5/8/3k4/8/1r5r/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "4QB2/6p1/8/5p2/8/1K6/8/1k6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/k7/3K4/8/4Q3 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/4k2K/8/8/P2b2q1/1P6/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6q1/K7/8/8/k7/4P2P/3b4/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2K5/k7/8/4Q3/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "4r3/8/8/8/8/6k1/K7/6r1 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/6p1/K1k4p/1N6/8/Q7/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/p1p5/5Q2/3k4/3N4/2K5 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/1p5p/3N4/2K1k3/8/3Q4 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "4n3/8/6k1/8/6P1/6P1/7K/5q2 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "k1K3B1/2p5/1R6/8/8/8/8/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/8/2R5/5K2/8/8/7k w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "K3Q3/p1k5/2p2B2/8/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/1Q6/6p1/4Kp2/8/8/8/1B6 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/6Q1/2Kp4/2p5/8/6N1/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/3Q4/1kB4p/3p4/2K5/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/3p4/4B1p1/1K6/3Q4/8/4k3 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/7Q/8/k7/8/2K5 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "5k2/8/5K2/8/8/8/8/Q7 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/8/7p/2p4k/8/Q6B/1K6/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6R1/8/1R6/3K4/8/7k/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/ppp5/8/1r6/5P2/3k4/PPP4q/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/3R4/8/8/7k/8/2K5/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/3R4/8/k7/2K5/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/5k2/3q4/8/8/3P1bPK/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/R7/8/2R5/3k4/5K2/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6R1/1R6/8/8/7k/1K6/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/7q/8/8/8/3k4/K7 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "K7/2k2r2/8/8/8/8/3r4/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/5p1p/5Q2/8/3K4/6N1/2k5 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/8/6K1/8/8/8/4R3/4R3 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1Q6/8/k7/8/8/1K6/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/6R1/8/1R6/1K6/8/8/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/ppp2k2/8/2r2q2/8/8/PPP2P2/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/8/8/2r5/1r3k2/7K b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4K3/k1p1Q3/4p3/8/8/8/2B5/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/8/8/4KR2/4R3/2k5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/3q4/k4b1K/4P3/8/2P5/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2kB4/3p4/8/2p5/8/8/Q2K4/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/7k/4K3/8/5Q2/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/4R3/8/5K2/6R1/7k/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "6k1/4Kppp/7Q/3p4/5R2/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/k1K5/4R3/8/8/8/2R5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/3k4/8/1P6/1K1n4/2P5/4q3 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/1K6/7k/8/8/R7/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/4Q3/8/8/k7/3K4/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/8/8/1n4P1/6kP/6q1/K7 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/5r2/5r2/2k1K3/8/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "k1K5/6p1/8/1p6/2Q5/3N4/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/B7/8/1p3Q1p/8/k7/2K5/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/5R2/5R2/5K1k/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/K7/2k5/8/2q5 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "K7/8/1k6/8/8/8/7r/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/8/7k/2R5/3KR3/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "K2n4/7q/8/8/8/7P/1P6/1k6 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/4p2p/8/8/8/4K3/2Q5/k5B1 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/8/8/8/7K/8/6r1/1r6 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/4p1p1/6k1/8/6K1/7Q/7B w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/7k/8/6R1/1K6/8/1R6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/k7/2K5/8/7R w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7k/8/1R6/8/6R1/4K3/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "5R2/R7/8/4k3/8/3K4/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/8/2r5/5k2/8/5K2 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/4r3/8/k7/8/5r2/6K1 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/8/1r6/6b1/2P5/K1k5 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/1r6/8/7K/5k2/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/2p5/5Q1p/7k/3K4/8/6B1/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "1K6/1p4k1/6p1/4N2Q/8/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/4R3/8/8/8/k1K5/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/8/K7/2k5/8/8/2q5 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/4p3/4K3/1p6/6N1/3Q4/8/7k w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/2r5/7K/8/8/3k1r2 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/6K1/8/7k/R7/8/4R3 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "r7/4k3/8/8/7K/r7/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/5q2/8/8/P3k2P/4b1K1 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/4R3/k7/8/4K3/5R2 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "7K/2r5/2b4k/8/8/1P6/8/8 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/7R/8/5R2/8/8/2K3k1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "k1K1R3/8/8/8/8/8/8/5R2 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1k6/8/3R4/8/8/8/2R5/1K6 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/2Q5/8/8/8/K7/8/k7 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/8/8/8/3rk3/r7/7K/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/2K5/8/1R6/2R5/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4K1k1/4pppp/8/R7/8/8/Q4PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/k7/8/1R6/5K2/8/8/4R3 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/6R1/4k3/2K5/8/8/1R6/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/7R/2R5/k7/8/1K6/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k7/8/4p3/2p5/5Q2/3B4/5K2/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/8/K7/8/8/8/6R1/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "2R2K2/8/7R/8/8/8/1k6/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/8/8/3KR3/2R5/1k6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/7K/8/1R6/8/R7/8/2k5 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/5R2/8/8/8/8/3R1K2/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k7/8/8/2K5/8/5R2/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/5k1K/8/8/8/8/3r4/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "5B2/8/5p2/6R1/8/6K1/8/6k1 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/2p2p2/8/1Q5N/2K5/k7/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/k7/8/1QK5/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "7k/8/2p3K1/4p3/8/8/8/Q3B3 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6B1/3Q4/1p6/2k2p2/8/8/3K4/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/4K3/7R/8/8/8/R7/2k5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2R5/k7/8/8/3R4/7K/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "r7/8/8/8/4k3/8/1r6/5K2 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k7/2K5/8/8/8/3r4/r7/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1K6/7r/8/8/8/6r1/7k/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/7k/4p1p1/8/3K4/8/8/1B4Q1 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3R4/8/8/5K2/7k/8/6R1/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2R3R1/5K2/8/8/8/8/3k4 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "1R6/8/K7/8/8/8/5R2/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/3R4/1R6/k7/8/8/K7 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/3Q4/k1K5/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/6R1/8/3K4/5k2/8/7R/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "4NK1k/5p2/8/p7/2Q5/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/7k/5R2/8/8/8/1R6/4K3 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/8/k1K3R1/8/2R5/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2K3k1/R4ppp/8/5p2/8/1Q6/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/8/1q6/1k6/8/2K5 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "4k3/8/3R4/2R5/8/8/8/3K4 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "5K1k/8/8/8/8/8/8/R7 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "7k/8/3Q4/5K2/8/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/8/1r1k4/8/3r4/8/K7 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/3R4/k7/8/8/8/4K3/2R5 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "q7/6k1/8/8/P7/8/6P1/5bK1 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/4K3/8/7k/3Q4/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "4R3/4K3/8/k7/8/8/1R6/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "r7/8/6K1/8/6k1/8/5r2/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "6k1/8/1r6/8/3r4/8/K7/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "3R4/8/K7/1R6/7k/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3R4/8/8/8/8/8/5K2/7k w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/1b1r4/8/8/8/7k/4P3/6K1 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/k7/8/q7/7P/2P5/2K2n2 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/8/4R3/4K3/7R/8/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/7p/8/p7/8/2K1Q3/N7/3k4 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "1R6/7k/8/8/2R5/2K5/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "k7/5R2/1K6/8/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "4k3/2p3B1/p2Q4/8/1K6/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4K3/2r5/8/8/1r6/8/8/7k b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4k3/R3Bp2/8/8/K7/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/3n4/8/5k1K/4q3/3P4/4P3/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/1k6/4r3/7r/1K6/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/1R6/7K/8/8/6R1/8/k7 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "K1k5/8/7p/p2Q4/8/8/B7/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/6r1/8/8/7K/8/8/1k1r4 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/7K/1r3k2/8/8/8/1r6 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "Q7/8/8/8/8/K7/8/k7 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "1kb5/8/8/1q6/7P/K7/5P2/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/8/8/5K2/3R4/5k2 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/5p2/1p3N1Q/8/2K5/8/8/1k6 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "R7/8/4R3/8/8/8/5k1K/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k7/8/2p5/1K3B2/8/8/6R1/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/5K1k/4R3/8/8/5R2/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k7/5B2/6p1/p7/2K5/8/7Q/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5K2/8/5k2/8/3q4/1P3b2/3P4/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "BK6/6p1/1k4p1/8/4Q3/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/8/2Q4K/8/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "2R5/2K5/8/8/8/2R5/k7/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/6r1/8/6r1/3k4/8/3K4 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/3r3r/4K3/8/8/6k1/8/8 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/8/4n2q/k7/3P1P2/K7 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "5k2/8/8/6K1/2Q5/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "7k/K7/8/8/8/5R2/6R1/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/8/6K1/2Q5/4k3 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/8/8/6R1/3R4/3K4/5k2 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/4KR2/3R4/8/8/8/6k1/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2k5/6B1/p1K5/8/8/8/4R3/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/5k2/2R5/8/8/8/8/R1K5 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/6b1/8/4q3/8/5PP1/2K1k3/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/4k2K/q7/8/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/8/1p1Q1p2/8/k3K3/3N4/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/1r6/6k1/8/5K2 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "1R6/6R1/2K5/8/k7/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/K6R/8/5R2/8/8/6k1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/8/1r6/8/5k2/8/5K2 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "K1k5/8/8/7R/8/8/8/R7 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/3p4/p7/1N6/7K/4Q3/k7 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/6K1/8/7k/1Q6 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/6k1/8/8/8/r7/3r4/6K1 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/3kr1P1/3b4/8/K7 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/6K1/8/8/8/6R1/4R3/1k6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "R7/8/8/8/3K4/5R2/7k/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/3b4/6q1/8/1P5K/3k4/P7/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "3k4/8/4K3/2Qp1p1N/8/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/3q4/8/7K/5k2/b7/1P4P1/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/7K/R7/3R4/8/4k3 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/2K5/1R6/8/8/8/6R1/3k4 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/4R3/8/8/1K6/8/2k5 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "2R5/6R1/8/8/8/7k/8/5K2 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/6pK/8/4p3/8/3Q3N/8/7k w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/4k3/8/8/1P6/bq1P4/8/K7 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/Q7/4K3/8/2k5 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "1K6/7r/3r4/8/8/8/7k/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2RK4/8/4R3/8/8/8/5k2 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/8/2R4R/8/3k1K2/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "5k2/1Q3B2/3p2p1/7K/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2k5/8/2K5/8/8/7R/1R6/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/k3pB2/7p/4Q3/8/7K/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/8/8/8/3R2K1/8/8/1R6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k2K4/8/8/8/4R3/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7k/Q7/p7/7p/K7/8/8/1B6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/7k/K7/6r1/8/2r5 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "K1k5/8/8/8/2r5/7P/3b4/8 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/k7/2R5/7K/8/8/8/6R1 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "3k4/1K6/8/8/4R3/8/8/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "7K/8/8/5b2/1P6/kq1P4/8/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/4p3/3p4/8/3Q4/4N3/6K1/4k3 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/6k1/8/2R2K2/8/8/7R/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "2K5/k7/8/8/8/8/6Q1/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "5k2/4r3/8/8/8/2r5/8/5K2 b - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/3R4/8/k7/8/8/1R6/3K4 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/8/3K4/2Q5/5k2 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/4R3/8/8/7k/8/3K4/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "6k1/1Q5p/p7/8/4K1N1/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "7Q/8/7p/7p/8/1K2N3/8/1k6 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/7R/3K4/1k6/8/R7/8/8 w - - 0 1", "theme": "Two rooks" } }, { "one": { "fen": "8/1k6/8/8/n3P3/4P3/7q/K7 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/1n6/1k6/1P6/1K6/P4q2/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "Bk6/3p4/2Q5/7p/3K4/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/4k2K/4b3/8/2P5/8/8/5r2 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "2k5/8/8/K7/8/4r3/8/1r6 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2R5/8/8/8/7k/5K2/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/5R2/8/8/7k/8/6R1/K7 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k7/5R2/4p3/B1K5/8/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "K7/4r3/k7/8/8/8/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "7k/8/8/3R2K1/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/8/8/3k4/7q/2K5 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "7k/8/8/5Kp1/7B/8/R7/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/2r5/k7/8/8/8/1r6/4K3 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "k7/1p5p/1Q6/8/8/1B6/8/3K4 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2k5/1q6/8/8/3P4/3n4/7P/K7 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/4p3/8/N3p2K/8/2Q5/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/2p4k/7B/4p3/8/4K1Q1/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6K1/3pB3/8/1p6/2Q5/8/8/7k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/5K1k/8/8/8/8/8/R1R5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "7q/8/K2k4/8/8/8/P4Pb1/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4N2k/1p6/5p2/3K2Q1/8/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "4K3/3r4/5b2/3k4/1P6/8/8/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/1K6/8/1R6/6R1/8/8/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2k5/8/4K3/1R6/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/6r1/8/5k2/5r2/1K6 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "3q4/8/8/8/2k5/8/8/2K5 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "7k/1R6/8/8/8/K1R5/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1K6/8/5p2/2p5/8/Q7/7B/7k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/3R4/5K1k/8/3R4/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/p2pK3/1Q6/8/6B1/8/8/4k3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/1p4QK/8/5p2/8/8/7k/7B w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/1p3Np1/8/8/4K3/8/5Q2/7k w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "k7/4R3/3R4/8/8/8/8/6K1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/4k3/7n/4K3/3P2P1/8/6q1/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "3B4/8/6p1/8/5R2/K7/8/k7 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/8/4q3/1n6/2P5/2P5/1K2k3 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/2RK4/8/8/8/k7/8/1R6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "6k1/5ppp/8/p1K2R2/8/8/Q4PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/1r6/5r2/8/3k4/K7/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/6q1/8/7K/1b6/8/P3P3/5k2 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/5p1k/1K6/p4N2/8/8/8/6Q1 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/8/8/5K2/5R2/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "k7/p7/1p5N/8/4K3/7Q/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "3k4/8/8/1K6/8/4Q3/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/p5p1/8/Q7/7k/7N/6K1/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "1Q6/7p/8/2p5/4K3/8/8/4k2B w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/4R3/6R1/8/8/8/4K3/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "B7/5pp1/3K4/8/8/1Q6/7k/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/2K5/k7/8/8/8/2Q5/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/2rk4/Kb6/8/8/8/7P/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "1R6/8/k7/8/8/8/4R3/1K6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/3k1K2/8/8/8/P1b1P3/3q4/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5Q2/K6k/1p6/p7/8/8/1B6/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/6q1/8/7P/8/4P3/2k1Kn2 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "K1n5/8/k7/2q5/1P6/8/6P1/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/2k5/8/3n2P1/5P2/6q1/K7 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "1k6/7Q/2K5/8/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "7k/p7/8/2p3Q1/1B6/8/2K5/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/3R4/8/8/R7/8/8/5K2 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/3K4/3p1Q2/1p6/1k6/8/8/1N6 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "3B4/8/3p4/p1k5/8/3K4/Q7/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4k3/8/5K2/8/8/8/5R2/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "3r4/8/2r5/7K/8/6k1/8/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/p4B2/8/5R2/8/8/2K5/4k3 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/6R1/8/8/8/3R2K1/8/6k1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/4Q3/4K3/8/8/3k4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "7K/4p2p/8/8/B7/8/4Q3/2k5 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4Q3/8/8/8/8/8/1K6/3k4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "1n6/8/8/1q6/1k2P3/8/7P/7K b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/1Q6/8/7K/8/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/5p2/7p/Q7/8/5K2/8/3k1N2 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "k7/4p1p1/7Q/1K6/8/8/8/1B6 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/K7/1p3p2/3B4/8/8/Q7/6k1 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/4q3/8/8/1k6/8/8/3K4 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/8/8/7K/8/2k3r1/2r5 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/7K/2k5/6q1/P5nP/8/8/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "3K4/5r2/8/8/8/4k3/7r/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/ppr5/6q1/6k1/8/8/PPPP4/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "3k4/1Q5p/1pK5/8/8/7B/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "1k6/7p/p7/8/2K3Q1/8/6B1/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/3K1p2/1p6/3k4/Q7/1N6/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "5B1k/8/5K2/2p5/8/8/1R6/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/1b6/8/K1k4P/8/2r5 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "1k6/1N2Q3/6p1/6p1/4K3/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "2N5/5p2/8/2Q1p3/k7/8/K7/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/ppp5/8/2r5/4kP2/1q6/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/1k6/8/2r5/6r1/4K3 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4K1k1/3R1ppp/4Q1p1/8/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "3k4/8/3K4/8/8/6Q1/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/8/8/8/2P1qk1P/3b4/5K2/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/5Q2/8/8/8/2K5/8/2k5 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/ppq5/7r/8/8/3k3P/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2K2Q2/7k/p4p2/8/8/7B/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/4Kppp/8/4pR2/6Q1/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6K1/8/8/2R5/8/8/R7/7k w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "7k/4K3/8/8/8/8/8/R7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "4K2k/8/8/8/8/6R1/5R2/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4k3/8/p6p/8/4K2B/2Q5/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3K4/2p1p2B/8/8/8/8/6Q1/2k5 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/Q7/8/8/4K3/8/2k5 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/8/8/8/1k1r4/8/1K6 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "B7/6p1/4p3/8/Q7/7k/8/7K w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/1r6/8/5k1K/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "6k1/1p2Kppp/8/8/7R/8/5QPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/4Q3/8/7K/8/6k1 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/5k2/3K4/p1p2N2/8/8/8/6Q1 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "3K1Bk1/8/1p6/4Q1p1/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/6k1/4K3/8/3P4/q7/2P4b/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/2B3p1/3R4/8/1K6/8/k7 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/ppp5/2q5/5r2/1P6/8/PPP5/1K1k4 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "1QB5/6p1/8/7p/7k/8/8/2K5 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "3B4/1Q6/8/3Kpp1k/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3K3k/2p4p/8/5Q2/7N/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/prp5/8/8/4q3/2P5/PPP5/1K1k4 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2K5/5r2/3k4/8/8/8/1r6/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2Q5/8/7p/7p/8/8/5N2/4k1K1 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "k7/8/1R6/4R3/8/8/8/1K6 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/6k1/r7/8/7K b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "k1K1Q3/7p/8/5p2/7B/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/7p/KB4p1/8/4Q3/8/8/5k2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/2pp4/8/8/8/4N3/KQ6/7k w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "r7/8/8/8/8/7K/5k2/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "3k1K1b/8/8/8/2P4P/6q1/8/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/2q5/8/7K/8/5k2/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "2R5/8/1R4K1/8/8/8/8/k7 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2k5/8/8/4K3/1Q6/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/q7/8/8/4n3/k5P1/2P5/K7 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/p4ppp/5K2/8/8/6R1/5PPQ/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "1k6/8/K7/8/8/8/3Q4/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/8/5R2/8/8/5K2/8/4k3 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7K/8/8/5r2/8/5k2/8/6r1 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/4K3/8/2Q5/7k w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "K7/5p2/8/3p4/k7/2B5/8/1Q6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/5ppp/6Q1/p7/3K1R2/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "K7/3r4/8/8/5rk1/8/8/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/5Q1B/pp6/8/8/8/1K6/3k4 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "7k/8/1K6/8/8/3R4/8/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/6R1/8/8/3K4/8/k7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "4k3/2R5/8/8/8/8/8/3K2R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/4K2k/3R4/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7k/4r3/8/8/K7/8/8/1r6 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/3R4/2K5/8/8/2k5 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "3K4/7q/8/1b6/6k1/3P2P1/8/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/3Q1ppp/4K1R1/7p/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "3k4/2pp4/8/8/1Q6/8/7B/5K2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/7p/8/5p2/4K3/8/1Q4N1/3k4 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "k5K1/8/8/8/8/6R1/1R6/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "K7/8/7p/2N4p/4Q3/k7/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/R7/4K3/1R6/8/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/5R2/8/8/2K5/8/8/4k3 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6K1/3R4/6k1/R7/8/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2R5/5K2/7k/8/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/Q7/5K2/8/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "6K1/8/8/8/4q3/7P/P4k2/b7 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4K1k1/5r2/8/8/8/8/2r5/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "5K2/8/8/4k3/2q3b1/2P5/7P/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "1r6/8/8/2k5/8/2K5/1r6/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/K7/8/8/1k2P1q1/8/3b3P/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "KR6/5R2/8/8/k7/8/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1Q6/8/8/8/1K6/8/k7/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/1r6/5k2/K7/8/8/7r/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/ppp4q/r7/8/P7/8/PPP5/1K1k4 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/1pp5/8/2K2B2/8/Q7/3k4 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/8/3qk3/8/7K b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/4k3/5r2/8/8/8/6r1/2K5 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "2K5/6q1/k7/8/2b5/8/1P2P3/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/8/8/3k4/r7/3K4 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "6k1/8/2p1K3/8/8/2B5/8/R7 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/7r/8/8/4k3/8/4K3 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "4k3/5p2/8/3R2K1/8/8/8/5B2 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/p1B5/4p3/8/1Q6/2K5/8/k7 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/5pp1/1k6/8/K4B2/7Q/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3q4/8/8/8/8/5k1K/8/8 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/ppp5/8/2r5/7P/3k4/PPP3q1/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "3k1K2/1p1B2p1/8/2Q5/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k7/8/5p1Q/1K1p4/8/8/8/4N3 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "3R4/8/8/8/8/k1K5/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/8/b4q2/1k6/1P2P3/8/7K b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/R7/8/5K2/8/3R4/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/1b6/4P3/4KP2/6k1/3q4 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2K5/2R5/8/8/8/8/3R4/k7 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/7R/8/K7/8/8/k7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/1b1k4/8/8/8/6P1/2P4K/4q3 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/8/2k5/1q6/4K3 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/2p5/8/3p4/8/1Q1B4/8/2k4K w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "1b4K1/4q3/8/8/6P1/4P3/3k4/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5R2/8/2R5/8/8/3k1K2/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4K1k1/2Q2ppp/8/p7/5R2/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "7K/5k2/8/8/8/8/8/1r6 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "6r1/8/8/8/2P5/1b1k4/8/1K6 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/8/7r/2r5/8/3K1k2 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "1Q6/8/k7/8/2K5/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/5p2/8/1p6/N7/8/7Q/k2K4 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "k7/3K4/8/8/7Q/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "k7/7R/1K6/8/8/7R/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/2Q1pN2/2p5/8/8/5K2/8/7k w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/7q/5K2/b2k4/8/8/4PP2/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/ppp4k/2r5/8/8/1q6/PPP3P1/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/3p4/2p3Q1/8/5k1B/8/5K2/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "3Q4/2p5/8/2p5/8/K6k/8/5N2 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/4r3/8/3k4/8/3r4/K7 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/7k/4KQ2/1p5p/8/8/2N5/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "7Q/8/8/8/8/K7/8/1k6 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/7k/b7/8/P4q2/1P6/8/6K1 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "7k/8/8/8/R7/1K6/8/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/3q4/8/1P2k3/8/5Pb1/4K3 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "K7/7k/8/5R2/8/8/8/6R1 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/1p3K2/p7/6Nk/Q7/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/2q5/1b6/6PK/5k2/7P/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4K1k1/2Rp1ppp/8/8/8/1Q6/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/5p2/8/7p/BQ6/8/7k/5K2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4R3/7k/8/6pK/8/8/5B2/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/8/8/2r4k/3r4/K7 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/8/8/2KQ4/8/8/2k5 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "5k2/4R3/3K4/8/8/8/8/7R w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/ppp5/2r3q1/6k1/8/P7/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/6K1/1R6/2R5/8/k7/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/4B3/3R4/5p2/8/4K3/8/7k w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "2k5/5R2/8/8/8/4R3/8/2K5 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/p7/p4N2/4K3/8/7Q/3k4 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "5K2/3q4/4k3/b7/8/1P6/2P5/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6B1/8/7K/1p1p4/6k1/8/Q7/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2k5/8/8/8/2r5/6r1/8/7K b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "4k3/8/6K1/8/8/8/2Q5/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "2q5/8/1n6/8/6P1/5k1K/1P6/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/K7/8/4pp2/6Q1/5B2/8/4k3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/1q6/3P1b2/2K3P1/8/3k4 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/7K/8/5R2/6k1 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/1b2q3/7k/K6P/P7/8/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/4r3/8/2k5/K7/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "k7/7R/8/8/8/K5R1/8/8 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/8/3q4/6K1/4b3/4P3/5kP1/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/7p/1p3K2/8/8/8/8/1B5Q w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2q5/8/8/3k4/4b3/8/5PP1/7K b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/7k/8/5r2/1r6/8/K7 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "3B4/6p1/8/1p6/8/8/7Q/1K2k3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/8/5K2/p2R4/8/3B4/8/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/ppp5/8/7r/3P4/3k4/PPP1q3/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/5K2/8/1R6/2R5/4k3 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/6q1/8/8/4k2K/8/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/8/8/5P2/6K1/2P1b3/6kq b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "7K/8/2q5/2k2b2/4P3/8/1P6/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "1R6/8/7k/8/8/6R1/8/4K3 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/p1B3Q1/4p3/2k5/8/1K6/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "7K/5r2/8/4r3/7k/8/8/8 b - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/k1K4R/8/8/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/3r4/5b2/K1k5/P7/8 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/K7/4b3/4q3/8/2P2P2/3k4/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/1Qpp4/B7/k7/8/K7/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2k5/4K3/5p1B/Q6p/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3K4/8/8/8/8/3R4/4R3/k7 w - - 0 1", "theme": "Two rooks" }, "two": { "fen": "8/1pp5/6Q1/8/8/8/3K4/6Nk w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/2p2Q2/p5K1/8/6k1/8/8/4B3 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/5ppp/7K/7p/8/8/Q4PRP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6k1/8/6K1/5Q2/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "r7/8/8/8/8/8/3k4/1K6 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/4kq2/3b4/8/1P6/7P/8/7K b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/7p/8/1p5k/5K2/Q7/8/7B w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2q1k3/K7/8/8/8/P7/2P5/2b5 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/2q5/7K/8/5k2/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "4k3/8/4K3/8/6R1/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "6k1/p3Kppp/8/R7/8/8/Q4PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/5p2/8/8/8/1K5B/7R/k7 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "7K/4k3/8/8/8/4r3/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "4K3/2k5/8/8/5P1P/1b6/3q4/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/4Q3/8/8/8/8/k2K4/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "4Q3/7p/5p2/8/8/1K6/8/2k2B2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k2K4/7p/4p3/8/8/8/5N2/2Q5 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/6p1/7R/8/8/4K3/2B5/4k3 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "6k1/5ppp/2p1K3/7Q/8/8/5PPP/2R5 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/5q2/8/k7/8/K7 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "2k5/8/1K6/6R1/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "1B6/8/8/5p2/8/k1K5/8/7R w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/7r/8/8/3k4/8/2K5 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/7K/8/5n2/1P6/2q5/5P2/7k b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/8/1p1BK3/8/7R/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/8/4R3/7K/8/7k w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/R4K2/7k/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/3p4/7p/8/8/8/2Q3K1/2B1k3 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/4B2k/3p1K2/8/8/1R6/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "7B/8/6pk/1p6/8/8/3K4/4Q3 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4k3/p7/1Q4p1/1K6/8/8/3B4/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5q2/3b4/8/8/1P1P4/6K1/4k3/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/2p5/2p5/K5Q1/8/1k1B4/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/7k/5K2/8/6Q1/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/6q1/4k3/3n4/7K/7P/4P3/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/5r2/8/8/8/8/K1k5/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "N7/1p3p2/8/8/2Q2K2/8/8/7k w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "1K6/5Q2/2k5/pp6/5N2/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "7K/8/8/6k1/8/8/8/1q6 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/1p3B2/2p5/6K1/8/8/4Q3/k7 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/2k5/K7/8/8/6r1 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "2N1k3/2K5/5p2/4p3/2Q5/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "4q3/8/8/8/8/8/7K/4k3 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/1R5p/8/8/4K3/2B5/4k3 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "5K2/7k/p7/8/R7/8/8/7B w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "6B1/6p1/8/8/8/1K5R/8/k7 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "4r3/8/8/2b5/2P5/8/K7/3k4 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/2Q5/8/1K6/8/1k6 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "6k1/1R3ppp/4K3/5p2/8/8/5PQP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2B1k1K1/3p4/1p6/8/8/5Q2/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/K6p/2p5/8/1Q1N4/8/8/k7 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/2k5/8/2K5/8/3q2b1/5P1P/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k7/p5p1/3Q4/8/1B6/7K/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/p7/8/Q2p4/7k/8/4B2K/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4r3/8/8/8/6P1/8/7b/5K1k b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "2q5/K7/3b4/8/8/7P/P7/3k4 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "3k4/4p3/8/3K4/8/8/6B1/2R5 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "1Q6/2p5/8/2B3p1/k5K1/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/p5R1/8/8/2B5/8/3K1k2 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/K1k5/4b3/8/6P1/8/8/1r6 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "4Q3/8/8/k2K4/8/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "6K1/2q5/8/4b3/4k3/P7/6P1/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/6K1/8/1Q6/5k2 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/4r3/1b6/8/3P1k1K/8/8/8 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "7K/8/8/5k2/1r6/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/6Q1/7p/1K4p1/8/8/8/Bk6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "5k2/3Q4/7K/8/8/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "1K6/8/p7/3p4/7k/7B/8/3Q4 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/1p6/1Q4p1/8/8/7k/3K1B2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/2Q5/5K1k/8/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/1r6/4k2K/8/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/1q3k2/4b3/8/8/K7/3PP3/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/3N4/2p5/k2p4/2Q5/8/1K6/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/K1k5/8/6q1/8/8/8/8 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/3p4/4p3/8/4B3/8/6KQ/3k4 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "1Q6/B7/k1p4p/8/8/8/4K3/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "7r/2k5/K7/8/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "5k2/2p3p1/8/7B/Q4K2/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "Kn2k3/4q3/8/8/8/3P4/7P/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/5p2/7Q/7p/6N1/5K2/8/5k2 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "2K4k/1p6/8/6p1/8/QB6/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/3K1k1p/p7/7N/8/2Q5/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "k7/2B1p3/8/p1Q3K1/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/1Q3p2/p7/B7/k7/4K3/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/3N4/1p6/6p1/1Q6/8/7k/5K2 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/7R/8/8/1K6/8/1k6 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "4k3/8/1R3K2/8/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "3B4/2Qp4/8/3p4/8/4K3/8/4k3 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/4pp2/8/2B5/8/8/8/3QK2k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/2r5/8/K1k5/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/8/8/2n5/6P1/2P1q3/k5K1 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/8/6Q1/8/8/k1K5 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/8/8/8/8/5KR1/8/5k2 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "4k3/8/2N2Q2/4p1p1/8/8/7K/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "5k2/2p5/7K/4p1Q1/8/5N2/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "K3Q3/4p3/7p/k7/B7/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/4q3/8/1K2P3/6b1/k5P1/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/5q2/8/K7/2k5/8/8 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "6k1/5ppp/1p4Q1/6K1/8/5R2/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "3k4/p4p2/2K5/3B4/8/Q7/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/3R4/2K5/8/2k5 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/8/8/1R6/5K2/7k w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/5Q2/p2k1K2/4N2p/8/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "7k/4Qp2/5N2/7p/8/8/2K5/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6K1/8/7k/2r5/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/8/8/r7/8/5k1K b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/3r1k2/7K/8/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6q1/8/K7/2k5/8/8/8/8 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/7p/4B3/2K4R/k7/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "4Q3/2N5/5p1p/8/8/2K5/8/2k5 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/3p4/2B5/6p1/7k/8/8/6QK w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "3k4/2p5/2QN4/1p6/3K4/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/ppr5/8/8/q5P1/4k3/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2k5/4Q2p/3p4/B7/8/8/8/7K w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4k3/3N2Q1/2p5/6p1/8/8/8/K7 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "7k/2p5/8/1p6/7K/6Q1/B7/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/1Q2p3/8/3p4/8/2B1K3/2k5/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5b2/7K/2k5/8/3qP3/4P3/8/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "bq6/3k4/8/8/7P/8/P7/K7 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "7r/8/8/K1k5/b6P/8/8/8 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "7k/8/2p5/7p/8/Q7/6K1/5B2 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/p7/8/2Q2p2/N7/8/8/6K1 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "5b2/2q5/k7/8/8/P4P2/8/K7 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "7K/8/6k1/8/6q1/3b4/2P3P1/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/8/8/K1k1r3/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/3p1p2/8/4Q3/N7/7K/8/6k1 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "4k3/8/5K2/8/8/8/8/6R1 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/5p1p/8/2N1Q3/3K4/8/3k4 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/ppp5/8/8/8/1r1k4/PPPq3P/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "4N3/p7/8/6pk/8/6K1/8/1Q6 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/K7/4p3/Q5p1/2k5/8/2B5/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "N7/2p1Q3/7p/8/8/1K6/8/1k6 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "2b1K2k/7q/8/8/8/5P2/2P5/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/5k2/8/P4b1K/1P3q2/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2k5/Q7/1p6/5p2/4B3/8/7K/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/8/3R4/7K/8/7k w - - 0 1", "theme": "King and rook" }, "two": { "fen": "7k/8/2p3p1/2Q4K/8/1B6/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "2k5/2p5/4p3/QB6/5K2/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/5p2/2Q2p2/7K/8/8/1kB5 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5k1K/8/8/r7/8/8/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/2pp2K1/3k4/8/2Q5/4B3/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6k1/8/8/8/2b4P/6P1/4q3/K7 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/4b2K/7P/3P3k/8/5q2 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/k7/8/3b4/6P1/8/4q1P1/K7 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "5K2/8/8/1q1b4/7k/8/PP6/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4k3/3p2K1/4p3/8/8/8/5Q2/5N2 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/8/4K3/7R/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "K7/8/1k6/8/6r1/8/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "4K1k1/5ppp/5p2/7Q/3R4/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2k1N3/8/p7/2p5/5QK1/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/ppr5/4k3/8/5P2/1q6/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6Q1/2p1p3/8/1N6/8/7K/8/7k w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/1p1p4/B7/7K/8/7Q/k7 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/3n4/K1k5/8/8/1P6/7P/3q4 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "5Bk1/8/2p4p/8/7K/8/8/4Q3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/6p1/8/8/5B2/3R4/8/5K1k w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/2K5/8/k7/5R2/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7k/5K2/2p5/8/8/8/5R2/7B w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/8/8/3Q4/k7/8/3K4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/Np6/1p6/k7/8/5Q2/4K3/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "7R/p7/8/7B/8/7K/8/7k w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/5r2/8/8/8/8/8/K1k5 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "7B/8/3p4/5p1K/8/4Q3/8/7k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/K7/8/8/1q2b2P/6P1/2k5/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "KB6/5p2/k7/1p6/8/8/7Q/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/8/5K2/7k/8/Q7/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "K2k4/7r/6b1/8/8/8/2P5/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/2r5/8/8/5k1K/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "k1B1R3/2p5/2K5/8/8/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/8/8/k5r1/8/K7 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "1K6/8/2k5/8/8/7P/1b6/4r3 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/5rb1/8/k7/7P/K7 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "2b5/8/1q6/8/8/3k1P2/7P/5K2 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6K1/8/6k1/6b1/8/7P/8/4r3 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/3Q4/1p3B2/1p6/4K3/8/8/7k w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/p5K1/7p/1Q6/8/k7/B7/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k7/5p2/5B2/7p/8/8/1K6/2Q5 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/8/1K6/6R1/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "2Q5/7k/4K3/8/8/8/8/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/7q/8/8/8/KPb1kP2/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/1p6/8/1p6/8/k7/3K4/1Q2B3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5R2/8/8/8/8/8/8/k1K5 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "4q3/8/8/8/8/3k4/8/K7 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/3R4/6p1/8/8/7B/2K5/k7 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "K7/3k4/8/5r2/8/b7/P7/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/2p3pQ/8/8/8/4K3/6B1/3k4 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/4pQ2/4K3/2p5/4B3/8/8/6k1 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "8/8/3N4/1p4p1/6Q1/5K2/8/7k w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "k7/p7/1pK5/8/3N4/2Q5/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/6Q1/3p1p2/5k1B/3K4/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/2k4K/8/6q1/8/4b3/P2P4/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4K3/8/4k3/8/8/2r5/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "7K/8/3n4/8/6kP/3qP3/8/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "3k4/8/3K4/8/8/2Q5/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/p6k/8/2p1K3/8/8/3N4/6Q1 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/6R1/8/8/K7/8/k7 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "4k2K/8/8/8/8/8/1r6/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "3k4/1q6/8/8/8/P6b/1P5K/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/5ppp/2p2K2/1Q6/8/6R1/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/6p1/2N1p3/8/5Q2/5K2/8/5k2 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/3K4/1b6/3k4/8/8/P3P3/5q2 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "5Q2/1N1k1K2/2p5/1p6/8/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "7k/4K2p/8/1RB5/8/8/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/1q6/8/8/8/K7/2k5 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/8/5k1K/8/1q2P3/1b1P4/8/8 b - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4R3/8/8/8/k1K5/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/ppp5/8/1q6/8/1r1P4/PPPk4/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "1K6/2B3p1/k7/6R1/8/8/8/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/p2B2Q1/p7/5K2/8/k7/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "6B1/8/5p2/8/8/7K/R7/7k w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "k7/6p1/N6Q/7p/8/8/8/5K2 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/5r2/8/8/2k5/K7 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/6p1/3Q4/k4p2/8/3B4/8/7K w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "4Q3/5B2/8/2p3p1/8/2K5/8/k7 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/2b5/8/5k1r/4P3/8/6K1 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/R7/8/4K3/8/4k3 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "3k4/KQ4p1/8/1p1B4/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "k7/2K5/8/4R3/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "4q3/7n/8/5K2/8/2P5/6kP/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "7k/8/6K1/4R3/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "6k1/4Rppp/4K2p/2Q5/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "7k/5Q2/5K2/8/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "5Nk1/p7/5Q2/5p2/8/8/8/3K4 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/1p6/Q6p/3N4/1K6/8/2k5 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6K1/8/7k/1R6/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/3k4/8/4K3/3PPn1q/8/8/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/3p4/3p1K2/8/Q1B5/8/8/4k3 w - - 0 1", "theme": "Queen and bishop" } }, { "one": { "fen": "7k/1p5p/8/8/1Q5B/7K/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/N4p2/5p2/5Q2/8/8/2K5/4k3 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/8/2q5/K7/2k5/8 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "4K1k1/5ppp/8/1p6/8/5Q2/5PPP/2R5 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/5K2/7k/5Q2/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "8/k6p/2K5/2p5/8/8/1N2Q3/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "4k3/p7/p7/8/7Q/BK6/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "3K4/k7/p7/6p1/8/8/8/4N2Q w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "6k1/2Q5/2p2K1B/p7/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/8/4K3/7k/2Q5 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "1k4bK/3q4/8/8/5P2/8/2P5/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "1K6/8/1k6/7n/2P5/8/1Pq5/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "5K1k/8/8/8/8/8/5R2/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "1k6/1pN5/1p6/8/8/8/7Q/4K3 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/k1K5/1pp5/8/8/5Q2/2B5 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/ppp5/8/8/1Pq5/3k4/PPPr4/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/8/8/1r2kb1P/8/5K2 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/8/6r1/2k5/K7/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6K1/8/5kb1/8/8/2PP4/8/7q b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/4R3/1K6/8/2k5 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/2b5/1k6/8/4P3/4q1PK/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/ppp5/2q5/7r/8/5P2/PPP5/1K1k4 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/1Q6/p7/p1K5/8/8/7k/4N3 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/k1K1R3/8/8/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7k/8/5RK1/8/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "5K1k/3p4/1Q2p3/7N/8/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "k7/5p2/3p4/1N6/8/7Q/K7/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/2pK1ppp/6Q1/8/5R2/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/N4Q2/6pp/8/K7/8/1k6 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/1R6/8/1K6/8/1k6 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/3N4/8/p3p3/8/k1K5/8/7Q w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/5K2/8/7k/3R4/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/3p1K2/3p3B/7k/8/1Q6/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/7q/K2k4/8/8/8/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "1Q6/3p3p/8/8/8/7k/7B/3K4 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/7k/5Q2/ppN5/8/8/8/3K4 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/5qn1/8/8/1P5K/5k2/P7/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/3K4/8/k7/5Q2/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "1r6/8/8/8/1b6/3P4/8/K1k5 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "6k1/5ppp/5KR1/5p2/8/8/5PPP/3Q4 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6B1/6p1/4R3/8/8/2K5/8/k7 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/6N1/3p2p1/8/5K2/8/7k/5Q2 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "2K5/4q3/3k4/8/2n5/6P1/4P3/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "5k2/1Q5p/6p1/5K2/8/4N3/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "k7/7p/K7/7B/1R6/8/8/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "4K1k1/4pppp/8/8/8/5Q2/5PPP/1R6 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "K7/8/8/1n3k2/3q1P2/8/P7/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "2k5/8/1RK5/8/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "5Q2/7k/p7/2p2N2/7K/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/4Q3/8/8/8/1K6/8/3k4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "1k6/6q1/8/8/8/8/KP4P1/3n4 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/3RK3/8/8/4k3 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7k/8/8/8/2P5/7q/P7/4n1K1 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/5ppp/8/4p3/5Q2/K4R2/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "4k3/2Q2p1p/8/B7/8/3K4/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/7K/5k2/8/8/8/8/r7 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "2K5/k3N3/6p1/3p4/8/1Q6/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/1q6/7K/8/5k2 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "k7/2KB4/p5Q1/4p3/8/8/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "3N3k/1p6/8/3p4/4Q1K1/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "N2k4/2pp4/7Q/8/8/1K6/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/1Q6/8/k7/8/8/2K5/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "3K4/8/1r1k4/8/8/8/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/2k2p1p/2N5/3K4/8/8/1Q6 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/8/8/8/7b/K1kP4/8/2r5 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "4K3/8/p7/1p2N3/8/8/5Q2/1k6 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/5k1K/8/8/8/8/8/5r2 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/8/8/8/8/7k/3R1K2/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/8/8/2b2P2/1q5P/k2K4 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/6k1/3p4/4N1p1/8/8/2K5/5Q2 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "7K/8/7p/3p4/8/8/Q7/5k1N w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "7K/8/4k3/4r3/b1P5/8/8/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "2K5/7r/2k5/3b4/7P/8/8/8 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/1K6/8/8/k7/8/1Q6/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "3Q4/6p1/2K5/5p2/2k5/8/N7/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "k7/5R2/8/1K6/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/6q1/8/8/k1K3PP/8/8/b7 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "4K1k1/2pQ1ppp/8/8/4R3/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2k5/1p6/8/QN5p/8/5K2/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "1r6/8/8/8/7K/5k2/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/8/5R2/8/2K5/k7 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/1p6/p7/8/8/5K2/5N1Q/2k5 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "K7/8/k7/8/b7/P4P2/5q2/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/ppp5/1k6/8/8/1qr5/PPP4P/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "1B3k2/8/4p1Q1/7p/8/6K1/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/6b1/8/1P6/5k2/4r3/7K b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "q7/8/8/1K6/8/k2P4/5b1P/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "5K2/1k2p3/4p3/3N4/8/8/2Q5/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "k7/3p4/N6p/8/2K5/8/7Q/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "4K1k1/5ppp/6Rp/8/2Q5/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "4K3/5p2/8/1p6/Q7/8/8/N1k5 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "3R4/k7/8/3K4/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "1R6/5p2/8/8/8/4K3/8/5k1B w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "8/8/8/8/3k4/8/6q1/3K4 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "5K1k/Q7/8/8/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "6k1/5ppp/3pK3/7Q/8/8/4RPPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/2p1Q3/8/7p/k7/8/3B4/5K2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/5k2/8/7K/2q5/8/8/8 b - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "5K2/r7/5k2/8/8/8/8/8 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "4K1k1/5ppp/6Q1/6p1/6R1/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/8/3p3p/4Q3/4BK2/8/3k4 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/8/2K5/5R2/8/k7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/3b4/8/P7/3k1qPK/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/Q4ppp/4K3/1R2p3/8/8/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/5p1N/p7/7k/5Q2/4K3/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/8/2K4R/8/k7 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/5R2/8/8/8/8/5K2/7k w - - 0 1", "theme": "King and rook" }, "two": { "fen": "5k2/6p1/6K1/8/8/8/1BR5/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "1K2B3/8/7p/6p1/8/Q7/8/1k6 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "6k1/4Qppp/2p1K3/8/8/8/R4PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "7k/7p/8/p7/1Q6/6N1/8/3K4 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/8/3NK3/3pp3/8/8/2Q5/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/q7/8/8/P7/8/6P1/2n2K1k b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/Q7/8/8/8/4K3/8/7k w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "4k3/8/3K4/8/8/8/6Q1/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "7K/8/8/5k2/2r5/1b6/1P6/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "7B/8/4p3/8/8/1K1R4/8/1k6 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "3K4/8/5k2/8/8/8/8/2r5 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/6k1/4b3/7K/7P/3r4/8/8 b - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "R7/8/8/5K2/7k/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/6Qp/2N5/7p/8/5K1k/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/2p1Kppp/8/6R1/8/8/5QPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/2q3k1/8/8/6n1/P4P2/K7 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "6k1/8/8/5K2/7R/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/7k/4N3/pp2Q1K1/8/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "4q3/2k5/8/K7/P4P2/6n1/8/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/BpK5/8/2Q4p/8/8/8/7k w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "5k2/8/8/4K3/6R1/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/8/8/8/3R1K2/8/5k2 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/ppp5/8/4q3/8/7P/PPP4r/1K1k4 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "2q5/8/5k2/7K/8/8/8/8 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "6k1/4Kppp/8/1p6/4R3/5Q2/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "1N6/7Q/8/5p1p/8/8/k1K5/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/8/6R1/4K2k/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "1K6/8/3p3p/8/Q7/N7/8/2k5 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/5Q2/1K6/8/3k4 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "8/8/p5pk/8/4QN2/8/8/3K4 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/8/8/1n1k1P2/P4q2/8/1K6 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "8/1b6/8/1K6/5q2/k6P/4P3/8 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2K5/k7/8/8/2R5/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/1Q6/5K2/8/8/8/8/8 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "4K1k1/4pppp/8/8/8/6RQ/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/4p3/1K5p/8/7B/8/7Q/5k2 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "2B4k/8/p3K3/8/8/6R1/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "5k2/7K/3n4/q7/8/8/1P2P3/8 b - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/p7/8/k1K5/6R1/3B4/8/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "7k/5Qp1/7K/1pN5/8/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "3K4/8/4r3/2k5/8/8/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "7k/8/6Q1/3pNp2/3K4/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "8/8/3B4/2p5/8/2RK4/8/3k4 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/8/8/5q2/8/1k6/8/K7 b - - 0 1", "theme": "King and queen" }, "two": { "fen": "6k1/2K2ppp/6p1/8/5Q2/5R2/5PPP/8 w - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "6K1/q7/5b2/8/7P/8/3P4/6k1 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/3r4/5k2/7K/8/8 b - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/5pB1/4p3/7k/5K2/3Q4/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/ppp3q1/8/8/8/1P1k4/PPP1r3/1K6 b - - 0 1", "theme": "Back rank" } }, { "one": { "fen": "8/8/6q1/4k3/8/P3P3/7K/5b2 b - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/2p4B/8/8/3K4/4R3/3k4 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "6k1/8/6K1/8/8/8/8/2Q5 w - - 0 1", "theme": "King and queen" }, "two": { "fen": "2R5/k7/8/2K5/8/8/8/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/4p3/4R3/8/8/4BK1k/8 w - - 0 1", "theme": "Rook and bishop" }, "two": { "fen": "3N4/k1p2K2/3Q4/4p3/8/8/8/8 w - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "7Q/5N2/4Kpk1/1p6/8/8/8/8 w - - 0 1", "theme": "Queen and knight" }, "two": { "fen": "1K2n3/7q/8/8/4k2P/2P5/8/8 b - - 0 1", "theme": "Queen and knight" } }, { "one": { "fen": "1B6/8/1p6/p2k4/8/3K2Q1/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/K7/2k5/8/4r3/4P3/3b4/8 b - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "8/p1B2p2/8/8/1Q6/5K1k/8/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/8/8/2pB4/8/7k/2R2K2/8 w - - 0 1", "theme": "Rook and bishop" } }, { "one": { "fen": "k7/8/1K6/5R2/8/8/8/8 w - - 0 1", "theme": "King and rook" }, "two": { "fen": "7k/8/4K3/8/8/8/4R3/8 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "8/8/4Q3/1pp5/8/1B5K/8/7k w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "8/R7/8/8/2K5/8/8/1k6 w - - 0 1", "theme": "King and rook" } }, { "one": { "fen": "6k1/6p1/6B1/2p5/7Q/8/5K2/8 w - - 0 1", "theme": "Queen and bishop" }, "two": { "fen": "k2K4/8/8/8/8/8/4Q3/8 w - - 0 1", "theme": "King and queen" } }, { "one": { "fen": "4r3/8/8/8/8/1k6/8/1K6 b - - 0 1", "theme": "King and rook" }, "two": { "fen": "8/ppp5/8/8/1r6/2kqP3/PPP5/1K6 b - - 0 1", "theme": "Back rank" } }];
 // END generated chess-puzzles policy
