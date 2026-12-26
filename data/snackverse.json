@@ -1397,6 +1397,188 @@
       ],
       "bio": "A round-bottomed toy with a purple cap. Roland always rocks back upright. He has never seen the point of keeping away from the edge.",
       "kind": "fantasy"
+    },
+    {
+      "id": "sir-hamwich",
+      "name": "Sir Rowan",
+      "role": "Knight of the Round Cheese",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A golden hamster in sunflower armour with a purple plume. Sir Rowan was late for supper because he was looking for cheese. For once, being late helped.",
+      "kind": "animal"
+    },
+    {
+      "id": "brie-quickpaw",
+      "name": "Bryn Quickpaw",
+      "role": "Courier",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A silver hamster with a teal bow and a tiny satchel. Bryn knows every shortcut to Briar Hollow, but takes the long way past the cheese.",
+      "kind": "animal"
+    },
+    {
+      "id": "purl",
+      "name": "Madam Bobbin",
+      "role": "Spider seamstress",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A lilac spider with a red bow and turquoise yarn. She knits warm pockets for the supper spoons in Spider’s Den.",
+      "kind": "animal"
+    },
+    {
+      "id": "keeper-bumbles",
+      "name": "Keeper Bumbles",
+      "role": "Hive host",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A bee in a white baker’s hat with a little honey pot. Every tea guest at Belfry Hive gets ticket number one.",
+      "kind": "animal"
+    },
+    {
+      "id": "lady-gingervere",
+      "name": "Lady Maeve",
+      "role": "Archer",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A squirrel in a green cap with a red feather. Maeve can send an arrow past a whole row of spoons to hit the first foe in her path.",
+      "kind": "animal"
+    },
+    {
+      "id": "merlingue",
+      "name": "Oswin",
+      "role": "Wizard",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A mole in a blue, starry hat. With a tap of his wand Oswin trades places with a neighbour. His tea parties have no seating plan.",
+      "kind": "animal"
+    },
+    {
+      "id": "hamelot-baker",
+      "name": "Tobin the Baker",
+      "role": "Keeper of the Willowbrook ovens",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A tall white hat, a rolling pin and a very good memory. Tobin always saves the first warm roll for the last guest.",
+      "kind": "snack",
+      "villain": true
+    },
+    {
+      "id": "sir-lancelunch",
+      "name": "Sir Garrick",
+      "role": "Knight of the tilting green",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A duck in blue armour with a red plume and a golden lance. When Sir Garrick takes a step, the whole line behind him follows.",
+      "kind": "animal",
+      "villain": true
+    },
+    {
+      "id": "mordbread",
+      "name": "Edric",
+      "role": "King of the Burnt Keep",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A crowned loaf in a purple cloak, with a green stone on his sceptre. Even on the coldest night, someone sets his place at the Round Cheese.",
+      "kind": "snack",
+      "villain": true
+    },
+    {
+      "id": "crumb-merchant",
+      "name": "Bess",
+      "role": "Bell Market shopkeeper",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A mouse in a green cap with a pouch of seeds. Bess keeps a berry for every traveller. Ring her bell to see what else is in stock.",
+      "kind": "animal"
+    },
+    {
+      "id": "little-bun",
+      "name": "Willa",
+      "role": "Willowbrook host",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A little roll in a blue bobble hat. Willa counted twelve seats and eleven slices. She would like a word with the knight.",
+      "kind": "snack"
+    },
+    {
+      "id": "bunling",
+      "name": "Nim",
+      "role": "Lost traveller",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A tiny bun with a curl of dough and a pink scarf. A knight’s cheek pouch makes a fine carriage home from Crooked Alley.",
+      "kind": "snack"
+    },
+    {
+      "id": "hamelot-minty",
+      "name": "Lark",
+      "role": "Toastmaster",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A green jelly with a white flower. Lark insists that berry cordial counts as fruit. It takes four paws to steady the goblet.",
+      "kind": "snack"
+    },
+    {
+      "id": "ginger-and-snap",
+      "name": "Rook and Rue",
+      "role": "Twins of the Burnt Keep",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "Look for bright buttons and a pink bow. Rook and Rue share one seat at the table and insist on a cushion each.",
+      "kind": "snack",
+      "villain": true
+    },
+    {
+      "id": "lady-kettle",
+      "name": "Lady Viola",
+      "role": "Keeper of the steamworks",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A blue kettle with a golden knob. In the Keep, her whistle sends steam down an entire column. At supper it means tea is ready.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "hamelot-morel",
+      "name": "Fenn",
+      "role": "Mouldwood sporeling",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A little mushroom in a lilac cap with pale spots. Look under the chair when the One Cheek knight comes home for supper.",
+      "kind": "snack",
+      "villain": true
     }
   ],
   "places": [
@@ -2036,6 +2218,31 @@
         "brasshawk"
       ],
       "world": "delivery-towns"
+    },
+    {
+      "id": "hamelot",
+      "name": "Hamelot",
+      "description": "Inside a book in Professor Hooten’s Great Library, a wish has left the castle stuck at supper. Start on the cellar steps and fill twelve seats in the Great Hall.",
+      "landmarks": [
+        "The Undercroft",
+        "Bell Market",
+        "The Hearth",
+        "Wishing Well",
+        "Crooked Alley",
+        "Narrow Bridge",
+        "Willowbrook",
+        "The Mouldwood",
+        "Briar Hollow",
+        "Spider’s Den",
+        "Belfry Hive",
+        "Kingsbridge",
+        "The Burnt Keep",
+        "The Great Hall"
+      ],
+      "appearances": [
+        "hamelot"
+      ],
+      "world": "storybook"
     }
   ],
   "animalAppearances": {
@@ -2291,7 +2498,8 @@
     "brasshawk",
     "lampwick-lane",
     "teeter-racers",
-    "tilted-brass"
+    "tilted-brass",
+    "hamelot"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -2317,7 +2525,8 @@
     "brasshawk": "Brasshawk Skies",
     "lampwick-lane": "Lampwick Lane",
     "teeter-racers": "Teeter Racers",
-    "tilted-brass": "Tilted Brass"
+    "tilted-brass": "Tilted Brass",
+    "hamelot": "Hamelot"
   },
   "parkingTour": [
     {

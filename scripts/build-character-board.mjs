@@ -58,10 +58,9 @@ function output(file, text) {
     text = withBreadcrumbs(text, file);
   }
   const destination = local(file);
-  if (check) {
-    assert(fs.existsSync(destination) && read(destination) === text, `Regenerate ${file}`);
-    return;
-  }
+  // A Codex edit should leave unrelated generated profiles untouched on CRLF checkouts.
+  if (fs.existsSync(destination) && read(destination).replaceAll('\r\n', '\n') === text.replaceAll('\r\n', '\n')) return;
+  if (check) assert.fail(`Regenerate ${file}`);
   fs.mkdirSync(new URL("./", destination), { recursive: true });
   fs.writeFileSync(destination, text);
 }
@@ -339,10 +338,22 @@ const courseCards = courses.map(([id, name, clue], index) => {
   return `<article class="cast-detail"><img src="/${src}" alt="" width="640" height="400" style="width:100%;height:auto;border-radius:12px" loading="lazy">
 <h4>${escape(name)}</h4><p>${escape(clue)}</p><strong>${index < 3 ? "Free" : "Full Game"}</strong></article>`;
 }).join("\n");
+const castle = placeById.get("hamelot");
+const court = residents.filter(person => person.place === castle.id);
+const castleGuide = [
+  ["The Undercroft", "hamelot-baker", "Follow the cellar steps to Bell Market. Bess has a berry for you. Bring the first guest home from floor five and the ovens in Willowbrook will glow again."],
+  ["The Mouldwood", "sir-lancelunch", "Look past Briar Hollow for a duck with a lance. Every time he takes a step, he pulls the pieces behind him, just like you."],
+  ["The Burnt Keep", "mordbread", "Follow the steam through the battlements to the throne. Three pieces of the Holy Grain can change the way this story ends."]
+].map(([area, id, tip]) => {
+  const person = court.find(entry => entry.id === id);
+  assert(person?.villain && castle.landmarks.includes(area) && personPortrait(person), id);
+  return `<article class="cast-detail">${personPortrait(person)}<h3>${escape(area)}</h3>
+<p>${link("#" + id, person.name)}</p><p>${escape(tip)}</p></article>`;
+}).join("\n");
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#pinball-guide", "Peg Pop Pinball")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#teeter-guide", "Teeter Racers")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animal characters")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#pinball-guide", "Peg Pop Pinball")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#teeter-guide", "Teeter Racers")}${button("#hamelot-guide", "Hamelot")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animal characters")}</div></section>
 <figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
@@ -352,6 +363,11 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <p>${snackverse.worlds.map(world => link(`#world-${world.id}`, world.name)).join(" · ")}</p>
 ${worldGroups}
 <h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="hamelot-guide"><h2>Hamelot and the Knights of the Round Cheese</h2>
+<p>In Professor Hooten’s Great Library, one book is still open at supper. Everyone who came on time has gone stale. Luckily, ${link("#sir-hamwich", "Sir Rowan")} was late.</p>
+<div class="snackverse-places">${castleGuide}</div>
+<p>Look for ${link("#little-bun","Willa")} at the table. She counted twelve seats, but only eleven slices. The knight has crumbs on his whiskers.</p>
+<div class="cast-actions">${button("/apps/hamelot/", "Explore Hamelot", true)}${button("#visit-hamelot", "Meet the court")}</div></section>
 <section class="cast-section" id="teeter-guide"><h2>${escape(snackverse.games[teeterGame])}${unfinished(teeterGame) ? " · In development" : ""}</h2>
 <p>At ${link("#pepperpot-house", "Pepperpot House")}, the toys race as soon as the table is set. Poppy and Trudy join you for your first lap. After that, look for a different mix of faces on the starting line.</p>
 <h3>The twelve rivals</h3><div class="snackverse-places">${racerCards}</div>

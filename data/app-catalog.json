@@ -456,5 +456,19 @@
     "pitch": "Tilt the board to roll a marble and slide a gate out of its way.",
     "free": "The first 12 boards, the steel marble and the Daily Board.",
     "extra": "Full Game adds the Workshop and Kitchen, 24 more boards, the Weekly Twist and two marbles."
+  },
+  {
+    "slug": "hamelot",
+    "caption": "Turn-based roguelike",
+    "name": "Hamelot",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/castle.webp",
+    "searchDescription": "A hamster knight, two cheek pouches and a castle that slides with every move. Play five floors free. Coming to Android, iPhone and iPad.",
+    "pitch": "Step away from a guard and slide him onto spikes. Can a hamster knight get everyone home for supper?",
+    "free": "Five floors of the Undercroft, six unlocks and a new Daily Tale each day.",
+    "extra": "One Full Game purchase adds ten floors, three more heroes to choose from, 20 more unlocks, five Oaths and both castle endings."
   }
 ]

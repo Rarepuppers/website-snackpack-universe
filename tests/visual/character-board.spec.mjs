@@ -142,3 +142,25 @@ test("story and animal filters can be shared and lead back to the book", async (
   await page.getByRole("link", { name: /Midnight That Came Early/ }).click();
   await expect(page.getByText("Meet the cast", { exact: true })).toHaveCount(1);
 });
+
+test("Hamelot links a turn in the castle to the court and back", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("/apps/hamelot/");
+  const preview = page.getByRole("group", { name: "Follow one swipe" });
+  for (const label of ["Before", "Hold", "Release"]) {
+    await preview.locator("label", { hasText: label }).click();
+    await expect(preview.getByRole("radio", { name: label })).toBeChecked();
+    await expect(preview.locator("figure:visible")).toHaveCount(1);
+    await expect.poll(() => preview.locator("figure:visible img").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  }
+  await preview.getByRole("radio", { name: "Release" }).press("ArrowLeft");
+  await expect(preview.getByRole("radio", { name: "Hold" })).toBeChecked();
+  await expect(preview.locator("figure:visible figcaption")).toContainText("six damage");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole("link", { name: /Visit Hamelot/ }).click();
+  const castle = page.locator("#hamelot-guide");
+  await expect(castle.getByRole("article")).toHaveCount(3);
+  await expect(page.locator("#visit-hamelot p:last-of-type a")).toHaveCount(16);
+  await castle.getByRole("link", { name: "Explore Hamelot" }).click();
+  await expect(page.getByRole("heading", { name: "Hamelot", exact: true })).toBeVisible();
+});
