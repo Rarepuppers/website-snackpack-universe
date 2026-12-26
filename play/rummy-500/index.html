@@ -417,7 +417,14 @@
   // Swapped for a seeded generator while dealing a daily round.
   var rummyRandom = Math.random;
 // BEGIN generated rummy-500 policy
+const TURN_HISTORY_LIMIT = 52;
+function logTurn(previous, title, detail) {
+    return [{ title, detail }, ...(previous ?? []).slice(0, TURN_HISTORY_LIMIT - 1)];
+}
+const SUIT_SYMBOL = ['♣', '♦', '♠', '♥'];
 function rankLabel(r) { return RANK_LABEL[r] ?? String(r); }
+const visibleCard = (card) => rankLabel(card.r) + SUIT_SYMBOL[card.s];
+const remember = (s, action) => logTurn(s.turnLog, 'Round ' + s.round + ' · ' + playerName(s, s.currentIdx), action);
 function isRed(c) { return c.s === 1 || c.s === 3; }
 function cardId(c) { return `${c.s}-${c.r}`; }
 function cardValue(c) {
@@ -512,6 +519,7 @@ function nextRound(state) {
         currentIdx: state.round % state.players.length,
         phase: 'draw',
         justDrewFromDiscard: false,
+        takenDiscardId: null,
         message: null,
     };
 }
@@ -524,7 +532,9 @@ function drawFromStock(state) {
     const stock = state.stock.slice(0, -1);
     const card = state.stock[state.stock.length - 1];
     const hands = state.hands.map((h, i) => (i === state.currentIdx ? sortHand([...h, card]) : h));
-    return { ...state, stock, hands, phase: 'meld', justDrewFromDiscard: false, takenDiscardId: null };
+    // This log is shared in pass-and-play. Stock draws are always private.
+    return { ...state, stock, hands, phase: 'meld', justDrewFromDiscard: false, takenDiscardId: null,
+        turnLog: remember(state, 'Drew from stock') };
 }
 function drawFromDiscard(state) {
     if (state.phase !== 'draw' || !state.discard.length)
@@ -532,14 +542,15 @@ function drawFromDiscard(state) {
     const discard = state.discard.slice(0, -1);
     const card = state.discard[state.discard.length - 1];
     const hands = state.hands.map((h, i) => (i === state.currentIdx ? sortHand([...h, card]) : h));
-    return { ...state, discard, hands, phase: 'meld', justDrewFromDiscard: true, takenDiscardId: cardId(card) };
+    return { ...state, discard, hands, phase: 'meld', justDrewFromDiscard: true, takenDiscardId: cardId(card),
+        turnLog: remember(state, 'Picked up ' + visibleCard(card) + ' from the discard pile') };
 }
 function layMeld(state, cardIds) {
     if (state.phase !== 'meld')
         return state;
     const hand = state.hands[state.currentIdx];
     const cards = cardIds.map((id) => hand.find((c) => cardId(c) === id)).filter(Boolean);
-    if (cards.length !== cardIds.length)
+    if (cards.length !== cardIds.length || new Set(cardIds).size !== cardIds.length)
         return state;
     const kind = meldKindOf(cards);
     if (!kind)
@@ -548,7 +559,9 @@ function layMeld(state, cardIds) {
     const hands = state.hands.map((h, i) => (i === state.currentIdx ? remaining : h));
     const meld = { id: `${state.melds.length}-${Date.now()}`, ownerIdx: state.currentIdx, kind, cards: sortHand(cards) };
     const scores = state.scores.map((s, i) => (i === state.currentIdx ? s + cards.reduce((sum, c) => sum + cardValue(c), 0) : s));
-    return { ...state, hands, melds: [...state.melds, meld], scores };
+    return { ...state, hands, melds: [...state.melds, meld], scores,
+        turnLog: remember(state, 'Melded ' + meld.cards.map(visibleCard).join(' ') + ' · +' +
+            (scores[state.currentIdx] - state.scores[state.currentIdx])) };
 }
 function layOff(state, meldId, cardIdStr) {
     if (state.phase !== 'meld')
@@ -561,7 +574,8 @@ function layOff(state, meldId, cardIdStr) {
     const hands = state.hands.map((h, i) => (i === state.currentIdx ? h.filter((c) => cardId(c) !== cardIdStr) : h));
     const melds = state.melds.map((m) => (m.id === meldId ? { ...m, cards: sortHand([...m.cards, card]) } : m));
     const scores = state.scores.map((s, i) => (i === state.currentIdx ? s + cardValue(card) : s));
-    return { ...state, hands, melds, scores };
+    return { ...state, hands, melds, scores,
+        turnLog: remember(state, 'Laid off ' + visibleCard(card) + ' · +' + cardValue(card)) };
 }
 function discardAndEndTurn(state, cardIdStr) {
     if (state.phase !== 'meld')
@@ -580,13 +594,14 @@ function discardAndEndTurn(state, cardIdStr) {
     const remaining = hand.filter((c) => cardId(c) !== cardIdStr);
     const hands = state.hands.map((h, i) => (i === state.currentIdx ? remaining : h));
     const discard = [...state.discard, card];
+    const played = { ...state, hands, discard, turnLog: remember(state, 'Discarded ' + visibleCard(card)) };
     if (remaining.length === 0) {
-        return endRound({ ...state, hands, discard }, state.currentIdx);
+        return endRound(played, state.currentIdx);
     }
     const nextIdx = (state.currentIdx + 1) % state.players.length;
     if (state.stock.length === 0)
-        return endRound({ ...state, hands, discard }, null);
-    return { ...state, hands, discard, currentIdx: nextIdx, phase: 'draw', justDrewFromDiscard: false, takenDiscardId: null, message: null };
+        return endRound(played, null);
+    return { ...played, currentIdx: nextIdx, phase: 'draw', justDrewFromDiscard: false, takenDiscardId: null, message: null };
 }
 function endRound(state, wentOutIdx) {
     const scores = state.scores.map((s, i) => (i === wentOutIdx ? s : s - state.hands[i].reduce((sum, c) => sum + cardValue(c), 0)));
@@ -600,7 +615,8 @@ function endRound(state, wentOutIdx) {
             : wentOutIdx === null
                 ? `Stock exhausted -- round ${state.round} complete; unplayed cards deducted`
                 : `${playerName(state, wentOutIdx)} went out -- round ${state.round} complete`;
-    return { ...state, scores, phase: winnerReached ? 'gameover' : 'roundover', message };
+    const turnLog = logTurn(state.turnLog, 'Round ' + state.round + ' · Scores', scores.map((score, i) => playerName(state, i) + ' ' + score).join(' · '));
+    return { ...state, scores, phase: winnerReached ? 'gameover' : 'roundover', message, turnLog };
 }
 function gameOverMessage(state, scores) {
     const best = state.players.reduce((bestI, _, i) => (scores[i] > scores[bestI] ? i : bestI), 0);
