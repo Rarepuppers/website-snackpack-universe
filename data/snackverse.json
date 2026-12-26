@@ -2247,6 +2247,20 @@
         "hamelot"
       ],
       "world": "storybook"
+    },
+    {
+      "id": "prehistoric-museum",
+      "name": "Prehistoric Pals Museum",
+      "description": "Booklava sets out clues at the discovery bench. Inspect a fossil, test an idea and choose the words for its exhibit label. Come back to see the labels you finished.",
+      "landmarks": [
+        "Discovery bench",
+        "Fossil Cabinet",
+        "Amber Archive"
+      ],
+      "appearances": [
+        "snackpack-11-prehistoric-pals"
+      ],
+      "world": "real-world"
     }
   ],
   "animalAppearances": {
@@ -2259,7 +2273,8 @@
     "nutmeg": [
       "snack-karts",
       "scribble-parade",
-      "snackpack-brain-games-vol-2"
+      "snackpack-brain-games-vol-2",
+      "snackpack-11-prehistoric-pals"
     ],
     "french-toast": [
       "snack-karts"
@@ -2267,7 +2282,8 @@
     "captain-beakon": [
       "snack-karts",
       "snackpack-brain-games",
-      "snackpack-brain-games-vol-2"
+      "snackpack-brain-games-vol-2",
+      "snackpack-11-prehistoric-pals"
     ],
     "octo-pop": [
       "snack-karts",
@@ -2292,7 +2308,8 @@
       "good-luck-parking",
       "scribble-parade",
       "pantry-ramparts",
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "snackpack-11-prehistoric-pals"
     ],
     "bark-b-q": [
       "snack-haul",
@@ -2317,12 +2334,14 @@
       "snack-karts",
       "good-luck-parking",
       "oven-to-order",
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "snackpack-11-prehistoric-pals"
     ],
     "ted-e-bear": [
       "tilt-survivors",
       "scribble-parade",
-      "snackpack-brain-games-vol-2"
+      "snackpack-brain-games-vol-2",
+      "snackpack-11-prehistoric-pals"
     ],
     "panda-cake": [
       "tilt-survivors",
@@ -2349,13 +2368,15 @@
     "shelly-pop": [
       "scribble-parade",
       "snackpack-brain-games",
-      "snackpack-brain-games-vol-2"
+      "snackpack-brain-games-vol-2",
+      "snackpack-11-prehistoric-pals"
     ],
     "stripe-scout": [
       "scribble-parade"
     ],
     "tick-tusk": [
-      "scribble-parade"
+      "scribble-parade",
+      "snackpack-11-prehistoric-pals"
     ],
     "hop-tart": [
       "snack-haul",
@@ -2377,7 +2398,8 @@
       "snackpack-brain-games"
     ],
     "cereal-swimmer": [
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "snackpack-11-prehistoric-pals"
     ],
     "leo-lemonade": [
       "snackpack-brain-games"
@@ -2395,7 +2417,8 @@
       "snackpack-brain-games"
     ],
     "professor-hooten": [
-      "snackpack-brain-games-vol-2"
+      "snackpack-brain-games-vol-2",
+      "snackpack-11-prehistoric-pals"
     ],
     "polly-roger": [
       "snackpack-brain-games-vol-2"
@@ -2530,7 +2553,8 @@
     "lampwick-lane",
     "teeter-racers",
     "tilted-brass",
-    "hamelot"
+    "hamelot",
+    "snackpack-11-prehistoric-pals"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -2557,7 +2581,8 @@
     "lampwick-lane": "Lampwick Lane",
     "teeter-racers": "Teeter Racers",
     "tilted-brass": "Tilted Brass",
-    "hamelot": "Hamelot"
+    "hamelot": "Hamelot",
+    "snackpack-11-prehistoric-pals": "Prehistoric Pals"
   },
   "parkingTour": [
     {
