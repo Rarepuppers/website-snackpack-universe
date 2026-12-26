@@ -366,7 +366,7 @@ ${worldGroups}
 <section class="cast-section" id="hamelot-guide"><h2>Hamelot and the Knights of the Round Cheese</h2>
 <p>In Professor Hooten’s Great Library, one book is still open at supper. Everyone who came on time has gone stale. Luckily, ${link("#sir-hamwich", "Sir Rowan")} was late.</p>
 <div class="snackverse-places">${castleGuide}</div>
-<p>Look for ${link("#little-bun","Willa")} at the table. She counted twelve seats, but only eleven slices. The knight has crumbs on his whiskers.</p>
+<p>Look for ${link("#little-bun","Willa")} in Willowbrook. She counted twelve seats, but only eleven slices. The knight has crumbs on his whiskers.</p>
 <div class="cast-actions">${button("/apps/hamelot/", "Explore Hamelot", true)}${button("#visit-hamelot", "Meet the court")}</div></section>
 <section class="cast-section" id="teeter-guide"><h2>${escape(snackverse.games[teeterGame])}${unfinished(teeterGame) ? " · In development" : ""}</h2>
 <p>At ${link("#pepperpot-house", "Pepperpot House")}, the toys race as soon as the table is set. Poppy and Trudy join you for your first lap. After that, look for a different mix of faces on the starting line.</p>
