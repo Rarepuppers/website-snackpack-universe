@@ -1363,6 +1363,28 @@
       "bio": "The Lantern Barge sails out of Midnight Market with a lamp on each side. Even the pilots at Northlight Station know to slip between its lines of light.",
       "kind": "machine",
       "villain": true
+    },
+    {
+      "id": "ruby-redline",
+      "name": "Ruby Redline",
+      "role": "Straightaway racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A die-cast robot with a silver stripe. Ruby was built to say one sentence. She says it so fast that nobody knows what it is.",
+      "kind": "machine"
+    },
+    {
+      "id": "roland-topple",
+      "name": "Roland Topple",
+      "role": "Daredevil racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A round-bottomed toy with a purple cap. Roland always rocks back upright. He has never seen the point of keeping away from the edge.",
+      "kind": "fantasy"
     }
   ],
   "places": [
@@ -2236,6 +2258,12 @@
     },
     "hattie-stack": {
       "teeter-racers": "Hattie"
+    },
+    "ruby-redline": {
+      "teeter-racers": "Ruby"
+    },
+    "roland-topple": {
+      "teeter-racers": "Roland"
     }
   },
   "gamePaths": {
