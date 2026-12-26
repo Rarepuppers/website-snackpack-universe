@@ -94,6 +94,18 @@ async function simulate(g){
   console.log(g.id+'\n'+out.join('\n'))
 }
 const special={
+  async hus(){
+    const r=await load('hus')
+    // These legal positions lost two and five seeds at the relay limit.
+    for(const [move,own,rival] of [
+      [6,[4,1,4,1,0,1,2,3,2,1,0,7,0,2,1,0],[0,2,2,1,0,0,0,1,0,2,2,0,1,2,5,1]],
+      [15,[3,2,1,2,4,0,7,1,5,6,3,4,1,2,1,2],[0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,1]],
+    ]){
+      const next=r.advance({...r.start('local'),sides:[own,rival]},move)
+      assert.equal(next.turn,1)
+      cards.hus(next)
+    }
+  },
   async 'riichi-mahjong'(){
     const r=await load('riichi-mahjong'),h=await load('mahjong-hands')
     const tiles=x=>[...x.matchAll(/(\d+)([dbcz])/g)].flatMap(m=>[...m[1]].map(n=>({d:0,b:9,c:18,z:27})[m[2]]+ +n-1))

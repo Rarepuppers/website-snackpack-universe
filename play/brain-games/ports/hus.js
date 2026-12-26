@@ -7,9 +7,11 @@ export function sow(sides,p,from){
   const next=sides.map(x=>[...x]),me=next[p],foe=next[1-p],path=new Set()
   let hand=me[from],at=from,won=0
   me[from]=0
-  for(let laps=0;laps<400;laps++){
+  for(let laps=1;;laps++){
     while(hand){at=(at+1)%16;me[at]++;hand--;path.add(at)}
-    if(me[at]===1)break
+    // A relay can cycle forever. Stop with an empty hand, before picking
+    // up another pit or capturing seeds that won't get sown.
+    if(me[at]===1||laps===400)break
     const i=facing(at)
     // Finishing in an inner pit with seeds takes everything in the two pits opposite.
     if(at<8&&foe[i]){hand=foe[i]+foe[15-i];foe[i]=0;foe[15-i]=0;won+=hand}
