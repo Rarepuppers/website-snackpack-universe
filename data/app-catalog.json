@@ -416,6 +416,20 @@
     "extra": "Full Game adds 16 missions, seven more parts, four more bosses, two more planes and the endless Long Flight."
   },
   {
+    "slug": "crumble-tumble",
+    "caption": "3D matching",
+    "name": "Crumble Tumble",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/feature.png",
+    "searchDescription": "Tip the tray and match three treats in 60 untimed puzzles. Coming to iPhone, iPad and Android.",
+    "pitch": "Tip the tray to uncover the last strawberry and finish an order.",
+    "free": "The first ten trays, the Daily Tray and short Open Kitchen visits.",
+    "extra": "Full Game adds 50 trays, Midnight Market, Frosty Pass and unlimited Open Kitchen play."
+  },
+  {
     "slug": "lampwick-lane",
     "caption": "Shadow puzzles",
     "name": "Lampwick Lane",
