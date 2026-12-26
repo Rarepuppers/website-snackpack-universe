@@ -442,5 +442,19 @@
     "pitch": "Two wheels over the edge. A full tank of Turbo. Can you make the next bend?",
     "free": "Three maps, five ways to play and eight of the twelve cars.",
     "extra": "One Full Game purchase adds four cars, six maps, 60 more bottle tops to find and the Arrows stripe design."
+  },
+  {
+    "slug": "tilted-brass",
+    "caption": "Marble labyrinth",
+    "name": "Tilted Brass",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/globe.webp",
+    "searchDescription": "Tilt or drag to roll a marble through 36 handmade mazes. Coming to iPhone, iPad and Android.",
+    "pitch": "Tilt the board to roll a marble and slide a gate out of its way.",
+    "free": "The first 12 boards, the steel marble and the Daily Board.",
+    "extra": "Full Game adds the Workshop and Kitchen, 24 more boards, the Weekly Twist and two marbles."
   }
 ]

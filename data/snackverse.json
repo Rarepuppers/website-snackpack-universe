@@ -341,9 +341,21 @@
       "role": "Pinball mechanic",
       "place": "bakery-hills",
       "appearances": [
-        "peg-pop-pinball"
+        "peg-pop-pinball",
+        "tilted-brass"
       ],
       "bio": "Mina Spring tunes the flippers under Mabel’s bakery. She shows new players how to time a save.",
+      "kind": "human"
+    },
+    {
+      "id": "iris-finch",
+      "name": "Iris Finch",
+      "role": "Watchmaker",
+      "place": "bakery-hills",
+      "appearances": [
+        "tilted-brass"
+      ],
+      "bio": "Iris keeps a watch key on a blue ribbon. At Finch’s Clock Shop in Bakery Hills, she builds marble boards that ring when the ball reaches the brass cup. Mina Spring brings the workshop mechanisms back to life.",
       "kind": "human"
     },
     {
@@ -1476,7 +1488,8 @@
         "Bakery Hills orchard",
         "Bakery back window",
         "Bakery Hills Café",
-        "Lampwick Lane"
+        "Lampwick Lane",
+        "Finch’s Clock Shop"
       ],
       "appearances": [
         "snack-karts",
@@ -1489,7 +1502,8 @@
         "little-jar-worlds",
         "good-luck-parking",
         "peg-pop-pinball",
-        "lampwick-lane"
+        "lampwick-lane",
+        "tilted-brass"
       ],
       "world": "delivery-towns"
     },
@@ -2276,7 +2290,8 @@
     "peg-pop-pinball",
     "brasshawk",
     "lampwick-lane",
-    "teeter-racers"
+    "teeter-racers",
+    "tilted-brass"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -2301,7 +2316,8 @@
     "pawsitivedose": "Pawsitive Dose",
     "brasshawk": "Brasshawk Skies",
     "lampwick-lane": "Lampwick Lane",
-    "teeter-racers": "Teeter Racers"
+    "teeter-racers": "Teeter Racers",
+    "tilted-brass": "Tilted Brass"
   },
   "parkingTour": [
     {
