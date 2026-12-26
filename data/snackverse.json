@@ -1169,6 +1169,116 @@
       ],
       "bio": "Two very small hills. The shadow was small. She is not.",
       "kind": "animal"
+    },
+    {
+      "id": "poppy-pegg",
+      "name": "Poppy Pegg",
+      "role": "Friendly racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "Once a clothes peg, Poppy wears a little painted poppy on her hat. She gives the others room and waves at everyone, including the walls.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "trudy-flinch",
+      "name": "Trudy Flinch",
+      "role": "Cautious racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A felt mouse in a striped jumper. Trudy only came to see what was under the lid. Her bubble car keeps well back from the edge.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "brock-barrow",
+      "name": "Brock Barrow",
+      "role": "Pick-up driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "This cast-iron bulldog held a door open for eleven years. He drives a pick-up and would like both halves of the road.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "melody-twirl",
+      "name": "Melody Twirl",
+      "role": "Stunt driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "Melody is a music-box dancer in a pink skirt. She counts the turns her ice-cream van makes in the air.",
+      "kind": "machine"
+    },
+    {
+      "id": "fergus-fare",
+      "name": "Fergus Fare",
+      "role": "Taxi driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A tin driver with a flat cap and a running meter. Fergus knows a shortcut to every room in the house.",
+      "kind": "machine"
+    },
+    {
+      "id": "bill-waddle",
+      "name": "Bill Waddle",
+      "role": "Beach buggy driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A yellow rubber duck in a striped swim ring. Bill left the bath to see the world. He still takes every bend as if he were floating.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "olivia-skidmore",
+      "name": "Olivia Skidmore",
+      "role": "Drift racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A knitted doll with one loose thread. Olivia came undone on a bend once and enjoyed it. She has gone sideways ever since.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "percy-hargreave",
+      "name": "Percy Hargreave",
+      "role": "Vintage racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "Percy wears goggles and irons his scarf. He won a race in 1931 and has brought it up every day since.",
+      "kind": "machine"
+    },
+    {
+      "id": "hattie-stack",
+      "name": "Hattie Stack",
+      "role": "Dump truck driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A stack of wooden rings with a round red cap. After years of being knocked over, Hattie parks her dump truck in the middle of the racing line.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "pickle",
+      "name": "Pickle",
+      "role": "Wind-up racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A green tin frog with a brass key. Pippa fixed his spring. Mostly. Watch for the moment it winds down, then slip past.",
+      "kind": "machine"
     }
   ],
   "places": [
@@ -1751,6 +1861,26 @@
         "pawsitivedose"
       ],
       "world": "real-world"
+    },
+    {
+      "id": "pepperpot-house",
+      "name": "Pepperpot House",
+      "description": "A tall, thin house on Maple Street. When the table is laid, the toys start their engines. A wooden spoon can bridge a sink and a mouse door can lead to the next lap.",
+      "landmarks": [
+        "Dinner Table",
+        "Kitchen Sink",
+        "Toy Road",
+        "Homework Desk",
+        "Café Terrace",
+        "Down the Vent",
+        "Washing Up",
+        "Track Set",
+        "Through the Wall"
+      ],
+      "appearances": [
+        "teeter-racers"
+      ],
+      "world": "tabletop"
     }
   ],
   "animalAppearances": {
@@ -1960,6 +2090,33 @@
   "gameNames": {
     "captain-gullbeak": {
       "whos-hiding": "Captain Gull"
+    },
+    "poppy-pegg": {
+      "teeter-racers": "Poppy"
+    },
+    "trudy-flinch": {
+      "teeter-racers": "Trudy"
+    },
+    "brock-barrow": {
+      "teeter-racers": "Brock"
+    },
+    "melody-twirl": {
+      "teeter-racers": "Melody"
+    },
+    "fergus-fare": {
+      "teeter-racers": "Fergus"
+    },
+    "bill-waddle": {
+      "teeter-racers": "Bill"
+    },
+    "olivia-skidmore": {
+      "teeter-racers": "Olivia"
+    },
+    "percy-hargreave": {
+      "teeter-racers": "Percy"
+    },
+    "hattie-stack": {
+      "teeter-racers": "Hattie"
     }
   },
   "gamePaths": {
@@ -1971,7 +2128,8 @@
     "tiny-tracks",
     "peg-pop-pinball",
     "brasshawk",
-    "lampwick-lane"
+    "lampwick-lane",
+    "teeter-racers"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -1995,7 +2153,8 @@
     "atlas-quest": "Atlas Quest",
     "pawsitivedose": "Pawsitive Dose",
     "brasshawk": "Brasshawk Skies",
-    "lampwick-lane": "Lampwick Lane"
+    "lampwick-lane": "Lampwick Lane",
+    "teeter-racers": "Teeter Racers"
   },
   "parkingTour": [
     {
