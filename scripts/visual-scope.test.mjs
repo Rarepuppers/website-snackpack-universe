@@ -1,8 +1,31 @@
 import assert from 'node:assert/strict';
-import { metadataOnly, scope, selection } from './visual-scope.mjs';
+import { integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
 
 const launch = ['apps/index.html', 'apps/lilyhook-bay/index.html', 'assets/qrcodes/lilyhook-bay-apple.svg',
   'data/app-catalog.json', 'guides/short-break-games/index.html', 'index.html', 'llms.txt', 'sitemap.xml'];
+const standalone = ['support/scribble-parade/index.html', 'privacy/hamelot/index.html',
+  'privacy/hamelot/data-deletion/index.html', 'snackverse/index.html', 'data/snackverse.json'];
+assert.equal(scope([]), 'none');
+assert.equal(scope(standalone), 'none');
+assert.equal(scope([...standalone, 'theme.js']), 'all');
+assert.equal(scope([...standalone, 'play/thirteen/index.html']), 'game-thirteen');
+assert.equal(scope([...launch, ...standalone, 'privacy/index.html']), 'site');
+assert.equal(scope(['privacy/arcade/index.html']), 'site');
+assert.ok(selection('site').files.includes('discovery.spec.mjs'));
+const skipped = { javascript: false, tripeaks: false, thirteen: false, publication: false };
+assert.deepEqual(integrityChecks([]), skipped);
+assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), skipped);
+for (const [check, inputs] of Object.entries({
+  javascript: ['sw.js', 'play/hub.js', 'read/library.js', 'scripts/check-javascript.mjs', 'play/last-bastion/game-assets/game.js'],
+  tripeaks: ['play/tripeaks/index.html', 'scripts/tripeaks-solver.js', 'scripts/verify-tripeaks-deals.js'],
+  thirteen: ['play/thirteen/index.html', 'play/thirteen/training.js', 'scripts/check-thirteen-difficulty.mjs'],
+  publication: ['read/story/index.html', 'data/web-books.json', 'scripts/lib/read-collections.mjs', 'assets/story.webp', 'book.pdf'],
+})) {
+  for (const input of inputs) assert.ok(integrityChecks([...standalone, input])[check], input);
+}
+for (const input of ['.github/workflows/site-check.yml', 'package-lock.json', 'scripts/visual-scope.mjs']) {
+  assert.ok(Object.values(integrityChecks([input])).every(Boolean), input);
+}
 assert.equal(scope(launch), 'site');
 assert.equal(scope(['apps/example/index.html']), 'site');
 assert.equal(scope(['tests/visual/homepage-reflow.spec.mjs']), 'site');

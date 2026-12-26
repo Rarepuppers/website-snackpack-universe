@@ -72,7 +72,10 @@ jobs:
       last_bastion_browser: ${{ steps.filter.outputs.last_bastion_browser }}
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
       visual: ${{ steps.filter.outputs.visual }}
-      thirteen_page: ${{ steps.filter.outputs.thirteen_page }}
+      thirteen: ${{ steps.filter.outputs.thirteen }}
+      tripeaks: ${{ steps.filter.outputs.tripeaks }}
+      javascript: ${{ steps.filter.outputs.javascript }}
+      publication: ${{ steps.filter.outputs.publication }}
       tilt: ${{ steps.filter.outputs.tilt }}
       beat: ${{ steps.filter.outputs.beat }}
     steps:
@@ -140,17 +143,14 @@ jobs:
           echo "beat=$beat" >> "$GITHUB_OUTPUT"
           echo "last_bastion=$lb" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
-          if grep -Fxq 'play/thirteen/index.html' <<< "$files"; then
-            echo "thirteen_page=true" >> "$GITHUB_OUTPUT"
-          fi
+          node scripts/visual-scope.mjs integrity <<< "$files" >> "$GITHUB_OUTPUT"
 
   # This check runs the page's actual CPU code without starting Chromium.
   # A sparse, independent job keeps it off the browser critical path.
   thirteen-difficulty:
     needs: changes
-    if: >-
-      needs.changes.outputs.visual == 'all' ||
-      (needs.changes.outputs.thirteen_page == 'true' && contains(needs.changes.outputs.visual, 'game-thirteen'))
+    # Unset outputs on a manual, weekly or unknown-base run mean run everything.
+    if: needs.changes.outputs.thirteen != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -166,6 +166,7 @@ jobs:
       - run: node scripts/check-thirteen-difficulty.mjs
 
   integrity:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -181,6 +182,7 @@ jobs:
         run: node scripts/build-app-catalog.mjs --check
 
       - name: Check Thirteen practice solutions
+        if: needs.changes.outputs.thirteen != 'false'
         run: node scripts/check-thirteen-practice.mjs
 
       - name: Check browser test selection
@@ -189,35 +191,26 @@ jobs:
       - name: Check game FAQ claims against published markup
         run: node scripts/check-game-faq.mjs
 
-      - name: Check Christmas web-original publication
-        run: node scripts/check-christmas-publication.mjs
-
-      - name: Check JavaScript syntax
+      - name: Check JavaScript syntax and offline routing
+        if: needs.changes.outputs.javascript != 'false'
         run: node scripts/check-javascript.mjs
 
-      - name: Check complete alphabet publication guards
-        run: node scripts/test-alphabet-book.mjs
+      - name: Check reading publication, teaching models and failure cases
+        if: needs.changes.outputs.publication != 'false'
+        run: |
+          node scripts/check-christmas-publication.mjs
+          node scripts/test-alphabet-book.mjs
+          node scripts/check-read-publication.mjs
+          node scripts/check-read-models.mjs
+          node scripts/test-read-publication.mjs
 
-      - name: Check reading publication evidence and source/art boundaries
-        run: node scripts/check-read-publication.mjs
-
-      - name: Check authored teaching models and offline delivery
-        run: node scripts/check-read-models.mjs
-
-      - name: Exercise publication failures against real artifacts
-        run: node scripts/test-read-publication.mjs
-
-      - name: Install printable verification dependency
-        run: python -m pip install pypdf==6.1.1
-
-      - name: Check actual printable story and question text
-        run: python scripts/check-read-pdf-text.py
-
-      - name: Check collection PDF source hashes and text
-        run: python scripts/build-read-collection-pdfs.py --check
-
-      - name: Check printable collection pages
-        run: node scripts/build-read-collections.mjs --check
+      - name: Check printable text, collection hashes and pages
+        if: needs.changes.outputs.publication != 'false'
+        run: |
+          python -m pip install pypdf==6.1.1
+          python scripts/check-read-pdf-text.py
+          python scripts/build-read-collection-pdfs.py --check
+          node scripts/build-read-collections.mjs --check
 
       - name: Enforce new arcade game quality bar
         run: node scripts/check-new-game.mjs
@@ -227,6 +220,7 @@ jobs:
       # page drawing from the wrong end of the stock dealt 220 unwinnable boards
       # until 2026-11-06, while a check of the solver alone stayed green.
       - name: Check TriPeaks deals
+        if: needs.changes.outputs.tripeaks != 'false'
         run: node scripts/verify-tripeaks-deals.js
 
       - name: Check website delivery contract
@@ -377,6 +371,45 @@ jobs:
         run: npm test
         working-directory: play/last-bastion/desktop
 
+  # These standalone journeys used to block the first screenshot shard.
+  arcade-release:
+    needs: changes
+    if: needs.changes.outputs.visual == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install test dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check game test selection, Brain Games release files and offline completion events
+        run: |
+          node scripts/check-game-scopes.mjs
+          node scripts/build-brain-arcade.cjs --check
+          node tests/arcade/release.cjs
+          node tests/arcade/unified.cjs
+          node tests/arcade/ports.cjs
+          node tests/arcade/expansion.cjs
+          node tests/arcade/classic-pages.cjs
+          node tests/arcade/president.cjs
+          node tests/arcade/more-games-rules.mjs
+          node tests/arcade/more-games.cjs
+      - name: Upload visual diff on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-release-diff
+          path: |
+            test-results/
+            playwright-report/
+
   visual-regression:
     needs: changes
     if: needs.changes.outputs.visual != 'none'
@@ -398,19 +431,6 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Check game test selection, Brain Games release files and offline completion events
-        if: needs.changes.outputs.visual == 'all' && matrix.shard == 1
-        run: |
-          node scripts/check-game-scopes.mjs
-          node scripts/build-brain-arcade.cjs --check
-          node tests/arcade/release.cjs
-          node tests/arcade/unified.cjs
-          node tests/arcade/ports.cjs
-          node tests/arcade/expansion.cjs
-          node tests/arcade/classic-pages.cjs
-          node tests/arcade/president.cjs
-          node tests/arcade/more-games-rules.mjs
-          node tests/arcade/more-games.cjs
       - name: Run affected browser checks
         env:
           SCOPE: ${{ needs.changes.outputs.visual }}

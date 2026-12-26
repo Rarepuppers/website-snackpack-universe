@@ -2,10 +2,11 @@
 
 Run commands from the website root with the locked dependencies and Playwright Chromium installed.
 
+- During edits, use `npm run test:changed` to run general browser tests for staged, unstaged and untracked files against HEAD. A clean tree or standalone support, app privacy or Snackverse copy skips Playwright. Use `npm run test:changed -- --list` to preview. After committing, use the revision comparison below.
 - Preview selection with `git diff --name-only --no-renames origin/main...HEAD | node scripts/visual-scope.mjs classify origin/main HEAD`. Use the merge base as the first revision when the base has moved.
 - Use the printed mode with `node scripts/visual-scope.mjs game-thirteen --list` or omit `--list` to run it. Multiple modes combine with commas. Skip the browser step for `none`.
-- Run all general checks with `node scripts/visual-scope.mjs all`. The weekly and manual Check website jobs split that suite across two runners. Dedicated workflows cover Last Bastion and game labs. Use `npm run review:last-bastion` for the dense layout evidence.
-- Run `node scripts/check-game-faq.mjs` and `node scripts/visual-scope.test.mjs` for the static claims and selection checks. CI runs both in the integrity job.
+- Run all general checks with `node scripts/visual-scope.mjs all`. The weekly and manual Check website jobs split that suite across two runners and run the arcade release checks alongside them. Dedicated workflows cover Last Bastion and game labs. Use `npm run review:last-bastion` for the dense layout evidence.
+- Run `node scripts/check-game-faq.mjs` and `node scripts/visual-scope.test.mjs` for the static claims and selection checks. CI runs both in the integrity job. Site-wide link and markup checks still run on every website workflow. To preview optional integrity checks, pipe the same file list into `node scripts/visual-scope.mjs integrity`. Weekly, manual and missing-base runs keep all checks.
 
 ## Updating on macOS
 

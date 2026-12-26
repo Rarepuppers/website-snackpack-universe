@@ -5,6 +5,7 @@
     "report:discovery": "node scripts/report-discovery.mjs",
     "report:referrals": "node scripts/report-referrals.mjs",
     "compose:atlas-guide-card": "node scripts/compose-atlas-guide-card.mjs",
+    "test:changed": "node scripts/visual-scope.mjs changed",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
     "test:last-bastion": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-last-bastion-browser-tests.ps1",

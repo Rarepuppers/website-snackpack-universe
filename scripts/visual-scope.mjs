@@ -32,6 +32,19 @@ function htmlChange(path, base, head) {
   } catch { return false; } // New, removed or unavailable files need normal coverage.
 }
 
+// These checks read specific files directly, independently of browser coverage.
+// Keep shared tooling and workflow changes conservative.
+export function integrityChecks(files) {
+  const touches = pattern => files.some(file => pattern.test(file));
+  const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/visual-scope(?:\.test)?\.mjs)$/);
+  return {
+    javascript: shared || touches(/^(?:sw\.js|(?:read|play|scripts)\/[^/]+\.m?js|play\/last-bastion\/game-assets\/[^/]+\.js)$/),
+    tripeaks: shared || touches(/^(?:play\/tripeaks\/|scripts\/(?:verify-tripeaks-deals|tripeaks-solver)\.js$)/),
+    thirteen: shared || touches(/^(?:play\/thirteen\/(?:index\.html|training\.js)|scripts\/check-thirteen-(?:practice|difficulty)\.mjs)$/),
+    publication: shared || touches(/^(?:read\/|assets\/|data\/(?!app-catalog\.json$|snackverse\.json$)|scripts\/|.*\.pdf$)/),
+  };
+}
+
 export function scope(files, base, head) {
   const selected = new Set();
   for (const path of files) {
@@ -41,6 +54,9 @@ export function scope(files, base, head) {
       continue;
     }
     if (!path || /^(privacy\/last-bastion\/|play\/(last-bastion|labs)\/|tests\/visual\/last-bastion-)/.test(path)) continue;
+    // No general browser journey visits these standalone pages. The privacy
+    // hub has a real opt-out journey, and arcade privacy accompanies analytics.
+    if (/^(?:support\/.+\.html|snackverse\/index\.html|data\/snackverse\.json|privacy\/(?!arcade\/)[a-z0-9-]+\/(?:data-deletion\/)?index\.html)$/.test(path)) continue;
     const game = path.match(/^play\/([a-z0-9-]+)\//)?.[1];
     const spec = path.match(/^tests\/visual\/([a-z0-9-]+)\.spec\.mjs$/)?.[1];
     const change = files.length <= 20 && htmlChange(path, base, head);
@@ -50,7 +66,7 @@ export function scope(files, base, head) {
     else if (/^read\/[a-z0-9-]+\/(pages\/|[^/]+\.pdf$|social-card\.jpg$)/.test(path) &&
       !/^read\/(activities|events|printables|assets)\//.test(path)) selected.add('book');
     else if (/^(read\/|characters\/|animals\/|for-teachers\/|data\/(character-|read-|web-books|web-originals))/.test(path) || reads.test(spec)) selected.add('reads');
-    else if (/^(index\.html$|apps\/|guides\/|go\/|assets\/qrcodes\/|data\/(app-|activity-guides)|scripts\/build-(app-|go-links))/.test(path) || site.test(spec)) selected.add('site');
+    else if (/^(index\.html$|privacy\/(?:arcade\/)?index\.html$|apps\/|guides\/|go\/|assets\/qrcodes\/|data\/(app-|activity-guides)|scripts\/build-(app-|go-links))/.test(path) || site.test(spec)) selected.add('site');
     else if (/^(sitemap\.xml|llms\.txt|robots\.txt|docs\/.*|.*\.md|scripts\/check-game-faq\.mjs)$/.test(path)) continue;
     else return 'all';
   }
@@ -121,14 +137,25 @@ export function selection(mode) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const mode = process.argv[2];
-  if (mode === 'classify') {
+  if (mode === 'integrity') {
+    const files = readFileSync(0, 'utf8').split(/\r?\n/);
+    for (const [name, run] of Object.entries(integrityChecks(files))) console.log(name + '=' + run);
+  } else if (mode === 'classify') {
     console.log(scope(readFileSync(0, 'utf8').split(/\r?\n/), process.argv[3], process.argv[4]));
   } else {
+    let target = mode;
+    if (mode === 'changed') {
+      const paths = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean);
+      target = scope([...paths('diff', '--name-only', '--no-renames', '-z', 'HEAD'),
+        ...paths('ls-files', '--others', '--exclude-standard', '-z')]);
+      console.log('Browser scope:', target);
+      if (target === 'none') process.exit(0);
+    }
     const args = ['test'];
     delete process.env.SP_VISUAL_GAMES;
     delete process.env.SP_FOCUSED_GAMES;
-    if (mode !== 'all') {
-      const { files, slugs, grep } = selection(mode);
+    if (target !== 'all') {
+      const { files, slugs, grep } = selection(target);
       // Playwright accepts regexes. Escape every test filename.
       args.push(...files.map(file => 'tests/visual/' + escapeRegex(file) + '$'));
       if (slugs.length) process.env.SP_VISUAL_GAMES = slugs.join(',');
