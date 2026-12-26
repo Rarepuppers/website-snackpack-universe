@@ -6,7 +6,16 @@ Run commands from the website root with the locked dependencies and Playwright C
 - Preview selection with `git diff --name-only --no-renames origin/main...HEAD | node scripts/visual-scope.mjs classify origin/main HEAD`. Use the merge base as the first revision when the base has moved.
 - Use the printed mode with `node scripts/visual-scope.mjs game-thirteen --list` or omit `--list` to run it. Multiple modes combine with commas. Skip the browser step for `none`.
 - Run all general checks with `node scripts/visual-scope.mjs all`. The weekly and manual Check website jobs split that suite across two runners and run the arcade release checks alongside them. Dedicated workflows cover Last Bastion and game labs. Use `npm run review:last-bastion` for the dense layout evidence.
-- Run `node scripts/check-game-faq.mjs` and `node scripts/visual-scope.test.mjs` for the static claims and selection checks. CI runs both in the integrity job. Site-wide link and markup checks still run on every website workflow. To preview optional integrity checks, pipe the same file list into `node scripts/visual-scope.mjs integrity`. Weekly, manual and missing-base runs keep all checks.
+- Run `node scripts/check-game-faq.mjs` and `node scripts/visual-scope.test.mjs` for the static claims and selection checks. CI always checks the selector and runs the FAQ check for arcade inputs. Site-wide link and markup checks still run on every website workflow. To preview optional integrity checks, pipe the same file list into `node scripts/visual-scope.mjs integrity`. Weekly, manual and missing-base runs keep all checks.
+
+## What runs for each page
+
+The local changed command and GitHub Actions use the same selector. `scripts/page-scope.mjs` matches page references in browser specs and lists extra suites for journeys that build URLs dynamically. Update those mappings when adding a dynamic journey. Combined changes run each matching spec once. A spec may exercise several related pages.
+
+- A product page or guide runs the specs that reference it. Pages without a matching browser journey keep site integrity checks in CI.
+- A story runs matching journeys plus reader checks that choose books from manifests. The shelf, collections, printables, characters and teacher pages have separate selections.
+- An arcade hub change includes the tile generator and search journey. A screenshot baseline selects the corresponding surface. Shared code or unknown paths can still trigger the full suite.
+- Last Bastion has dedicated CI jobs. Desktop-only edits skip the web build and browser journeys. The local changed command covers general browser and Brain Games checks only.
 
 ## Updating on macOS
 
@@ -16,7 +25,7 @@ Use the scope runner below for focused checks. The `npm run test:visual` command
 
 ## Website-only Brain Games
 
-For games listed in `scripts/more-games.cjs`, edits confined to `play/brain-games/ports/<id>.js` and `tests/arcade/rules/<id>.mjs` run the affected games' rules and Chromium journeys. The selector follows imports so consumers of a changed game are included. Shared helpers, shared test runners, generated pages and mixed changes keep full coverage. Site integrity still runs in CI.
+For games listed in `scripts/more-games.cjs`, edits confined to `play/brain-games/ports/<id>.js`, game pages, table art and `tests/arcade/rules/<id>.mjs` run the affected games' rules and Chromium journeys. The selector follows imports so consumers of a changed game are included. Generated pages and table art also run the generator check. Shared Brain Games edits run the release suite (`node scripts/visual-scope.mjs brain`). Site integrity still runs in CI.
 
 Use `npm run test:changed` before committing or `node scripts/visual-scope.mjs ports-hus` to check Hus directly. Join multiple game IDs with `+`, for example `ports-hus+nim`. A game-specific regression file exports a default function that the rules runner calls after that game's simulations.
 

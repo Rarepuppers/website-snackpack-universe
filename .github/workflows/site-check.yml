@@ -7,6 +7,10 @@ on:
       - "**/*.css"
       - "**/*.js"
       - "**/*.mjs"
+      - "scripts/**/*.cjs"
+      - "snackverse/**"
+      - "keeping-up-with-the-joneses/**"
+      - "atlas-quest/**"
       - "**/*.json"
       - "**/*.xml"
       - "**/*.pdf"
@@ -32,6 +36,10 @@ on:
       - "**/*.css"
       - "**/*.js"
       - "**/*.mjs"
+      - "scripts/**/*.cjs"
+      - "snackverse/**"
+      - "keeping-up-with-the-joneses/**"
+      - "atlas-quest/**"
       - "**/*.json"
       - "**/*.xml"
       - "**/*.pdf"
@@ -69,12 +77,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      desktop_only: ${{ steps.filter.outputs.desktop_only }}
       last_bastion_browser: ${{ steps.filter.outputs.last_bastion_browser }}
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
       visual: ${{ steps.filter.outputs.visual }}
       thirteen: ${{ steps.filter.outputs.thirteen }}
       tripeaks: ${{ steps.filter.outputs.tripeaks }}
       javascript: ${{ steps.filter.outputs.javascript }}
+      catalog: ${{ steps.filter.outputs.catalog }}
+      arcade: ${{ steps.filter.outputs.arcade }}
+      contrast: ${{ steps.filter.outputs.contrast }}
+      characters: ${{ steps.filter.outputs.characters }}
       publication: ${{ steps.filter.outputs.publication }}
       tilt: ${{ steps.filter.outputs.tilt }}
       beat: ${{ steps.filter.outputs.beat }}
@@ -86,9 +99,12 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/visual-scope.mjs
+            /scripts/page-scope.mjs
+            /tests/visual/*.spec.mjs
             /scripts/more-games.cjs
             /scripts/classic-games.cjs
             /play/brain-games/ports/
+            /play/brain-games/*/index.html
             /tests/arcade/rules/
       - name: Classify changed files
         id: filter
@@ -129,6 +145,9 @@ jobs:
           lb_files=$(grep -E '^(play/last-bastion/|privacy/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files" || true)
           if [ -n "$lb_files" ]; then
             lb=true
+            if ! grep -Evq '^play/last-bastion/desktop/' <<< "$lb_files"; then
+              echo "desktop_only=true" >> "$GITHUB_OUTPUT"
+            fi
             # The browser loads the published build. Keep unit and desktop
             # checks for changes confined to non-browser inputs.
             if grep -Evq '^(play/last-bastion/(desktop/.*|dev/.*\.test\.ts|.*\.md)|tests/visual/helpers/(game-pages|card-scope|focused-games)\.mjs)$' <<< "$lb_files"; then
@@ -183,6 +202,7 @@ jobs:
           node-version: "20"
 
       - name: Verify generated app listings and campaign links
+        if: needs.changes.outputs.catalog != 'false'
         run: node scripts/build-app-catalog.mjs --check
 
       - name: Check Thirteen practice solutions
@@ -193,6 +213,7 @@ jobs:
         run: node scripts/visual-scope.test.mjs
 
       - name: Check game FAQ claims against published markup
+        if: needs.changes.outputs.arcade != 'false'
         run: node scripts/check-game-faq.mjs
 
       - name: Check JavaScript syntax and offline routing
@@ -217,6 +238,7 @@ jobs:
           node scripts/build-read-collections.mjs --check
 
       - name: Enforce new arcade game quality bar
+        if: needs.changes.outputs.arcade != 'false'
         run: node scripts/check-new-game.mjs
 
       # The page promises every TriPeaks deal can be cleared. This runs the page's
@@ -242,6 +264,7 @@ jobs:
         run: node scripts/build-game-counts.mjs --check
 
       - name: Check arcade ItemList schema
+        if: needs.changes.outputs.arcade != 'false'
         run: node scripts/build-arcade-schema.mjs --check
 
       # Every outbound Play link must carry a referrer, or the install it drives
@@ -265,12 +288,15 @@ jobs:
       # all generated from one ordered shelf. A book added by hand would break
       # the chain without anything looking wrong, so assert the blocks are current.
       - name: Check /read/ bookshelf
+        if: needs.changes.outputs.publication != 'false'
         run: node scripts/build-read-shelf.mjs --check
 
       - name: Check generated character board
+        if: needs.changes.outputs.characters != 'false'
         run: node scripts/build-character-board.mjs --check
 
       - name: Check reviewed book appearances
+        if: needs.changes.outputs.characters != 'false'
         run: node scripts/build-character-appearances.mjs --check
 
       - name: Check generated breadcrumbs
@@ -280,12 +306,14 @@ jobs:
       # imported without re-running the generator would ship one big image to
       # every phone, so assert every page is responsive and every size exists.
       - name: Check /read/ responsive images
+        if: needs.changes.outputs.publication != 'false'
         run: node scripts/build-read-responsive.mjs --check
 
       # Catches a rule that pins a background but lets its text follow the theme:
       # fine in cream, invisible in dark. This is how the hero and the primary
       # button shipped unreadable.
       - name: Check theme contrast
+        if: needs.changes.outputs.contrast != 'false'
         run: node scripts/check-contrast.mjs
 
   tilt-survivors:
@@ -345,21 +373,27 @@ jobs:
             play/last-bastion/dev/package-lock.json
             play/last-bastion/desktop/package-lock.json
       - name: Install game dependencies
+        if: needs.changes.outputs.desktop_only != 'true'
         run: npm ci
         working-directory: play/last-bastion/dev
       - name: Typecheck the game
+        if: needs.changes.outputs.desktop_only != 'true'
         run: npm run typecheck
         working-directory: play/last-bastion/dev
       - name: Run the game test suite
+        if: needs.changes.outputs.desktop_only != 'true'
         run: npm test
         working-directory: play/last-bastion/dev
       - name: Audit content inventory
+        if: needs.changes.outputs.desktop_only != 'true'
         run: npm run content:audit
         working-directory: play/last-bastion/dev
       - name: Audit combat adapter boundaries
+        if: needs.changes.outputs.desktop_only != 'true'
         run: npm run combat:audit:boundaries
         working-directory: play/last-bastion/dev
       - name: Check the published bundle matches source
+        if: needs.changes.outputs.desktop_only != 'true'
         run: npm run build:check
         working-directory: play/last-bastion/dev
       - name: Install desktop host dependencies
@@ -378,7 +412,7 @@ jobs:
   # These standalone journeys used to block the first screenshot shard.
   arcade-release:
     needs: changes
-    if: needs.changes.outputs.visual == 'all' || startsWith(needs.changes.outputs.visual, 'ports-')
+    if: needs.changes.outputs.visual == 'all' || needs.changes.outputs.visual == 'brain' || startsWith(needs.changes.outputs.visual, 'ports-')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -398,19 +432,12 @@ jobs:
         env:
           SCOPE: ${{ needs.changes.outputs.visual }}
         run: node scripts/visual-scope.mjs "$SCOPE"
-      - name: Check game test selection, Brain Games release files and offline completion events
+      - name: Check game test selection
         if: needs.changes.outputs.visual == 'all'
-        run: |
-          node scripts/check-game-scopes.mjs
-          node scripts/build-brain-arcade.cjs --check
-          node tests/arcade/release.cjs
-          node tests/arcade/unified.cjs
-          node tests/arcade/ports.cjs
-          node tests/arcade/expansion.cjs
-          node tests/arcade/classic-pages.cjs
-          node tests/arcade/president.cjs
-          node tests/arcade/more-games-rules.mjs
-          node tests/arcade/more-games.cjs
+        run: node scripts/check-game-scopes.mjs
+      - name: Check Brain Games release files and offline completion events
+        if: needs.changes.outputs.visual == 'all' || needs.changes.outputs.visual == 'brain'
+        run: node scripts/visual-scope.mjs brain
       - name: Upload visual diff on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -422,7 +449,7 @@ jobs:
 
   visual-regression:
     needs: changes
-    if: needs.changes.outputs.visual != 'none' && !startsWith(needs.changes.outputs.visual, 'ports-')
+    if: needs.changes.outputs.visual != 'none' && needs.changes.outputs.visual != 'brain' && !startsWith(needs.changes.outputs.visual, 'ports-')
     strategy:
       fail-fast: false
       matrix:

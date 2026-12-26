@@ -1,6 +1,7 @@
 // The classifier runs in a sparse checkout. Only pass validated scope names
 // to the full checkout, never shell commands or regexes from changed paths.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { pageChecks } from './page-scope.mjs';
 import portGames from './more-games.cjs';
 import { pathToFileURL } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -37,12 +38,16 @@ function htmlChange(path, base, head) {
 // Keep shared tooling and workflow changes conservative.
 export function integrityChecks(files) {
   const touches = pattern => files.some(file => pattern.test(file));
-  const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/visual-scope(?:\.test)?\.mjs)$/);
+  const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs)$/);
   return {
+    catalog: shared || touches(/^(?:index\.html$|apps\/|guides\/|assets\/|data\/(?:app-|game-counts|activity-guides)|scripts\/(?:lib\/|build-app-))/),
+    arcade: shared || touches(/^(?:play\/|sw\.js$|sitemap\.xml$|data\/arcade-|scripts\/(?:lib\/|check-(?:new-game|game-faq)|build-arcade-schema))/),
+    contrast: shared || touches(/^(?:site\.css|play\/play\.css|scripts\/check-contrast\.mjs)$/),
+    characters: shared || touches(/^(?:animals\/|characters\/|read\/|data\/|assets\/|apps\/|index\.html$|scripts\/)/),
     javascript: shared || touches(/^(?:sw\.js|(?:read|play|scripts)\/[^/]+\.m?js|play\/last-bastion\/game-assets\/[^/]+\.js)$/),
     tripeaks: shared || touches(/^(?:play\/tripeaks\/|scripts\/(?:verify-tripeaks-deals|tripeaks-solver)\.js$)/),
     thirteen: shared || touches(/^(?:play\/thirteen\/(?:index\.html|training\.js)|scripts\/check-thirteen-(?:practice|difficulty)\.mjs)$/),
-    publication: shared || touches(/^(?:read\/|assets\/|data\/(?!app-catalog\.json$|snackverse\.json$)|scripts\/|.*\.pdf$)/),
+    publication: shared || touches(/^(?:read\/|assets\/(?!keeping-up\/|atlas\/|qrcodes\/)|data\/(?:read-|web-|decodable-|monthly-|colouring-|christmas-|character-)|scripts\/(?:lib\/|.*(?:read|christmas|alphabet|printable|decodable))|.*\.pdf$)/),
   };
 }
 
@@ -53,11 +58,16 @@ const portIds = new Set(portGames.map(g => g.id));
 const portsDir = 'play/brain-games/ports/';
 function portScope(files) {
   const ids = new Set();
+  let generated = false;
   for (const file of files) {
     if (!file) continue;
-    const match = file.match(/^play\/brain-games\/ports\/([a-z0-9-]+)\.js$/) ??
+    const page = file.match(/^play\/brain-games\/([a-z0-9-]+)\/index\.html$/);
+    const art = file.match(/^(?:play\/brain-games|tests)\/table-art\/([a-z0-9-]+)\.png$/);
+    if (page || art) generated = true;
+    const match = page ?? art ??
+      file.match(/^play\/brain-games\/ports\/([a-z0-9-]+)\.js$/) ??
       file.match(/^tests\/arcade\/rules\/([a-z0-9-]+)\.mjs$/);
-    if (!match || !existsSync(file)) return;
+    if (!match || (!art && !existsSync(file))) return;
     ids.add(match[1]);
   }
   if (!ids.size) return;
@@ -73,22 +83,26 @@ function portScope(files) {
       ids.add(other);
     }
   }
-  return 'ports-' + [...ids].sort().join('+');
+  return (generated ? 'ports-page+' : 'ports-') + [...ids].sort().join('+');
 }
 
 function runPorts(mode, options) {
   const ids = mode.slice('ports-'.length).split('+');
-  if (ids.some(id => !portIds.has(id))) throw Error('Unknown Brain Game');
+  const generated = ids[0] === 'page';
+  if (generated) ids.shift();
+  if (!ids.length || ids.some(id => !portIds.has(id))) throw Error('Unknown Brain Game');
   if (options.includes('--list')) {
     console.log('Rules and browser checks for', ids.join(', '));
     return;
   }
-  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('.playwright-browsers')) {
-    process.env.PLAYWRIGHT_BROWSERS_PATH = '.playwright-browsers';
-  }
   // One rules process per game keeps game-specific clock settings isolated.
-  for (const args of [...ids.map(id => ['tests/arcade/more-games-rules.mjs', id]),
-    ['tests/arcade/more-games.cjs', ...ids]]) {
+  const build = generated ? [['scripts/build-brain-arcade.cjs', '--check']] : [];
+  runTasks([...build, ...ids.map(id => ['tests/arcade/more-games-rules.mjs', id]),
+    ['tests/arcade/more-games.cjs', ...ids]]);
+}
+
+function runTasks(tasks) {
+  for (const args of tasks) {
     const child = spawnSync(process.execPath, args, { stdio: 'inherit' });
     if (child.error) throw child.error;
     if (child.status !== 0) process.exit(child.status ?? 1);
@@ -98,6 +112,9 @@ function runPorts(mode, options) {
 export function scope(files, base, head) {
   const ports = portScope(files);
   if (ports) return ports;
+  // The standalone Brain Games release suite exercises these bundles. None
+  // of the general Playwright specs open a page inside this subtree.
+  if (files.some(Boolean) && files.every(path => !path || /^(play\/brain-games\/|tests\/arcade\/)/.test(path))) return 'brain';
   const selected = new Set();
   for (const path of files) {
     // The live fishing page embeds this lab. Its dev tooling stays separate.
@@ -109,16 +126,42 @@ export function scope(files, base, head) {
     // No general browser journey visits these standalone pages. The privacy
     // hub has a real opt-out journey, and arcade privacy accompanies analytics.
     if (/^(?:support\/.+\.html|snackverse\/index\.html|data\/snackverse\.json|privacy\/(?!arcade\/)[a-z0-9-]+\/(?:data-deletion\/)?index\.html)$/.test(path)) continue;
+    if (path === 'discovery.css') {
+      for (const home of ['index.html', 'play/index.html', 'read/index.html']) {
+        for (const name of pageChecks(home)) selected.add('spec-' + name);
+      }
+      selected.add('shot-hub');
+      continue;
+    }
     const game = path.match(/^play\/([a-z0-9-]+)\//)?.[1];
-    const spec = path.match(/^tests\/visual\/([a-z0-9-]+)\.spec\.mjs$/)?.[1];
+    const art = path.match(/^play\/shared-assets\/game-ui\/([a-z0-9-]+)\//)?.[1];
+    if (games.has(art)) {
+      selected.add('game-' + art);
+      continue;
+    }
+    const snapshot = path.match(/^tests\/visual\/__screenshots__\/([a-z0-9-]+)-(cream|dark|light)-(desktop|mobile)\.png$/);
+    if (snapshot && ['hub','stats','2048','sudoku','solitaire','water-sort'].includes(snapshot[1])) {
+      selected.add('shot-' + snapshot[1]);
+      continue;
+    }
+    if (/^play\/(index\.html$|hub\.js$|tiles\/|social\/)/.test(path)) {
+      selected.add('hub');
+      selected.add('shot-hub');
+    }
+    if (path.startsWith('play/stats/')) selected.add('shot-stats');
+    const checks = pageChecks(path);
+    if (checks) {
+      for (const name of checks) selected.add('spec-' + name);
+      continue;
+    }
     const change = files.length <= 20 && htmlChange(path, base, head);
     if (change) selected.add(change);
     else if (games.has(game)) selected.add('game-' + game);
     else if (/^read\/events\/christmas\//.test(path)) selected.add('christmas');
     else if (/^read\/[a-z0-9-]+\/(pages\/|[^/]+\.pdf$|social-card\.jpg$)/.test(path) &&
       !/^read\/(activities|events|printables|assets)\//.test(path)) selected.add('book');
-    else if (/^(read\/|characters\/|animals\/|for-teachers\/|data\/(character-|read-|web-books|web-originals))/.test(path) || reads.test(spec)) selected.add('reads');
-    else if (/^(index\.html$|privacy\/(?:arcade\/)?index\.html$|apps\/|guides\/|go\/|assets\/qrcodes\/|data\/(app-|activity-guides)|scripts\/build-(app-|go-links))/.test(path) || site.test(spec)) selected.add('site');
+    else if (/^(read\/|characters\/|animals\/|for-teachers\/|data\/(character-|read-|web-books|web-originals))/.test(path)) selected.add('reads');
+    else if (/^(index\.html$|privacy\/(?:arcade\/)?index\.html$|apps\/|guides\/|go\/|assets\/qrcodes\/|data\/(app-|activity-guides)|scripts\/build-(app-|go-links))/.test(path)) selected.add('site');
     else if (/^(sitemap\.xml|llms\.txt|robots\.txt|docs\/.*|.*\.md|scripts\/check-game-faq\.mjs)$/.test(path)) continue;
     else return 'all';
   }
@@ -144,13 +187,22 @@ const owners = {
 export function selection(mode) {
   const groups = mode.split(',');
   const slugs = groups.filter(g => g.startsWith('game-')).map(g => g.slice(5));
-  if (slugs.some(s => !games.has(s)) || groups.some(g =>
-    !g.startsWith('game-') && !['site','reads','book','christmas','seo'].includes(g))) throw Error('Unknown visual scope');
-  // Site, reading and SEO changes still need their complete suites.
-  const focused = groups.length === slugs.length;
-  const tagged = [];
   const specs = readdirSync('tests/visual').filter(f => f.endsWith('.spec.mjs') && !f.startsWith('last-bastion-'));
+  const shots = groups.filter(g => g.startsWith('shot-')).map(g => g.slice(5));
+  if (shots.some(s => !['hub','stats','2048','sudoku','solitaire','water-sort'].includes(s))) throw Error('Unknown visual scope');
+  const exact = groups.filter(g => g.startsWith('spec-')).map(g => g.slice(5) + '.spec.mjs');
+  if (exact.some(file => !specs.includes(file))) throw Error('Unknown visual scope');
+  if (slugs.some(s => !games.has(s)) || groups.some(g =>
+    !g.startsWith('game-') && !g.startsWith('spec-') && !g.startsWith('shot-') && !['hub','site','reads','book','christmas','seo'].includes(g))) throw Error('Unknown visual scope');
+  // Exact page files run whole alongside tagged game cases.
+  const focused = slugs.length > 0 && groups.length === slugs.length + exact.length + shots.length;
+  const tagged = [];
   const files = specs.filter(file => {
+    if (exact.includes(file)) return true;
+    if (shots.length && file === 'arcade.spec.mjs') {
+      tagged.push(file);
+      return true;
+    }
     const name = file.slice(0, -9);
     if (groups.includes('reads') && (reads.test(name) || site.test(name))) return true;
     if (groups.includes('site') && site.test(name)) return true;
@@ -181,7 +233,8 @@ export function selection(mode) {
   if (!files.length) throw Error('No specs selected');
   const whole = files.filter(f => !tagged.includes(f)).map(escapeRegex);
   const grep = tagged.length ? [
-    '@game-(all|' + slugs.join('|') + ')(?: |$)',
+    ...(slugs.length ? ['@game-(all|' + slugs.join('|') + ')(?: |$)'] : []),
+    ...(shots.length ? ['arcade\\.spec\\.mjs .*@game-(' + shots.join('|') + ')(?: |$)'] : []),
     ...whole.map(f => '(?:^|[ /\\\\])' + f + ' ')
   ].join('|') : undefined;
   return { files, slugs, tagged, grep };
@@ -203,9 +256,25 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('Browser scope:', target);
       if (target === 'none') process.exit(0);
     }
+    if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('.playwright-browsers')) {
+      process.env.PLAYWRIGHT_BROWSERS_PATH = '.playwright-browsers';
+    }
     if (target.startsWith('ports-')) {
       runPorts(target, process.argv.slice(3));
       process.exit(0);
+    }
+    if (target === 'brain') {
+      const tasks = [['scripts/build-brain-arcade.cjs', '--check'],
+        ...['release.cjs', 'unified.cjs', 'ports.cjs', 'expansion.cjs', 'classic-pages.cjs',
+          'president.cjs', 'more-games-rules.mjs', 'more-games.cjs'].map(file => ['tests/arcade/' + file])];
+      if (process.argv.includes('--list')) console.log(tasks.map(args => args.join(' ')).join('\n'));
+      else runTasks(tasks);
+      process.exit(0);
+    }
+    // The hub has its own generated tile check and end-to-end search journey.
+    if (target.split(',').includes('hub')) {
+      if (process.argv.includes('--list')) console.log('Also checking generated tiles and the unified arcade hub');
+      else runTasks([['scripts/build-brain-arcade.cjs', '--check'], ['tests/arcade/unified.cjs']]);
     }
     const args = ['test'];
     delete process.env.SP_VISUAL_GAMES;
@@ -214,9 +283,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const { files, slugs, grep } = selection(target);
       // Playwright accepts regexes. Escape every test filename.
       args.push(...files.map(file => 'tests/visual/' + escapeRegex(file) + '$'));
-      if (slugs.length) process.env.SP_VISUAL_GAMES = slugs.join(',');
+      if (slugs.length && !target.split(',').includes('hub')) process.env.SP_VISUAL_GAMES = slugs.join(',');
       if (grep) {
-        process.env.SP_FOCUSED_GAMES = slugs.join(',');
+        if (slugs.length) process.env.SP_FOCUSED_GAMES = slugs.join(',');
         args.push('--grep', grep);
       }
     }

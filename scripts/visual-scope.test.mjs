@@ -9,13 +9,17 @@ assert.equal(scope([]), 'none');
 assert.equal(scope(standalone), 'none');
 assert.equal(scope([...standalone, 'theme.js']), 'all');
 assert.equal(scope([...standalone, 'play/thirteen/index.html']), 'game-thirteen');
-assert.equal(scope([...launch, ...standalone, 'privacy/index.html']), 'site');
-assert.equal(scope(['privacy/arcade/index.html']), 'site');
+assert.ok(selection(scope([...launch, ...standalone, 'privacy/index.html'])).files.includes('discovery.spec.mjs'));
+assert.equal(scope(['privacy/arcade/index.html']), 'spec-site-events');
 assert.ok(selection('site').files.includes('discovery.spec.mjs'));
-const skipped = { javascript: false, tripeaks: false, thirteen: false, publication: false };
+const skipped = { catalog: false, arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, publication: false };
 assert.deepEqual(integrityChecks([]), skipped);
-assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), skipped);
+assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), { ...skipped, catalog: true, characters: true });
 for (const [check, inputs] of Object.entries({
+  catalog: ['apps/example/index.html', 'guides/example/index.html', 'data/app-catalog.json'],
+  arcade: ['play/index.html', 'play/thirteen/index.html', 'sitemap.xml'],
+  characters: ['characters/index.html', 'apps/teeter-racers/assets/maps/dinner.webp'],
+  contrast: ['site.css', 'play/play.css'],
   javascript: ['sw.js', 'play/hub.js', 'read/library.js', 'scripts/check-javascript.mjs', 'play/last-bastion/game-assets/game.js'],
   tripeaks: ['play/tripeaks/index.html', 'scripts/tripeaks-solver.js', 'scripts/verify-tripeaks-deals.js'],
   thirteen: ['play/thirteen/index.html', 'play/thirteen/training.js', 'scripts/check-thirteen-difficulty.mjs'],
@@ -26,16 +30,36 @@ for (const [check, inputs] of Object.entries({
 for (const input of ['.github/workflows/site-check.yml', 'package-lock.json', 'scripts/visual-scope.mjs']) {
   assert.ok(Object.values(integrityChecks([input])).every(Boolean), input);
 }
-assert.equal(scope(launch), 'site');
-assert.equal(scope(['apps/example/index.html']), 'site');
-assert.equal(scope(['tests/visual/homepage-reflow.spec.mjs']), 'site');
-assert.equal(scope(['play/labs/demo/index.html', 'docs/notes.md', 'play/last-bastion/game.js']), 'none');
-for (const reading of ['read/story/index.html', 'tests/visual/reads.spec.mjs', 'characters/index.html']) {
-  assert.equal(scope([reading, ...launch]), 'reads');
-  assert.equal(scope([...launch, reading]), 'reads');
+function checkPages(paths, expected, excluded = []) {
+  const mode = scope(paths);
+  assert.equal(scope([...paths].reverse()), mode);
+  const { files } = selection(mode);
+  for (const name of expected) assert.ok(files.includes(name + '.spec.mjs'), mode + ' missed ' + name);
+  for (const name of excluded) assert.ok(!files.includes(name + '.spec.mjs'), mode + ' included ' + name);
 }
+checkPages(launch, ['homepage-events', 'keeping-up-art', 'snack-haul-spotlight'], ['arcade', 'reads-advent']);
+assert.equal(scope(['apps/example/index.html']), 'none');
+assert.equal(scope(['tests/visual/homepage-reflow.spec.mjs']), 'spec-homepage-reflow');
+assert.equal(scope(['play/labs/demo/index.html', 'docs/notes.md', 'play/last-bastion/game.js']), 'none');
+assert.equal(scope(['snackverse/crew/fox.webp', 'world-cup/index.html']), 'none');
+assert.equal(scope(['keeping-up-with-the-joneses/index.html']), 'spec-keeping-up-art');
+checkPages(['apps/snackpack-1-abcs-alphabet/index.html'], ['reads-pdf-events'], ['homepage-reflow']);
+checkPages(['apps/teeter-racers/assets/maps/dinner.webp'], ['character-board'], ['arcade']);
+checkPages(['scripts/build-character-board.mjs', 'data/snackverse.json'], ['character-board'], ['arcade']);
+checkPages(['characters/index.html'], ['character-board'], ['reads-advent']);
+checkPages(['read/pat-it-pip/index.html'], ['reads-first-sounds', 'reads-pdf-events'], ['reads-advent']);
+checkPages(['read/index.html', ...launch], ['reads', 'homepage-events']);
+checkPages(['guides/thirteen-tien-len-rules/index.html'], ['site-events', 'guide-stores', 'reads-pdf-events'], ['homepage-events']);
+checkPages(['discovery.css'], ['homepage-reflow', 'reads', 'arcade-tile-spacing']);
+checkPages(['play/index.html'], ['arcade', 'discovery', 'arcade-tile-spacing'], ['reads-advent', 'arcade-minesweeper-art']);
+checkPages(['play/daily/index.html'], ['arcade-daily'], ['reads']);
+checkPages(['tests/visual/reads.spec.mjs', 'play/thirteen/index.html'], ['reads', 'arcade-thirteen']);
+assert.equal(scope(['play/shared-assets/game-ui/sokoban/png/player.webp']), 'game-sokoban');
+assert.equal(scope(['tests/visual/__screenshots__/hub-dark-mobile.png']), 'shot-hub');
+assert.throws(() => selection('spec-.*'));
+assert.throws(() => selection('shot-.*'));
 for (const shared of ['theme.js', 'assets/theme.css', 'tests/visual/__screenshots__/hub.png',
-  'play/index.html', 'play/unknown/index.html', 'play/store.js', 'play/brain-games/demo/index.html', 'tests/visual/new.spec.mjs', 'scripts/visual-scope.mjs', 'package-lock.json']) {
+  'play/unknown/index.html', 'play/store.js', 'play/brain-games/demo/index.html', 'tests/visual/new.spec.mjs', 'scripts/visual-scope.mjs', 'package-lock.json']) {
   assert.equal(scope([...launch, 'read/index.html', shared]), 'all');
 }
 
@@ -52,8 +76,12 @@ assert.equal(scope([port('hus'), husRules, '']), 'ports-hus');
 assert.equal(scope([port('nim'), port('hus')]), 'ports-hus+nim');
 assert.equal(scope([port('canasta')]), 'ports-canasta+hand-and-foot');
 assert.equal(scope([port('bunco')]), 'ports-bunco+liars-dice+ship-captain-crew');
-for (const shared of [port('kit'), port('unknown'), 'tests/arcade/more-games-rules.mjs',
-  'tests/arcade/more-games.cjs', 'scripts/more-games.cjs', 'theme.js']) {
+assert.equal(scope(['play/brain-games/hus/index.html']), 'ports-page+hus');
+assert.equal(scope(['tests/table-art/hus.png', 'play/brain-games/table-art/hus.png']), 'ports-page+hus');
+for (const shared of [port('kit'), port('unknown'), 'tests/arcade/more-games-rules.mjs', 'tests/arcade/more-games.cjs']) {
+  assert.equal(scope([port('hus'), shared]), 'brain', shared);
+}
+for (const shared of ['scripts/more-games.cjs', 'theme.js']) {
   assert.equal(scope([port('hus'), shared]), 'all', shared);
 }
 
@@ -61,9 +89,9 @@ const game = 'play/thirteen/index.html';
 assert.equal(scope([game]), 'game-thirteen');
 assert.equal(scope(['play/typing/index.html']), 'game-typing');
 assert.equal(scope(['read/events/christmas/index.html']), 'christmas');
-assert.equal(scope(['read/animal-architects/pages/1.webp']), 'book');
-assert.equal(scope([game, ...launch, 'play/solitaire/board.js']), 'game-solitaire,game-thirteen,site');
-assert.equal(scope(['read/index.html', game, ...launch]), 'game-thirteen,reads');
+checkPages(['read/animal-architects/pages/1.webp'], ['reads', 'reads-polish'], ['reads-advent']);
+checkPages([game, ...launch, 'play/solitaire/board.js'], ['arcade-thirteen', 'klondike-controls', 'homepage-events']);
+checkPages(['read/index.html', game, ...launch], ['arcade-thirteen', 'reads', 'homepage-events']);
 assert.equal(scope(['play/thirteen/rooms.js', 'play/shared-assets/foo.png']), 'all');
 assert.equal(scope(['tests/visual/helpers/save.mjs']), 'all');
 assert.equal(scope(['play/last-bastion/a.js', 'sitemap.xml']), 'none');

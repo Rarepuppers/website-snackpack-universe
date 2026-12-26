@@ -4,6 +4,9 @@ const path = require('node:path')
 const root = path.join(__dirname, '..')
 const { withBreadcrumbs } = require('./lib/breadcrumbs.mjs')
 const check = process.argv.includes('--check')
+// Git can check text out as CRLF on Windows. Compare the same text as CI
+// while keeping byte-for-byte verification for images.
+const readText = file => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const {ports,page}=require('./brain-ports.cjs')
 const web=require('./web-tables.cjs')
 const classic=require('./classic-pages.cjs')
@@ -12,10 +15,10 @@ require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/
 const expansions=source.arcadeGames.filter(g=>g.expansion)
 for(const game of [...ports,...expansions,...web]){
   const file=path.join(root,'play/brain-games',game.id,'index.html')
-  const html=withBreadcrumbs(page(game,fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8'),web),
+  const html=withBreadcrumbs(page(game,readText(path.join(root,'tests/arcade/return-link.js')),web),
     'play/brain-games/'+game.id+'/index.html')
   if(check){
-    if(fs.readFileSync(file,'utf8')!==html)throw Error('Stale '+game.id)
+    if(readText(file)!==html)throw Error('Stale '+game.id)
   }else{
     fs.mkdirSync(path.dirname(file),{recursive:true})
     fs.writeFileSync(file,html)
@@ -46,7 +49,7 @@ function release(text, folder, file) {
     // Set the destination in the same parse as the link. Even an immediate
     // tap while the external game scripts load must return to the right grid.
     if (!home) text = text.replace('<script src="../arcade/return-link.js"></script>',
-      () => '<script>\n'+fs.readFileSync(path.join(root,'tests/arcade/return-link.js'),'utf8')+'</script>')
+      () => '<script>\n'+readText(path.join(root,'tests/arcade/return-link.js'))+'</script>')
     const scripts = '<script src="'+(home?'':'../arcade/')+'catalog.js"></script>\n<script src="'+(home?'':'../arcade/')+'library.js"></script>\n<script src="../../game-events.js"></script>\n'
     text = text.replace('<title>',scripts+'<title>')
     if (home) {
@@ -64,14 +67,14 @@ for (const [dir,out] of Object.entries(folders)) {
     if (!/\.(js|css|png|webp|html)$/.test(name)) continue
     const file = path.join(dest,name)
     const raw = fs.readFileSync(path.join(src,name))
-    const text = /\.(png|webp)$/.test(name) ? null : release(raw.toString(),dir,name)
+    const text = /\.(png|webp)$/.test(name) ? null : release(raw.toString().replaceAll('\r\n','\n'),dir,name)
     if (text !== null && name === 'index.html') {
       // Dominoes has its folder to itself, so its page replaces the shared one below.
       for (const p of classic.pages.filter(p => p.folder === out && p.slug !== out)) {
         const own = path.join(root,'play/brain-games',p.slug,'index.html')
         const html = classic.page(p,text,withBreadcrumbs)
         if (check) {
-          if (fs.readFileSync(own,'utf8') !== html) throw Error('Stale '+p.slug)
+          if (readText(own) !== html) throw Error('Stale '+p.slug)
         } else {
           fs.mkdirSync(path.dirname(own),{recursive:true})
           fs.writeFileSync(own,html)
@@ -80,7 +83,7 @@ for (const [dir,out] of Object.entries(folders)) {
     }
     const bytes = text === null ? raw : Buffer.from(name === 'index.html' ? classic.build(text,out,withBreadcrumbs) : text)
     if (check) {
-      if(!fs.readFileSync(file).equals(bytes)) throw Error('Stale release file '+file)
+      if(text === null ? !fs.readFileSync(file).equals(bytes) : readText(file) !== bytes.toString()) throw Error('Stale release file '+file)
     } else fs.writeFileSync(file,bytes)
   }
 }
@@ -105,7 +108,7 @@ const cards = [...scope.arcadeGames,...web.filter(g=>!g.of)].map(g => {
         </a>`
 })
 const hub = path.join(root,'play/index.html')
-const html = fs.readFileSync(hub,'utf8')
+const html = readText(hub)
 const block = /<!-- brain-tiles -->[\s\S]*?<!-- end-brain-tiles -->/
 if (!block.test(html)) throw Error('Missing Brain Games tile markers')
 const updated = html.replace(block,()=>['<!-- brain-tiles -->',...cards,'        <!-- end-brain-tiles -->'].join('\n'))
