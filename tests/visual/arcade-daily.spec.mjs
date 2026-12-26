@@ -8,11 +8,13 @@ import { test, expect } from "@playwright/test";
 // picross all had working, deterministic daily puzzles that the hub simply did
 // not link — three free entries nobody could find.
 
+const grids = { crossword: "#cw-grid", kakuro: "#k-grid", picross: "#pc-grid, #p-grid, .pc-grid" };
 const dailyGames = [...readFileSync("play/daily/index.html", "utf8").matchAll(/data-game="([^"]+)"/g)]
   .map(match => match[1]);
 
-test("daily hub: every card reaches a working daily puzzle", { tag: gameTags(dailyGames) }, async ({ page }) => {
+test("daily hub: every card reaches a working daily puzzle", { tag: gameTags([...new Set([...dailyGames, ...Object.keys(grids)])]) }, async ({ page }) => {
   await page.goto("/play/daily/", { waitUntil: "load" });
+  const hub = page.url();
   const cards = await page.evaluate(() =>
     [...document.querySelectorAll(".dl-card")].map((a) => ({
       game: a.dataset.game,
@@ -23,8 +25,8 @@ test("daily hub: every card reaches a working daily puzzle", { tag: gameTags(dai
   expect(cards.length).toBeGreaterThan(14);
 
   const bad = [];
-  for (const game of focusedGames ?? []) {
-    if (!dailyGames.includes(game)) continue;
+  for (const game of focusedGames ?? Object.keys(grids)) {
+    if (!dailyGames.includes(game) && !grids[game]) continue;
     expect(cards.filter(c => c.game === game), game + " daily link").toHaveLength(1);
   }
   for (const c of cards) {
@@ -32,12 +34,22 @@ test("daily hub: every card reaches a working daily puzzle", { tag: gameTags(dai
     const errors = [];
     const onErr = (e) => errors.push(String(e));
     page.on("pageerror", onErr);
-    const resp = await page.goto(`/play/daily/${c.href.replace("../", "../")}`.replace("/play/daily/../", "/play/"), { waitUntil: "load" });
+    const url = new URL(c.href, hub);
+    const grid = grids[c.game];
+    if (grid) {
+      expect(url.pathname).toBe('/play/' + c.game + '/');
+      expect(url.searchParams.has('daily'), c.game + ' has a daily link').toBe(true);
+    }
+    const resp = await page.goto(url.href);
     await waitForPaint(page);
     const ok = await page.evaluate(() => {
       const stage = document.querySelector(".game-stage");
       return !!stage && stage.getBoundingClientRect().height > 100;
     });
+    if (grid) {
+      const cells = await page.locator(grid).first().locator('*').count();
+      expect(cells, c.game + ' renders a grid').toBeGreaterThan(10);
+    }
     page.off("pageerror", onErr);
     if (!resp || resp.status() >= 400) bad.push(`${c.game}: HTTP ${resp && resp.status()}`);
     else if (!ok) bad.push(`${c.game}: no stage rendered`);
@@ -45,18 +57,3 @@ test("daily hub: every card reaches a working daily puzzle", { tag: gameTags(dai
   }
   expect(bad).toEqual([]);
 });
-
-// The three added this session specifically.
-for (const [slug, id] of [["crossword", "#cw-grid"], ["kakuro", "#k-grid"], ["picross", "#pc-grid, #p-grid, .pc-grid"]]) {
-  test(`${slug}: the hub's daily link opens a daily puzzle`, { tag: "@game-" + slug }, async ({ page }) => {
-    await page.goto(`/play/${slug}/?daily`, { waitUntil: "load" });
-    await waitForPaint(page);
-    const boardCells = await page.evaluate((sel) => {
-      const el = document.querySelector(sel.split(",")[0].trim()) ||
-        document.querySelector(sel.split(",")[1]?.trim() || "nope") ||
-        document.querySelector(".game-stage");
-      return el ? el.querySelectorAll("*").length : 0;
-    }, id);
-    expect(boardCells, "a grid is rendered").toBeGreaterThan(10);
-  });
-}

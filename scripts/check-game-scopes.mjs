@@ -20,9 +20,14 @@ function selected(mode) {
     pattern.test([spec.file, spec.title, ...spec.tags.map(t => '@' + t)].join(' ')));
 }
 const daily = specs.find(t => t.title.startsWith('daily hub:'));
-const bindings = specs.find(t => t.title.startsWith('every marked game'));
+const MARKED = ["2048","asteroid-destroyer","cascade","crossbar-challenge","crossword",
+  "dribble-rush","flag-frenzy","flappy-snacky","free-kick-curl","goalkeeper-hero",
+  "golf-solitaire","header-hero","kakuro","keepy-uppy","penalty-shootout","pyramid",
+  "snackwords","snacky-worm","snakes-and-ladders","soccer-trivia-sprint","sudoku",
+  "table-tennis","target-shooting-arena","thirteen","tripeaks"];
 const stores = specs.find(t => t.title.startsWith('Brain Games badges'));
-for (const spec of [daily, bindings, stores]) {
+for (const slug of MARKED) assert.ok(games.has(slug), slug);
+for (const spec of [daily, stores]) {
   assert.ok(spec.tags.length > 1);
   for (const tag of spec.tags) {
     if (tag !== 'game-arcade-index') assert.ok(games.has(tag.slice(5)), tag);
@@ -30,11 +35,12 @@ for (const spec of [daily, bindings, stores]) {
 }
 for (const game of games) {
   const tests = selected('game-' + game);
+  if (MARKED.includes(game)) {
+    assert.ok(tests.some(t => t.file === 'arcade-keyboard.spec.mjs' && t.tags.includes('game-' + game)),
+      'Missing key exercise for ' + game);
+  }
   for (const suite of ['arcade-mobile','arcade-layout','brain-offer']) {
     assert.ok(tests.some(t => t.file === suite + '.spec.mjs'), game + ' missed ' + suite);
-  }
-  if (tests.includes(bindings)) {
-    assert.ok(tests.some(t => t !== bindings && t.file === bindings.file), 'Missing key exercise for ' + game);
   }
   for (const spec of specs) {
     const tags = spec.tags.filter(t => t.startsWith('game-'));

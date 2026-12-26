@@ -38,10 +38,13 @@ for (const [slug, game] of Object.entries(GAMES)) {
       await page.goto("/play/" + slug + "/");
       await expect(page.locator(".tb-icon")).toHaveCount(game.noRestart ? 3 : 4);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), slug + " at " + width).toBe(0);
-      for (const icon of await page.locator(".tb-icon").all()) {
-        const box = await icon.boundingBox();
+      const boxes = await page.locator(".tb-icon").evaluateAll(icons => icons.map(icon => {
+        const { height, right } = icon.getBoundingClientRect();
+        return { height, right };
+      }));
+      for (const box of boxes) {
         expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.right).toBeLessThanOrEqual(width);
       }
     }
     await expect(page.locator("[data-sp-audio-toggle]")).toHaveCount(0);

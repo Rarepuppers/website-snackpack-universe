@@ -215,7 +215,7 @@ export function selection(mode) {
       const owner = owners[name];
       if (name === 'arcade-verified-rotation') return slugs.some(g => ['golf-solitaire','minesweeper'].includes(g));
       if (owner) return slugs.includes(owner);
-      if (source.includes('@game-')) {
+      if (source.includes('@game-') || source.includes('gametags(')) {
         // Literal tags and parameterized tests (slug lists in the same file).
         const relevant = source.includes('@game-all') || name === 'arcade-daily' ||
           slugs.some(slug => new RegExp('(?:@game-|[^a-z0-9-])' + slug + '(?![a-z0-9-])').test(source));

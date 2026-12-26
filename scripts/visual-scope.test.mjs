@@ -93,7 +93,10 @@ checkPages(['read/animal-architects/pages/1.webp'], ['reads', 'reads-polish'], [
 checkPages([game, ...launch, 'play/solitaire/board.js'], ['arcade-thirteen', 'klondike-controls', 'homepage-events']);
 checkPages(['read/index.html', game, ...launch], ['arcade-thirteen', 'reads', 'homepage-events']);
 assert.equal(scope(['play/thirteen/rooms.js', 'play/shared-assets/foo.png']), 'all');
-assert.equal(scope(['tests/visual/helpers/save.mjs']), 'all');
+checkPages(['tests/visual/helpers/save.mjs'], ['resume'], ['reads']);
+checkPages(['tests/visual/helpers/cold-load.mjs'], ['arcade-webp', 'arcade-weight'], ['resume']);
+checkPages(['tests/visual/helpers/board-layout.mjs'], ['board-games', 'puzzle-games'], ['action-games']);
+assert.equal(scope(['tests/visual/helpers/paint.mjs']), 'all');
 assert.equal(scope(['play/last-bastion/a.js', 'sitemap.xml']), 'none');
 assert.equal(scope(['privacy/last-bastion/index.html']), 'none'); // Dedicated Last Bastion job
 assert.equal(scope(['unknown.json']), 'all');

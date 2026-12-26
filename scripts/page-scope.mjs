@@ -12,6 +12,11 @@ function matching(predicate) {
 }
 
 export function pageChecks(path) {
+  const helper = path.match(/^tests\/visual\/helpers\/(board-layout|cold-load|header|options|save|game-pages)\.mjs$/);
+  if (helper) {
+    const consumers = matching(source => source.includes('./helpers/' + helper[1] + '.mjs'));
+    return consumers.length ? consumers : undefined;
+  }
   const spec = path.match(/^tests\/visual\/([a-z0-9-]+)\.spec\.mjs$/);
   if (spec) {
     const found = matching((_, name) => name === spec[1]);

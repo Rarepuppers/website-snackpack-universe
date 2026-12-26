@@ -142,7 +142,7 @@ jobs:
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
           fi
-          lb_files=$(grep -E '^(play/last-bastion/|privacy/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files" || true)
+          lb_files=$(grep -E '^(play/last-bastion/|privacy/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/paint\.mjs$|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files" || true)
           if [ -n "$lb_files" ]; then
             lb=true
             if ! grep -Evq '^play/last-bastion/desktop/' <<< "$lb_files"; then
@@ -150,7 +150,7 @@ jobs:
             fi
             # The browser loads the published build. Keep unit and desktop
             # checks for changes confined to non-browser inputs.
-            if grep -Evq '^(play/last-bastion/(desktop/.*|dev/.*\.test\.ts|.*\.md)|tests/visual/helpers/(game-pages|card-scope|focused-games)\.mjs)$' <<< "$lb_files"; then
+            if grep -Evq '^play/last-bastion/(desktop/.*|dev/.*\.test\.ts|.*\.md)$' <<< "$lb_files"; then
               lb_browser=true
             fi
           fi

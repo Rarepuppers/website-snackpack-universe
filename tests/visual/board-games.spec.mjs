@@ -1,3 +1,4 @@
+import { checkBoardLayout } from "./helpers/board-layout.mjs";
 import { waitForPaint } from "./helpers/paint.mjs";
 import { test, expect } from "@playwright/test";
 
@@ -15,31 +16,10 @@ const GAMES = {
 for (const [slug, game] of Object.entries(GAMES)) {
   const tag = { tag: "@game-" + slug };
 
-  test(slug + ": the board and its controls fit the first screen", tag, async ({ page }) => {
-    for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1280, 800], [1920, 1080]]) {
-      await page.setViewportSize({ width, height });
-      await page.goto("/play/" + slug + "/");
-      await expect(page.locator(".tb-icon")).toHaveCount(4);
-      const at = await page.evaluate((board) => {
-        const r = document.querySelector(board).getBoundingClientRect();
-        return { side: document.documentElement.scrollWidth - innerWidth, bottom: r.bottom, wide: r.width, left: r.left, right: r.right };
-      }, game.board);
-      const where = slug + " at " + width + "×" + height;
-      expect(at.side, where + " scrolls sideways").toBe(0);
-      expect(at.bottom, where + " runs off the bottom").toBeLessThanOrEqual(height);
-      expect(at.left).toBeGreaterThanOrEqual(0);
-      expect(at.right).toBeLessThanOrEqual(width);
-      for (const target of await page.locator(".tb-icon, .tb-row button").all()) {
-        const box = await target.boundingBox();
-        expect(box.height, where).toBeGreaterThanOrEqual(43);
-      }
-    }
-  });
-
-  test(slug + ": toolbar panels suit a board game", tag, async ({ page }) => {
+  test(slug + ": the board fits the first screen and toolbar panels work", tag, async ({ page }) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto("/play/" + slug + "/");
+    await checkBoardLayout(page, slug, game.board, '.tb-row button');
     await expect(page.locator(".tb-mode")).toHaveText(game.mode);
     await expect(page.locator(".sp-options-toggle, .game-controls .seg, .game-controls [data-sp-audio-toggle]")).toHaveCount(0);
 
