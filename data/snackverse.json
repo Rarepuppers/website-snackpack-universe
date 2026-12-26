@@ -414,6 +414,102 @@
       "bio": "Wren keeps the planes flying at Snackville Airfield. There’s a spanner in one hand and a little brass bird on her shoulder. Both are welcome in the hangar.",
       "kind": "human",
       "look": "Teal cap and overalls, brass goggles, a spanner and a golden wind-up bird."
+    },
+    {
+      "id": "road-jo",
+      "name": "Jo",
+      "role": "Mechanic",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Red bandana, black curls and denim overalls. She keeps a socket set in a biscuit tin.",
+      "kind": "human",
+      "look": "Red bandana, black curls and denim overalls."
+    },
+    {
+      "id": "road-ellis",
+      "name": "Ellis",
+      "role": "Paramedic",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Grey beard, cream jacket and a medical pouch. He splits an orange at every county line.",
+      "kind": "human",
+      "look": "Grey beard, cream jacket and a medical pouch."
+    },
+    {
+      "id": "road-rosa",
+      "name": "Rosa",
+      "role": "Cook",
+      "place": "corner-snack-shop",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Dark braid and a gold apron. Her last order was a stack of pancakes for twelve.",
+      "kind": "human",
+      "look": "Dark braid and a gold apron."
+    },
+    {
+      "id": "road-wade",
+      "name": "Wade",
+      "role": "Scout",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Olive hood and worn boots. He wraps his boots in old flour sacks.",
+      "kind": "human",
+      "look": "Olive hood and worn boots."
+    },
+    {
+      "id": "road-lin",
+      "name": "Lin",
+      "role": "Driver",
+      "place": "switchback-springs",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Navy cap with a yellow bus pin. She knows every school bus shortcut and pie stand.",
+      "kind": "human",
+      "look": "Navy cap with a yellow bus pin."
+    },
+    {
+      "id": "road-dev",
+      "name": "Dev",
+      "role": "Engineer",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Orange work jacket, beard and wire glasses. His coffee flask doubles as a funnel.",
+      "kind": "human",
+      "look": "Orange work jacket, beard and wire glasses."
+    },
+    {
+      "id": "road-june",
+      "name": "June",
+      "role": "Ranger",
+      "place": "frosty-pass",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Silver hair, red scarf and a sheepskin collar. She can open a peach can with a tent peg.",
+      "kind": "human",
+      "look": "Silver hair, red scarf and a sheepskin collar."
+    },
+    {
+      "id": "road-sol",
+      "name": "Sol",
+      "role": "Radio tech",
+      "place": "honey-harbour",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Orange headphones and a white shirt. He trades weather reports for salted peanuts.",
+      "kind": "human",
+      "look": "Orange headphones and a white shirt."
     }
   ],
   "otherCharacters": [
@@ -1740,7 +1836,8 @@
         "good-luck-parking",
         "tiny-tracks",
         "peg-pop-pinball",
-        "brasshawk"
+        "brasshawk",
+        "four-seats-left"
       ],
       "world": "delivery-towns"
     },
@@ -1755,7 +1852,8 @@
       "appearances": [
         "snack-haul",
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "four-seats-left"
       ],
       "world": "delivery-towns"
     },
@@ -1884,7 +1982,8 @@
       "name": "Corner Snack Shop",
       "description": "Two counters, a crate and a rail of order tickets. A clever bounce can rescue the last order before closing time.",
       "appearances": [
-        "snack-stacker"
+        "snack-stacker",
+        "four-seats-left"
       ],
       "landmarks": [
         "Orders counter",
@@ -2053,7 +2152,8 @@
       "description": "Cleo Clutch keeps the hill trams running. A pair of brass bells marks the point where the rails split around the spring.",
       "appearances": [
         "good-luck-parking",
-        "tiny-tracks"
+        "tiny-tracks",
+        "four-seats-left"
       ],
       "landmarks": [
         "Tram Bell Loop",
@@ -2261,6 +2361,32 @@
         "snackpack-11-prehistoric-pals"
       ],
       "world": "real-world"
+    },
+    {
+      "id": "juniper-drive",
+      "name": "Juniper Drive",
+      "description": "A little station wagon sets out from a row of model houses. The diner lights are still on beyond the bend.",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "landmarks": [
+        "Diner",
+        "Railway viaduct"
+      ],
+      "world": "tabletop"
+    },
+    {
+      "id": "harvest-pike",
+      "name": "Harvest Pike",
+      "description": "A miniature road between the grain elevators and the wind farms. The last stretch leads to Spillway Bridge.",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "landmarks": [
+        "Windmill Flats",
+        "Spillway Bridge"
+      ],
+      "world": "tabletop"
     }
   ],
   "animalAppearances": {
@@ -2554,7 +2680,8 @@
     "teeter-racers",
     "tilted-brass",
     "hamelot",
-    "snackpack-11-prehistoric-pals"
+    "snackpack-11-prehistoric-pals",
+    "four-seats-left"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -2582,7 +2709,8 @@
     "teeter-racers": "Teeter Racers",
     "tilted-brass": "Tilted Brass",
     "hamelot": "Hamelot",
-    "snackpack-11-prehistoric-pals": "Prehistoric Pals"
+    "snackpack-11-prehistoric-pals": "Prehistoric Pals",
+    "four-seats-left": "Four Seats Left"
   },
   "parkingTour": [
     {
