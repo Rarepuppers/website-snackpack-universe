@@ -119,9 +119,16 @@ test("an iPhone visitor reaches the App Store from Thirteen and its printed code
   }
 });
 
-test("an iPhone visitor stays on Play for an app that is not on the App Store", async ({ browser }) => {
+test("an iPhone visitor reaches Brain Games Vol 3 from Sokoban", async ({ browser }) => {
   const { context, page } = await device(browser, IPHONE, true);
   await page.goto("/go/arcade/sokoban/braingames3/", { waitUntil: "commit" });
+  await page.waitForURL(/apps\.apple\.com\/us\/app\/brain-games-3-chess-sudoku\/id6851230003$/, { timeout: 5_000 });
+  await context.close();
+});
+
+test("an iPhone visitor stays on Play for an app that is not on the App Store", async ({ browser }) => {
+  const { context, page } = await device(browser, IPHONE, true);
+  await page.goto("/go/app-page/snack-stacker/snackstacker/", { waitUntil: "commit" });
   await page.waitForURL(/play\.google\.com/, { timeout: 5_000 });
   await context.close();
 });
