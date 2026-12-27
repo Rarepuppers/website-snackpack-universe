@@ -444,6 +444,20 @@
     "extra": "One purchase opens the plains and mountains, five more passengers, the pickup and camper, two endings and Daily Trip. The full journey draws from 90 encounters."
   },
   {
+    "slug": "wonky-windups",
+    "caption": "Clockwork puzzles",
+    "name": "Wonky Windups",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/windups.webp",
+    "searchDescription": "Fit parts into a tin toy, wind the key and guide it into a teacup. Coming to iPhone, iPad and Android.",
+    "pitch": "Pickle is three hops from a teacup. How many turns of the key will it take?",
+    "free": "Pickle’s 15 puzzles and Free Play.",
+    "extra": "One Full Game purchase adds Clack, Odette and Ruby with 45 more puzzles and Free Play."
+  },
+  {
     "slug": "lampwick-lane",
     "caption": "Shadow puzzles",
     "name": "Lampwick Lane",

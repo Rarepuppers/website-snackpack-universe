@@ -331,7 +331,8 @@
       "role": "Workshop mechanic",
       "place": "snackville",
       "appearances": [
-        "good-luck-parking"
+        "good-luck-parking",
+        "wonky-windups"
       ],
       "company": "Maple Keys",
       "bio": "Pippa is a squirrel with a mint cap and a pocket full of copper washers. She teaches drivers to line up the Spark EV’s rear socket on Maple Street.",
@@ -2032,7 +2033,8 @@
       "role": "Wind-up racer",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "wonky-windups"
       ],
       "bio": "A green tin frog with a brass key. Pippa fixed his spring. Mostly. Watch for the moment it winds down, then slip past.",
       "kind": "machine"
@@ -2043,7 +2045,8 @@
       "role": "Straightaway racer",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "wonky-windups"
       ],
       "bio": "A die-cast robot with a silver stripe. Ruby was built to say one sentence. She says it so fast that nobody knows what it is.",
       "kind": "machine"
@@ -2130,6 +2133,28 @@
       "bio": "Two bright emitters give Nightglass away as it glides above Midnight Market. Pilots at Northlight Station know to follow the dark lanes between its beams.",
       "kind": "machine",
       "villain": true
+    },
+    {
+      "id": "clack",
+      "name": "Clack",
+      "role": "Sideways sprinter",
+      "place": "pippas-workshop",
+      "appearances": [
+        "wonky-windups"
+      ],
+      "bio": "Clack is a red tin crab with two shiny claws and a brass key. Point him at the teacup and he scuttles right past it. He travels sideways.",
+      "kind": "machine"
+    },
+    {
+      "id": "odette",
+      "name": "Odette",
+      "role": "Duckling guide",
+      "place": "pippas-workshop",
+      "appearances": [
+        "wonky-windups"
+      ],
+      "bio": "A striped tin duck in a white sailor cap. Her little duckling follows one square behind, which makes finding the way to the blue nest a job for two.",
+      "kind": "machine"
     }
   ],
   "places": [
@@ -2819,7 +2844,8 @@
         "Through the Wall"
       ],
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "wonky-windups"
       ],
       "world": "tabletop"
     },
@@ -2882,6 +2908,20 @@
         "The Dry Canal",
         "Bridge radio",
         "Pump office"
+      ],
+      "world": "tabletop"
+    },
+    {
+      "id": "pippas-workshop",
+      "name": "Pippa’s Workshop",
+      "description": "A little travelling workbench at Pepperpot House. Pippa takes it from the playroom to the kitchen and out into the garden. The toys bring their own keys.",
+      "landmarks": [
+        "Playroom",
+        "Kitchen",
+        "Garden"
+      ],
+      "appearances": [
+        "wonky-windups"
       ],
       "world": "tabletop"
     }
@@ -3188,7 +3228,8 @@
       "teeter-racers": "Hattie"
     },
     "ruby-redline": {
-      "teeter-racers": "Ruby"
+      "teeter-racers": "Ruby",
+      "wonky-windups": "Ruby"
     },
     "roland-topple": {
       "teeter-racers": "Roland"
@@ -3206,6 +3247,9 @@
     },
     "corgi-on-the-cob": {
       "crumble-tumble": "Corgi"
+    },
+    "pippa-pecan": {
+      "wonky-windups": "Pippa"
     }
   },
   "gamePaths": {
@@ -3223,7 +3267,8 @@
     "snackpack-11-prehistoric-pals",
     "tilted-brass",
     "teeter-racers",
-    "four-seats-left"
+    "four-seats-left",
+    "wonky-windups"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -3255,7 +3300,8 @@
     "snackpack-11-prehistoric-pals": "Prehistoric Pals",
     "tilted-brass": "Tilted Brass",
     "teeter-racers": "Teeter Racers",
-    "four-seats-left": "Four Seats Left"
+    "four-seats-left": "Four Seats Left",
+    "wonky-windups": "Wonky Windups"
   },
   "parkingTour": [
     {
