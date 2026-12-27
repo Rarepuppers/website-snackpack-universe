@@ -283,15 +283,24 @@ const bayCrew=residents.filter(p=>p.appearances.includes("lilyhook-bay") && !p.r
 <h3>${link("#"+p.id,p.name)}</h3><p>${escape(p.role)} · ${link("#"+p.place,placeById.get(p.place).name)}</p>
 <p>${escape(p.id==="captain-comb"?"In a navy cap and honey-gold beard, Captain Comb keeps the quay moving. He welcomes anglers to the order board while Captain Brine steers the ferry.":p.bio)}</p></article>`;
 }).join("\n");
+const visitName = (person, game) => {
+  const name = snackverse.gameNames?.[person.id]?.[game];
+  return name ? name + " (" + person.name + ")" : person.name;
+};
 const visits = Object.entries(snackverse.games).map(([id,name]) => {
   const inGame = list => list.filter(item => item.appearances.includes(id));
   const stops = inGame(snackverse.places).map(place => link("#"+place.id,place.name));
-  const guests = inGame(residents).map(person => link("#"+person.id,person.name));
+  const guests = inGame(residents).map(person => link("#"+person.id,visitName(person, id)));
   for (const [animal,games] of Object.entries(snackverse.animalAppearances)) {
-    if (games.includes(id)) guests.push(link(profileHref(animal),byId.get(animal).name));
+    if (games.includes(id)) guests.push(link(profileHref(animal),visitName(byId.get(animal), id)));
   }
-  return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${unfinished(id) ? " · In development" : ""}</summary>
-<p>${stops.join(" · ")}${id === "teeter-racers" ? ` · ${link("#teeter-guide", "Drivers and courses")}` : ""}</p>${guests.length ? `<p>${guests.join(" · ")}</p>` : ""}</details>`;
+  if (id === "teeter-racers") stops.push(link("#teeter-guide", "Drivers and courses"));
+  if (id === "brasshawk") stops.push(link("#harbour-views", "Beacon Coast from the air"));
+  if (id === "tiny-tracks") stops.push(link("#harbour-views", "Honey Harbour by rail"));
+  const app = unfinished(id) ? "" : link(gameRoute(id), "About " + name);
+  const preview = ["four-seats-left", "crumble-tumble"].includes(id);
+  return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${preview ? " · Preview" : unfinished(id) ? " · In development" : ""}</summary>
+${[stops.join(" · "), guests.join(" · ")].filter(Boolean).map(row => "<p>" + row + "</p>").join("")}${app}</details>`;
 }).join("\n");
 assert(snackverse.places.every(place => snackverse.worlds.some(world => world.id === place.world)));
 const worldGroups = snackverse.worlds.map(world => `<h3 id="world-${escape(world.id)}">${escape(world.name)}</h3><p>${escape(world.description)}</p>
@@ -356,13 +365,43 @@ const castleGuide = [
   return `<article class="cast-detail">${personPortrait(person)}<h3>${escape(area)}</h3>
 <p>${link("#" + id, person.name)}</p><p>${escape(tip)}</p></article>`;
 }).join("\n");
-const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
+// Keep aliases and landmarks tied to their original entry, even when the
+// label a player remembers is different from the one in the directory.
+const directory = [
+  ...Object.entries(snackverse.games).map(([id, name]) => ["Game", name, "#visit-" + id]),
+  ...snackverse.worlds.map(w => ["World", w.name, "#world-" + w.id]),
+  ...snackverse.places.map(p => ["Place", p.name, "#" + p.id, ...p.landmarks]),
+  ...[...residents, ...characters].map(c => ["Character", c.name,
+    byId.has(c.id) ? profileHref(c.id) : "#" + c.id,
+    ...new Set([...(c.aliases ?? []), ...(snackverse.alsoKnownAs[c.id] ?? []),
+      ...Object.values(snackverse.gameNames?.[c.id] ?? {})])])
+];
+const codexIntro = "Meet a baker at her counter, spot her on a delivery route and follow a familiar harbour from the railway to the sky.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#parking-guide", "Parking guide")}${button("#pinball-guide", "Peg Pop Pinball")}${button("#tracks-guide", "Tiny Tracks")}${button("#lilyhook-guide", "Lilyhook Bay")}${button("#teeter-guide", "Teeter Racers")}${button("#hamelot-guide", "Hamelot")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animal characters")}</div></section>
-<figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
+<div id="codex-search" hidden><label for="find-visit">Find a game, character, world or place</label>
+<input type="search" id="find-visit" placeholder="Try Captain Gull or Beacon Coast" autocomplete="off">
+<p role="status"></p><ul hidden></ul></div>
+<script type="application/json" id="codex-directory">${JSON.stringify(directory).replaceAll("<", "\u003c")}</script>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animals")}</div></section>
+<section class="cast-section" id="connections"><h2>A walk through Bakery Hills</h2>
+<p>Start at the ovens, cross the square or follow the road up to the windmill.</p>
+<div class="hill-map"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, from the ovens on the left to the windmill on the right" fetchpriority="high">
+<a href="#mabel-views" aria-label="Ovens, meet Mabel">1</a><a href="#bakery-hills" aria-label="Town square, explore Bakery Hills">2</a><a href="#visit-tabletop-hole" aria-label="Windmill, visit Tabletop Hole">3</a></div>
+<nav class="hill-key" aria-label="Bakery Hills map">${link("#mabel-views", "1 · Meet Mabel")}${link("#bakery-hills", "2 · Around town")}${link("#visit-tabletop-hole", "3 · Tabletop Hole")}</nav>
+<h3 id="mabel-views">Two portraits of ${link("#mabel-crumb", "Mabel Crumb")}</h3>
+<div class="codex-pair portraits">
+<figure><img src="/snackverse/crew/mabel-haul.webp" width="512" height="512" alt="Mabel winking in her baker’s hat" loading="lazy"><figcaption>${link("#visit-snack-haul","Snack Haul")}<br>Deliver to Mabel’s Bakery. Look for flour on her teal apron.</figcaption></figure>
+<figure><img src="/snackverse/crew/mabel-tabletop.webp" width="512" height="512" alt="Mabel with silver streaks in her hair and a cream apron" loading="lazy"><figcaption>${link("#visit-tabletop-hole","Tabletop Hole")}<br>Mabel hosts Breakfast Rush. Can you spot the flour on her sleeve?</figcaption></figure>
+</div>
+<h3 id="harbour-views">${link("#honey-harbour","Honey Harbour")} by rail and air</h3>
+<div class="codex-pair">
+<figure><img src="/apps/tiny-tracks/assets/honey-harbour.jpg" alt="Honey Harbour in Tiny Tracks" loading="lazy"><figcaption>${link("#visit-tiny-tracks","Tiny Tracks")}<br>Build a route across the harbour for a train carrying jars.</figcaption></figure>
+<figure><img src="/apps/brasshawk/assets/harbour.jpg" alt="A red plane flying past a lighthouse" loading="lazy"><figcaption>${link("#visit-brasshawk","Brasshawk Skies")}<br>Fly over Beacon Docks on Beacon Coast, part of the same harbour.</figcaption></figure>
+</div></section>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
-<p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
+<p>Open a game to meet its cast and explore its landmarks. Follow a name to find their other adventures.</p>
+<p>Guides · ${["parking","pinball","tracks","lilyhook","teeter","hamelot"].map((key,i) => link("#"+key+"-guide", ["Good Luck Parking","Peg Pop Pinball","Tiny Tracks","Lilyhook Bay","Teeter Racers","Hamelot"][i])).join(" · ")}</p>
 <div class="snackverse-places">${visits}</div></section>
 <section class="cast-section" id="places"><h2>Six worlds, one universe</h2>
 <p>Every place sits in one of six worlds. Characters have a home in one and can visit the others.</p>
@@ -410,7 +449,7 @@ ${humans.map(worldCharacter).join("\n")}
 <section class="cast-section" id="villains"><h2>Villains</h2><p>Some games need someone to stand up to.</p><ul>${villains.map(worldCharacter).join("\n")}</ul></section>
 <section class="cast-section" id="animals"><h2>Animal characters</h2>
 <p>${link("/characters/", "Browse the illustrated character profiles")} or ${link("/animals/", "learn about the real animals that inspired them")}.</p>
-<ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(worldAnimal).join("\n")}</ul></section>`);
+<ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(worldAnimal).join("\n")}</ul></section>`, '<link rel="stylesheet" href="/snackverse/guide.css"><script defer src="/snackverse/guide.js"></script>');
 const codexFile = "snackverse/index.html";
 const codexWithMetadata = codex.replace("<title>", `<link rel="canonical" href="https://www.snackpackuniverse.com/snackverse/">\n<meta name="description" content="${escape(codexIntro)}">\n<title>`);
 output(codexFile, withBreadcrumbs(codexWithMetadata, codexFile));

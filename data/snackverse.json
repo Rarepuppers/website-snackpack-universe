@@ -70,6 +70,7 @@
         "good-luck-parking",
         "snack-stacker",
         "peg-pop-pinball",
+        "crumble-tumble",
         "pantry-ramparts"
       ],
       "bio": "White chef’s hat, brown curls and a teal apron dusted with flour. Mabel bakes for the road crews, the lunchboxes and her own front counter.",
@@ -85,7 +86,8 @@
         "neat-pack",
         "good-luck-parking",
         "tiny-tracks",
-        "peg-pop-pinball"
+        "peg-pop-pinball",
+        "crumble-tumble"
       ],
       "bio": "Wide straw hat, blue dungarees and a milk churn close by. Dot sends milk from the dunes and keeps a full fridge at the farmhouse.",
       "kind": "human"
@@ -104,7 +106,8 @@
         "neat-pack",
         "good-luck-parking",
         "tiny-tracks",
-        "peg-pop-pinball"
+        "peg-pop-pinball",
+        "crumble-tumble"
       ],
       "bio": "Navy cap, blue coat and a curly honey-gold beard. The captain runs the quay and greets every boat.",
       "kind": "human"
@@ -118,7 +121,8 @@
         "snack-haul",
         "good-luck-parking",
         "oven-to-order",
-        "peg-pop-pinball"
+        "peg-pop-pinball",
+        "crumble-tumble"
       ],
       "bio": "Pink bobble hat, striped scarf and a mint cone in hand. Yolanda makes the ice cream and runs the parlour.",
       "kind": "human"
@@ -134,7 +138,8 @@
         "tabletop-hole",
         "whos-hiding",
         "good-luck-parking",
-        "peg-pop-pinball"
+        "peg-pop-pinball",
+        "crumble-tumble"
       ],
       "bio": "Red and white striped waistcoat, a big moustache and a popcorn box tucked in his hat band. Pete runs the diner and the popcorn cart.",
       "kind": "human"
@@ -146,7 +151,8 @@
       "place": "snackville",
       "appearances": [
         "whos-hiding",
-        "good-luck-parking"
+        "good-luck-parking",
+        "crumble-tumble"
       ],
       "kind": "human",
       "bio": "Pam knows every letterbox in Snackville by its squeak. She keeps a biscuit in her satchel for each dog on the round.",
@@ -162,7 +168,8 @@
         "snack-karts",
         "good-luck-parking",
         "oven-to-order",
-        "peg-pop-pinball"
+        "peg-pop-pinball",
+        "crumble-tumble"
       ],
       "bio": "Plum headscarf and cloak with a lit lantern at her side. Nora is a person, not an owl, and opens when everyone else shuts.",
       "kind": "human"
@@ -173,7 +180,8 @@
       "role": "Miller",
       "place": "bakery-hills",
       "appearances": [
-        "snack-haul"
+        "snack-haul",
+        "crumble-tumble"
       ],
       "bio": "Flat brown cap, white moustache and a sack of flour on his shoulder. He keeps the Bakery Hills mill turning.",
       "kind": "human"
@@ -207,7 +215,8 @@
       "place": "dairy-dunes",
       "appearances": [
         "snack-haul",
-        "oven-to-order"
+        "oven-to-order",
+        "crumble-tumble"
       ],
       "kind": "human",
       "bio": "Brie ages her cheese in the dunes and talks to it. The best wheels answer, she says."
@@ -231,7 +240,8 @@
       "role": "Drive-through food critic",
       "place": "chilli-ridge",
       "appearances": [
-        "oven-to-order"
+        "oven-to-order",
+        "crumble-tumble"
       ],
       "bio": "Round spectacles, a plum jacket and a lemon-peel pin. He writes down how a good crunch sounds.",
       "kind": "human"
@@ -243,7 +253,8 @@
       "place": "switchback-springs",
       "appearances": [
         "good-luck-parking",
-        "tiny-tracks"
+        "tiny-tracks",
+        "crumble-tumble"
       ],
       "bio": "Teal tram cap with a pair of cherries, brown curls and a teal coat with orange tabs.",
       "kind": "human"
@@ -256,7 +267,8 @@
       "appearances": [
         "good-luck-parking",
         "oven-to-order",
-        "tiny-tracks"
+        "tiny-tracks",
+        "crumble-tumble"
       ],
       "bio": "Cream and teal ferry cap, dark hair and a navy coat with orange tabs.",
       "kind": "human"
@@ -390,6 +402,30 @@
         "oven-to-order"
       ],
       "bio": "Hugo stops at Pete’s Popcorn Diner before opening night. His order is always cocoa crunch.",
+      "kind": "human"
+    },
+    {
+      "id": "nori-fold",
+      "name": "Nori Fold",
+      "role": "Kite maker",
+      "place": "great-oak-meadow",
+      "appearances": [
+        "scribble-parade"
+      ],
+      "bio": "Nori folds paper kites after school in Great Oak Meadow. A pocket holds a spare ribbon and a rice cracker for the ride home. Choose a pattern for the tail.",
+      "look": "Child with two looped braids, a wheelchair and a heart kite.",
+      "kind": "human"
+    },
+    {
+      "id": "roo-reed",
+      "name": "Roo Reed",
+      "role": "Schoolyard artist",
+      "place": "great-oak-meadow",
+      "appearances": [
+        "scribble-parade"
+      ],
+      "bio": "Roo waves from the school gate with a pencil case full of colours. After an apple snack, Roo draws a new sign for the classroom.",
+      "look": "Child with round glasses, short curls and a pencil case with a heart.",
       "kind": "human"
     },
     {
@@ -641,7 +677,8 @@
       "place": "woodland",
       "appearances": [
         "little-jar-worlds",
-        "good-luck-parking"
+        "good-luck-parking",
+        "scribble-parade"
       ],
       "kind": "animal",
       "bio": "Fern measures the day by how damp the moss is. So far, today is a good one."
@@ -807,6 +844,29 @@
       "villain": true
     },
     {
+      "id": "maple-stretch",
+      "name": "Maple Stretch",
+      "role": "Picnic decorator",
+      "place": "snack-village",
+      "appearances": [
+        "scribble-parade"
+      ],
+      "bio": "Look for a tall giraffe with a teal scarf and warm brown spots. Maple Stretch hangs the children’s drawings from the high branches above the picnic blanket.",
+      "kind": "animal"
+    },
+    {
+      "id": "purl-glider",
+      "name": "Purl",
+      "role": "Seesaw acrobat",
+      "place": "great-oak-meadow",
+      "appearances": [
+        "scribble-parade"
+      ],
+      "bio": "Purl carries a spool of thread to mend kite tails. Colour the picnic basket on the other end of the seesaw and guess how many pear slices are inside.",
+      "look": "A sugar glider with round ears, a crescent tail and a spool bag.",
+      "kind": "animal"
+    },
+    {
       "id": "licorice-centipede",
       "name": "Licorice Centipede",
       "role": "Picnic Blanket boss",
@@ -939,6 +999,72 @@
       "look": "Deep indigo with pale yellow lights."
     },
     {
+      "id": "sir-hamwich",
+      "name": "Sir Rowan",
+      "role": "Knight of the Round Cheese",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A golden hamster in sunflower armour with a purple plume. Sir Rowan was late for supper because he was looking for cheese. For once, being late helped.",
+      "kind": "animal"
+    },
+    {
+      "id": "brie-quickpaw",
+      "name": "Bryn Quickpaw",
+      "role": "Courier",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A silver hamster with a teal bow and a tiny satchel. Bryn knows every shortcut to Briar Hollow, but takes the long way past the cheese.",
+      "kind": "animal"
+    },
+    {
+      "id": "purl",
+      "name": "Madam Bobbin",
+      "role": "Spider seamstress",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A lilac spider with a red bow and turquoise yarn. She knits warm pockets for the supper spoons in Spider’s Den.",
+      "kind": "animal"
+    },
+    {
+      "id": "keeper-bumbles",
+      "name": "Keeper Bumbles",
+      "role": "Hive host",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A bee in a white baker’s hat with a little honey pot. Every tea guest at Belfry Hive gets ticket number one.",
+      "kind": "animal"
+    },
+    {
+      "id": "lady-gingervere",
+      "name": "Lady Maeve",
+      "role": "Archer",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A squirrel in a green cap with a red feather. Maeve can send an arrow past a whole row of spoons to hit the first foe in her path.",
+      "kind": "animal"
+    },
+    {
+      "id": "merlingue",
+      "name": "Oswin",
+      "role": "Wizard",
+      "place": "hamelot",
+      "appearances": [
+        "hamelot"
+      ],
+      "bio": "A mole in a blue, starry hat. With a tap of his wand Oswin trades places with a neighbour. His tea parties have no seating plan.",
+      "kind": "animal"
+    },
+    {
       "id": "lampwick-snail",
       "name": "Bramble the snail",
       "role": "Lampwick Lane visitor",
@@ -957,7 +1083,7 @@
       "appearances": [
         "lampwick-lane"
       ],
-      "bio": "Something with enormous wings. Came for the light. Stayed for the scarf.",
+      "bio": "Flannel peeks out from behind the Workshop clock after Bramble’s visit. Came for the light. Stayed for the scarf.",
       "kind": "animal"
     },
     {
@@ -1034,7 +1160,7 @@
       "appearances": [
         "lampwick-lane"
       ],
-      "bio": "A face with three eyes. One pretzel. She carried it by herself, and would like that noted.",
+      "bio": "A face with three eyes. One pretzel. She carried it by herself, and would like that noted. Follow the flour prints along the Bakery counter to her hiding place under the tea towel.",
       "kind": "animal"
     },
     {
@@ -1210,7 +1336,7 @@
       "appearances": [
         "lampwick-lane"
       ],
-      "bio": "A cloud with ears. Not a rabbit. Dust, with ambition.",
+      "bio": "A cloud with ears. Not a rabbit. Dust, with ambition. Fluff likes the bright side of the Attic workbench.",
       "kind": "animal"
     },
     {
@@ -1243,7 +1369,7 @@
       "appearances": [
         "lampwick-lane"
       ],
-      "bio": "A ghost with no neck. She has a neck. It is under all that.",
+      "bio": "A ghost with no neck. She has a neck. It is under all that. Hush naps behind a folding screen on the Attic workbench.",
       "kind": "animal"
     },
     {
@@ -1288,276 +1414,6 @@
         "lampwick-lane"
       ],
       "bio": "Two very small hills. The shadow was small. She is not.",
-      "kind": "animal"
-    },
-    {
-      "id": "poppy-pegg",
-      "name": "Poppy Pegg",
-      "role": "Friendly racer",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "Once a clothes peg, Poppy wears a little painted poppy on her hat. She gives the others room and waves at everyone, including the walls.",
-      "kind": "fantasy"
-    },
-    {
-      "id": "trudy-flinch",
-      "name": "Trudy Flinch",
-      "role": "Cautious racer",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A felt mouse in a striped jumper. Trudy only came to see what was under the lid. Her bubble car keeps well back from the edge.",
-      "kind": "fantasy"
-    },
-    {
-      "id": "brock-barrow",
-      "name": "Brock Barrow",
-      "role": "Pick-up driver",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "This cast-iron bulldog held a door open for eleven years. He drives a pick-up and would like both halves of the road.",
-      "kind": "fantasy"
-    },
-    {
-      "id": "melody-twirl",
-      "name": "Melody Twirl",
-      "role": "Stunt driver",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "Melody is a music-box dancer in a pink skirt. She counts the turns her ice-cream van makes in the air.",
-      "kind": "machine"
-    },
-    {
-      "id": "fergus-fare",
-      "name": "Fergus Fare",
-      "role": "Taxi driver",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A tin driver with a flat cap and a running meter. Fergus knows a shortcut to every room in the house.",
-      "kind": "machine"
-    },
-    {
-      "id": "bill-waddle",
-      "name": "Bill Waddle",
-      "role": "Beach buggy driver",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A yellow rubber duck in a striped swim ring. Bill left the bath to see the world. He still takes every bend as if he were floating.",
-      "kind": "fantasy"
-    },
-    {
-      "id": "olivia-skidmore",
-      "name": "Olivia Skidmore",
-      "role": "Drift racer",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A knitted doll with one loose thread. Olivia came undone on a bend once and enjoyed it. She has gone sideways ever since.",
-      "kind": "fantasy"
-    },
-    {
-      "id": "percy-hargreave",
-      "name": "Percy Hargreave",
-      "role": "Vintage racer",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "Percy wears goggles and irons his scarf. He won a race in 1931 and has brought it up every day since.",
-      "kind": "machine"
-    },
-    {
-      "id": "hattie-stack",
-      "name": "Hattie Stack",
-      "role": "Dump truck driver",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A stack of wooden rings with a round red cap. After years of being knocked over, Hattie parks her dump truck in the middle of the racing line.",
-      "kind": "fantasy"
-    },
-    {
-      "id": "pickle",
-      "name": "Pickle",
-      "role": "Wind-up racer",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A green tin frog with a brass key. Pippa fixed his spring. Mostly. Watch for the moment it winds down, then slip past.",
-      "kind": "machine"
-    },
-    {
-      "id": "jackdaw",
-      "name": "Jackdaw",
-      "role": "Brass Challenger",
-      "place": "honey-harbour",
-      "appearances": [
-        "brasshawk"
-      ],
-      "bio": "Jackdaw will leave a perfectly good dogfight for a handful of scrap. Watch for a straight dive over Greenlock River. Knock off the Magnet Scoop and the scrap is yours.",
-      "kind": "machine",
-      "villain": true
-    },
-    {
-      "id": "shrike",
-      "name": "Shrike",
-      "role": "Brass Challenger",
-      "place": "chilli-ridge",
-      "appearances": [
-        "brasshawk"
-      ],
-      "bio": "Over Hollowgate Dam, Shrike follows your every turn. When the purple plane holds still, move sideways. The Drill Beam fires straight down.",
-      "kind": "machine",
-      "villain": true
-    },
-    {
-      "id": "nightjar",
-      "name": "Nightjar",
-      "role": "Brass Challenger",
-      "place": "midnight-market",
-      "appearances": [
-        "brasshawk"
-      ],
-      "bio": "Nightjar hides in the smoke over Lampwick Canals. Two little lamps give the game away. Take the Smoke Screen off one wing to keep the teal plane in sight.",
-      "kind": "machine",
-      "villain": true
-    },
-    {
-      "id": "the-tin-duchess",
-      "name": "Duchess",
-      "role": "Coastal warship",
-      "place": "honey-harbour",
-      "appearances": [
-        "brasshawk"
-      ],
-      "bio": "Duchess patrols the water between Greenlock River and Ironkeel Yard. One deck gun scatters shots. The other lobs them over the water. Break both to reach the reactor.",
-      "kind": "machine",
-      "villain": true
-    },
-    {
-      "id": "the-crawler",
-      "name": "Crawler",
-      "role": "Mobile siege platform",
-      "place": "the-overwound-works",
-      "appearances": [
-        "brasshawk"
-      ],
-      "bio": "Crawler guards the foundry on two broad tracks. Under the armoured cover sits a missile launcher. When the guns come off, be ready to shoot down the missiles.",
-      "kind": "machine",
-      "villain": true
-    },
-    {
-      "id": "the-lantern-barge",
-      "name": "Nightglass",
-      "role": "Alien patrol ship",
-      "place": "midnight-market",
-      "appearances": [
-        "brasshawk"
-      ],
-      "bio": "Two bright emitters give Nightglass away as it glides above Midnight Market. Pilots at Northlight Station know to follow the dark lanes between its beams.",
-      "kind": "machine",
-      "villain": true
-    },
-    {
-      "id": "ruby-redline",
-      "name": "Ruby Redline",
-      "role": "Straightaway racer",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A die-cast robot with a silver stripe. Ruby was built to say one sentence. She says it so fast that nobody knows what it is.",
-      "kind": "machine"
-    },
-    {
-      "id": "roland-topple",
-      "name": "Roland Topple",
-      "role": "Daredevil racer",
-      "place": "pepperpot-house",
-      "appearances": [
-        "teeter-racers"
-      ],
-      "bio": "A round-bottomed toy with a purple cap. Roland always rocks back upright. He has never seen the point of keeping away from the edge.",
-      "kind": "fantasy"
-    },
-    {
-      "id": "sir-hamwich",
-      "name": "Sir Rowan",
-      "role": "Knight of the Round Cheese",
-      "place": "hamelot",
-      "appearances": [
-        "hamelot"
-      ],
-      "bio": "A golden hamster in sunflower armour with a purple plume. Sir Rowan was late for supper because he was looking for cheese. For once, being late helped.",
-      "kind": "animal"
-    },
-    {
-      "id": "brie-quickpaw",
-      "name": "Bryn Quickpaw",
-      "role": "Courier",
-      "place": "hamelot",
-      "appearances": [
-        "hamelot"
-      ],
-      "bio": "A silver hamster with a teal bow and a tiny satchel. Bryn knows every shortcut to Briar Hollow, but takes the long way past the cheese.",
-      "kind": "animal"
-    },
-    {
-      "id": "purl",
-      "name": "Madam Bobbin",
-      "role": "Spider seamstress",
-      "place": "hamelot",
-      "appearances": [
-        "hamelot"
-      ],
-      "bio": "A lilac spider with a red bow and turquoise yarn. She knits warm pockets for the supper spoons in Spider’s Den.",
-      "kind": "animal"
-    },
-    {
-      "id": "keeper-bumbles",
-      "name": "Keeper Bumbles",
-      "role": "Hive host",
-      "place": "hamelot",
-      "appearances": [
-        "hamelot"
-      ],
-      "bio": "A bee in a white baker’s hat with a little honey pot. Every tea guest at Belfry Hive gets ticket number one.",
-      "kind": "animal"
-    },
-    {
-      "id": "lady-gingervere",
-      "name": "Lady Maeve",
-      "role": "Archer",
-      "place": "hamelot",
-      "appearances": [
-        "hamelot"
-      ],
-      "bio": "A squirrel in a green cap with a red feather. Maeve can send an arrow past a whole row of spoons to hit the first foe in her path.",
-      "kind": "animal"
-    },
-    {
-      "id": "merlingue",
-      "name": "Oswin",
-      "role": "Wizard",
-      "place": "hamelot",
-      "appearances": [
-        "hamelot"
-      ],
-      "bio": "A mole in a blue, starry hat. With a tap of his wand Oswin trades places with a neighbour. His tea parties have no seating plan.",
       "kind": "animal"
     },
     {
@@ -1675,6 +1531,221 @@
       "bio": "A little mushroom in a lilac cap with pale spots. Look under the chair when the One Cheek knight comes home for supper.",
       "kind": "snack",
       "villain": true
+    },
+    {
+      "id": "penny-parsnip",
+      "name": "Penny Parsnip",
+      "role": "Root Window illustrator",
+      "place": "garden-world",
+      "appearances": [
+        "snackpack-13-garden-world"
+      ],
+      "bio": "A brown vole in a teal waistcoat with a pale parsnip pin. Penny carries a brass magnifying glass. When the wind blows the labels off her drawings, she asks visitors to look for tiny roots and buds.",
+      "kind": "animal"
+    },
+    {
+      "id": "poppy-pegg",
+      "name": "Poppy Pegg",
+      "role": "Friendly racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "Once a clothes peg, Poppy wears a little painted poppy on her hat. She gives the others room and waves at everyone, including the walls.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "trudy-flinch",
+      "name": "Trudy Flinch",
+      "role": "Cautious racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A felt mouse in a striped jumper. Trudy only came to see what was under the lid. Her bubble car keeps well back from the edge.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "brock-barrow",
+      "name": "Brock Barrow",
+      "role": "Pick-up driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "This cast-iron bulldog held a door open for eleven years. He drives a pick-up and would like both halves of the road.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "melody-twirl",
+      "name": "Melody Twirl",
+      "role": "Stunt driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "Melody is a music-box dancer in a pink skirt. She counts the turns her ice-cream van makes in the air.",
+      "kind": "machine"
+    },
+    {
+      "id": "fergus-fare",
+      "name": "Fergus Fare",
+      "role": "Taxi driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A tin driver with a flat cap and a running meter. Fergus knows a shortcut to every room in the house.",
+      "kind": "machine"
+    },
+    {
+      "id": "bill-waddle",
+      "name": "Bill Waddle",
+      "role": "Beach buggy driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A yellow rubber duck in a striped swim ring. Bill left the bath to see the world. He still takes every bend as if he were floating.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "olivia-skidmore",
+      "name": "Olivia Skidmore",
+      "role": "Drift racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A knitted doll with one loose thread. Olivia came undone on a bend once and enjoyed it. She has gone sideways ever since.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "percy-hargreave",
+      "name": "Percy Hargreave",
+      "role": "Vintage racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "Percy wears goggles and irons his scarf. He won a race in 1931 and has brought it up every day since.",
+      "kind": "machine"
+    },
+    {
+      "id": "hattie-stack",
+      "name": "Hattie Stack",
+      "role": "Dump truck driver",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A stack of wooden rings with a round red cap. After years of being knocked over, Hattie parks her dump truck in the middle of the racing line.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "pickle",
+      "name": "Pickle",
+      "role": "Wind-up racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A green tin frog with a brass key. Pippa fixed his spring. Mostly. Watch for the moment it winds down, then slip past.",
+      "kind": "machine"
+    },
+    {
+      "id": "ruby-redline",
+      "name": "Ruby Redline",
+      "role": "Straightaway racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A die-cast robot with a silver stripe. Ruby was built to say one sentence. She says it so fast that nobody knows what it is.",
+      "kind": "machine"
+    },
+    {
+      "id": "roland-topple",
+      "name": "Roland Topple",
+      "role": "Daredevil racer",
+      "place": "pepperpot-house",
+      "appearances": [
+        "teeter-racers"
+      ],
+      "bio": "A round-bottomed toy with a purple cap. Roland always rocks back upright. He has never seen the point of keeping away from the edge.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "jackdaw",
+      "name": "Jackdaw",
+      "role": "Brass Challenger",
+      "place": "honey-harbour",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Jackdaw will leave a perfectly good dogfight for a handful of scrap. Watch for a straight dive over Greenlock River. Knock off the Magnet Scoop and the scrap is yours.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "shrike",
+      "name": "Shrike",
+      "role": "Brass Challenger",
+      "place": "chilli-ridge",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Over Hollowgate Dam, Shrike follows your every turn. When the purple plane holds still, move sideways. The Drill Beam fires straight down.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "nightjar",
+      "name": "Nightjar",
+      "role": "Brass Challenger",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Nightjar hides in the smoke over Lampwick Canals. Two little lamps give the game away. Take the Smoke Screen off one wing to keep the teal plane in sight.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-tin-duchess",
+      "name": "Duchess",
+      "role": "Coastal warship",
+      "place": "honey-harbour",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Duchess patrols the water between Greenlock River and Ironkeel Yard. One deck gun scatters shots. The other lobs them over the water. Break both to reach the reactor.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-crawler",
+      "name": "Crawler",
+      "role": "Mobile siege platform",
+      "place": "the-overwound-works",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Crawler guards the foundry on two broad tracks. Under the armoured cover sits a missile launcher. When the guns come off, be ready to shoot down the missiles.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "the-lantern-barge",
+      "name": "Nightglass",
+      "role": "Alien patrol ship",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Two bright emitters give Nightglass away as it glides above Midnight Market. Pilots at Northlight Station know to follow the dark lanes between its beams.",
+      "kind": "machine",
+      "villain": true
     }
   ],
   "places": [
@@ -1710,7 +1781,8 @@
       "description": "The Great Oak grows books on its branches. Across the meadow the Snack-Tree grows popcorn.",
       "landmarks": [
         "Great Oak",
-        "Snack-Tree"
+        "Snack-Tree",
+        "Meadow School"
       ],
       "appearances": [
         "scribble-parade"
@@ -1780,6 +1852,7 @@
         "little-jar-worlds",
         "good-luck-parking",
         "peg-pop-pinball",
+        "crumble-tumble",
         "lampwick-lane",
         "tilted-brass"
       ],
@@ -1853,6 +1926,7 @@
         "snack-haul",
         "good-luck-parking",
         "oven-to-order",
+        "crumble-tumble",
         "four-seats-left"
       ],
       "world": "delivery-towns"
@@ -1931,6 +2005,7 @@
         "snack-karts",
         "good-luck-parking",
         "oven-to-order",
+        "crumble-tumble",
         "brasshawk"
       ],
       "world": "delivery-towns"
@@ -2278,6 +2353,63 @@
       "world": "real-world"
     },
     {
+      "id": "hamelot",
+      "name": "Hamelot",
+      "description": "Inside a book in Professor Hooten’s Great Library, a wish has left the castle stuck at supper. Start on the cellar steps and fill twelve seats in the Great Hall.",
+      "landmarks": [
+        "The Undercroft",
+        "Bell Market",
+        "The Hearth",
+        "Wishing Well",
+        "Crooked Alley",
+        "Narrow Bridge",
+        "Willowbrook",
+        "The Mouldwood",
+        "Briar Hollow",
+        "Spider’s Den",
+        "Belfry Hive",
+        "Kingsbridge",
+        "The Burnt Keep",
+        "The Great Hall"
+      ],
+      "appearances": [
+        "hamelot"
+      ],
+      "world": "storybook"
+    },
+    {
+      "id": "garden-world",
+      "name": "Garden World",
+      "description": "Follow a seed from the Veggie Bed to the greenhouse. Below the carrot tops, Penny keeps a window into the soil and a collection of drawings.",
+      "landmarks": [
+        "Flower Patch",
+        "Veggie Bed",
+        "Root Window",
+        "Bee Garden",
+        "Greenhouse lab",
+        "Cherry Blossom Festival",
+        "Fruit Orchard"
+      ],
+      "appearances": [
+        "snackpack-13-garden-world"
+      ],
+      "world": "storybook"
+    },
+    {
+      "id": "prehistoric-museum",
+      "name": "Prehistoric Pals Museum",
+      "description": "Booklava sets out clues at the discovery bench. Inspect a fossil, test an idea and choose the words for its exhibit label. Come back to see the labels you finished.",
+      "landmarks": [
+        "Discovery bench",
+        "Fossil Cabinet",
+        "Amber Archive"
+      ],
+      "appearances": [
+        "snackpack-11-prehistoric-pals"
+      ],
+      "world": "real-world"
+    },
+    {
       "id": "pepperpot-house",
       "name": "Pepperpot House",
       "description": "A tall, thin house on Maple Street. When the table is laid, the toys start their engines. A wooden spoon can bridge a sink and a mouse door can lead to the next lap.",
@@ -2324,45 +2456,6 @@
       "world": "delivery-towns"
     },
     {
-      "id": "hamelot",
-      "name": "Hamelot",
-      "description": "Inside a book in Professor Hooten’s Great Library, a wish has left the castle stuck at supper. Start on the cellar steps and fill twelve seats in the Great Hall.",
-      "landmarks": [
-        "The Undercroft",
-        "Bell Market",
-        "The Hearth",
-        "Wishing Well",
-        "Crooked Alley",
-        "Narrow Bridge",
-        "Willowbrook",
-        "The Mouldwood",
-        "Briar Hollow",
-        "Spider’s Den",
-        "Belfry Hive",
-        "Kingsbridge",
-        "The Burnt Keep",
-        "The Great Hall"
-      ],
-      "appearances": [
-        "hamelot"
-      ],
-      "world": "storybook"
-    },
-    {
-      "id": "prehistoric-museum",
-      "name": "Prehistoric Pals Museum",
-      "description": "Booklava sets out clues at the discovery bench. Inspect a fossil, test an idea and choose the words for its exhibit label. Come back to see the labels you finished.",
-      "landmarks": [
-        "Discovery bench",
-        "Fossil Cabinet",
-        "Amber Archive"
-      ],
-      "appearances": [
-        "snackpack-11-prehistoric-pals"
-      ],
-      "world": "real-world"
-    },
-    {
       "id": "juniper-drive",
       "name": "Juniper Drive",
       "description": "A little station wagon sets out from a row of model houses. The diner lights are still on beyond the bend.",
@@ -2400,15 +2493,18 @@
       "snack-karts",
       "scribble-parade",
       "snackpack-brain-games-vol-2",
+      "snackpack-13-garden-world",
       "snackpack-11-prehistoric-pals"
     ],
     "french-toast": [
-      "snack-karts"
+      "snack-karts",
+      "scribble-parade"
     ],
     "captain-beakon": [
       "snack-karts",
       "snackpack-brain-games",
       "snackpack-brain-games-vol-2",
+      "scribble-parade",
       "snackpack-11-prehistoric-pals"
     ],
     "octo-pop": [
@@ -2423,7 +2519,8 @@
       "snackpack-brain-games",
       "snackpack-brain-games-vol-2",
       "snackpack-brain-games-vol-3",
-      "scribble-parade"
+      "scribble-parade",
+      "snackpack-13-garden-world"
     ],
     "corgi-on-the-cob": [
       "snack-haul",
@@ -2433,6 +2530,7 @@
       "oven-to-order",
       "good-luck-parking",
       "scribble-parade",
+      "crumble-tumble",
       "pantry-ramparts",
       "snackpack-brain-games",
       "snackpack-11-prehistoric-pals"
@@ -2453,7 +2551,8 @@
       "good-luck-parking",
       "scribble-parade",
       "pantry-ramparts",
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "snackpack-13-garden-world"
     ],
     "booklava": [
       "snack-haul",
@@ -2461,6 +2560,7 @@
       "good-luck-parking",
       "oven-to-order",
       "snackpack-brain-games",
+      "snackpack-13-garden-world",
       "snackpack-11-prehistoric-pals"
     ],
     "ted-e-bear": [
@@ -2509,7 +2609,8 @@
       "snack-karts",
       "good-luck-parking",
       "scribble-parade",
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "snackpack-13-garden-world"
     ],
     "sub-zero": [
       "snack-haul",
@@ -2531,23 +2632,41 @@
       "snackpack-brain-games"
     ],
     "quill-berry": [
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "snackpack-13-garden-world"
     ],
     "bottle-nose": [
       "snackpack-brain-games"
     ],
     "luckybug": [
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "snackpack-13-garden-world"
     ],
     "candy-nut": [
       "snackpack-brain-games"
     ],
     "professor-hooten": [
       "snackpack-brain-games-vol-2",
+      "scribble-parade",
       "snackpack-11-prehistoric-pals"
     ],
     "polly-roger": [
       "snackpack-brain-games-vol-2"
+    ],
+    "vincent-van-mouse": [
+      "scribble-parade"
+    ],
+    "lionnaise": [
+      "scribble-parade"
+    ],
+    "jimmy-apple-core": [
+      "snackpack-13-garden-world"
+    ],
+    "flutter-butter": [
+      "snackpack-13-garden-world"
+    ],
+    "centi-peed": [
+      "snackpack-13-garden-world"
     ]
   },
   "alsoKnownAs": {
@@ -2601,32 +2720,32 @@
     "duncan-rusk": [
       "Duncan"
     ],
-    "the-toaster": [
-      "The Toaster"
-    ],
-    "the-kettle": [
-      "The Kettle"
-    ],
-    "the-grater": [
-      "The Grater"
-    ],
-    "the-mincer": [
-      "The Mincer"
-    ],
-    "the-lamplighter": [
-      "The Lamplighter"
-    ],
     "the-carousel": [
       "The Carousel"
-    ],
-    "the-tin-duchess": [
-      "The Tin Duchess"
     ],
     "the-crawler": [
       "The Crawler"
     ],
+    "the-grater": [
+      "The Grater"
+    ],
+    "the-kettle": [
+      "The Kettle"
+    ],
+    "the-lamplighter": [
+      "The Lamplighter"
+    ],
     "the-lantern-barge": [
       "The Lantern Barge"
+    ],
+    "the-mincer": [
+      "The Mincer"
+    ],
+    "the-tin-duchess": [
+      "The Tin Duchess"
+    ],
+    "the-toaster": [
+      "The Toaster"
     ]
   },
   "gameNames": {
@@ -2665,6 +2784,18 @@
     },
     "roland-topple": {
       "teeter-racers": "Roland"
+    },
+    "mabel-crumb": {
+      "crumble-tumble": "Mabel"
+    },
+    "night-owl-nora": {
+      "crumble-tumble": "Nora"
+    },
+    "yolanda-frost": {
+      "crumble-tumble": "Yolanda"
+    },
+    "corgi-on-the-cob": {
+      "crumble-tumble": "Corgi"
     }
   },
   "gamePaths": {
@@ -2672,15 +2803,15 @@
   },
   "inDevelopment": [
     "scribble-parade",
-    "lilyhook-bay",
-    "tiny-tracks",
     "peg-pop-pinball",
     "brasshawk",
-    "lampwick-lane",
-    "teeter-racers",
-    "tilted-brass",
+    "crumble-tumble",
     "hamelot",
+    "lampwick-lane",
+    "snackpack-13-garden-world",
     "snackpack-11-prehistoric-pals",
+    "tilted-brass",
+    "teeter-racers",
     "four-seats-left"
   ],
   "games": {
@@ -2705,11 +2836,13 @@
     "atlas-quest": "Atlas Quest",
     "pawsitivedose": "Pawsitive Dose",
     "brasshawk": "Brasshawk Skies",
-    "lampwick-lane": "Lampwick Lane",
-    "teeter-racers": "Teeter Racers",
-    "tilted-brass": "Tilted Brass",
+    "crumble-tumble": "Crumble Tumble",
     "hamelot": "Hamelot",
+    "lampwick-lane": "Lampwick Lane",
+    "snackpack-13-garden-world": "Garden World",
     "snackpack-11-prehistoric-pals": "Prehistoric Pals",
+    "tilted-brass": "Tilted Brass",
+    "teeter-racers": "Teeter Racers",
     "four-seats-left": "Four Seats Left"
   },
   "parkingTour": [
