@@ -2739,7 +2739,7 @@ $("export-shot").onclick = () => {
 
 // ---------- frame ----------
 let painted=false;
-const androidGarden=native && /Android/i.test(navigator.userAgent);
+const mobileGarden=phone || (native && /Android/i.test(navigator.userAgent));
 const pacing=native?gardenPacing(performance.now()):null;
 if(pacing){
   const wake=()=>pacing.wake(performance.now());
@@ -2754,7 +2754,7 @@ function frame(now) {
   // The letter has its own miniature. Avoid rendering a second, obscured
   // garden behind it or advancing ambient visitor timers while reading.
   if(suspended||document.hidden||(!$("veil").hidden&&$("sheet").dataset.kind==="post")){last=now;requestAnimationFrame(frame);return;}
-  if(!shelfView && pacing && !pacing.draw(now,!painted||pointers.size>0||!!mode||!!carry||!!replay||photo,!$("veil").hidden))
+  if(!shelfView && pacing && !pacing.draw(now,!painted||pointers.size>0||!!mode||!!carry||!!replay||photo,!$("veil").hidden,phone&&!stage.post&&!relaxing))
     return requestAnimationFrame(frame);
   const elapsed=Math.max(0,(now-last)/1000);
   const dt=Math.min(.05,elapsed); last=now;
@@ -2925,7 +2925,7 @@ function frame(now) {
     }
     if(grow)showRainNote();
   }
-  const still=androidGarden && saveState.reduced && !changed && !refreshWall &&
+  const still=mobileGarden && saveState.reduced && !changed && !refreshWall &&
     stage.moodT>=1 && !relaxing;
   const redraw=!pacing || pacing.paint(now,still);
   if(redraw)stage.render(still || pacing?.refreshShadow(now));
