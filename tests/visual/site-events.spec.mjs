@@ -260,3 +260,29 @@ test("Thirteen accepts a pasted invite but never follows a different host", { ta
   await input.press("Enter");
   await expect(page).toHaveURL(/\/play\/thirteen\/\?room=ABCDEF$/);
 });
+
+test.describe("Rummy 500 mobile rules", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    for (const [anchor, pile] of [["rules-and-scoring", "stock"], ["how-to-play", "discard"]]) {
+      test(`${anchor} returns to the table at ${width}px`, { tag: "@game-rummy-500" }, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await debugPage(page);
+        await page.goto("/play/rummy-500/#" + anchor);
+        const link = page.locator("#" + anchor + ' + a[href="#play"]');
+        await expect(link).toHaveText("Play Rummy 500");
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await link.tap();
+        await expect(page).toHaveURL(/#play$/);
+        for (const id of ["stock", "discard"]) {
+          await expect(page.locator("#rm-" + id)).toBeInViewport({ ratio: 1 });
+        }
+        const moves = async () => (await events(page)).filter(e => /\/(start|first-draw|first-placement)$/.test(e));
+        expect(await moves()).toEqual([]);
+        await page.locator("#rm-" + pile).tap();
+        await expect.poll(moves).toEqual(["/arcade/rummy-500/start", "/arcade/rummy-500/first-draw"]);
+      });
+    }
+  }
+});
