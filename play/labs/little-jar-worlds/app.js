@@ -1118,7 +1118,8 @@ function refreshTray() {
   for (const id of available()) {
     const b = document.createElement("button");
     b.className = "thing"; b.dataset.prop = id;
-    b.innerHTML = `<img alt="" src="${thumbs[id]}"><span>${PROPS[id].name}</span><small hidden></small>`;
+    // Free Build opens on Ground. Defer the hidden Things tray until it is visible.
+    b.innerHTML = `<img alt="" loading="lazy" decoding="async" src="${thumbs[id]}"><span>${PROPS[id].name}</span><small hidden></small>`;
     b.addEventListener("pointerdown", (e) => {
       sfx.unlock();
       e.preventDefault();
