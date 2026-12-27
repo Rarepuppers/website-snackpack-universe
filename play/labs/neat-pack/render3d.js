@@ -96,6 +96,22 @@ function ghostMaterial(kind) {
     polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
+// A single soft stamp per floor contact. Keep it in the container, outside
+// the pickable pieces. The texture and geometry are shared across puzzles.
+function contactMaterial() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const fade = ctx.createRadialGradient(32,32,0,32,32,32);
+  for (const [stop,alpha] of [[0,1],[.5,.92],[.73,.56],[.92,.09],[1,0]]) {
+    fade.addColorStop(stop,`rgba(255,255,255,${alpha})`);
+  }
+  ctx.fillStyle = fade;
+  ctx.fillRect(0,0,64,64);
+  return new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(canvas), color:'#582d18',
+    opacity:.34, transparent:true, depthWrite:false });
+}
+
 function footprint(cells) {
   const columns = new Map();
   for (const cell of cells) {
@@ -144,6 +160,9 @@ export class PackingView {
     this.ghostMaterials = Object.fromEntries(Object.keys(ghostColors).map((kind) => [kind, ghostMaterial(kind)]));
     this.ghostPlane = new THREE.PlaneGeometry(.91,.91);
     this.ghostPlane.rotateX(-Math.PI/2);
+    this.contactPlane = new THREE.PlaneGeometry(1.16,1.16).rotateX(-Math.PI/2);
+    this.contactMaterial = contactMaterial();
+    this.contactMatrix = new THREE.Matrix4();
     this.cube = new THREE.BoxGeometry(1,1,1);
     this.tabletop = tabletop();
     this.paint = new Map();
@@ -232,6 +251,12 @@ export class PackingView {
     this.placed.position.set(0,0,0);
     this.lid.position.set(0,0,0);
     const [w,d] = state.size;
+    this.contacts = new THREE.InstancedMesh(this.contactPlane,this.contactMaterial,w*d);
+    this.contacts.count = 0;
+    this.contacts.frustumCulled = false;
+    this.contacts.renderOrder = -1;
+    this.batches.push(this.contacts);
+    this.containerVisual.add(this.contacts);
     // Cap only the 3D buffer. The tray, type and touch coordinates stay in CSS pixels.
     const cap = this.lowMemory || w*d >= 36 ? 1.5 : 2;
     const ratio = Math.min(cap, devicePixelRatio || 1);
@@ -348,24 +373,32 @@ export class PackingView {
     const specs = [];
     const cutouts = new Set(blocked.map(([x,z]) => `${x},${z}`));
     const hasFloor = (x,z) => x >= 0 && x < width && z >= 0 && z < depth && !cutouts.has(`${x},${z}`);
-    const lid = new THREE.Group();
     const lidColor = this.theme?.vertexColors.remap['#BE5D52'] ?? '#be5d52';
+    const lid = new THREE.InstancedMesh(this.cube,this.material(lidColor),width*depth);
+    lid.count = 0;
+    this.batches.push(lid);
+    const tile = new THREE.Matrix4().makeScale(1,.16,1);
     const edges = [
-      { dx:0,dz:-1,at:[0,0],angle:0,size:[1,.49,.08] },
-      { dx:1,dz:0,at:[1,0],angle:-Math.PI/2,size:[.08,.49,1] },
-      { dx:0,dz:1,at:[1,1],angle:Math.PI,size:[1,.49,.08] },
-      { dx:-1,dz:0,at:[0,1],angle:Math.PI/2,size:[.08,.49,1] },
+      { dx:0,dz:-1,at:[0,0],angle:0 },
+      { dx:1,dz:0,at:[1,0],angle:-Math.PI/2 },
+      { dx:0,dz:1,at:[1,1],angle:Math.PI },
+      { dx:-1,dz:0,at:[0,1],angle:Math.PI/2 },
     ];
     for (let z=0;z<depth;z++) {
       for (let x=0;x<width;x++) {
         if (!hasFloor(x,z)) continue;
         const floor = this.box(this.containerVisual,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
         specs.push({file:kit.floor,at:[x,0,z],angle:0,scaleY:1,fallback:floor});
-        this.box(lid,[x+.5,.08,z+.5],[1,.16,1],lidColor);
-        for (const { dx,dz,at,angle,size } of edges) {
+        lid.setMatrixAt(lid.count++,tile.setPosition(x+.5,.08,z+.5));
+        for (const { dx,dz,at,angle } of edges) {
           if (hasFloor(x+dx,z+dz)) continue;
-          const wall = this.box(this.rim,[x+.5+.5*dx,.245,z+.5+.5*dz],size,'#c3996b');
-          specs.push({file:kit.wall,at:[x+at[0],0,z+at[1]],angle,scaleY:.49,fallback:wall,rim:true});
+          // Follow the boundary with the filled cell on our right. A turn
+          // can be convex (+1), straight or an inside corner (-1).
+          const join = sign => {
+            const a = x-sign*dz, b = z+sign*dx;
+            return !hasFloor(a,b) ? 1 : hasFloor(a+dx,b+dz) ? -1 : 0;
+          };
+          specs.push({at:[x+at[0],0,z+at[1]],angle,rim:true,joins:[join(-1),join(1)]});
         }
       }
     }
@@ -405,13 +438,13 @@ export class PackingView {
     const aspect = width / height;
     const flat = this.state.level.collection==='big' || this.state.level.id==='learn-12';
     const [across,down]=this.turn%2 ? [d,w] : [w,d];
-    const half = flat ? Math.max((across+.65)/aspect,down+1.8)/2 : Math.max((w+d)*.43/aspect, (w+d)*.34 + .36*h);
+    const half = flat ? Math.max((across+.65)/aspect,down+1.1)/2 : Math.max((w+d)*.43/aspect, (w+d)*.34 + .36*h);
     const target = new THREE.Vector3(w/2, (h-1)*.20+.16, d/2);
     const offset = (flat ? new THREE.Vector3(0,15,2.6) : new THREE.Vector3(5.4,11.2,5.9))
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.turn * Math.PI/2);
     if (flat) {
       const limitX=Math.max(0,(across+.65)/2-half*aspect/this.camera.zoom);
-      const limitY=Math.max(0,(down+1.8)/2-half/this.camera.zoom);
+      const limitY=Math.max(0,(down+1.1)/2-half/this.camera.zoom);
       this.shift.x=THREE.MathUtils.clamp(this.shift.x,-limitX,limitX);
       this.shift.y=THREE.MathUtils.clamp(this.shift.y,-limitY,limitY);
       target.add(new THREE.Vector3(this.shift.x,0,this.shift.y)
@@ -501,6 +534,8 @@ export class PackingView {
 
   measureColumns() {
     this.columnHeights = new Map();
+    this.contacts.count = 0;
+    const floorY = this.state.level.collection==='away' && this.lining ? .03 : .006;
     const markColumns = (cells, visualHeight = 1) => {
       for (const [x,z,y] of cells) {
         const key = `${x},${z}`;
@@ -510,8 +545,15 @@ export class PackingView {
     if (!this.state.level.container.clipped) markColumns(this.state.blocked);
     for (const [id, placement] of this.state.placements) {
       const { prop } = this.state.items[id];
-      if (id !== this.moving) markColumns(placement.cells,this.manifest.models?.[prop]?.modelHeight);
+      if (id === this.moving) continue;
+      markColumns(placement.cells,this.manifest.models?.[prop]?.modelHeight);
+      for (const [x,z,y] of placement.cells) {
+        if (y===0) this.contacts.setMatrixAt(this.contacts.count++,
+          this.contactMatrix.makeTranslation(x+.53,floorY,z+.52));
+      }
     }
+    this.contacts.visible = this.contacts.count>0;
+    if (this.contacts.visible) this.contacts.instanceMatrix.needsUpdate = true;
     this.aimHeights = [...new Set([...this.columnHeights.values(),0])].sort((a,b) => b-a);
   }
 
@@ -633,7 +675,7 @@ export class PackingView {
     this.lidAsset.then((asset) => {
       if (holder.parent !== this.lid) return;
       if (!asset) { settled(); return; }
-      const lid = asset.clone();
+      const lid = clipped ? asset : asset.clone();
       if (!clipped) lid.scale.set(w+.16,1,d+.16);
       holder.add(lid);
       const start = performance.now();
@@ -692,6 +734,24 @@ export class PackingView {
   draw() {
     this.dirty = true;
     this.scheduleFrame();
+  }
+
+  preparePlacement() {
+    // On the first touch some mobile GPUs still link the transparent
+    // program even after compile(). Render one tile beyond the far plane
+    // while the home menu covers the board. Reuse it on the first drag.
+    if (!this.state || this.previewTiles.length || this.pending) return;
+    const tile = new THREE.Mesh(this.ghostPlane,this.ghostMaterials.fit);
+    tile.position.y = -2*this.camera.far;
+    tile.frustumCulled = false;
+    this.scene.add(tile);
+    try {
+      this.webgl.render(this.scene,this.camera);
+    } finally {
+      tile.removeFromParent();
+      tile.frustumCulled = true;
+    }
+    this.previewTiles.push(tile);
   }
 
   scheduleFrame() {

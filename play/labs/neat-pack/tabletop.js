@@ -51,11 +51,33 @@ export function tabletop() {
       colors.push(...tint.set(color).toArray());
     }
     function quad(a,b,c,d) { indices.push(a,b,c,a,c,d); }
-    if (!container.clipped && !container.zones) {
-      // Sweep the pilot's moulding around the actual floor dimensions.
-      const profile=[[0,-.06,dark],[0,.4,base],[.018,.455,lip],[.04,.47,lip],
-        [.07,.47,gold],[.095,.46,lip],[.12,.43,base],[.12,.15,base],
-        [.12,.136,gold],[.12,.11,gold],[.12,.097,dark],[.11,-.046,dark],[.075,-.075,dark]];
+    // The same rolled edge runs around rectangles, notches and cutouts.
+    const profile=[[0,-.06,dark],[0,.4,base],[.018,.455,lip],[.04,.47,lip],
+      [.07,.47,gold],[.095,.46,lip],[.12,.43,base],[.12,.15,base],
+      [.12,.136,gold],[.12,.11,gold],[.12,.097,dark],[.11,-.046,dark],[.075,-.075,dark]];
+    if (container.clipped) {
+      // Each edge owns its ending arc. Trim the next edge by the same
+      // radius, leaving a continuous lip even around holes like a mug handle.
+      const radius=.17, steps=4;
+      for (const {at:[x,,z],angle,joins} of specs) {
+        if (!joins) continue;
+        const [start,end]=joins;
+        const c=Math.cos(angle),s=Math.sin(angle);
+        const path=[[start?radius:0,0,0,1],[end?1-radius:1,0,0,1]];
+        if (end) for (let k=1;k<=steps;k++) {
+          const a=k*Math.PI/(2*steps), u=Math.sin(a),v=Math.cos(a);
+          path.push([1-radius+radius*u,end*radius*(v-1),end*u,v]);
+        }
+        for (const [i,[out,y,color]] of profile.entries()) {
+          for (const [j,[along,across,nx,nz]] of path.entries()) {
+            const t=along+out*nx, b=across+out*nz;
+            vertex(x+c*t-s*b,y,z-s*t-c*b,color);
+            const p=pos.length/3-1;
+            if (i && j) quad(p-path.length-1,p-path.length,p,p-1);
+          }
+        }
+      }
+    } else if (!container.zones) {
       const radius=.13, steps=6, stride=4*(steps+1);
       for(const [i,[out,y,color]] of profile.entries()) {
         for(let j=0;j<stride;j++) {
@@ -75,7 +97,7 @@ export function tabletop() {
         for(const x of [-1,1]) block(w/2+x*(width/2-.07),d+.28,.05,.025,.16,.047,'#915122');
       }
     } else {
-      // Follow every exposed edge, including the re-entrant corners of cutouts.
+      // Separately coloured crate bays retain their own walls.
       for(const {at:[x,,z],angle,rim:edge,fallback} of specs) {
         if(!edge||!fallback) continue;
         const c=Math.cos(angle),s=Math.sin(angle);
@@ -207,9 +229,23 @@ export function backdrop(state,camera,w,h,compact,theme) {
       for(let x=0;x<cols;x++) for(let z=0;z<rows;z++) {
         if(!state.blocked.some(([a,b])=>a===x&&b===z)) path([[x,z],[x+1,z],[x+1,z+1],[x,z+1]]);
       }
-    } else path(outline);
-    shade(9);
-    ctx.fillStyle='#45281793';
+    } else {
+      // Tuck the contact edge underneath the moulding. A square outline
+      // protrudes at all four corners when the box sits at an angle.
+      const inset=.13, radius=.19;
+      for (let corner=0;corner<4;corner++) {
+        const cx=corner===0||corner===3 ? cols-inset : inset;
+        const cz=corner<2 ? rows-inset : inset;
+        for (let i=0;i<=4;i++) {
+          const angle=(corner+i/4)*Math.PI/2;
+          ctx[!corner&&!i?'moveTo':'lineTo'](...point(cx+radius*Math.cos(angle),-.08,cz+radius*Math.sin(angle)));
+        }
+      }
+      ctx.closePath();
+    }
+    shade(12);
+    ctx.shadowColor='#42221394';
+    ctx.fillStyle='#512a1ab5';
     ctx.fill();
     shade(0);
   }

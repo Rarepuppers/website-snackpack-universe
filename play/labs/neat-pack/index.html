@@ -19,7 +19,7 @@
 <body>
   <main class="game">
     <header class="head">
-      <button id="drag-turn" type="button" hidden aria-label="Turn piece clockwise">
+      <button id="drag-turn" type="button" hidden aria-label="Turn piece clockwise" title="Turn piece clockwise 90°">
         <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg><span>Turn</span>
       </button>
       <div>
@@ -94,7 +94,7 @@
       </div>
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
-      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Choose Move packed piece to select an item already in the box. Use the arrow keys or Cell controls to aim, Enter or Place to confirm and Escape to cancel.</p>
+      <p id="board-help" class="sr-only">Tap a tray piece and then the board to place it. Choose Move to select a packed piece. Use Aim or the arrow keys to move by cell, Enter or Place to confirm and Escape to cancel. Turn rotates your piece. Swivel changes the view.</p>
       <button id="keepsake" class="keepsake" type="button" aria-label="Inspect the keepsake" hidden></button>
       <ul id="bays" class="bays" aria-label="Destination crates" hidden></ul>
       <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
@@ -127,7 +127,7 @@
           <span id="piece-grid" class="piece-grid" aria-hidden="true"></span>
           <span class="piece-copy"><strong id="piece-name">Choose a piece</strong><small id="piece-pose"></small></span>
         </div>
-        <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
+        <button type="button" id="turn" aria-label="Turn piece counterclockwise" title="Turn piece counterclockwise 90°"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 0 5M4 4v6h6"/></svg>Turn</button>
         <button type="button" id="tip-item" aria-pressed="false" aria-describedby="piece-pose" hidden><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
         <button type="button" id="place" disabled>Place</button>
       </div>
@@ -135,7 +135,7 @@
         <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
         <button type="button" id="hint"><img src="./assets/webp/ui/hint.webp" alt="">Hint</button>
         <button type="button" id="peek" aria-pressed="false" aria-description="Tap to toggle the layer view. Hold for a momentary peek." hidden><img src="./assets/webp/ui/eye.webp" alt="">Peek</button>
-        <button type="button" id="swivel" title="Rotate view 90°"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
+        <button type="button" id="swivel" aria-label="Swivel view 90 degrees" title="Swivel the view 90°"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
         <button type="button" id="move-packed" aria-haspopup="dialog" aria-label="Move packed piece" hidden>Move</button>
         <button type="button" id="return-to-tray" hidden>Return to tray</button>
       </div>
@@ -148,7 +148,7 @@
         </div>
         <div class="tray-status"><span id="remaining"></span>
           <details id="cell-controls" class="cell-controls" hidden>
-            <summary aria-label="Cell controls">Aim<span> by cell</span></summary>
+            <summary aria-label="Aim by cell">Aim<span> by cell</span></summary>
             <div role="group" aria-label="Aim the selected piece">
               <span id="aim-position" class="sr-only" aria-live="polite"></span>
               <button type="button" data-step="-1,0" aria-label="Aim left">←</button>
@@ -368,10 +368,11 @@
       <button id="start-stacking" class="primary" type="button">Practise stacking</button>
     </section>
     <ul>
-      <li>Pick a tray piece, then tap the box or use Cell controls and Place.</li>
+      <li>Pick a tray piece. The dot in its shape preview marks where to tap. You can also use Aim and Place.</li>
+      <li>Turn below the box rotates the piece left. Swivel rotates your view. Tip lays a piece on its side when allowed.</li>
       <li>Drag an exposed packed piece to a new spot, even while a tray piece is selected.</li>
-      <li>For tap-only moves, choose Move and pick a packed piece, then tap its new spot or use Cell controls and Place. With an empty hand, you can also tap the packed piece directly.</li>
-      <li>Drag through the top-left Turn arrow for a clockwise quarter turn. Leave and re-enter to turn again. You can also tap Turn or Tip and check the shape preview. Undo reverses your last move.</li>
+      <li>Tap Move and pick a packed piece, then tap its new spot or use Aim and Place. With an empty hand, you can tap the packed piece directly. Undo reverses your last move.</li>
+      <li>Drag through the top-left Turn arrow to rotate right. Leave and re-enter to turn again. On Big Table you can tap this arrow too.</li>
       <li>Tap Peek to toggle the layer view. Hold it for a quick look.</li>
       <li>Hint gives a clue. Show move marks the exact spot or piece.</li>
     </ul>

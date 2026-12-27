@@ -29,7 +29,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .head { position:relative; }
 .head #drag-turn { position:absolute; left:calc(var(--safe-left) + 10px); top:calc(var(--safe-top) + 2px); }
 .head #drag-turn:not([hidden]) + div { visibility:hidden; }
-#drag-turn svg, #scale-board svg { fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+#turn svg, #drag-turn svg, #scale-board svg { fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
 .head h1 { margin: 0; font: 700 clamp(26px, 6vw, 39px)/1.06 var(--np-font-heading); letter-spacing: -.03em; }
 .series { margin: 0 0 4px; font-size: 12px; font-weight: 750; color: var(--np-muted); }
 .host {
@@ -89,7 +89,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .piece-grid .occupied { background: var(--np-fit); border: 1px solid var(--np-fit); }
 .piece-grid .raised { background: repeating-linear-gradient(45deg,var(--np-fit),var(--np-fit) 1px,var(--np-paper) 1px,var(--np-paper) 2px); }
 .piece-grid .anchor::after {
-  content: ''; position: absolute; inset: 2px; border-radius: 50%;
+  content: ''; position: absolute; inset: 1px; border-radius: 50%;
   background: var(--np-paper); border: 1px solid var(--np-ink);
 }
 .piece-copy { min-width: 0; line-height: 1.15; }
@@ -294,6 +294,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 #full-game, #finale-offer { margin-top:6px; }
 
 .cell-controls { position: relative; }
+.cell-controls:not([open]) > div { display:none; }
 .cell-controls summary { cursor: pointer; font-size: 11px; line-height: 18px; }
 .cell-controls > div {
   position: absolute; bottom: calc(100% + 5px); right: 0; z-index: 4;
@@ -304,7 +305,8 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 @media (max-width:430px) {
   .tray-head { position:relative; }
   .cell-controls { position:static; }
-  .cell-controls > div { right:50%; transform:translateX(50%); }
+  .cell-controls > div { left:0; right:0; bottom:calc(100% - 2px); padding:1px 0; }
+  .cell-controls button { flex:1; }
   .cell-controls summary { display:list-item; line-height:32px; }
   .tray-status #cancel { min-height:32px; }
 }
@@ -475,7 +477,17 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
   font-weight:750; box-shadow:0 2px 0 #b487595c;
 }
 #pan-mode[aria-pressed=true] { background:var(--np-fit-fill); }
-.board-wrap:has(#camera-bar:not([hidden])) #board { top:50px; height:calc(100% - 50px); }
+/* Keep the last row clear even after Swivel puts a long edge upright.
+   Reserve the space before the first drag so a two-line message cannot
+   move the board out from under a finger. */
+.board-wrap { --status-space:0px; --camera-space:0px; }
+.large-text .board-wrap { --status-space:31px; }
+.board-wrap:has(#camera-bar:not([hidden])) { --camera-space:50px; --status-space:30px; }
+.large-text .board-wrap:has(#camera-bar:not([hidden])) { --status-space:40px; }
+.board-wrap #board { top:var(--camera-space); height:calc(100% - var(--camera-space) - var(--status-space)); }
+.board-wrap:has(#camera-bar:not([hidden])) .feedback,.large-text .board-wrap .feedback {
+  bottom:3px; padding-block:2px; line-height:1.14;
+}
 .tray button[data-copies] { position:relative; }
 .tray button[data-copies]:not([data-copies="1"])::after {
   content:attr(data-copies); position:absolute; top:2px; right:2px;
@@ -495,7 +507,7 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
 .game { grid-template-columns:minmax(0,1fr); }
 @media (max-width: 420px) {
   .piece-tools button { min-width:48px; padding-inline:4px; }
-  .piece-tools:has(#tip-item:not([hidden])) img { display:none; }
+  .piece-tools:has(#tip-item:not([hidden])) :is(img,#turn svg) { display:none; }
   .piece-preview { gap:4px; padding-inline:4px; }
   .toolbar:has(#peek:not([hidden])) img { display:none; }
   .tray-status { gap:3px; }
@@ -564,9 +576,7 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
   .game .toolbar button { min-height:37px; }
 }
 @media(max-height:740px) {
-  /* Reserve a line for feedback so the bottom row remains a clear target. */
-  .board-wrap #board { height:calc(100% - 26px); }
-  .board-wrap:has(#camera-bar:not([hidden])) #board { height:calc(100% - 76px); }
+  .board-wrap { --status-space:26px; }
   .board-wrap .feedback { bottom:2px; line-height:1.14; }
 }
 @media(max-width:430px) {

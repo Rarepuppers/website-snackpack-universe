@@ -39,9 +39,9 @@ function layoutKey(game) {
   for (const flipX of [false,true]) for (const flipZ of [false,true])
     for (const swap of w===d ? [false,true] : [false]) {
       const pieces = [...game.placements].map(([id,p])=>{
-        const cells = p.cells.map(([x,z])=>{
+        const cells = p.cells.map(([x,z,y])=>{
           const a=flipX?w-1-x:x, b=flipZ?d-1-z:z;
-          return swap ? a*w+b : b*w+a;
+          return y*w*d+(swap ? a*w+b : b*w+a);
         });
         return game.items[id].prop+':'+cells.sort((a,b)=>a-b).join(',');
       });
@@ -80,9 +80,23 @@ const reports = [...boards,...alternateRequests].map(board=>{
     report.clear = complete(g);
     report.threeStars = score(g).stars===3;
     assert.ok(report.threeStars);
-    if (board.secondSolution) {
+    let second = board.secondSolution;
+    if (board.collection==='cafe' || board.original || ['w2-19','w2-20','w2-23'].includes(id)) {
+      // Separate destination-only search from the playable witness above.
+      report.search = [1,3].map(minStars=>{
+        const {solutions,nodes,timedOut} = solve(createGame(board,props),{minStars,maxNodes:24000});
+        // Both specials start with loose pieces. Independently replay the
+        // solver's full stack as a second route without shipping its answer.
+        if (board.special && minStars===3) {
+          assert.ok(!board.inbound && solutions.length);
+          second = solutions[0];
+        }
+        return {minStars,nodes,status:solutions.length?'verified':timedOut?'budget exceeded':'exhausted without solution'};
+      });
+    }
+    if (second) {
       const alt = createGame(board,props);
-      report.secondWitness = board.secondSolution.map(move=>({...move,action:'place'}));
+      report.secondWitness = second.map(move=>({...move,action:'place'}));
       for (const step of report.secondWitness) {
         checkStep(alt,step);
         assert.ok(apply(alt,step));
@@ -91,7 +105,7 @@ const reports = [...boards,...alternateRequests].map(board=>{
         const resumed=restoreBoard(board,props,save.boards[id]);
         assert.deepEqual([...resumed.placements],[...alt.placements]);
         assert.ok(undo(resumed) && apply(resumed,step));
-        if (!complete(resumed)) {
+        if (board.secondSolution && !complete(resumed)) {
           const hint=hintAction(resumed);
           assert.equal(hint.action,'place');
           assert.ok(apply(resumed,hint));
@@ -102,13 +116,6 @@ const reports = [...boards,...alternateRequests].map(board=>{
       report.uniqueness='multiple verified';
     }
     report.status='verified';
-    if (board.collection==='cafe' || board.original || ['w2-19','w2-20','w2-23'].includes(id)) {
-      // Separate destination-only search from the playable witness above.
-      report.search = [1,3].map(minStars=>{
-        const {solutions,nodes,timedOut} = solve(createGame(board,props),{minStars,maxNodes:24000});
-        return {minStars,nodes,status:solutions.length?'verified':timedOut?'budget exceeded':'exhausted without solution'};
-      });
-    }
   } catch (error) {
     report.status = error.message==='budget exceeded' ? error.message : 'invalid route';
     report.failureStep = report.witness.length+1;

@@ -46,7 +46,7 @@ const stackingLesson = {
 };
 const lessonBase = [['drop',0,0,0,0]];
 const trayPrompt = 'Tap or drag a tray piece.';
-const boardPrompt = 'Tap or drag a packed piece to move it.';
+const boardPrompt = 'Tap or drag a piece to move it.';
 const placementPrompt = 'Tap the box to place.';
 const repositionPrompt = 'Tap a new spot or use Place.';
 const bananaTurnPrompt = 'Tap Turn to fit the banana along the long gap.';
@@ -302,6 +302,9 @@ async function start() {
     }
     const facing = (rotation - view.turn + 4) % 4;
     const { size:[width,depth,height], cells } = orient(entry.item,facing,tipped);
+    // Tap and drag both use the box's (0,0) corner of the piece. The
+    // miniature turns with the camera, so its marker must follow that corner.
+    const [anchorX,anchorZ] = [[0,0],[width-1,0],[width-1,depth-1],[0,depth-1]][view.turn];
     const upright = entry.item.tags.includes('upright') && state.level.world > 1;
     const tilt = upright ? 'Upright only · ' : tipped ? 'Tipped · ' : '';
     const heightLabel = `${tilt}${height} ${height === 1 ? 'layer' : 'layers'} high`;
@@ -318,7 +321,7 @@ async function start() {
         const column = cells.filter(([a,b]) => a === x && b === z);
         square.classList.toggle('occupied',column.length > 0);
         square.classList.toggle('raised',column.some(([, ,y]) => y > 0));
-        square.classList.toggle('anchor',x === 0 && z === 0);
+        square.classList.toggle('anchor',x === anchorX && z === anchorZ);
         squares.push(square);
       }
     }
@@ -494,13 +497,16 @@ async function start() {
     optionAt(index).textContent = levelLabel(levels[index]);
   }
 
-  function levelLabel(level) {
+  function levelLabel(level, inList = false) {
     const best = (level.date ? save.daily[level.date] : save.stars[level.id]) ?? 0;
     const detail = level.date ?? (lunchboxClub.includes(level) && level.container.size[2]>1 ? '2 layers' : '');
     const current = level===levels[index];
     const title = level.n && !level.date ? level.n+'. '+level.title : level.title;
     const status = best ? '✓ '+best+'★' : save.boards[level.id]?.length ? 'In progress' :
       current || level.freePack || level.date || !allowed(level) ? '' : 'New';
+    // The native picker marks its selection. Leave room for the actual title
+    // in the narrow footer and retain the explicit marker in collection lists.
+    if (current && !inList) return [title,detail,best && status].filter(Boolean).join(' · ');
     return [title,current && '◆ Current',detail,status,!allowed(level) && '🔒 Full Game'].filter(Boolean).join(' · ');
   }
 
@@ -777,7 +783,7 @@ async function start() {
         }
         button.append(label,status);
       } else {
-        button.textContent = levelLabel(level) + requests;
+        button.textContent = levelLabel(level,true) + requests;
       }
       item.append(button);
       return item;
@@ -971,17 +977,21 @@ async function start() {
     `${itemName(group[0]).toLowerCase()} and ${itemName(group[1]).toLowerCase()}`;
 
   const shortScreen = matchMedia('(max-height: 680px)');
+  const tinyScreen = matchMedia('(max-height: 600px)');
   const host = document.querySelector('.host');
   const quickTools = document.querySelector('.settings-actions');
   const goalsButton = byId('show-goals');
   function placeGoals() {
+    const keepTip = firstSessionTips[state.level.id] || state.level.id==='w2-01' || state.level.collection==='learn';
     const tight = shortScreen.matches && !goalsButton.hidden &&
-      (!byId('camera-bar').hidden || !ui['learn-stacking'].hidden || !ui.dispatch.hidden);
+      (!byId('camera-bar').hidden || !ui['learn-stacking'].hidden || !ui.dispatch.hidden ||
+       (!keepTip && (tinyScreen.matches || (!ui.peek.hidden && state.level.world>1))));
     if (tight && goalsButton.parentElement===host) quickTools.before(goalsButton);
     else if (!tight && goalsButton.parentElement!==host) host.append(goalsButton);
     host.hidden = tight;
   }
   shortScreen.addEventListener('change',placeGoals);
+  tinyScreen.addEventListener('change',placeGoals);
   let lastGoals;
   function updateGoals() {
     const {level} = state;
@@ -1292,14 +1302,17 @@ async function start() {
     return result;
   }
 
-  function turn() {
-    if (selected === null) return;
-    rotation = (rotation + 1) % 4;
+  function turn(direction) {
+    if (selected === null || finished || showingInbound) return;
+    rotation = (rotation + direction + 4) % 4;
     updatePiecePreview();
     if (!reduceMotion() && !view.lowMemory && ui['piece-grid'].animate) {
-      ui['piece-grid'].animate([{transform:'rotate(90deg)'},{transform:'none'}],{duration:120,easing:'ease-out'});
+      ui['piece-grid'].animate([{transform:`rotate(${direction*90}deg)`},{transform:'none'}],{duration:120,easing:'ease-out'});
     }
     at(cell, true);
+    // A square piece can still face a different way, even if the footprint
+    // never changes. Give a response when motion is off or no ghost is shown.
+    if (!cell && corner.disabled) message('Turned. The shape stays the same.');
   }
 
   function cancelSearch() {
@@ -1581,6 +1594,9 @@ async function start() {
     view.swivel(direction);
     updatePiecePreview();
     at(cell, true);
+    if (!cell && !finished && !showingInbound && !bananaNeedsTurn()) {
+      message(`View ${view.turn+1} of 4. Pieces stay in place.`);
+    }
   }
 
   function centroid() {
@@ -1792,14 +1808,22 @@ async function start() {
     if (event.pointerType==='touch' && ['blocked','rule'].includes(feedback.dataset.kind)) return;
     if (!pointer && selected !== null) at(null);
   });
+  function aimOrigin() {
+    // Start at the top left of this view, accounting for the whole piece.
+    // Otherwise a fresh Place after a half turn can start over the far rim.
+    const [width,depth] = orient(state.items[selected].item,rotation,tipped).size;
+    const x = Math.max(0,state.size[0]-width);
+    const z = Math.max(0,state.size[1]-depth);
+    return [[0,0],[0,z],[x,z],[x,0]][view.turn];
+  }
+
   function aim(dx,dz) {
     if (selected===null || finished) return;
     if (view.camera.zoom!==1) camera.overview();
     // Arrow keys and the on-screen arrows follow the view after Swivel.
     // Placements and saved coordinates remain in the box's coordinate system.
     for (let turn=0;turn<view.turn;turn++) [dx,dz] = [dz,-dx];
-    const [w,d] = state.size;
-    const [x,z] = cursor ?? [[0,0],[0,d-1],[w-1,d-1],[w-1,0]][view.turn];
+    const [x,z] = cursor ?? aimOrigin();
     const target = [Math.max(0,Math.min(state.size[0]-1,x+dx)),
       Math.max(0,Math.min(state.size[1]-1,z+dz))];
     at(target,true);
@@ -1807,7 +1831,7 @@ async function start() {
   }
 
   const placeAtCursor = () => {
-    if (selected!==null && !finished) commit(cursor ?? [0,0]);
+    if (selected!==null && !finished) commit(cursor ?? aimOrigin());
   };
   canvas.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') { cancelSelection(); return; }
@@ -1851,11 +1875,9 @@ async function start() {
   ui.undo.addEventListener('click', undoAction);
   corner.addEventListener('click',event=>{
     if (camera.moving || pointer || (event.detail && performance.now()<muteClickUntil) || !canTurnHere()) return;
-    rotation=(rotation+3)%4;
-    updatePiecePreview();
-    at(cell,true);
+    turn(-1);
   });
-  ui.turn.addEventListener('click', turn);
+  ui.turn.addEventListener('click', () => turn(1));
   ui.hint.addEventListener('click', showHint);
   ui['tip-item'].addEventListener('click', () => {
     if (selected===null || ui['tip-item'].disabled) return;
@@ -2203,6 +2225,14 @@ async function start() {
       currentTheme : loadTheme(entry[1])));
     themes.splice(0,themes.length,...loaded.filter(Boolean));
     renderThemes(totalStars());
+    if (native && !view.lowMemory && ui['hub-panel'].open && window.requestIdleCallback) {
+      // Wait for menu transitions and asset uploads to finish. Skip this
+      // entirely if the player starts packing or the app goes to sleep.
+      const prepare = () => window.requestIdleCallback(() => {
+        if (appActive && !document.hidden && ui['hub-panel'].open) view.preparePlacement();
+      });
+      setTimeout(prepare,300);
+    }
   });
 }
 
