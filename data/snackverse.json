@@ -71,6 +71,7 @@
         "snack-stacker",
         "peg-pop-pinball",
         "crumble-tumble",
+        "wobbly-forklift",
         "pantry-ramparts"
       ],
       "bio": "White chef’s hat, brown curls and a teal apron dusted with flour. Mabel bakes for the road crews, the lunchboxes and her own front counter.",
@@ -122,7 +123,8 @@
         "good-luck-parking",
         "oven-to-order",
         "peg-pop-pinball",
-        "crumble-tumble"
+        "crumble-tumble",
+        "wobbly-forklift"
       ],
       "bio": "Pink bobble hat, striped scarf and a mint cone in hand. Yolanda makes the ice cream and runs the parlour.",
       "kind": "human"
@@ -1347,6 +1349,39 @@
       "look": "Deep indigo with pale yellow lights."
     },
     {
+      "id": "forklift-zip",
+      "name": "Zip",
+      "role": "Mini electric forklift",
+      "place": "snack-haul-depot",
+      "appearances": [
+        "wobbly-forklift"
+      ],
+      "bio": "Zip is first to every pallet and last to look behind.",
+      "kind": "machine"
+    },
+    {
+      "id": "forklift-bruno",
+      "name": "Bruno",
+      "role": "Counterweight forklift",
+      "place": "snack-haul-depot",
+      "appearances": [
+        "wobbly-forklift"
+      ],
+      "bio": "Bruno lifts the heavy things and hums while doing it.",
+      "kind": "machine"
+    },
+    {
+      "id": "forklift-stretch",
+      "name": "Stretch",
+      "role": "Tall reach truck",
+      "place": "snack-haul-depot",
+      "appearances": [
+        "wobbly-forklift"
+      ],
+      "bio": "Stretch can reach the top shelf and mentions the view.",
+      "kind": "machine"
+    },
+    {
       "id": "sir-hamwich",
       "name": "Sir Rowan",
       "role": "Knight of the Round Cheese",
@@ -2201,6 +2236,7 @@
         "good-luck-parking",
         "peg-pop-pinball",
         "crumble-tumble",
+        "wobbly-forklift",
         "lampwick-lane",
         "tilted-brass"
       ],
@@ -2276,6 +2312,7 @@
         "good-luck-parking",
         "oven-to-order",
         "crumble-tumble",
+        "wobbly-forklift",
         "four-seats-left"
       ],
       "world": "delivery-towns"
@@ -2382,7 +2419,8 @@
         "snack-haul",
         "oven-to-order",
         "good-luck-parking",
-        "tiny-tracks"
+        "tiny-tracks",
+        "wobbly-forklift"
       ],
       "world": "delivery-towns"
     },
@@ -2896,6 +2934,7 @@
       "good-luck-parking",
       "scribble-parade",
       "crumble-tumble",
+      "wobbly-forklift",
       "pantry-ramparts",
       "snackpack-brain-games",
       "snackpack-11-prehistoric-pals"
@@ -2975,19 +3014,22 @@
       "good-luck-parking",
       "scribble-parade",
       "snackpack-brain-games",
-      "snackpack-13-garden-world"
+      "snackpack-13-garden-world",
+      "wobbly-forklift"
     ],
     "sub-zero": [
       "snack-haul",
       "snack-karts",
       "good-luck-parking",
-      "scribble-parade"
+      "scribble-parade",
+      "wobbly-forklift"
     ],
     "snack-spector": [
       "snack-haul",
       "snack-karts",
       "good-luck-parking",
-      "snackpack-brain-games"
+      "snackpack-brain-games",
+      "wobbly-forklift"
     ],
     "cereal-swimmer": [
       "snackpack-brain-games",
@@ -3151,13 +3193,15 @@
       "teeter-racers": "Roland"
     },
     "mabel-crumb": {
-      "crumble-tumble": "Mabel"
+      "crumble-tumble": "Mabel",
+      "wobbly-forklift": "Mabel"
     },
     "night-owl-nora": {
       "crumble-tumble": "Nora"
     },
     "yolanda-frost": {
-      "crumble-tumble": "Yolanda"
+      "crumble-tumble": "Yolanda",
+      "wobbly-forklift": "Yolanda"
     },
     "corgi-on-the-cob": {
       "crumble-tumble": "Corgi"
@@ -3171,6 +3215,7 @@
     "peg-pop-pinball",
     "brasshawk",
     "crumble-tumble",
+    "wobbly-forklift",
     "hamelot",
     "lampwick-lane",
     "snackpack-13-garden-world",
@@ -3202,6 +3247,7 @@
     "pawsitivedose": "Pawsitive Dose",
     "brasshawk": "Brasshawk Skies",
     "crumble-tumble": "Crumble Tumble",
+    "wobbly-forklift": "Wobbly Forklift",
     "hamelot": "Hamelot",
     "lampwick-lane": "Lampwick Lane",
     "snackpack-13-garden-world": "Garden World",

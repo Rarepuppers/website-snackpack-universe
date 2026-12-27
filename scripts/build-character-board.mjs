@@ -298,7 +298,7 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   if (id === "brasshawk") stops.push(link("#harbour-views", "Beacon Coast from the air"));
   if (id === "tiny-tracks") stops.push(link("#harbour-views", "Honey Harbour by rail"));
   const app = unfinished(id) ? "" : link(gameRoute(id), "About " + name);
-  const preview = ["four-seats-left", "crumble-tumble"].includes(id);
+  const preview = ["four-seats-left", "crumble-tumble", "wobbly-forklift"].includes(id);
   return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${preview ? " · Preview" : unfinished(id) ? " · In development" : ""}</summary>
 ${[stops.join(" · "), guests.join(" · ")].filter(Boolean).map(row => "<p>" + row + "</p>").join("")}${app}</details>`;
 }).join("\n");

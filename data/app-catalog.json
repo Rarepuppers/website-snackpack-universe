@@ -498,5 +498,19 @@
     "pitch": "Step away from a guard and slide him onto spikes. Can a hamster knight get everyone home for supper?",
     "free": "Five floors of the Undercroft, six unlocks and a new Daily Tale each day.",
     "extra": "One Full Game purchase adds ten floors, three more heroes to choose from, 20 more unlocks, five Oaths and both castle endings."
+  },
+  {
+    "slug": "wobbly-forklift",
+    "caption": "Forklift puzzle",
+    "name": "Wobbly Forklift",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/feature.png",
+    "searchDescription": "Load a truck with a toy forklift and watch the cargo wobble over speed bumps. A 3D puzzle with 12 free jobs, coming to iPhone, iPad and Android.",
+    "pitch": "Can you get a wedding cake over a speed bump in one piece?",
+    "free": "Load 12 trucks in Bakery Hills, try the rough roads and earn new paint for Zip.",
+    "extra": "One Full Game purchase adds 24 jobs, two more forklifts, icy floors and high racks."
   }
 ]
