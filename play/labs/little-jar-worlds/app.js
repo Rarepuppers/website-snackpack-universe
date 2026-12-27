@@ -2047,7 +2047,9 @@ function closeSheet() {
   if(["menu","life","walk","journal","shelf","pondlife","discoveries"].includes($("sheet").dataset.kind)&&props.has(fieldSelection))select(fieldSelection);
   fieldSelection=null;
   waterPreview=undefined; clearShelf(); $("veil").hidden = true; changed = true; }
-$("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) closeSheet(); });
+// Keep the backdrop in place through touch release. iOS WebKit can retarget
+// the synthesized click to Undo underneath a backdrop hidden on pointerdown.
+$("veil").onclick = e => { if (e.target === $("veil")) closeSheet(); };
 let toastTimer = 0;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 1600); }
 function showHint(t) { $("hint").textContent = t; $("hint").hidden = !t; }

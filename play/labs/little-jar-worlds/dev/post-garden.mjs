@@ -14,6 +14,16 @@ try{
       const el=document.getElementById(id);if(!el)throw Error(id+" missing: "+document.getElementById("sheet").innerText);
       el.click();
     });
+    const dismiss=()=>{
+      const veil=document.getElementById("veil");
+      if(veil.hidden)throw Error("No sheet to dismiss");
+      for(const event of ["pointerdown","pointerup"]){
+        veil.dispatchEvent(new PointerEvent(event,{bubbles:true,pointerType:"touch"}));
+        if(veil.hidden)throw Error("Backdrop exposed the garden before click");
+      }
+      veil.click();
+      if(!veil.hidden)throw Error("Backdrop click did not dismiss the sheet");
+    };
     const add=(t,x,z)=>{g.groupUp();g.push({k:"add",t,x,z,id:g.nextId()});};
     s.reduced=true;s.firstJar="done";s.stamps.push("welcome","crossing","sun","picnic","pond","evening");
     s.jars.find(j=>j.worldId==="bakery").stamps=["shop"];
@@ -26,12 +36,12 @@ try{
     if(g.props.get(2).rec.form!==0)throw Error("No moss form");
     click("journal","journal-post","mail-rain","form-0","post-watch","post-keep");
     click("post-back","mail-stars","form-0","post-visit");
-    document.getElementById("veil").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));
+    dismiss();
     add("startin",-.3,0);add("coolingsill",.3,0);add("sugarstar",0,0);
     g.clock(12);g.updateOrder();
     click("journal","journal-post","mail-stars","form-1","post-adapt");
     const second=g.props.get(3).rec.form;
-    document.getElementById("veil").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));
+    dismiss();
     click("undo");const undo=g.props.get(3).rec.form;
     click("redo");const redo=g.props.get(3).rec.form;
     click("retry");
