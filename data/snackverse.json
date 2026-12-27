@@ -1564,7 +1564,8 @@
       "role": "Lampwick Lane visitor",
       "place": "bakery-hills",
       "appearances": [
-        "lampwick-lane"
+        "lampwick-lane",
+        "tiptoe-topple"
       ],
       "bio": "A king. He is swaying. The crown is a cake case. The king is asleep.",
       "kind": "animal"
@@ -1751,7 +1752,8 @@
       "role": "Lampwick Lane visitor",
       "place": "bakery-hills",
       "appearances": [
-        "lampwick-lane"
+        "lampwick-lane",
+        "tiptoe-topple"
       ],
       "bio": "A ghost with no neck. She has a neck. It is under all that. Hush naps behind a folding screen on the Attic workbench.",
       "kind": "animal"
@@ -2155,6 +2157,18 @@
       ],
       "bio": "A striped tin duck in a white sailor cap. Her little duckling follows one square behind, which makes finding the way to the blue nest a job for two.",
       "kind": "machine"
+    },
+    {
+      "id": "tiptoe-orla",
+      "name": "Orla the cloth rabbit",
+      "role": "Toy Shop passenger",
+      "place": "pepperpot-night-tables",
+      "appearances": [
+        "tiptoe-topple"
+      ],
+      "bio": "Look for a moon patch on one long ear and a biscuit tucked under the seat. Orla can sleep the length of the Toy Shop, even when her wooden cart changes direction.",
+      "kind": "animal",
+      "look": "Folded cloth ears, a crescent patch and a red cart with wooden wheels."
     }
   ],
   "places": [
@@ -2845,7 +2859,8 @@
       ],
       "appearances": [
         "teeter-racers",
-        "wonky-windups"
+        "wonky-windups",
+        "tiptoe-topple"
       ],
       "world": "tabletop"
     },
@@ -2924,6 +2939,20 @@
         "wonky-windups"
       ],
       "world": "tabletop"
+    },
+    {
+      "id": "pepperpot-night-tables",
+      "name": "The night tables",
+      "world": "tabletop",
+      "description": "After the last race at Pepperpot House, the toys carry their lamps upstairs. One click on each little switch and the house can sleep.",
+      "landmarks": [
+        "Kitchen by the mouse door",
+        "Attic workbench",
+        "Miniature Toy Shop"
+      ],
+      "appearances": [
+        "tiptoe-topple"
+      ]
     }
   ],
   "animalAppearances": {
@@ -3250,6 +3279,15 @@
     },
     "pippa-pecan": {
       "wonky-windups": "Pippa"
+    },
+    "lampwick-dormouse": {
+      "tiptoe-topple": "Nod"
+    },
+    "lampwick-owlet": {
+      "tiptoe-topple": "Hush"
+    },
+    "tiptoe-orla": {
+      "tiptoe-topple": "Orla"
     }
   },
   "gamePaths": {
@@ -3268,7 +3306,8 @@
     "tilted-brass",
     "teeter-racers",
     "four-seats-left",
-    "wonky-windups"
+    "wonky-windups",
+    "tiptoe-topple"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -3301,7 +3340,8 @@
     "tilted-brass": "Tilted Brass",
     "teeter-racers": "Teeter Racers",
     "four-seats-left": "Four Seats Left",
-    "wonky-windups": "Wonky Windups"
+    "wonky-windups": "Wonky Windups",
+    "tiptoe-topple": "Tiptoe Topple"
   },
   "parkingTour": [
     {
