@@ -546,6 +546,103 @@
       "bio": "Orange headphones and a white shirt. He trades weather reports for salted peanuts.",
       "kind": "human",
       "look": "Orange headphones and a white shirt."
+    },
+    {
+      "id": "road-marnie",
+      "name": "Marnie",
+      "role": "Bus yard cook",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Blue gingham in her hair. She cuts the burnt edges off every toast and eats them standing up. She needs a working kettle before the next bus comes in.",
+      "kind": "human",
+      "look": "Blue gingham headscarf, auburn curls and a flour-dusted apron."
+    },
+    {
+      "id": "road-tavi",
+      "name": "Tavi",
+      "role": "Relay mechanic",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Welding goggles, strong opinions about jam. He built a windmill radio on a grain bin to connect the lost cars on the plains.",
+      "kind": "human",
+      "look": "Dark hair tied back, work vest and yellow welding goggles above his eyes."
+    },
+    {
+      "id": "road-oren",
+      "name": "Oren",
+      "role": "Lift marshal",
+      "place": "switchback-springs",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "The yellow coat is bright enough to stop a tram. Oren keeps a pear in each pocket and knows which tunnels carry sound.",
+      "kind": "human",
+      "look": "A close grey beard, a bald head and a bright yellow waterproof coat."
+    },
+    {
+      "id": "road-vera",
+      "name": "Vera",
+      "role": "Night dispatcher",
+      "place": "switchback-springs",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Her glasses are held together with copper wire. She always brings a spare cup of tea on duty. When the sirens failed, she borrowed a brass bell.",
+      "kind": "human",
+      "look": "Short silver curls, copper glasses and an ochre scarf."
+    },
+    {
+      "id": "road-calder",
+      "name": "Calder",
+      "role": "Self-appointed tollkeeper",
+      "place": "corner-snack-shop",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "A yellow poncho, clean boots and an empty ticket punch. Even before the roads went quiet he charged people to park on their own street. He takes payment in pears.",
+      "kind": "human",
+      "look": "Worn dark cap, fair stubble and a yellow poncho.",
+      "villain": true
+    },
+    {
+      "id": "road-nell",
+      "name": "Nell",
+      "role": "Field nurse",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Braids bound with a green ribbon. She keeps a pot of rice warm for the late bus and checks the fields for people who had to get off.",
+      "kind": "human",
+      "look": "Long fine braids, green scrubs and a stethoscope."
+    },
+    {
+      "id": "road-kite",
+      "name": "Kite",
+      "role": "Salvage diver",
+      "place": "honey-harbour",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "She dyes a streak of hair the colour of sea glass. Kite brings batteries up from the old ferry and takes pickled onions instead of cash.",
+      "kind": "human",
+      "look": "Short black hair with a sea-glass streak and diving goggles at her neck."
+    },
+    {
+      "id": "road-abel",
+      "name": "Abel",
+      "role": "Gatekeeper",
+      "place": "honey-harbour",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Red wool cap, fantastic moustache. He knows the tide table by heart and stamps ferry chits at the kitchen door. He’ll trade a whole shift for a lemon tart.",
+      "kind": "human",
+      "look": "Brick-red wool hat, broad moustache and a dark dock jacket."
     }
   ],
   "otherCharacters": [
@@ -1896,7 +1993,8 @@
         "Gannet Shoals",
         "Greenlock River",
         "Ironkeel Yard",
-        "Beacon Coast"
+        "Beacon Coast",
+        "Harbour refuge"
       ],
       "appearances": [
         "scribble-parade",
@@ -2232,7 +2330,8 @@
       ],
       "landmarks": [
         "Tram Bell Loop",
-        "Springhouse Steps"
+        "Springhouse Steps",
+        "Cable House"
       ],
       "world": "delivery-towns"
     },
@@ -2464,7 +2563,8 @@
       ],
       "landmarks": [
         "Diner",
-        "Railway viaduct"
+        "Railway viaduct",
+        "Bus Yard"
       ],
       "world": "tabletop"
     },
@@ -2477,7 +2577,8 @@
       ],
       "landmarks": [
         "Windmill Flats",
-        "Spillway Bridge"
+        "Spillway Bridge",
+        "Silo Exchange"
       ],
       "world": "tabletop"
     }
