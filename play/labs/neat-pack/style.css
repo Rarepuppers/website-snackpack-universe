@@ -124,7 +124,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   font-size: 10px; font-weight: 750; line-height: 1.08; overflow-wrap: anywhere;
 }
 .tray button[aria-pressed="true"] { border: 2px solid var(--np-fit); background: var(--np-fit-fill); }
-.tray-art { display:block; position:relative; overflow:hidden; width:45px; height:30px; pointer-events:none; }
+.tray-art { display:block; position:relative; overflow:hidden; flex:none; width:45px; height:30px; pointer-events:none; }
 .tray-art img { position:absolute; height:auto; display:block; }
 .tray .food-glyph { font-size: 22px; align-self: center; }
 .levels {
@@ -211,7 +211,6 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .tray:empty { display:none; }
 .tray button { height:100%; grid-template-rows:30px auto; align-content:center; align-items:center; }
 .tray button span:not(.food-glyph) { text-wrap:balance; }
-#unload button { display:flex; align-items:center; justify-content:center; }
 .tray-head { min-height:34px; gap:4px; margin:3px 0 4px; }
 #tray-pages { display:flex; align-items:center; gap:4px; }
 #tray-pages button {
