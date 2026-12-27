@@ -176,7 +176,7 @@ const access = options => accessFor({...options,full});
 const slotAccess = i => access({home:saveState.jars[i].worldId,extra:i>1 && saveState.jars[i].worldId==="build"});
 const homeAccess = i => access({home:homeIds[i]});
 const visitorAccess = v => access({visitor:v.id,goal:v.base&&!saveState.journal[v.base]?"Photograph the "+v.base+" first":""});
-const guestName = v => v.name || v.id;
+const guestName = v => v.name || v.id[0].toUpperCase()+v.id.slice(1);
 let tab = "ground", tool = "soil";
 let selected = null;
 let replay = null;
@@ -339,7 +339,7 @@ function rebuild() {
 }
 
 // ---------- save ----------
-let saveTimer = 0, unreadable = false;
+let saveTimer = 0, unreadable = false, preserveLocal=false;
 function dirtySave() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
 let pendingPin, retryRequested=false;
 function confirmSave(revision,ok){
@@ -369,6 +369,7 @@ function save() {
     ground.update();
     const fresh=inspect(survey(props,ground,pond,MOODS[stage.moodIndex].id),props,pond,jar().recipes);
     syncPool(fresh);
+    leafWalk(jar(),fresh,ground,pond,walkTarget??selected);
   }
   if(!replay)jar().terrain=log.length?pond.miniature():null;
   saveState.clock = growthTime();
@@ -388,7 +389,7 @@ function save() {
     if(native) post("save",saveState);
     // The old value survives a failed setItem. Retry without rebuildable
     // previews only. Signed pictures, observations and edits stay intact.
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveState)); }
+    try { if(!preserveLocal)localStorage.setItem(SAVE_KEY, JSON.stringify(saveState)); }
     catch(error){
       if(!native){
         if(error.name!=="QuotaExceededError")throw error;
@@ -428,7 +429,12 @@ function load() {
     }
     const best=[nativeSave,local].filter(valid).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0];
     if(best){
-      if(raw!=null&&!valid(local))localStorage.setItem(SAVE_KEY+"_unreadable",raw);
+      if(raw!=null&&!valid(local)){
+        try{localStorage.setItem(SAVE_KEY+"_unreadable",raw);}
+        catch{ // A healthy native shelf can still open. Preserve the bad local bytes.
+          preserveLocal=true;
+        }
+      }
       saveState=best;
     }else if(raw!=null||nativeSave!=null){
       unreadable=true;
@@ -1272,7 +1278,8 @@ $("sel-copy").onclick = () => {
 let lastGlow;
 function syncPool(view=habitat){
   const j=jar(),now=growthTime();
-  pool=habitatFor(j,view,pond,full,patches(ground,pond,view));
+  pool=habitatFor(j,view,pond,full,patches(ground,pond,view,j.cleanup?.flake));
+  if(view===habitat)tinyActors.settle(ground,pond,view,pool);
   settle(j,view,now,pool);
   settleFrog(j.nests?.pondFrog,pool,now);
   if(tidy(j,pool,pond,now))dirtySave();
@@ -1296,6 +1303,66 @@ const pondPages=pondBook({
     toast((amt?"Fed · "+Math.ceil(amt/60000)+" min closer":k===2?"A happy snap!":"Another nibble")+(r?" · "+frogs[hint][0]:""));
   }
 });
+import {leafWalk,clue} from "./leaf-walk.js";
+let walkStart=0,walkTarget=null,zoomWalk=false;
+function syncWalk(){
+  const j=jar(),old=j.dew;
+  const w=habitat.walk=leafWalk(j,habitat,ground,pond,walkTarget??fieldSelection??selected);
+  if(old?.[0]!==j.dew?.[0]||old?.[1]!==j.dew?.[1])dirtySave();
+  w.obj=props.get(w.leaf?.id)?.obj;
+  w.start=walkStart;
+  habitat.facts.leafVisit=+(!!w.obj&&!!w.pose);
+  for(const r of habitat.of("thimble")){
+    const water=props.get(r.id).obj.userData.water;
+    water.visible=!!habitat.facts.rain||j.dew?.[1]===r.id;
+  }
+}
+function walkPage(back){
+  if(changed)rescan();
+  const j=jar(),w=habitat.walk;
+  const unlocked=available().includes("curlslide");
+  const [label,action]=clue(w,j.inchSeen);
+  const show=(id,text)=>'<button class="ghost" data-leaf-step="'+id+'">'+text+'</button>';
+  const scroll=$("sheet").scrollTop;
+  sheet("walk",`<p class="eyebrow">Leaf Walk · ${j.inchSeen?"Inchworm spotted":"Woodland"}</p><h2>One more inch</h2>
+    ${unlocked?`<p class="card-text">“My little friend measures every leaf, one loop at a time.” — Fern</p>
+      <div class="walk-kit">${["curlslide","thimble","podlamp"].map(id=>'<button class="ghost" data-leaf-step="'+id+'"><img alt="" src="'+thumbs[id]+'">'+PROPS[id].name+'</button>').join("")}</div>
+      <p class="note">${w.leaf?"✓ Slide on moss":"Place the slide on dry moss"} · ${w.cup?"✓ Thimble close by":"Add a thimble nearby"}${w.lamp?" · ✓ Lantern lit":""}</p>
+      <button class="primary" data-leaf-step="${action}">${label}</button>
+      ${w.pose&&action!=="visit"?show("visit","Look closely again"):""}
+      ${!w.leaf?show("moss","Pour moss"):""}
+      <p class="note">${j.inchDrop?"✓ Raindrop dodge":"Try Rainy Night with the pair, then Sunny Morning for a rolling drop."} ${j.inchCurl?"✓ Lantern curl":"Light a seedpod next to the slide at Dusk for a curly pose."}</p>
+      ${action!=="mood"?show("mood","Change light"):""}
+      ${show("dismiss",j.walkQuiet?"Show clue in Life":"Hide clue in Life")}`:
+      "<p>Finish Fern’s six Woodland letters to earn the slide, thimble and lantern. Then try them in Woodland or Free Build.</p>"}
+    ${show("back","Back")}<button class="text" data-close>Back to jar</button>`);
+  for(const b of $("sheet").querySelectorAll("[data-leaf-step]"))b.onclick=()=>{
+    const id=b.dataset.leafStep;
+    if(id==="back"){back();$("sheet").scrollTop=scroll;return;}
+    if(id==="dismiss"){j.walkQuiet=!j.walkQuiet;save();return back();}
+    if(id!=="visit")return findItem(id);
+    if(wildlife.action>=0||finishPortrait||photo||replay)return toast("Let this moment finish first");
+    walkTarget=w.leaf.id;walkStart=stage.time;zoomWalk=true;
+    wildlife.pin="inchworm";wildlife.wait=0;
+    closeSheet();
+  };
+}
+
+function familyHint(j){
+  const now=growthTime();
+  let soon=Infinity,label="";
+  for(const [key,title,names,,hint] of families){
+    const n=j.nests?.[key];
+    if(!n)continue;
+    const i=broodStage(n,now);
+    if(i===3)continue;
+    if(n.since==null)return title+" paused · "+(key==="pondFrog"?"Float the lily pad again":hint);
+    const next=broodNext(n,now);
+    if(next<soon){soon=next;label=names[i+1]+" in "+timeLeft(next-now);}
+  }
+  return label;
+}
+
 function rescan() {
   habitat = inspect(survey(props,ground,pond,MOODS[stage.moodIndex].id),props,pond,jar().recipes);
   $("order").setAttribute("aria-label",story()?world().resident+"’s postcard":"Your shelf");
@@ -1303,8 +1370,8 @@ function rescan() {
     if(saveState.post||saveState.allPieces||[...props.values()].some(p=>seeds.has(p.rec.t)))settlePost();
     habitat.facts.redBed=+(ground.coverage("clay")>0||ground.coverage("volcanic")>0);
     habitat.falls=habitat.of("waterfall");
-    syncPool();refreshRunners=true;
-    tinyActors.settle(ground,pond,habitat);glassDirty=true;
+    syncWalk();syncPool();refreshRunners=true;
+    glassDirty=true;
     surveyNow=evidence(slotType(),habitat,pond);
     if(habitat.facts.moss&&habitat.facts.rain)habitat.snailPath=trail(ground,pond,habitat);
     const glow=jar().waterTone===2 && habitat.facts.dusk && habitat.of("driftwood").length &&
@@ -1849,7 +1916,7 @@ function recordVisitor() {
 }
 function tinyMenu(){
   if(changed)rescan();
-  const found=patches(ground,pond,habitat),seen=saveState.tiny||{};
+  const found=patches(ground,pond,habitat,jar().cleanup?.flake),seen=saveState.tiny||{};
   sheet("tiny",`<p class="eyebrow">Field Journal · ${neighbours.filter(([id])=>seen[id]).length}/3</p><h2>Tiny neighbours</h2>
     ${neighbours.map(([id,name,event,hint])=>`<div class="card-text"><b>${name}</b> ${seen[id]?"✓":""}<p>${found[id]?"Habitat ready · "+event:hint}</p>
     ${found[id]||seen[id]?'<button class="primary" data-look="'+id+'">'+(found[id]?"Look closely":"Open sketch")+'</button>':""}</div>`).join("")}
@@ -1891,10 +1958,11 @@ function tinyMenu(){
 }
 function journal() {
   if(changed)rescan();
-  const tinyHere=patches(ground,pond,habitat);
+  const tinyHere=patches(ground,pond,habitat,jar().cleanup?.flake);
   const pages = saveState.journal;
   const condition=(v,i)=>{
     const state=visitorAccess(v);
+    if(v.id==="inchworm"&&jar().inchSeen&&!pages[v.id])return "Spotted · take a photo";
     if(state.label)return state.label;
     if([wildlife.current,wildlife.companion].includes(v) && wildlife.guest)return "Visiting now";
     return eligible(v,habitat.facts)?"Habitat ready · tap to watch":access({condition:"Try this habitat"}).label;
@@ -1915,6 +1983,7 @@ function journal() {
     const id = b.dataset.visit, v = visitors.find(v => v.id === id);
     if (pages[id]) b.querySelector("img").src = pages[id];
     const watch = () => {
+      if(id==="inchworm")return walkPage(journal);
       if (visitorAccess(v).kind==="paid")return post("store","visitors");
       if (v.base && !pages[v.base]) { closeSheet(); toast("Photograph the "+v.base+" first"); return; }
       if(wildlife.companion===v)wildlife.swap();
@@ -1957,6 +2026,7 @@ function restoreView() {
 let shelfView;
 function clearShelf(){shelfView?.dispose();shelfView=null;}
 function sheet(kind, html) {
+  if($("veil").hidden)fieldSelection=selected;
   mail.dispose();
   $("sheet").style.removeProperty("--post-ink");
   $("sheet").style.removeProperty("--post-paper");
@@ -1974,7 +2044,8 @@ function sheet(kind, html) {
 function closeSheet() {
   mail.dispose();
   finishVisit(false);
-  if($("sheet").dataset.kind==="menu" && props.has(fieldSelection))select(fieldSelection);
+  if(["menu","life","walk","journal","shelf","pondlife","discoveries"].includes($("sheet").dataset.kind)&&props.has(fieldSelection))select(fieldSelection);
+  fieldSelection=null;
   waterPreview=undefined; clearShelf(); $("veil").hidden = true; changed = true; }
 $("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) closeSheet(); });
 let toastTimer = 0;
@@ -1996,7 +2067,7 @@ function switchJar(slot) {
   }
   inviteSnail=false;mutedNote=null;lastGrowth=0;
   $("rain-note").hidden=$("rain-dismiss").hidden=true;
-  fieldSelection=null;cleared = null; trayFilter="All"; sampleFor=null; saveState.slot = slot; log = saveState.jars[slot].log;
+  walkTarget=null;zoomWalk=false;fieldSelection=null;cleared = null; trayFilter="All"; sampleFor=null; saveState.slot = slot; log = saveState.jars[slot].log;
   redo = []; wildlife.reset(); $("reward").hidden = true;
   rebuild(); applyView(jar());closeSheet(); refreshTray(); setTab("ground"); updateOrder(); save(); return true;
 }
@@ -2761,7 +2832,7 @@ function frame(now) {
     }
     if (def.light) {
       setPropLight(obj, rec.on, stage.night, t);
-      if (rec.on) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: globeColors[rec.globe] || def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
+      if (rec.on && def.light.power) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: globeColors[rec.globe] || def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
     }
   }
   if(refreshRunners||grow||replay||changed){
@@ -2781,9 +2852,25 @@ function frame(now) {
     if(!photo && !acting.play(dt,props,pond,saveState.reduced) && !mode&&!carry&&!changed&&$("veil").hidden&&!relaxing&&!document.hidden)studyFrame(dt,ageTime);
     wildlife.full=full;
     wildlife.update(dt,habitat,saveState.journal,photo || relaxing || !$("veil").hidden || !!carry || !!mode || document.hidden,
-      id => { toast(guestName(wildlife.current)+" stopped by!"); sfx.chime(); });
-    $("visitor").hidden = !wildlife.guest;
-    if (wildlife.guest) $("visitor").textContent = wildlife.companion?"Photograph · 2 guests":"Photograph "+guestName(wildlife.current);
+      id => { if(id!=="inchworm")toast(guestName(wildlife.current)+" stopped by!"); sfx.chime(); });
+    if(wildlife.current?.id==="inchworm"&&wildlife.guest.visible&&habitat.walk?.pose){
+      if(zoomWalk&&!photo&&$("veil").hidden){
+        zoomWalk=false;
+        focusGuest();
+      }
+      if(photo&&finishPortrait)wildlife.place(wildlife.current,habitat,t);
+      const j=jar(),pose=habitat.walk.pose;
+      const key=pose==="drop"?"inchDrop":pose==="curl"?"inchCurl":"inchSeen";
+      if(!j[key]&&(pose!=="drop"||saveState.reduced||stage.time-walkStart>=3.2)){
+        j.inchSeen=j[key]=true;dirtySave();
+      }else if(!j.inchSeen){j.inchSeen=true;dirtySave();}
+    }else if(wildlife.pin!=="inchworm")walkTarget=null;
+    const button=$("visitor");
+    if(button.hidden===!!wildlife.guest)button.hidden=!wildlife.guest;
+    if(wildlife.guest){
+      const label=wildlife.companion?"Photograph · 2 guests":"Photograph "+guestName(wildlife.current);
+      if(button.textContent!==label)button.textContent=label;
+    }
   }
   tinyActors.draw(ground,pond,saveState.reduced?0:t,saveState.quietTiny||replay||changed||mode==="pour",saveState.hideWorm,broodStage(jar().shrimpBrood,ageTime),jar().cleanup);
   effects.frame(dt,jar(),props,pond,ground,replay||photo||relaxing||carry||mode||!$("veil").hidden||document.hidden||!$("reward").hidden,saveState.reduced);
@@ -3127,7 +3214,7 @@ let glassDirty=true;
 function checkGlass(){
   const j=jar(),s=j.glass;
   if(!s||!habitat)return;
-  const env=surveyWall(ground,pond,habitat,j,patches(ground,pond,habitat),growthTime());
+  const env=surveyWall(ground,pond,habitat,j,patches(ground,pond,habitat,jar().cleanup?.flake),growthTime());
   settleGlass(s,env,growthTime(),saveState.quietTiny);
   return env;
 }
@@ -3288,14 +3375,16 @@ $("clear-view").onclick=()=>{
 };
 
 function lifeMenu(){
-  const selection=fieldSelection??selected;fieldSelection=null;
+  const selection=fieldSelection??selected;
   if(!surveyNow||changed)rescan();
   const home=slotType(),j=jar(),s=j.study,changes=recap(j);
-  const unlocked=["Bank and wetland pieces","Still Water","Window planter and pressed flower","Herb rack and teapot","Wetland plants and window planter","Skiff and arch","Sundial and star","Frame and aurora"][home];
+  const unlocked=["Leaf Walk, bank and wetland pieces","Still Water","Window planter and pressed flower","Herb rack and teapot","Wetland plants and window planter","Skiff and arch","Sundial and star","Frame and aurora"][home];
   const hosts=[...props.values()].filter(p=>p.rec.mists&&!["pod","toadstool","glowshrooms","vine"].includes(p.rec.t));
   const plant=hosts.find(p=>p.rec.id===selection)||hosts[0];
   const cycle=j.cycle,step=cycle?phase(cycle.start,growthTime()):-1;
   const title=studies[home];
+  const nextFamily=!changes.length&&familyHint(j);
+  const hasWalk=home<=1&&available().includes("curlslide");
   const line=(label,key)=>'<button class="ghost" id="'+key+'">'+label+'</button>';
   const date=t=>new Date(t).toLocaleDateString();
   const row=(txt,i,items,current)=>{
@@ -3303,6 +3392,8 @@ function lifeMenu(){
     return `<button class="leaf-row" data-leaf="${i}" data-note="${items===s.notes}"><i class="${item?"earned":""}"></i><span>${txt}<small>${item?date(item.at)+" · ":""}${current?.[i]?"Here now":item?"Try again":"Look for this"}</small></span></button>`;
   };
   sheet("life",`<p class="eyebrow">Field journal · ${world().name}</p><h2>${title[0]}</h2>
+    ${nextFamily?line(nextFamily,"next-family"):""}
+    ${hasWalk?line(!j.walkQuiet&&!j.inchDrop&&!changes.length&&!nextFamily?"Leaf Walk · "+clue(habitat.walk,j.inchSeen)[0]:"Leaf Walk · One more inch","walk"):""}
     ${line(j.nests?.pondFrog&&!j.pondRead?"• Meet the tadpoles":"Pond Life · My frogs","pond-life")}
     ${home===0||j.log.some(e=>e.rainOrigin)?line("After the Rain · Fern’s field notes","rain-book"):""}
     ${!changes.length&&hosts.length&&hosts.every(p=>growth(p.rec,growthTime())===2)?'<p class="note">Your garden is settled. Try a cutting or just watch.</p>':""}
@@ -3341,6 +3432,8 @@ function lifeMenu(){
     ${line("Crushed gravel · "+(saveState.grit?"on":"off"),"grit")}
     <button class="primary" data-close>Back to jar</button>`);
   if(s?.pending){delete s.pending;dirtySave();}
+  if($("walk"))$("walk").onclick=()=>walkPage(lifeMenu);
+  if($("next-family"))$("next-family").onclick=discoveryMenu;
   $("pond-life").onclick=()=>pondPages.main();
   $("walks").onclick=discoveryMenu;
   if($("rain-book"))$("rain-book").onclick=rainBook;

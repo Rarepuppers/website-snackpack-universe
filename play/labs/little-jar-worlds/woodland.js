@@ -82,7 +82,7 @@ export function survey(props, ground, pond, mood) {
   const crossing = crossings.sort((a, b) => b.length - a.length)[0] || [];
   const floating = of("lily_pad").find(r => pond.at(r.x, r.z));
   const lantern = records.find(r => r.on && ["lantern", "hanglantern"].includes(r.t));
-  const bank = records.find(r => r.on && r.p == null && pond.bank(r.x, r.z));
+  const bank = records.find(r => r.on && r.t!=="podlamp" && r.p == null && pond.bank(r.x, r.z));
   const facts = {
     [mood]: 1,
     soil: +ground.cols.some(stack => stack.some(layer => layer.m === "soil")),

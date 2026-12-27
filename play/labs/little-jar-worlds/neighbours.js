@@ -4,14 +4,28 @@ export const neighbours=[
   ["spring","Springtails","Dew trampoline","Leave moss above water and choose Rainy Night.","Three pale jumpers use a bead of dew as a trampoline."],
   ["pod","Slate isopod","Little raincoat","Set leaf litter, an acorn shelter or hollow bark on a dry bank beside water or in rain.","A little grazer rolls up beneath its shelter."]
 ];
-export function patches(g,p,h){
-  const shrimp=p.cells.find(q=>g.topMaterialAt(q.x,q.z)==="mud");
+export function patches(g,p,h,flake){
+  // Resolve a live flake against its own pool. Keep a fallback colony for
+  // the inspection view when the flake has no neighbours.
+  const basin=flake&&p.basin(flake.x,flake.z);
+  let shrimp;
+  for(const q of p.cells){
+    if(g.topMaterialAt(q.x,q.z)!=="mud")continue;
+    shrimp??=q;
+    if(!basin||p.basin(q.x,q.z)===basin){shrimp=q;break;}
+  }
   const pod=["litter","barktube","acorn"].flatMap(h.of).find(r=>
     r.p==null&&!p.at(r.x,r.z)&&(h.facts.rain||p.bank(r.x,r.z)));
   let spring;
   if(h.facts.rain && h.facts.moss){
-    const i=g.cols.findIndex((s,k)=>!p.level[k]&&s.at(-1)?.m==="moss");
-    if(i>=0)spring={x:(i%p.n+.5)*p.dx-g.radius,z:(Math.floor(i/p.n)+.5)*p.dx-g.radius};
+    const litter=h.of("litter").filter(r=>r.p==null&&!p.at(r.x,r.z));
+    for(let i=0;i<g.cols.length;i++){
+      if(p.level[i]||g.cols[i].at(-1)?.m!=="moss")continue;
+      const x=(i%p.n+.5)*p.dx-g.radius,z=(Math.floor(i/p.n)+.5)*p.dx-g.radius;
+      spring??={x,z};
+      if(!litter.length)break;
+      if(litter.some(r=>(r.x-x)**2+(r.z-z)**2<.65**2)){spring={x,z};break;}
+    }
   }
   return {shrimp,pod,spring};
 }
@@ -88,7 +102,7 @@ export function colony(T,scene){
   const mat=new T.Matrix4(),ink=new T.Color();
   let spots={};
   return {
-    settle(g,p,h){spots=patches(g,p,h);},
+    settle(g,p,h,env){spots=env||patches(g,p,h);},
     draw(g,p,t,hidden,trail,brood=-1,cleanup){
       batch.visible=false;
       if(hidden)return;

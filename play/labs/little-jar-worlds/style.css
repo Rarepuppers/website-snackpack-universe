@@ -445,3 +445,6 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
   #sheet[data-kind=menu] .jar-heading .primary {font-size:13px;padding:7px}
 }
 @media(prefers-reduced-motion:reduce){#sheet:is([data-kind=menu],[data-kind=sounds]) :is(button,summary){transition:none}}
+.walk-kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sheet .walk-kit button{padding:5px 2px;font-size:13px;line-height:1.15;overflow-wrap:anywhere}
+.walk-kit img{display:block;width:100%;max-width:78px;margin:auto}

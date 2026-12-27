@@ -26,7 +26,8 @@ export function habitatFor(j,h,p,full,tiny){
     if(spot)spots[i]=spot;
   });
   const options=Object.keys(spots).map(Number);
-  const litter=h.of("litter").find(r=>r.p==null&&!p.at(r.x,r.z)&&(p.bank(r.x,r.z)||h.facts.rain));
+  const leaves=h.of("litter").filter(r=>r.p==null&&!p.at(r.x,r.z)&&(p.bank(r.x,r.z)||h.facts.rain));
+  const litter=(tiny.spring&&leaves.find(r=>Math.hypot(r.x-tiny.spring.x,r.z-tiny.spring.z)<.65))||leaves[0];
   return {host,spots,basin,options,litter,...tiny};
 }
 export const look=n=>n?.choice??n?.adult??n?.suggestion??0;

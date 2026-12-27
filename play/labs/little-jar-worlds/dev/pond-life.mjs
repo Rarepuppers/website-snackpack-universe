@@ -48,5 +48,5 @@ settleFrog(n,{options:[3]},29*hr);assert(n.legacy);assert.equal(look(n),0);
 const both={since:0,elapsed:0};
 settleFrog(both,{options:[2,3]},0);assert.equal(look(both),0);
 both.choice=3;settleFrog(both,{options:[]},12*hr);assert.equal(look(both),3);
-assert.equal(guests.filter(v=>!v.base).length,39);assert.equal(guests.length,43);
+assert.equal(guests.filter(v=>!v.base).length,40);assert.equal(guests.length,44);
 console.log("Five varieties, access, time, cleanup, legacy adults and Journal passed");

@@ -781,6 +781,17 @@
       "bio": "Fern measures the day by how damp the moss is. So far, today is a good one."
     },
     {
+      "id": "green-inchworm",
+      "name": "Green inchworm",
+      "role": "Leaf Walk visitor",
+      "place": "woodland",
+      "appearances": [
+        "little-jar-worlds"
+      ],
+      "kind": "animal",
+      "bio": "A cream stripe runs down each side of this little green visitor. Fern watches it measure the curled leaf, duck a raindrop and curl up beside the seedpod lantern."
+    },
+    {
       "id": "pip",
       "name": "Pip",
       "role": "Reader",
@@ -2251,7 +2262,8 @@
       ],
       "landmarks": [
         "Mosslight Gate",
-        "Lily pool"
+        "Lily pool",
+        "Curled leaf slide"
       ],
       "world": "jar-worlds"
     },

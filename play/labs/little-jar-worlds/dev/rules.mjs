@@ -48,10 +48,10 @@ console.log("Woodland catalogue, growth, isolated basins, crossings and visitor 
 
 import {worlds, catalogue, guests as allGuests, inspect} from "../chapters.js";
 const all = catalogue(1,[],true);
-assert.equal(all.length,224);
+assert.equal(all.length,227);
 assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,69);
 assert.equal(worlds.flatMap(w=>w.cards).length,42);
-assert.equal(allGuests.length,43);
+assert.equal(allGuests.length,44);
 assert.equal(allGuests.filter(v=>v.base).length,4);
 const samples = [
   ["bee","morning","hotel flowers"],["butterfly","rain","violet daisy rose"],
@@ -69,7 +69,7 @@ for (const [id, mood, pieces] of samples) {
   for (const piece of pieces.split(" ")) add(piece,.12,.04,{on:!!PROPS[piece].light});
   assert.ok(test(),id);
 }
-console.log("Seven stories, all catalogue IDs and 43 journal entries passed");
+console.log("Seven stories, all catalogue IDs and 44 journal entries passed");
 for(const first of [1,-1]){
   props.clear();
   for(const x of [first*.66,-first*.66]){add("leaves",x,0);add("log",x,.1);}
@@ -97,7 +97,7 @@ assert.equal(phase(100,1),0);
 assert.equal(phase(100,100+4*hour),1);
 assert.equal(phase(100,100+720*hour),3);
 assert.equal(catalogue(0,[{stamps:[]}]).length,13);
-assert.equal(catalogue(0,[{stamps:cards}]).length,42);
+assert.equal(catalogue(0,[{stamps:cards}]).length,45);
 configureFloor(true);
 assert.equal(R,.94*1.3);
 configureFloor(false);

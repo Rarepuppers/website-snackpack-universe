@@ -130,16 +130,25 @@ export function liveShelf(renderer,tiles,records,tint,reduced,now=Date.now()){
   const camera=new T.OrthographicCamera(-1.46,1.46,1.59,-1.59,.1,20);
   camera.position.set(0,3.7,6);camera.lookAt(0,1.12,0);
   const buffer=new Uint8Array(W*H*4), cache=new Map(), frame=new ImageData(W,H);
-  let index=0,next=0;
+  // A single visible jar used to force a GPU readback every 32 ms.
+  // Limit repeat reads per tile without slowing first paint on full shelves.
+  let index=0,next=0,lastTop,scrollUntil=0,finished=false;
+  const panel=tiles[0]?.closest(".sheet");
   function draw(ms){
-    if(ms<next || !tiles.length)return;
+    if(ms<next || !tiles.length||finished)return;
+    const top=panel?.scrollTop;
+    if(top!==lastTop){if(lastTop!=null)scrollUntil=ms+100;lastTop=top;}
     next=ms+32;
     for(let i=0;i<tiles.length;i++){
-      const canvas=tiles[index++%tiles.length], rect=canvas.getBoundingClientRect();
-      if(!rect.width||rect.bottom<0 || rect.top>innerHeight || (reduced && cache.has(canvas)))continue;
+      const canvas=tiles[index++%tiles.length],cached=cache.get(canvas);
+      if(cached&&(reduced||ms<scrollUntil||ms-cached.last<62))continue;
+      const rect=canvas.getBoundingClientRect();
+      if(!rect.width||rect.bottom<0 || rect.top>innerHeight)continue;
       const slot=Number(canvas.dataset.live);
       if(!cache.has(canvas))cache.set(canvas,makeTile(records[slot],slot,tint,now));
       const tile=cache.get(canvas);
+      tile.last=ms;
+      finished=reduced&&cache.size===tiles.length;
       tile.animate(reduced?0:ms/1000);
       const prev=renderer.getRenderTarget();
       renderer.info.reset();

@@ -279,6 +279,8 @@ furniture(B,PROPS,{part,cyl,sph,ring:(...a)=>new THREE.TorusGeometry(...a)});
 import {seedModels} from "./seed-models.js";
 import {seeds} from "./seed-post.js";
 seedModels(B,PROPS,{part,box,cyl,sph,ring:(...args)=>new THREE.TorusGeometry(...args)});
+import {leafModels} from "./leaf-art.js";
+leafModels(B,PROPS,part);
 export const PROP_IDS = Object.keys(PROPS);
 
 // Shared per-frame values for every prop material: time (wind), the sun
@@ -397,6 +399,10 @@ export function buildProp(type) {
   }
   group.userData.type = type;
   group.userData.glowMat = glowMat;
+  if(type==="thimble"){
+    group.userData.water=group.children.at(-1);
+    group.userData.water.visible=false;
+  }
   group.userData.sockets = (def.sockets || []).map((p) => new THREE.Vector3(...p));
   return group;
 }
@@ -404,7 +410,7 @@ export function buildProp(type) {
 // glow on or off; living lights (mushrooms, crystals) pulse gently
 export function setPropLight(group, on, night, t = 0) {
   const m = group.userData.glowMat;
-  if (!m) return;
+  if (!m || group.userData.water) return;
   const type = group.userData.type, living = type === "glowshrooms" || type === "crystal";
   const pulse = living ? 0.85 + 0.15 * Math.sin(t * 1.4 + group.id) : 1;
   m.emissiveIntensity = on ? (night ? 3.2 : 1.6) * pulse : 0.08;

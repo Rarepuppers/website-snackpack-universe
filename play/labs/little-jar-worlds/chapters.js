@@ -82,7 +82,7 @@ export function catalogue(slot, jars, all = false, book, full = all) {
   if ((slot===1 && all) || ((slot===1 || slot===3) && home(3)?.recipes?.includes("loaf"))) items.push("loaf");
   if ((slot===1 && all) || ((slot===1 || slot===3) && home(3)?.recipes?.includes("tart"))) items.push("tart");
   const earned=i=>slot===1&&all || home(i)?.stamps?.length===worlds[i].cards.length;
-  if((slot===0||slot===1)&&earned(0))items.push(...banks,...wetland);
+  if((slot===0||slot===1)&&earned(0))items.push(...banks,...wetland,...pieces);
   if((slot===2||slot===1)&&earned(2))items.push("planter","pressframe");
   if((slot===3||slot===1)&&earned(3))items.push("dryer","teapot");
   if(slot===4&&earned(4))items.push(...wetland,"planter");
@@ -106,7 +106,8 @@ export const extraGuests = [
   ["blue","Blue butterfly","Include violets among three flowers.",{blossoms:3,violet:1},"violet","butterfly"],
   ["snow","White hedgehog","A stone beside the leaf nest at dusk.",{stoneNest:1,dusk:1},"leaves","hedgehog"],
 ].map(([id,name,hint,needs,anchor,base])=>({id,name,hint,needs,anchor,base}));
-export const guests = [...woodlandGuests,...extraGuests,...newcomers,...postGuests];
+import {pieces,inchworm} from "./leaf-walk.js";
+export const guests = [...woodlandGuests,...extraGuests,...newcomers,...postGuests,inchworm];
 
 const prompts = {
   redBed:["Pour red clay or lava soil","clay"],barktube:["Place a bark tunnel"], reedHide:["Place a half log beside wet reeds","halflog"],afloat:["Float a lily pad","lily_pad"],
@@ -165,7 +166,7 @@ export function inspect(habitat, props, pond, recipes) {
   const holds = (r,t) => of(t).some(c=>c.p===r.id);
   const has = (t,...types)=> of(t).some(r=>types.every(type=>holds(r,type)));
   const on = t=>of(t).some(r=>r.on);
-  const lights = all.filter(r=>r.on && r.isLight);
+  const lights = all.filter(r=>r.on && r.isLight && r.t!=="podlamp");
   const blossoms = all.filter(r=>flowering.includes(r.t));
   const foliage = all.filter(r=>leafy.includes(r.t));
   const reeds = of("reed").filter(r=>pond.at(r.x,r.z)||pond.bank(r.x,r.z));

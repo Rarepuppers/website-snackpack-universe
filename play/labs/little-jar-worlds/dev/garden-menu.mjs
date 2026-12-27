@@ -12,7 +12,7 @@ assert.equal(accessFor({home:'cloud',goal:'Letter 1'}).kind,'paid');
 assert.equal(accessFor({full:true,home:'cloud',goal:'Letter 1'}).kind,'earn');
 assert.equal(accessFor({full:true,tray:true}).kind,'tray');
 assert.equal(accessFor({visitor:'snail',condition:'Rain'}).kind,'habitat');
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const browser=await chromium.launch({args:process.env.LJW_METAL?["--use-angle=metal","--enable-gpu"]:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 try {
   const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const errors=[];

@@ -31,9 +31,22 @@ function insect(id) {
   group.userData.wings = [];
   for (const side of [-1,1]) {
     bead(group,"#fff9df",side*.016,.04,.081,.008,.009,.006,true);
+    if(!fire){
+      bead(group,"#201726",side*.016,.041,.086,.0065,.008,.004);
+      bead(group,"#ffffff",side*.016-.002,.044,.089,.0026,.0026,.0018);
+      bead(group,"#392434",side*.024,.063,.077,.0025,.026,.0025).rotation.z=-side*.48;
+      bead(group,beetle?"#392434":"#f9c574",side*.036,.086,.077,.005,.006,.005);
+    }
     if (beetle) {
-      bead(group,"#f03327",side*.029,.044,-.016,.029,.036,.06);
-      for (const z of [-.042,.002]) bead(group,"#281a29",side*.031,.075,z,.01,.006,.01);
+      bead(group,"#f03327",side*.029,.044,-.016,.0285,.036,.06);
+      bead(group,"#ffad81",side*.023,.073,.014,.007,.003,.008);
+      for(const z of [-.044,-.009]){
+        const u=(z+.016)/.06;
+        const y=.044+.036*Math.sqrt(1-u*u);
+        bead(group,"#241725",side*.029,y-.002,z,.01,.004,.01).rotation.x=Math.atan(.6*u);
+      }
+      for(const z of [-.04,-.008,.022])
+        bead(group,"#392434",side*.044,.018,z,.016,.004,.004).rotation.z=-side*.58;
     } else {
       const wing = new THREE.Group();
       group.add(wing);
@@ -41,9 +54,14 @@ function insect(id) {
       group.userData.wings.push(wing);
       bead(wing,fire?"#b3dcb3":"#ffe0a1",side*.049,0,.008,.055,.011,.039).rotation.y = side*-.44;
       bead(wing,fire?"#fff89d":"#b67971",side*.044,0,-.034,.034,.01,.029);
+      if(!fire){
+        for(let i=0;i<3;i++)bead(wing,i===1?"#b36d68":"#e99874",side*(.088-i*.006),0,.02-i*.022,.019,.008,.016);
+        bead(wing,"#f6bc68",side*.071,.008,.014,.017,.004,.018);
+      }
       bead(wing,"#743445",side*.071,.009,.014,.011,.004,.012);
     }
   }
+  if(!fire)mergeParts(group);
   return group;
 }
 
@@ -63,7 +81,9 @@ function mergeParts(group) {
   if (parts.length) group.add(new THREE.Mesh(mergeGeometries(parts),
     new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,emissive:"#2a2118"})));
 }
+import {inchModel,poseInch} from "./leaf-art.js";
 export function animal(id) {
+  if(id==="inchworm")return inchModel(bead,mergeParts);
   const species=newcomers.find(v=>v.id===id)||postGuests.find(v=>v.id===id);
   if(species)return wildModel(species,bead);
   const residentMesh=companion(id)||residentModel(id.toLowerCase());
@@ -308,8 +328,8 @@ export class Wildlife {
     if (e > (a === 1 ? 1.36 : 4)) this.action = -1;
   }
   update(dt, scene, journal, paused, announce) {
-    const possible = visitors.filter(v => visitorIncluded(v.id,this.full) && (!v.base || journal[v.base]) && eligible(v,scene.facts));
     if (paused) return;
+    const possible = visitors.filter(v => (v.id!=="inchworm"||this.pin===v.id||this.current===v)&&visitorIncluded(v.id,this.full) && (!v.base || journal[v.base]) && eligible(v,scene.facts));
     if (this.pin && possible.some(v => v.id === this.pin)) {
       if (this.guest) this.hide();
       this.wait = Math.min(this.wait,1);
@@ -334,7 +354,7 @@ export class Wildlife {
       announce(next.id);
     }
     this.place(this.current,scene,this.stage.time);
-    const other=possible.find(v=>v!==this.current && v.anchor!==this.current.anchor &&
+    const other=this.current.id==="inchworm"?null:possible.find(v=>v!==this.current && v.anchor!==this.current.anchor &&
       !v.base && v.id!==this.current.base && v.anchor) ||
       possible.find(v=>v!==this.current && !v.base && !v.anchor && v.id!==this.current.base);
     if(this.companion && this.companion!==other)this.models[this.companion.id].visible=false;
@@ -366,6 +386,10 @@ export class Wildlife {
     const id=visitor.id,g=this.models[id];
     const {of, lantern} = scene;
     let pos;
+    if(id==="inchworm"){
+      poseInch(g,scene.walk.obj,scene.walk.pose,t-scene.walk.start,this.stage.reduced);
+      return;
+    }
     if (visitor.anchor) {
       const key=visitor.anchor;
       const rec=scene.anchors[key] || of(key)[0];

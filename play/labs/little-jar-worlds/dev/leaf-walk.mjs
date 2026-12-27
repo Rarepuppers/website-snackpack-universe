@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {pathToFileURL} from "node:url";
+const browser=await chromium.launch({args:process.env.LJW_METAL?["--use-angle=metal","--enable-gpu"]:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+try{
+ const p=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,offline:true});
+ const errors=[];
+ p.on("pageerror",e=>{errors.push(e.message);console.error(e.message)});
+ p.setDefaultTimeout(45000);
+ const shot=async name=>{if(process.env.LJW_SHOTS)await p.screenshot({path:process.env.LJW_SHOTS+"/"+name+".png"})};
+ await p.goto(pathToFileURL(process.argv[2]).href+"?q="+(process.env.QUALITY||"low"));
+ await p.waitForFunction(()=>window.__ljw);
+ await p.evaluate(()=>{
+   const L=window.__ljw, j=L.saveState.jars[0];
+   j.stamps=L.saveState.stamps=["welcome","crossing","sun","picnic","pond","evening"];
+   L.saveState.firstJar="done";
+   const add=(t,x,z)=>L.push({k:"add",t,id:L.nextId(),x,z});
+   L.groupUp();
+   for(let i=0;i<18;i++)L.push({k:"pour",m:"moss",x:0,z:0});
+   add("curlslide",0,0);add("thimble",-.26,.07);add("podlamp",.23,-.15);
+   L.push({k:"mood",v:0});L.updateOrder();
+ });
+ const click=(...selectors)=>p.evaluate(ss=>ss.forEach(s=>{const b=document.querySelector(s);if(!b)throw Error(s+" missing in "+document.querySelector("#sheet").textContent.slice(0,240));b.click()}),selectors);
+ const visit=async pose=>{
+   await click("#menu","#life","#walk");
+   await shot(pose+"-page");
+   assert(await p.evaluate(()=>{const el=document.querySelector("#sheet");return el.scrollWidth<=el.clientWidth+1}));
+   await click('[data-leaf-step="visit"]');
+   await p.waitForFunction(pose=>window.__ljw.wildlife.current?.id==="inchworm"&&window.__ljw.habitat.walk.pose===pose,pose);
+   await p.waitForFunction(()=>document.body.classList.contains("photo"));
+   await shot(pose);
+   if(pose==="drop")await p.waitForFunction(()=>window.__ljw.saveState.jars[0].inchDrop);
+   await click("#photo-done");
+ };
+ await visit("loop");
+ await click("#mood",'[data-mood="2"]');
+ await click("#retry");
+ await p.reload();await p.waitForFunction(()=>window.__ljw);
+ await click("#mood",'[data-mood="0"]');
+ await visit("drop");
+ await p.setViewportSize({width:768,height:1024});
+ await p.evaluate(()=>window.__ljw.saveState.reduced=true);
+ await click("#mood",'[data-mood="3"]');
+ await visit("curl");
+ await click("#journal");
+ assert.match(await p.textContent('[data-visit="inchworm"]'),/Spotted/);
+ assert(await p.evaluate(()=>{const s=window.__ljw.saveState,j=s.jars[0];return j.inchSeen&&j.inchDrop&&j.inchCurl&&!s.journal.inchworm}));
+ await click('[data-visit="inchworm"]','[data-leaf-step="visit"]');
+ await p.waitForFunction(()=>document.body.classList.contains("photo"));
+ await click("#photo-save");
+ assert(await p.evaluate(()=>window.__ljw.saveState.journal.inchworm?.startsWith("data:image/")));
+ await click("#photo-done");
+ assert.deepEqual(errors,[]);
+ console.log("Leaf Walk · three encounters, rain save, journal and reduced motion passed");
+}finally{await browser.close()}
