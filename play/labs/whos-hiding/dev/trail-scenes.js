@@ -31,8 +31,16 @@ function details(bank){
   const toy=new Build().add(ball(.265,2),red,{y:.123});
   toy.add(cyl(.27,.27,.113,20),white,{y:.125,rz:.8}).add(cyl(.273,.273,.05,20),gold,{y:.125,rz:.8});
   add('ball',toy);
-  const key=new Build().add(box(.44,.075,.077),gold,{x:.09,y:.06}).add(box(.075,.072,.15),gold,{x:.27,y:.06,z:.06});
-  for(let j=-2;j<=2;j++)key.add(ball(.072),'#fd9686',{x:-.2,y:.1,z:.055*j,sx:2.2,ry:j*.35});
+  const key=new Build().add(box(.44,.085,.068),gold,{x:.09,y:.08})
+    .add(box(.067,.08,.19),gold,{x:.27,y:.08,z:.065})
+    .add(box(.055,.08,.14),gold,{x:.15,y:.08,z:.045})
+    .add(ring(.061,.026),gold,{x:-.066,y:.084,rx:Math.PI/2});
+  // Fan the raised scallop ribs from the hinge, leaving a fluted outer edge.
+  for(let j=-3;j<=3;j++){
+    const a=j*.29;
+    key.add(ball(.058,2),j%2?'#ed6c55':'#ffb48a',{
+      x:-.08-.134*Math.cos(a),y:.125-.012*Math.abs(j),z:.134*Math.sin(a),sx:2.65,ry:a});
+  }
   add('key',key);
   for(const [i,c] of [red,teal,gold].entries()){
     const b=new Build().add(cyl(.028,.04,1.4),brown,{y:.7});
@@ -59,7 +67,10 @@ function details(bank){
   cargo.add(box(.078,.063,.89),gold,{y:.698,ry:.71});
   add('cargo',cargo);
   add('hook',new Build().add(box(.35,.4,.033),white,{y:.29,rx:-.4})
-    .add(ring(.095,.025,Math.PI),navy,{y:.305,z:.062,rz:Math.PI}).add(box(.05,.16,.05),navy,{x:.094,y:.37,z:.05}));
+    .add(ring(.087,.022,Math.PI),navy,{y:.293,z:.065,rz:Math.PI})
+    .add(box(.043,.13,.04),navy,{x:.087,y:.353,z:.056})
+    .add(ring(.04,.018),navy,{x:.087,y:.441,z:.039})
+    .add(cone(.049,.099),navy,{x:-.072,y:.332,z:.061,rz:-.33}));
   add('fish',new Build().add(ball(.158),'#9cdbe3',{y:.17,sx:1.92,sy:.77}).add(cone(.133,.196),'#436ca2',{x:-.31,y:.17,rz:-1.57})
     .add(ball(.038),navy,{x:.197,y:.224,z:.083}).add(cone(.084,.125),teal,{y:.3}));
   const ice=new Build().add(box(2.4,.46,.96),navy,{y:.25}).add(box(2.52,.14,1.02),'#dffaff',{y:.55});

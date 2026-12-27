@@ -2,13 +2,23 @@
 export const trails=[
   {id:'beach',town:'honey-harbour',title:'The missing ribbon',requires:1,width:2048,height:1152,
     intro:'Who took the pup’s ribbon?',reward:'Beach stamp · The pup has its ribbon!',
+    reactions:{paw:'The tracks lead away from the pup!',ball:'A ball! The pup digs for another clue.',crab:'The crab is wearing the missing bow!',key:'A shell key in the sand!'},
     targets:[
       ['paw','Pawprints','Follow the brown tracks beside the puppy.',470,717,129,72],
       ['ball','Buried ball','Look below the castle with the red flag.',1185,864,96,98],
       ['crab','Ribbon crab','Find the blue bow by the boat on the right.',1706,446,144,100]],
     rare:['key','Shell key','Search beside the lower left tide pool.',503,958,134,68]},
   {id:'market',town:'honey-harbour',title:'Fish Market at dawn',requires:2,width:2048,height:1152,
-    intro:'Help Captain Comb find the missing cargo list.',reward:'Harbour stamp · The delivery is on its way!',
+    intro:'Help Captain Comb check the morning delivery.',reward:'Harbour stamp · The delivery is on its way!',
+    reactions:{
+      porter:'The porter points to a matching tag.',crate:'Ice cold and ready to ship!',
+      gull:'The gull volunteers to taste the fish.',locker:'Ding! The pier is open.',
+      captain:'Captain Comb calls for all paws on deck!',corgi:'Those corn earmuffs keep out the gulls.',
+      cook:'The chef has a pot of chowder on the go.',seller:'The first catch is on the counter.',
+      cat:'Someone is hoping for a fish breakfast.',seal:'A whiskery nose sniffs the sea air.',
+      anchor:'The boat can stay for breakfast.',fish:'One slippery escapee back on ice!',
+      key:'A shell key on the boardwalk!',
+    },
     targets:[
       ['porter','Hook-tag porter','Check the orange shirt below the red awning.',431,649,99,127],
       ['crate','Hook-marked crate','Match the porter’s tag at the big ice counter.',914,672,115,154],
@@ -25,6 +35,7 @@ export const trails=[
     rare:['key','Shell key','Look left of the orange striped stall.',1339,1037,134,68]},
   {id:'cookoff',town:'chilli-ridge',title:'Backstage at the cook-off',requires:1,width:1672,height:941,
     intro:'Help the stage manager put a kitchen band together.',reward:'Stage stamp · Spoon, lid, applause!',
+    reactions:{spoon:'Tap, tap! The spoon sets the beat.',lid:'Crash! A cymbal for the band.',star:'The drummer is ready for a solo!',ladle:'A gold star for the kitchen band!'},
     targets:[
       ['spoon','Wooden spoon','Find the tall spoon in a green jug.',149,386,69,125],
       ['lid','Pot lid','A silver dome beside the steaming pot.',905,568,150,76],
@@ -74,10 +85,12 @@ export function mountTrail(t,save,store,feedback){
     state.found=cards.filter(c=>seen.has(c.id)).map(c=>c.id);
     if(done)state.stamp=true;
     if(rare)state.rare=true;
+    const previous=next;
     next=cards.find(c=>!seen.has(c.id));
-    hint=false;
+    // A bonus or out-of-order find shouldn't dismiss the current clue.
+    if(previous!==next)hint=false;
     get('#lead').disabled=!next;
-    get('#lead').textContent='Hint';
+    get('#lead').textContent=hint?'Show area':'Hint';
     get('#tally').textContent=count+'/'+t.targets.length+(rare?' ★':'');
     for(const el of buttons){
       const found=seen.has(el.dataset.piece);
@@ -86,10 +99,10 @@ export function mountTrail(t,save,store,feedback){
     }
     get('footer button').hidden=!done;
     get('footer strong').textContent=done?t.reward:next.name;
-    get('footer small').textContent=done?(rare?'★ Rare find · '+t.rare[1]:'Optional · '+next.name):
+    get('footer small').textContent=hint?next.clue:done?(rare?'★ Rare find · '+t.rare[1]:'Optional · '+next.name):
       message??(seen.size?'Find the next card.':t.intro);
     sample.hidden=!next;
-    if(!next)return;
+    if(!next||next===previous)return;
     const side=Math.max(next.w,next.h)*1.1;
     sample.style.backgroundImage='url('+art(t)+')';
     sample.style.backgroundSize=percentage(t.width,side)+' '+percentage(t.height,side);
@@ -99,15 +112,24 @@ export function mountTrail(t,save,store,feedback){
   // Use the fitted image, never the letterbox, as the hit-test plane.
   let scale=1,x=.5,y=.5;
   const zoom=get('#magnify'),clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+  let width,height,fit;
+  function resize(){
+    width=area.clientWidth;height=area.clientHeight;
+    if(!width||!height)return;
+    fit=Math.min(width/t.width,height/t.height);
+    layout();
+  }
   function layout(){
-    const fit=Math.min(area.clientWidth/t.width,area.clientHeight/t.height);
     const w=t.width*fit*scale,h=t.height*fit*scale;
     const axis=(center,size,viewport)=>size<=viewport?.5:clamp(center,viewport/2/size,1-viewport/2/size);
-    x=axis(x,w,area.clientWidth);y=axis(y,h,area.clientHeight);
+    x=axis(x,w,width);y=axis(y,h,height);
     picture.style.width=w+'px';picture.style.height=h+'px';
-    picture.style.transform='translate('+(area.clientWidth/2-w*x)+'px,'+(area.clientHeight/2-h*y)+'px)';
-    zoom.textContent=scale>1?'−':'＋';
-    zoom.setAttribute('aria-label',scale>1?'Fit picture':'Zoom in');
+    picture.style.transform='translate('+(width/2-w*x)+'px,'+(height/2-h*y)+'px)';
+    const label=scale>1?'Fit picture':'Zoom in';
+    if(zoom.getAttribute('aria-label')!==label){
+      zoom.textContent=scale>1?'−':'＋';
+      zoom.setAttribute('aria-label',label);
+    }
     state.camera={x,y,scale};
   }
   const prior=state.camera;
@@ -115,12 +137,12 @@ export function mountTrail(t,save,store,feedback){
     x=prior.x;y=prior.y;scale=clamp(prior.scale,1,4);
   }else if(save.settings.large||state.zoom)scale=2;
   root.classList.toggle('large',!!save.settings.large);
-  layout();
-  const observer=new ResizeObserver(layout);
+  resize();
+  const observer=new ResizeObserver(resize);
   observer.observe(area);
   zoom.onclick=()=>{scale=scale>1?1:2.4;layout();store()};
   const pointers=new Map();
-  let moved=false;
+  let moved=false,bounds;
   function metrics(){
     const [a,b=a]=pointers.values();
     return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:Math.hypot(a.x-b.x,a.y-b.y)};
@@ -132,7 +154,8 @@ export function mountTrail(t,save,store,feedback){
   };
   area.onpointerdown=e=>{
     if(e.target.closest('.retry')||picture.inert)return;
-    if(!pointers.size)moved=false;
+    if(pointers.size>=2)return;
+    if(!pointers.size){moved=false;bounds=area.getBoundingClientRect()}
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
     if(pointers.size>1)moved=true;
     e.target.setPointerCapture(e.pointerId);
@@ -142,17 +165,17 @@ export function mountTrail(t,save,store,feedback){
     if(!pt)return;
     if(!moved && Math.hypot(e.clientX-pt.startX,e.clientY-pt.startY)<6)return;
     moved=true;
-    const before=metrics(),rect=picture.getBoundingClientRect();
+    const before=metrics();
     pt.x=e.clientX;pt.y=e.clientY;
     const after=metrics(),current=scale;
     if(before.gap>0)scale=clamp(scale*after.gap/before.gap,1,4);
-    const ratio=current/scale,bounds=area.getBoundingClientRect();
-    x+=(before.x-after.x+(after.x-bounds.left-bounds.width/2)*(1-ratio))/rect.width;
-    y+=(before.y-after.y+(after.y-bounds.top-bounds.height/2)*(1-ratio))/rect.height;
+    const ratio=current/scale;
+    x+=(before.x-after.x+(after.x-bounds.left-bounds.width/2)*(1-ratio))/(t.width*fit*current);
+    y+=(before.y-after.y+(after.y-bounds.top-bounds.height/2)*(1-ratio))/(t.height*fit*current);
     layout();
   };
-  area.onpointercancel=area.onpointerup=e=>{
-    pointers.delete(e.pointerId);
+  area.onlostpointercapture=area.onpointercancel=area.onpointerup=e=>{
+    if(!pointers.delete(e.pointerId))return;
     if(!pointers.size && moved)store();
   };
   area.onclick=e=>{
@@ -160,7 +183,7 @@ export function mountTrail(t,save,store,feedback){
     const id=e.target.closest('[data-piece]')?.dataset.piece;
     if(!id || seen.has(id))return;
     seen.add(id);
-    draw('✓ '+cards.find(c=>c.id===id).name+' found');
+    draw('✓ '+t.reactions[id]);
     store();feedback();
   };
   get('#lead').onclick=()=>{
@@ -177,9 +200,13 @@ export function mountTrail(t,save,store,feedback){
   const retry=get('.retry');
   function loaded(){
     picture.inert=false;picture.hidden=false;retry.hidden=true;sample.hidden=!next;
+    get('#lead').disabled=!next;zoom.disabled=false;
   }
   image.onload=loaded;
-  image.onerror=()=>{picture.hidden=true;retry.hidden=false;sample.hidden=true};
+  image.onerror=()=>{
+    picture.inert=true;picture.hidden=true;retry.hidden=false;sample.hidden=true;
+    get('#lead').disabled=zoom.disabled=true;
+  };
   retry.onclick=()=>{image.src=art(t)};
   draw();
   if(image.complete)image.naturalWidth?loaded():image.onerror();

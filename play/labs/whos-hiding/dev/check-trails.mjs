@@ -97,6 +97,7 @@ try{
         }
         await hit(c);await hit(c);
         assert.equal(await count(),i+1);
+        if(i<t.targets.length-1)assert.ok((await page.innerText('.trail footer')).includes(t.reactions[c.id]));
         if(i===0){await page.reload();await enter();assert.equal(await count(),1)}
         if(i===cards.length-2)assert.match(await page.innerText('.trail footer'),/stamp.*Optional/s);
       }
@@ -104,6 +105,10 @@ try{
       await shot(t.id+'-clear');
       await tap('footer button');
       assert.equal(await count(),0);
+      await tap('#lead');
+      await hit(cards.at(-1));
+      assert.equal(await page.innerText('#lead'),'Show area');
+      assert.ok((await page.innerText('.trail footer')).includes(cards[0].clue));
       await tap('[data-a=back]');
       assert.match(await page.locator('[data-id="'+t.id+'"]').innerText(),/Stamp earned.*★/);
       await enter();
@@ -121,6 +126,8 @@ try{
       assert.ok(await page.locator('[data-id=market]').isDisabled());
       await tap('[data-id=beach]');
       await page.locator('.retry').waitFor();
+      assert.ok(await page.locator('#lead').isDisabled());
+      assert.ok(await page.locator('#magnify').isDisabled());
       failImage=false;
       await tap('.retry');
       await page.locator('.picture img').evaluate(img=>img.decode());

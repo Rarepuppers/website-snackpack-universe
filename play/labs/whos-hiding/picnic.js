@@ -17,8 +17,11 @@ export function picnic(save,store,say,portrait){
   const card=document.createElement('dialog');
   card.className='journal picnic';
   document.body.append(card);
-  let orchard=false,view;
+  let orchard=false,view,foxyFound=false;
   const step=()=>requests.find(r=>!progress.found.includes(r.id));
+  function creditFoxy(){
+    if(foxyFound && progress.active && step()?.id==='foxy')progress.found.push('foxy');
+  }
   function draw(){
     const r=step();
     paw.hidden=!orchard||!progress.invited;
@@ -55,7 +58,7 @@ export function picnic(save,store,say,portrait){
     if(b.hasAttribute('data-requests'))return open();
     if(b.hasAttribute('data-replay'))progress.found=[];
     if(b.hasAttribute('data-help')||b.hasAttribute('data-replay')){
-      progress.active=true;draw();store();say(step().text,4700);
+      progress.active=true;creditFoxy();draw();store();say(step().text,4700);
     }
     card.close();
   };
@@ -63,15 +66,22 @@ export function picnic(save,store,say,portrait){
     const r=step();
     if(!orchard||!r||!progress.active||key!==r.id)return false;
     progress.found.push(r.id);
+    creditFoxy();
     if(key==='bea'||!step())progress.active=false;
     if(!step())progress.postcard=true;
     draw();store();
     say(!step()?'Picture perfect! Tap the paw for your postcard.':key==='bea'?'You found Bea! Tap the paw for her request.':'✓ '+step().text,5000);
     return true;
   }
-  return {card,accept,start(enabled,current,found){
+  return {card,accept,foundFoxy(){
+    if(!orchard)return;
+    foxyFound=true;
+    accept('foxy');
+  },start(enabled,current,found,hasFoxy){
     orchard=enabled;view=current;
+    foxyFound=enabled&&hasFoxy;
     if(enabled&&found)progress.invited=true;
+    creditFoxy();
     draw();
   },invite(){
     if(orchard&&!progress.invited){

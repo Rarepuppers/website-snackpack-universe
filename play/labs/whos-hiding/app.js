@@ -391,7 +391,8 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   const saved=regionProgress(place).errand;
   errand=id===3 ? {...errandFor(place),index:[1,2,3].includes(saved)?saved:0} : null;
   view.setCrowd(made.figures,discovery,windows,regionProgress(place).birds,errand?.index);
-  orchard.start(authored && id===2 && place===bakery && !perf,view,hunt.found.length);
+  orchard.start(authored && id===2 && place===bakery && !perf,view,hunt.found.length,
+    hunt.found.some(key=>made.figures[key]?.look==='foxy'));
   drawTask();
   drawFlock();
   portraits = {};
@@ -442,6 +443,7 @@ function drawTray() {
       const name = document.createElement('span');
       const found=practice && hunt.found.includes(id);
       name.textContent = practice ? `${found?'✓ ':'□ '}${c.name}${found?' · Found':''}` : c.name;
+      if(found)b.disabled=true;
       if (practice) b.setAttribute('aria-label',`${c.name}, ${found?'found':'to find'}`);
       b.append(name);
     }
@@ -630,7 +632,7 @@ function touch(px, py, radius) {
     if (r.type === 'found') {
       if(!practice && authoredRun())record(save,place,f);
       orchard.invite();
-      if(f.look==='foxy')orchard.accept('foxy');
+      if(f.look==='foxy')orchard.foundFoxy();
       if (!practice && (f.kind==='cast'||f.kind==='animal')) collectSticker(place,f.kind+':'+f.look);
       if (effects && !r.done && shown.includes(r.id)) fly(r.id);
       if (compassAim?.id === r.id) { compassAim = null; $('glow').className = ''; $('arrow').className = ''; }
@@ -1246,23 +1248,33 @@ if (params.get('lines') === '0') view.outlines(false);
 const onTrail=()=>stack.at(-1).name==='trail';
 activeClock(()=>onTrail() || (playing && !perf && !orchard.card.open),ms=>save.activeMs=(save.activeMs??0)+ms,()=>onTrail()?store():keep());
 addEventListener('pagehide',()=>{if(playing)keep();else if(onTrail())store()});
-let last = 0;
+const cooldownBar=$('compass').querySelector('i'), glow=$('glow'), arrow=$('arrow');
+let last = 0, lastCooldown = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const gap = now - last, dt = Math.min(100, gap); last = now;
   if (document.hidden || (!playing && !perf && !$('veil').hidden)) return;
   view.time(now / 1000 % 10000);
   if (playing && hunt && !orchard.card.open) { clock += dt; elapsed += dt; }
-  if (!drag && !pinch && Math.hypot(fling.x, fling.y) > .3) { panBy(fling.x, fling.y); const k = Math.pow(.93, dt / 16.7); fling.x *= k; fling.y *= k; }
+  if (!drag && !pinch && Math.hypot(fling.x, fling.y) > .3) {
+    // Integrate the same coast distance on 60 Hz and high refresh displays.
+    const k = Math.pow(.93, dt / 16.7), step=(1-k)/.07;
+    panBy(fling.x*step, fling.y*step);
+    fling.x *= k; fling.y *= k;
+  }
   if (perf) { const v = view.view; v.scale = view.minScale() * (perf.t0 && now - perf.t0 > perf.s * 600 ? 1.8 : 1); v.x = Math.sin(now / 1500) * 8; v.z = Math.cos(now / 1100) * 4; view.clampView(); }
   if (playing || perf || $('veil').hidden) {
     const stress=perf?.useLoupe?{x:view.view.w*(.52+.23*Math.sin(now/750)),y:view.view.h*.57}:null;
     if (discovery) view.updateDiscovery(discovery,elapsed,!save.settings.calm && save.settings.findEffects);
     view.render(stress??loupe);
   }
-  bubbles = bubbles.filter(b => { const p = view.toScreen(b.f.x, b.f.y + b.h, b.f.z); b.el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; if (now < b.until) return true; b.el.remove(); return false; });
+  if (bubbles.length) bubbles = bubbles.filter(b => { const p = view.toScreen(b.f.x, b.f.y + b.h, b.f.z); b.el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; if (now < b.until) return true; b.el.remove(); return false; });
   if (hunt && playing) {
-    $('compass').querySelector('i').style.transform = `scaleX(${compassReady(hunt, clock) ? 0 : 1 - (clock - hunt.compassAt) / COMPASS_MS})`;
+    const cooldown=compassReady(hunt,clock)?0:Math.max(0,1-(clock-hunt.compassAt)/COMPASS_MS);
+    if(cooldown!==lastCooldown){
+      cooldownBar.style.transform=`scaleX(${cooldown})`;
+      lastCooldown=cooldown;
+    }
     const on = compassAim && clock < compassAim.until && !perf;
     if (on) {
       const {x,z,region}=compassAim, p=view.toScreen(x,0,z);
@@ -1271,13 +1283,16 @@ function frame(now) {
       const halfW=corner?Math.abs(corner.x-p.x):Math.min(w,h)*.13;
       const halfH=corner?Math.abs(corner.y-p.y):halfW;
       const off=p.x+halfW<0 || p.x-halfW>w || p.y+halfH<0 || p.y-halfH>h;
-      const glow=$('glow');
-      glow.className=off?'':region?'on region':'on narrow';
+      const mode=off?'':region?'on region':'on narrow';
+      if(glow.className!==mode)glow.className=mode;
       glow.style.cssText=`left:${p.x}px;top:${p.y}px;width:${2*halfW}px;height:${2*halfH}px`;
-      $('arrow').className=off?'on':'';
+      if(arrow.classList.contains('on')!==off)arrow.classList.toggle('on',off);
       const a=Math.atan2(p.y-h/2,p.x-w/2);
-      $('arrow').style.cssText=`left:${Math.max(40,Math.min(w-110,p.x))}px;top:${Math.max(65,Math.min(h-40,p.y))}px;transform:rotate(${a}rad)`;
-    } else { $('glow').className = ''; $('arrow').className = ''; }
+      if(off)arrow.style.cssText=`left:${Math.max(40,Math.min(w-110,p.x))}px;top:${Math.max(65,Math.min(h-40,p.y))}px;transform:rotate(${a}rad)`;
+    } else {
+      if(glow.className)glow.className='';
+      if(arrow.className)arrow.className='';
+    }
   }
   if (perf && now > 3000) {
     if (perf.t0 === null) perf.t0 = now; else if (!perf.done) {

@@ -25,7 +25,8 @@ try{
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
     const {png,centres}=await page.evaluate(async id=>(await import('./dev/trail-scenes.js')).compose(id),id);
     await writeFile(dir+'/'+id+'.png',Buffer.from(png.split(',')[1],'base64'));
-    execFileSync('cwebp',['-quiet','-q','92',dir+'/'+id+'.png','-o','assets/trails/'+id+'.webp']);
+    if(process.env.WH_MAGICK)execFileSync('magick',[dir+'/'+id+'.png','-quality','92','assets/trails/'+id+'.webp']);
+    else execFileSync('cwebp',['-quiet','-q','92',dir+'/'+id+'.png','-o','assets/trails/'+id+'.webp']);
     console.log(id,JSON.stringify(centres));
     await page.close();
   }

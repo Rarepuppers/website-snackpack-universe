@@ -165,7 +165,8 @@ function updateBook(){
 }
 function mission(){
   const quest=story();
-  if(chapter.riddles) $('mission').textContent='Tap a number for a riddle. Tap again for a picture.';
+  if(hunt.doneAt!==null && !quest) $('mission').textContent='All cards found!';
+  else if(chapter.riddles) $('mission').textContent='Tap a number for a riddle. Tap again for a picture.';
   else if(quest) $('mission').textContent=quest.line;
   else $('mission').textContent='Tap a card for a clue · Hold to magnify';
 }
@@ -353,7 +354,7 @@ function reactToSecret(hit, fresh) {
   clearTimeout(reactionTimer);
   reactionTimer=setTimeout(()=>reaction.remove(),1800);
   if (fresh) mark(hit,'✿');
-  announce((fresh?'Secret found. ':'')+hit.clue);
+  announce(fresh?'Secret found. '+hit.clue:hit.name+' · Already found');
 }
 
 function search(clientX,clientY) {
@@ -476,7 +477,14 @@ $('loupe').onclick=()=>{
   renderLens();
   announce(centreLens?'Pan the picture beneath the magnifier.':'Magnifier off.');
 };
-$('fit-page').onclick=()=>{
+// Chromium can suppress the synthetic click immediately after a fast pan.
+// Keep click for keyboard and mouse, and handle touch release inside the button.
+const fitPage=$('fit-page');
+fitPage.onpointerup=e=>{
+  if(e.pointerType==='touch' && e.isPrimary && fitPage.contains(document.elementFromPoint(e.clientX,e.clientY)))fitPage.click();
+};
+fitPage.onclick=()=>{
+  if(zoom===1 && x===.5 && y===.5 && $('edge').hidden)return;
   $('edge').hidden=true;
   zoom=1; x=y=.5;
   drawScene();
@@ -581,12 +589,12 @@ if (native) {
   void imageURL(chapter.image).then(showArt).catch(()=>announce('Picture unavailable. Open Places to retry.',true));
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=12';
+  const worker='./offline.js?v=13';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=12')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=13')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

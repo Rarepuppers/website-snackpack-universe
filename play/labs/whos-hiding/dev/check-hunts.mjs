@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|world|tour|tour-play|errands|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [clues|visible|authored|world|tour|tour-play|errands|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -27,6 +27,37 @@ const context = await browser.newContext({ viewport: { width: 844, height: 390 }
 const errors = [];
 async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(href(query)); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
 let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
+if(mode==='clues'){
+  const p=await open('?world=bakery-hills');
+  await p.evaluate(()=>{
+    const s=JSON.parse(localStorage.whoshiding_save_v1);
+    s.practice={camera:{x:0,z:0,scale:76},clock:100,hunt:{found:[0,2],doneAt:null}};
+    s.best[1]=3;
+    localStorage.whoshiding_save_v1=JSON.stringify(s);
+  });
+  await p.reload();
+  await p.locator('[data-a=practice]').tap();
+  await p.waitForSelector('#tray button');
+  say(await p.locator('#tray button:disabled').count()===2,'completed practice cards cannot repeat clues');
+  await p.locator('#compass').tap();
+  say(/parcel/.test(await p.innerText('#clue')),'practice compass skips both found targets');
+  await p.goto(base+'?hunt=2');
+  await p.waitForFunction(()=>window.WhosHiding?.state().playing);
+  await p.locator('#menu').tap();
+  await p.evaluate(()=>{
+    const {made}=WhosHiding.state();
+    const id=made.targets.find(id=>made.figures[id].look==='foxy');
+    const s=JSON.parse(localStorage.whoshiding_save_v1);
+    s.picnicV1={active:true,invited:true,found:['biscuit','bunny']};
+    s.now.hunt.found=[id];
+    localStorage.whoshiding_save_v1=JSON.stringify(s);
+  });
+  await p.goto(base);
+  await p.locator('[data-a=resume]').first().tap({timeout:5000});
+  await p.locator('.paw').tap();
+  say(/sunflower hat/.test(await p.innerText('.picnic h2')),'orchard skips Foxy when found before the picnic');
+  await p.close();
+}
 if(mode==='world'){
   fs.mkdirSync(out,{recursive:true});
   const p=await open();

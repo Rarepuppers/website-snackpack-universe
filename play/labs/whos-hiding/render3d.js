@@ -384,7 +384,11 @@ export function createView(canvas, place, bank) {
     view.x = Math.max(cx - hx, Math.min(cx + hx, view.x));
     view.z = Math.max(cz - hz - extra, Math.min(cz + hz, view.z));
   }
+  // Picking and portraits share this camera. Cache the last actual projection.
+  const aimed = {};
   function aim(v) {
+    if (aimed.x===v.x && aimed.z===v.z && aimed.w===v.w && aimed.h===v.h && aimed.scale===v.scale) return;
+    aimed.x=v.x; aimed.z=v.z; aimed.w=v.w; aimed.h=v.h; aimed.scale=v.scale;
     cam.left = -v.w / 2 / v.scale; cam.right = -cam.left; cam.top = v.h / 2 / v.scale; cam.bottom = -cam.top;
     cam.position.set(v.x, 45 * S + .2, v.z + 45 * C); cam.lookAt(v.x, .2, v.z);
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -519,8 +523,14 @@ export function createView(canvas, place, bank) {
     loupeScene.children[0].geometry.dispose();
     renderer.dispose();
   }
-  function put(part, ...args) {
-    part.setMatrixAt(0,matrix(...args));
+  // Reuse transform storage and upload only the moving discovery parts.
+  const poseMatrix=new THREE.Matrix4(), poseScale=new THREE.Vector3();
+  function put(part,x,y,z,rot=0,scale=1) {
+    const last=part.userData.pose??={};
+    if(last.x===x && last.y===y && last.z===z && last.rot===rot && last.scale===scale)return;
+    last.x=x;last.y=y;last.z=z;last.rot=rot;last.scale=scale;
+    poseMatrix.makeRotationY(rot).scale(poseScale.setScalar(scale)).setPosition(x,y,z);
+    part.setMatrixAt(0,poseMatrix);
     part.instanceMatrix.needsUpdate = true;
   }
   return { view, picnic, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,

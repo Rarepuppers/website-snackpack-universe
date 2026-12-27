@@ -66,6 +66,8 @@ const server=http.createServer((q,r)=>{
     assert.equal(await page.locator('#gold').textContent(),'★');
     await tapTarget(data.secret);
     assert.match(await page.locator('#notice').textContent(),/Secret found/);
+    await tapTarget(data.secret);
+    assert.match(await page.locator('#notice').textContent(),/Already found/);
     await tapTarget(data.targets[0]);
     await tapTarget(data.targets[0]);
     assert.equal(await page.locator('#count').textContent(),'1 / 10');
@@ -292,7 +294,7 @@ const server=http.createServer((q,r)=>{
         await cache.addAll(files);
       },[bakeryGrand.image,bakeryGrand.detail]);
       await legacy.goto(base+'storybook/');
-      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=12'));
+      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=13'));
       await upgrading.setOffline(true);
       await legacy.goto(base+'storybook/'+bakeryGrand.href);
       await legacy.waitForFunction(width=>document.querySelector('#art').naturalWidth===width,bakeryGrand.width);
