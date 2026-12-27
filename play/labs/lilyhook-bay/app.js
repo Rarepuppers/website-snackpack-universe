@@ -1287,9 +1287,13 @@ function openDecorate(){
     <p id="edit-hint" aria-live="polite"></p>
     <div class="shelf" id="tank-shelf"><button data-item="">Empty</button>${tiles}</div>
     <div class="shelf" id="room-shelf">${pieces}</div>
-    <div class="edit-footer"><p id="edit-cost" aria-live="polite"></p>
+    <div class="edit-footer"><p id="edit-cost" aria-live="polite"><span></span></p>
     <button id="cancel-edit">Cancel</button><button id="undo-edit">Undo</button>
     <button id="save-edit"></button></div>`;
+  // Reserve the longest receipt on the shop tab. Reflowing the tray on
+  // every tap would reallocate the WebGL drawing buffer on small phones.
+  const unowned=furnishings.filter(item=>!save.furniture[item.id]);
+  if(unowned.length)$("#edit-cost").dataset.reserve="Room shop · "+unowned.map(d=>d.name).join(", ")+" · Upgrade your gear first";
   function snapshot(){history.push({tab,slot,draft:draft.slice(),display:{...display}});}
   function draw(){
     const water=tab==="tank",cost=price();
@@ -1317,8 +1321,8 @@ function openDecorate(){
     }
     const pending=furnishings.filter(d=>display[d.id]&&!save.furniture[d.id]);
     const balance=save.pearls<cost?`Earn ${cost-save.pearls} more pearls`:!canSpend()?"Upgrade your gear first":`${save.pearls-cost} pearls left`;
-    $("#edit-cost").hidden=!cost;
-    $("#edit-cost").textContent=cost?`Room shop · ${pending.map(d=>d.name).join(", ")} · ${balance}`:"";
+    $("#edit-cost").hidden=water&&!cost;
+    $("#edit-cost span").textContent=cost?`Room shop · ${pending.map(d=>d.name).join(", ")} · ${balance}`:`${save.pearls.toLocaleString()} pearls available`;
     $("#undo-edit").disabled=!history.length;
     const buy=$("#save-edit");
     buy.className=cost?"purchase":"primary";
