@@ -61,8 +61,12 @@ export function trayPages() {
     render(Math.floor(Array.prototype.indexOf.call(list.children,button.parentElement)/capacity()));
   }
   function resize() {
-    if (!list) return;
-    const space = board.clientHeight+list.offsetHeight;
+    // An empty tray is display:none. Its zero width must never become the
+    // capacity for the next box, or Restart moves the cards under a touch.
+    if (!list?.childElementCount || !list.clientWidth) return;
+    // A taller tray from the previous board may already have pushed the
+    // footer below the viewport. Subtract that excess before fitting rows.
+    const space = board.clientHeight+list.offsetHeight-Math.max(0,game.scrollHeight-game.clientHeight);
     const available = space-(camera.hidden ? 205 : 265);
     const nextRows = Math.max(1,Math.floor((available+4)/68));
     const width = list.clientWidth;
@@ -71,7 +75,8 @@ export function trayPages() {
     if (columns===nextColumns && rows===nextRows) return;
     columns = nextColumns;
     rows = nextRows;
-    const focus = list.contains(document.activeElement) ? document.activeElement : anchor;
+    const focus = list.contains(document.activeElement) ? document.activeElement :
+      list.querySelector('[aria-pressed=true]') ?? anchor;
     const index = Array.prototype.indexOf.call(list.children,focus?.closest('li'));
     render(index<0 ? page : Math.floor(index/capacity()));
   }
@@ -81,6 +86,7 @@ export function trayPages() {
   next.onclick = () => render(page+1);
   return {
     update(level,visible) {
+      const recalculate = current!==level || visible!==list || !anchor;
       if (current!==level) {
         current = level;
         pagesByList.clear();
@@ -92,6 +98,7 @@ export function trayPages() {
         pagesByList.set(list,page);
       }
       render(page);
+      if (recalculate) resize();
     },
     reveal,
   };

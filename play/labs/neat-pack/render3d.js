@@ -676,11 +676,17 @@ export class PackingView {
     return null;
   }
 
-  itemAt(x,y) {
+  pieceHit(x,y) {
     if (!this.cast(x,y)) return null;
-    let mesh = this.raycaster.intersectObjects(this.placed.children.filter(({visible}) => visible),true)[0]?.object;
+    const hit = this.raycaster.intersectObjects(this.placed.children.filter(({visible}) => visible),true)[0];
+    if (!hit) return null;
+    let mesh = hit.object;
     while (mesh && mesh.parent !== this.placed) mesh = mesh.parent;
-    return mesh?.userData.id ?? null;
+    // Use the actual visible surface. The tops of shorter pieces can sit
+    // well below the stacking plane used to aim a new placement.
+    if (!mesh) return null;
+    const point = hit.point;
+    return {id:mesh.userData.id,cell:[Math.floor(point.x),Math.floor(point.z)]};
   }
 
   draw() {

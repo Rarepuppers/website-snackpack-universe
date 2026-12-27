@@ -378,6 +378,17 @@ async function start() {
     }
   }
 
+  function labelPiece(button,id,prop) {
+    const label = document.createElement('span');
+    label.textContent = itemName(prop);
+    const glyph = document.createElement('span');
+    glyph.className = 'food-glyph';
+    glyph.setAttribute('aria-hidden','true');
+    glyph.textContent = glyphs[prop] ?? '◼';
+    button.append(glyph,label);
+    trayArt(manifest.tray,view.itemFile(id),glyph);
+  }
+
   function trayContents() {
     const entries = [];
     for (const { id, prop } of state.items) {
@@ -391,17 +402,10 @@ async function start() {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.item = String(id);
-      const label = document.createElement('span');
-      label.textContent = itemName(prop);
-      const glyph = document.createElement('span');
-      glyph.className = 'food-glyph';
-      glyph.setAttribute('aria-hidden', 'true');
-      glyph.textContent = glyphs[prop] ?? '◼';
-      button.append(glyph, label);
+      labelPiece(button,id,prop);
       li.append(button);
       trayCards.set(id,li);
       entries.push(li);
-      trayArt(manifest.tray,view.itemFile(id),glyph);
     }
     // Keep one selectable copy per prop on dense tables. After a drop the
     // next copy inherits its place. Hints may select either identical copy.
@@ -436,16 +440,18 @@ async function start() {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.unpack = id;
-        button.textContent = itemName(state.items[id].prop);
+        labelPiece(button,id,state.items[id].prop);
         button.disabled = !canLift(state.source,id);
         button.setAttribute('aria-label',`Lift ${itemName(state.items[id].prop)}`);
         li.append(button);
         return li;
       }));
     }
-    pages.update(state.level,showingInbound ? ui.unload : tray);
     updateGoals();
     tools();
+    placeGoals();
+    pages.update(state.level,showingInbound ? ui.unload : tray);
+    if (selected!==null) pages.reveal(tray.querySelector('[data-item="'+selected+'"]'));
   }
 
   function resetSelection() {
@@ -491,7 +497,11 @@ async function start() {
   function levelLabel(level) {
     const best = (level.date ? save.daily[level.date] : save.stars[level.id]) ?? 0;
     const detail = level.date ?? (lunchboxClub.includes(level) && level.container.size[2]>1 ? '2 layers' : '');
-    return `${level.n && !level.date ? `${level.n}. ` : ''}${level.title}${detail ? ` · ${detail}` : ''}${best ? ` · ${best}★` : save.boards[level.id]?.length ? ' · In progress' : level.freePack || level.date ? '' : ' · New'}`;
+    const current = level===levels[index];
+    const title = level.n && !level.date ? level.n+'. '+level.title : level.title;
+    const status = best ? '✓ '+best+'★' : save.boards[level.id]?.length ? 'In progress' :
+      current || level.freePack || level.date || !allowed(level) ? '' : 'New';
+    return [title,current && '◆ Current',detail,status,!allowed(level) && '🔒 Full Game'].filter(Boolean).join(' · ');
   }
 
   function applySettings() {
@@ -550,7 +560,7 @@ async function start() {
       lastAccess = native?.fullGame;
       for (const [i,level] of levels.entries()) {
         const option = optionAt(i);
-        if (option) option.textContent = `${levelLabel(level)}${allowed(level) ? '' : ' · Full Game'}`;
+        if (option) option.textContent = levelLabel(level);
       }
     }
     ui['full-game'].hidden = !native || native.fullGame;
@@ -694,7 +704,7 @@ async function start() {
   function refreshDaily() {
     const [today,...past] = recentDates();
     dailyIndex(today);
-    ui['home-daily-label'].textContent = save.daily[today] ? `Daily Puzzle · ${save.daily[today]}★` : 'Daily Puzzle';
+    ui['home-daily-label'].textContent = save.daily[today] ? `Daily Puzzle · ✓ ${save.daily[today]}★` : 'Daily Puzzle';
     ui['daily-archive'].replaceChildren(...past.map((date) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
@@ -735,6 +745,7 @@ async function start() {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.levelIndex = levels.indexOf(level);
+      if (level===levels[index]) button.setAttribute('aria-current','true');
       const flags = save.requests[level.id] ?? 0;
       const requests = replayBoards.includes(level) && save.stars[level.id] ?
         ` · ${Number(Boolean(flags & 1)) + Number(Boolean(flags & 2))}/2 requests` : '';
@@ -755,7 +766,8 @@ async function start() {
         label.append(title,detail);
         status.className = 'puzzle-status';
         status.textContent = locked ? 'Full Game' : best ? '✓ '+best+'★' :
-          save.boards[level.id]?.length ? 'In progress' : native && !native.fullGame ? 'Free' : 'New';
+          save.boards[level.id]?.length ? 'In progress' : native && !native.fullGame ? 'Free' :
+            level===levels[index] ? 'Current' : 'New';
         if (locked) {
           const lock = new Image(15,15);
           lock.src = './assets/webp/ui/lock.webp';
@@ -765,7 +777,7 @@ async function start() {
         }
         button.append(label,status);
       } else {
-        button.textContent = levelLabel(level) + requests + (allowed(level) ? '' : ' · Full Game');
+        button.textContent = levelLabel(level) + requests;
       }
       item.append(button);
       return item;
@@ -938,13 +950,16 @@ async function start() {
       const end = document.createElement('span');
       end.className = 'world-end';
       const locked = !allowed(first.level);
+      const solved = matching.every(({level}) => save.stars[level.id]);
+      if (matching.some(({i}) => i===index)) button.setAttribute('aria-current','true');
+      if (solved) button.classList.add('packed-world');
       if (locked) {
         const lock = new Image();
         lock.src = './assets/webp/ui/lock.webp';
         lock.alt = 'Locked';
         end.append(lock);
       } else {
-        end.textContent = '›';
+        end.textContent = solved ? '✓' : button.hasAttribute('aria-current') ? '◆' : '›';
         end.setAttribute('aria-hidden','true');
       }
       button.append(frame,label,end);
@@ -955,17 +970,29 @@ async function start() {
   const groupText = (group) => group[0] === group[1] ? `matching ${itemName(group[0]).toLowerCase()} pieces` :
     `${itemName(group[0]).toLowerCase()} and ${itemName(group[1]).toLowerCase()}`;
 
+  const shortScreen = matchMedia('(max-height: 680px)');
+  const host = document.querySelector('.host');
+  const quickTools = document.querySelector('.settings-actions');
+  const goalsButton = byId('show-goals');
+  function placeGoals() {
+    const tight = shortScreen.matches && !goalsButton.hidden &&
+      (!byId('camera-bar').hidden || !ui['learn-stacking'].hidden || !ui.dispatch.hidden);
+    if (tight && goalsButton.parentElement===host) quickTools.before(goalsButton);
+    else if (!tight && goalsButton.parentElement!==host) host.append(goalsButton);
+    host.hidden = tight;
+  }
+  shortScreen.addEventListener('change',placeGoals);
   let lastGoals;
   function updateGoals() {
     const {level} = state;
-    const button = byId('show-goals');
+    const button = goalsButton;
     button.hidden = !level.house || !!level.freePack;
     if (button.hidden) return;
     const checks = [houseMet(state),tidyMet(state)];
     if (lastGoals?.level===level && checks.every((done,i)=>done===lastGoals.checks[i])) return;
     lastGoals = {level,checks};
     const messages = [level.house.text,'Let '+groupText(level.group)+' touch.'];
-    button.setAttribute('aria-label','Packing goals, '+checks.filter(Boolean).length+' of 2 met');
+    button.setAttribute('aria-label','Packing tip and goals, '+checks.filter(Boolean).length+' of 2 met');
     const goal = (done,i) => {
       const line = document.createElement('span');
       const star = new Image(15,15);
@@ -985,7 +1012,7 @@ async function start() {
     for (const line of ui.goals.children) stars.append(line.firstChild.cloneNode());
     button.append(stars);
   }
-  byId('show-goals').onclick = () => {
+  goalsButton.onclick = () => {
     cancelGesture();
     byId('goals-panel').showModal();
   };
@@ -1126,8 +1153,11 @@ async function start() {
       }
       number = 0;
     }
+    const previous = index;
     index = Math.max(0, Math.min(levels.length - 1, number));
     if (levels[index]===secretLevel && save.secret.length<secrets.length) index = 0;
+    const previousOption = previous!==index && optionAt(previous);
+    if (previousOption) previousOption.textContent = levelLabel(levels[previous]);
     const level = levels[index];
     trialPending = false;
     if (level.id!=='w2-01') save.previewOrigin = null;
@@ -1643,10 +1673,10 @@ async function start() {
       }
     }
     if (!pointer) {
-      const placed = board && (showingInbound || state.placements.size) ? view.itemAt(event.clientX,event.clientY) : null;
+      const hit = board && (showingInbound || state.placements.size) ? view.pieceHit(event.clientX,event.clientY) : null;
       pointer = { id:event.pointerId, x:event.clientX, y:event.clientY,
-        item:source ? Number(source.dataset.item) : null, drag:null, board, placed,
-        hit:placed===null ? null : view.cellAt(event.clientX,event.clientY) };
+        item:source ? Number(source.dataset.item) : null, drag:null, board,
+        placed:hit?.id ?? null, hit:hit?.cell };
     }
   }
 
@@ -1734,7 +1764,19 @@ async function start() {
     const id = Number(button.dataset.item);
     choose(id);
   });
-  document.addEventListener('pointerdown', pointerDown);
+  // With reduced motion, a result can replace the board before a touch
+  // generates its click. Require a fresh press on the result controls.
+  let boardTouch = false;
+  document.addEventListener('pointerdown', event => {
+    boardTouch = event.pointerType==='touch' && (event.target===canvas || !!event.target.closest('[data-item]'));
+    pointerDown(event);
+  });
+  ui.complete.addEventListener('click', event => {
+    if (boardTouch && event.detail) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
   document.addEventListener('pointermove', pointerMove);
   document.addEventListener('pointerup', pointerEnd);
   document.addEventListener('pointercancel', (event) => pointerEnd(event, true));
@@ -1745,7 +1787,11 @@ async function start() {
     cancelGesture();
     endPeekPress();
   });
-  canvas.addEventListener('pointerleave', () => { if (!pointer && selected !== null) at(null); });
+  canvas.addEventListener('pointerleave', event => {
+    // Touch sends pointerleave immediately after lift. Keep the reason a drop failed.
+    if (event.pointerType==='touch' && ['blocked','rule'].includes(feedback.dataset.kind)) return;
+    if (!pointer && selected !== null) at(null);
+  });
   function aim(dx,dz) {
     if (selected===null || finished) return;
     if (view.camera.zoom!==1) camera.overview();
@@ -2090,7 +2136,7 @@ async function start() {
     if (next===null) {
       saveProgress(false);
       ui.hub.click();
-    } else loadLevel(next);
+    } else openNext(next);
   });
   ui['resume-deferred'].addEventListener('click', () => {
     const deferred = story.findIndex(({id}) => id===save.deferred);

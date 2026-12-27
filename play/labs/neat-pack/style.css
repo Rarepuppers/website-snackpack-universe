@@ -8,7 +8,7 @@
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--np-cream); color: var(--np-ink); font: 15px/1.35 var(--np-font-body); }
 button, select { color: inherit; font: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: .46; cursor: default; }
 button:focus-visible, select:focus-visible, canvas:focus-visible {
   outline: 3px solid var(--np-fit); outline-offset: 2px;
@@ -136,6 +136,15 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .levels select { width: 100%; text-overflow: ellipsis; }
 .levels button, .levels select { min-height: 36px; }
+.levels:has(#finish-free:not([hidden])) {
+  grid-template-columns:42px minmax(0,1fr) 42px auto auto;
+}
+.levels:has(#finish-free:not([hidden])):has(#previous:disabled):has(#next:disabled) {
+  grid-template-columns:minmax(0,1fr) auto auto;
+}
+.levels:has(#finish-free:not([hidden])):has(#previous:disabled):has(#next:disabled) :is(#previous,#next) {
+  display:none;
+}
 .completion {
   position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: var(--np-scrim);
   padding: 9px calc(9px + var(--safe-right)) 9px calc(9px + var(--safe-left));
@@ -293,6 +302,13 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   background: var(--np-paper); box-shadow: 0 2px 10px #35271944;
 }
 .cell-controls button { min-width: 44px; min-height: 44px; }
+@media (max-width:430px) {
+  .tray-head { position:relative; }
+  .cell-controls { position:static; }
+  .cell-controls > div { right:50%; transform:translateX(50%); }
+  .cell-controls summary { display:list-item; line-height:32px; }
+  .tray-status #cancel { min-height:32px; }
+}
 #help-panel { color: var(--np-ink); }
 #move-panel, #reset-panel { width: min(360px,90vw); color: var(--np-ink); }
 #move-panel h2, #reset-panel h2 { margin-top: 0; }
@@ -508,7 +524,7 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
 /* Keep both bonus goals visible on roomy boards. On short phones a single
    button opens the same checklist without displacing the playing surface. */
 .goal { display:flex; gap:5px; align-items:flex-start; margin:2px 0; }
-.goal.met { color:#2d582c; font-weight:700; }
+.goal.met { color:#2d582c; }
 .host .goal img,#goals-panel .goal img,#show-goals span img { width:15px; height:15px; display:block; flex:none; }
 #show-goals { display:none; }
 #goals-panel {
@@ -529,6 +545,11 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
     padding:2px 6px; font-size:12px; font-weight:750; min-width:53px; min-height:41px;
   }
   #show-goals span { display:flex; gap:3px; }
+  .head:has(> #show-goals) { gap:5px; }
+  .head:has(> #show-goals) .series { position:absolute; clip-path:inset(50%); height:1px; overflow:hidden; }
+  .head:has(> #show-goals) h1 { font-size:clamp(17px,5vw,21px); overflow-wrap:anywhere; }
+  .head #show-goals { margin-left:auto; flex:none; line-height:1.05; }
+  .head #show-goals::before { content:'Tip &'; }
   .head { --head-top:4px; padding-bottom:4px; }
   .packing { padding-block:3px 4px; }
   .levels { --levels-bottom:3px; padding-top:4px; }
