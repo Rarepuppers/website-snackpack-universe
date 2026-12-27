@@ -643,6 +643,246 @@
       "bio": "Red wool cap, fantastic moustache. He knows the tide table by heart and stamps ferry chits at the kitchen door. He’ll trade a whole shift for a lemon tart.",
       "kind": "human",
       "look": "Brick-red wool hat, broad moustache and a dark dock jacket."
+    },
+    {
+      "id": "road-della",
+      "name": "Della",
+      "role": "Storekeeper",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "She kept the lost property desk at the bus depot. Now she marks the water level on her red glasses case and still keeps an unopened lunch for the late shift.",
+      "kind": "human",
+      "look": "Red half-moon glasses, a yellow pencil behind her ear and a teal apron."
+    },
+    {
+      "id": "road-idris",
+      "name": "Idris",
+      "role": "Radio trader",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "A former cinema sound operator who can pick out a loose belt by ear. He swaps repaired radios for jars of preserved lemons.",
+      "kind": "human",
+      "look": "Patched headphones, a greying beard and a pair of yellow reflectors."
+    },
+    {
+      "id": "road-paz",
+      "name": "Paz",
+      "role": "Courier",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Paz uses old delivery rounds to carry letters through the barricades. Her cap still has a dry pocket for a postage stamp and a mint.",
+      "kind": "human",
+      "look": "A striped cap, copper hoop earrings and a canvas mailbag."
+    },
+    {
+      "id": "road-lyle",
+      "name": "Lyle",
+      "role": "Ice-cream vendor",
+      "place": "corner-snack-shop",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "He puts the bow tie on every morning before he checks the freezer. He has been saving his last paper hat for a special occasion.",
+      "kind": "human",
+      "look": "A folded paper hat, freckles and a red bow tie."
+    },
+    {
+      "id": "road-samir",
+      "name": "Samir",
+      "role": "Busker asking for food",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "He used to make the underpass sing with a coin, a blue cup and a good echo. Now he is hungry and looking for a warm meal.",
+      "kind": "human",
+      "look": "Olive wool cap, plum scarf and a chipped blue mug."
+    },
+    {
+      "id": "road-enid",
+      "name": "Enid",
+      "role": "Injured lineswoman",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "She knows which farm poles lean in the wind and which have always been crooked. A sling keeps her from climbing. She misses opening her own jam jars.",
+      "kind": "human",
+      "look": "Mustard work jacket, white headband and a blue sling."
+    },
+    {
+      "id": "road-gareth",
+      "name": "Gareth",
+      "role": "Sign painter and father",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "He painted the arrows on every evacuation bus. He keeps his children’s star clips on his vest and saves the corner of his sandwiches for Nico.",
+      "kind": "human",
+      "look": "A brown work vest with two star clips and a folded paper bird."
+    },
+    {
+      "id": "road-marisol",
+      "name": "Marisol",
+      "role": "Evacuation driver",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Gareth’s wife used to plan the school run. She now runs a shuttle on the old service roads and keeps a little tin of cinnamon tea by the gearstick.",
+      "kind": "human",
+      "look": "Blue uniform shirt, star earrings and a route map."
+    },
+    {
+      "id": "road-lucia",
+      "name": "Lucia",
+      "role": "Stranded mapmaker",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Lucia folds birds from torn route maps. She and her brother are waiting with the shelter caretaker. She has drawn the bus stop on a cracker box.",
+      "kind": "human",
+      "look": "Yellow raincoat and a folded map pinned to her backpack strap."
+    },
+    {
+      "id": "road-nico",
+      "name": "Nico",
+      "role": "Keeper of the tickets",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Nico has kept two bus tickets dry inside the ear of his toy dog. He insists the dog gets the first pretend sip of cocoa.",
+      "kind": "human",
+      "look": "Striped wool hat and a toy dog with floppy brown ears."
+    },
+    {
+      "id": "road-malik",
+      "name": "Malik",
+      "role": "Police officer",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "A senior constable still staffing the viaduct desk. His log has three columns for missing, found and waiting for a lift. He makes strong tea in an enamel pot.",
+      "kind": "human",
+      "look": "Navy chequered cap and a radio on his shoulder."
+    },
+    {
+      "id": "road-petra",
+      "name": "Petra",
+      "role": "Tow operator",
+      "place": "juniper-drive",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "She kept the last tow truck running by dismantling the first one. A tin of salted almonds rattles in the cab like a bad bearing.",
+      "kind": "human",
+      "look": "Orange hard hat and a patched reflective tow jacket."
+    },
+    {
+      "id": "road-leonie",
+      "name": "Leonie",
+      "role": "Bridge Club captain",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "Her rough motorcycle crew has worked the bridge since the flood. The stitched arch on her jacket was cut from the old swimming club banner. She brews coffee in a dented kettle.",
+      "kind": "human",
+      "look": "Goggles, cropped red hair and a stitched bridge on her jacket."
+    },
+    {
+      "id": "road-vince",
+      "name": "Vince",
+      "role": "Sundown rider",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "He led repair convoys before the canal dried out. The rising sun on his vest is upside down when he hangs it up. His crew still shares one tin of peaches.",
+      "kind": "human",
+      "look": "Dark bandana, long plaited beard and a sun patch on his vest."
+    },
+    {
+      "id": "road-rafi",
+      "name": "Rafi",
+      "role": "Roadside locksmith",
+      "place": "corner-snack-shop",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "A charming man with keys to three shops that have fallen down. He offers everyone a pear. The empty ticket punch on his belt looks familiar.",
+      "kind": "human",
+      "look": "Mustard work coat, red scarf and a large ring of brass keys."
+    },
+    {
+      "id": "road-nadine",
+      "name": "Nadine",
+      "role": "Lamp tender",
+      "place": "switchback-springs",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "She used to string lights for the winter fair. On cold nights she warms an apple in the hood of a truck. The lamp on her head has a new lens.",
+      "kind": "human",
+      "look": "Square head torch, plum raincoat and one gold hoop."
+    },
+    {
+      "id": "road-farah",
+      "name": "Dr Farah",
+      "role": "Water scientist",
+      "place": "harvest-pike",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "She marked every working pump on a school atlas. Her oldest field notebook has dried lemon peel between the pages.",
+      "kind": "human",
+      "look": "Blue scarf, clear goggles and a little glass sample bottle."
+    },
+    {
+      "id": "road-emil",
+      "name": "Dr Emil",
+      "role": "Field biologist",
+      "place": "switchback-springs",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "He has spent a winter listening to the mountain and arguing with his pencil. His only vice is stealing the raisins out of trail mix.",
+      "kind": "human",
+      "look": "Round spectacles, charcoal turtleneck and a red pencil behind one ear."
+    },
+    {
+      "id": "road-joy",
+      "name": "Joy",
+      "role": "Infected dispatcher",
+      "place": "switchback-springs",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "She memorised the overnight roster when the phones went out. There is a little coffee ring beside every person she called back.",
+      "kind": "human",
+      "look": "An orange work jacket and a grey streak through dark curls."
+    },
+    {
+      "id": "road-kieran",
+      "name": "Kieran",
+      "role": "Missing road worker",
+      "place": "switchback-springs",
+      "appearances": [
+        "four-seats-left"
+      ],
+      "bio": "A crew photograph shows him in the same reflective jacket, raising a mug of tea. Now one eye has clouded. He still taps the old shift change rhythm.",
+      "kind": "human",
+      "look": "A clouded eye and a reflective yellow jacket with a high collar."
     }
   ],
   "otherCharacters": [
@@ -2343,7 +2583,11 @@
       "landmarks": [
         "Tram Bell Loop",
         "Springhouse Steps",
-        "Cable House"
+        "Cable House",
+        "Lookout Bend",
+        "The Last Tunnel",
+        "Listening post",
+        "Radio loft"
       ],
       "world": "delivery-towns"
     },
@@ -2576,7 +2820,12 @@
       "landmarks": [
         "Diner",
         "Railway viaduct",
-        "Bus Yard"
+        "Bus Yard",
+        "Oak Underpass",
+        "Railyard Road",
+        "Old waiting hall",
+        "Dispatch desk",
+        "Diner kitchen"
       ],
       "world": "tabletop"
     },
@@ -2590,7 +2839,10 @@
       "landmarks": [
         "Windmill Flats",
         "Spillway Bridge",
-        "Silo Exchange"
+        "Silo Exchange",
+        "The Dry Canal",
+        "Bridge radio",
+        "Pump office"
       ],
       "world": "tabletop"
     }
