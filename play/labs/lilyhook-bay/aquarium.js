@@ -1,10 +1,41 @@
 import * as T from "./vendor/three.module.min.js";
 import paintings from "./assets/rooms.js";
 
+// Small vector plates share the room shader and are decoded only on first use.
+function plate(body){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 120 80">'+body+'</svg>';
+  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+const tin=plate(`
+  <defs><linearGradient id="enamel"><stop stop-color="#753331"/><stop offset=".25" stop-color="#fc7551"/><stop offset=".65" stop-color="#df4631"/><stop offset="1" stop-color="#882321"/></linearGradient></defs>
+  <g stroke="#512d27" stroke-width="3">
+    <path fill="url(#enamel)" d="M10 22h100v37c0 22-100 22-100 0Z"/>
+    <path fill="#ffbc58" d="M7 18h106v8c0 21-106 21-106 0Z"/>
+    <ellipse fill="#ffdc89" cx="60" cy="18" rx="53" ry="15"/>
+    <ellipse fill="#cd7938" stroke="#fff1b0" cx="60" cy="17" rx="41" ry="10"/>
+    <path fill="#fff4cb" d="M45 55q17-20 39 0-22 19-39 0l-10 7V47Z"/>
+    <circle cx="72" cy="54" r="1.8"/>
+  </g>
+  <path stroke="#ffecac" fill="none" stroke-width="2" d="M16 60q4 6 22 8M15 29l11 4"/>
+`);
+const chart=plate(`
+  <g transform="rotate(4 60 40)" stroke-linejoin="round">
+    <rect x="6" y="7" width="108" height="70" rx="3" fill="#462218" opacity=".45"/>
+    <rect x="5" y="4" width="108" height="69" rx="3" fill="#ffdf96" stroke="#96572f" stroke-width="2"/>
+    <path fill="#479996" d="M11 10h96v57H11z"/>
+    <path fill="#87ae5a" stroke="#ffebaf" stroke-width="4" d="M12 12h45L45 23 28 24 32 35 12 45ZM106 65H62l9-14 18 2 5-17 12-5ZM49 38l11-10 13 6-7 8Z"/>
+    <path d="M24 53Q64 67 83 23" stroke="#fff5cd" fill="none" stroke-width="3" stroke-dasharray="5 4"/>
+    <path d="M76 16l14 14m0-14L76 30" stroke="#a8301c" stroke-width="5"/>
+    <circle cx="59" cy="6" r="5" fill="#c43f28" stroke="#782c20"/>
+  </g>
+`);
+
 export const furnishings=[
   {id:"fern",name:"Desk fern",price:40,image:paintings.fern},
   {id:"lamp",name:"Harbour lamp",price:75,image:paintings.lamp},
   {id:"stand",name:"Brass stand",price:100},
+  {id:"tin",name:"Bait Tin",price:40,image:tin},
+  {id:"chart",name:"Bay Chart",price:60,image:chart},
   {id:"mist",name:"Sea mist backdrop",price:60},
 ];
 
@@ -103,7 +134,8 @@ export function aquarium(low){
   // Screen-aligned desk pieces sit outside the swimming lane, including during orbit.
   const deskPieces={};
   // Build lightweight materials for idle compilation. Images stay lazy until equipped.
-  for(const key of ["lamp","fern"]){
+  for(const {id:key,image} of furnishings){
+    if(!image)continue;
     const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
       transparent:true,depthTest:false,depthWrite:false,
       uniforms:{image:{value:null},place:{value:new T.Vector4()},lamp:{value:Number(key==="lamp")}},
@@ -129,7 +161,7 @@ export function aquarium(low){
     const {shape,id}=active;
     for(const [key,m] of Object.entries(deskPieces)){
       if(items[key] && !m.parent){
-        const map=loader.load(paintings[key]);
+        const map=loader.load(furnishings.find(f=>f.id===key).image);
         map.colorSpace=T.SRGBColorSpace;
         map.generateMipmaps=false;
         map.minFilter=T.LinearFilter;
@@ -152,7 +184,7 @@ export function aquarium(low){
     }
     shape.display.visible=!!items.stand;
     backdrop.material.uniforms.mist.value=Number(!!items.mist);
-    if(shape.liner)shape.liner.material.opacity=items.mist?.95:.73;
+    if(shape.liner)shape.liner.material.opacity=items.mist?.95:.81;
   }
   const point=new T.Vector3();
   function painted(id,evening){
@@ -193,7 +225,7 @@ export function aquarium(low){
 
     const u=backdrop.material.uniforms;
     sun.color.set(evening?0xffc17a:0xfff2d6);
-    water.opacity=id==="bowl"?.31:.39;
+    water.opacity=id==="bowl"?.25:.32;
     water.color.set(id==="abyss"?0x243683:id==="zen"?0x438b73:evening?0x258aa5:0x279d9d);
     top.color.set(evening?0x488999:0x9ce1d0);
     if(key===current)return;
@@ -264,12 +296,23 @@ export function aquarium(low){
       const u=backdrop.material.uniforms;
       u.aspect.value=cam.aspect;
       const bottom=point.set(0,active.id==="bowl"?-2.20:-2.52,0).project(cam).y*.5+.5;
+      const wide=active.id==="panorama"||active.id==="galleon";
+      const landscape=cam.aspect>1.4;
+      const desk=Math.max(landscape?.20:wide&&cam.aspect<.7?.245:.09,bottom-.10);
       for(const [key,piece] of Object.entries(deskPieces)){
         if(!piece.visible)continue;
+        if(key==="chart" || key==="tin"){
+          const wall=key==="chart";
+          const w=Math.min(wall?.24:.16, (wall?.26:.19)/cam.aspect);
+          const h=w*cam.aspect/1.5;
+          const y=wall ? 1-h-.02 : 2*desk-1+h;
+          piece.material.uniforms.place.value.set(wall?1-w-.025:landscape?.63:-.37,y,w,h);
+          continue;
+        }
         const h=Math.min(.32,cam.aspect*.38);
         const w=h*(key==="lamp"?.94:1.19)/cam.aspect;
         const x=(key==="lamp"?1:-1)*(1-w*.81);
-        piece.material.uniforms.place.value.set(x,2*Math.max(.09,bottom-.10)-1+h,w,h);
+        piece.material.uniforms.place.value.set(x,2*desk-1+h,w,h);
       }
       u.foot.value.set(bottom,point.set(cam.position.x+(active.id==="panorama"?6:active.id==="galleon"?3:2.4),0,0).project(cam).x*.5*cam.aspect);
     }

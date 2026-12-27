@@ -45,7 +45,7 @@
       for(const [j,t] of B.TANKS.entries()){
         const tank=b.save.tanks[t.id];
         tank.deco=Array.from({length:t.spots},(_,k)=>B.DECOS[(j*7+k)%B.DECOS.length].id);
-        tank.display={fern:true,lamp:true,mist:true,stand:true};
+        tank.display={fern:true,lamp:true,mist:true,stand:true,tin:true,chart:true};
       }
     }
     await measure("swap-"+id,()=>b.openTank(id),i<4?1700:700);

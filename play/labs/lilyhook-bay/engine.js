@@ -165,7 +165,7 @@
 
   // Optional side spots use their parent water for progression and tank access.
   var SPOTS = {
-    inlet:{water:"lily",name:"Reed Inlet",fish:["stickleback","dace"]},
+    inlet:{water:"lily",name:"Reed Inlet",fish:["stickleback","dace"],reward:"minnowpot"},
     reef:{paid:true,water:"kelp",name:"Coral Atoll",fish:["clown","tang","butterfly","goby","hawkfish","parrotfish"],reward:"coralarch"},
     river:{paid:true,water:"lily",name:"River Bend",fish:["trout","sockeye","grayling","sturgeon"],reward:"riverboulder"}
   };
@@ -320,6 +320,7 @@
     D("footbridge", "Little Footbridge", "pond", "arch", "#b07a4a", "order:lily:3"),
     D("mossylog", "Mossy Log", "pond", "log", "#7a5236", "order:lily:4"),
     D("pierlamp", "Pier Lamp", "pond", "lamp", "#ffe3a0", "order:lily:5"),
+    D("minnowpot", "Minnow Pot", "pond", "pot", "#d97846", "spot:inlet"),
     D("riverboulder", "River Boulder", "pond", "rock", "#8d968f", "spot:river"),
     D("kelptuft", "Kelp Tuft", "kelp", "kelp", "#3f8a3a", "order:kelp:0"),
     D("seaglass", "Sea Glass Pile", "kelp", "pile", "#8fd8c8", "order:kelp:1"),
@@ -349,6 +350,17 @@
     D("statue", "Sunken Statue", "abyss", "statue", "#7a8aa0", "order:deep:5")
   ];
   var DECO_BY_ID = {}; DECOS.forEach(function (d) { DECO_BY_ID[d.id] = d; });
+  function harmonyState(slots) {
+    const counts = {};
+    let active = null;
+    for (const id of slots) {
+      const set = DECO_BY_ID[id]?.set;
+      if (!set) continue;
+      counts[set] = (counts[set] || 0) + 1;
+      if (counts[set] === 3 && !active) active = set;
+    }
+    return {counts, active};
+  }
   // Finding all three relics in a water gives its relic decoration.
   var RELIC_DECO = { lily: "wheel", kelp: "anchor", lantern: "raked" };
 
@@ -1196,6 +1208,9 @@
     if (!s || typeof s !== "object") return out;
     if (s.v === 2 || s.v === 3) {
       for (var k in out) if (s[k] !== undefined && s[k] !== null) out[k] = s[k];
+      // Existing Inlet collectors need no repeat catches or free tank slot.
+      const reward = spotReward(out, "inlet");
+      if (reward) out.decos[reward] = 1;
       // Tolerate partial objects from older v2 builds.
       var fresh = freshSave();
       TANKS.forEach(function (t) {
@@ -1280,7 +1295,7 @@
     BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
     TRIPS, TRIP_CASTS, remaining, activeTrip, tripGear, spotOpen, spotReward, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
     LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,
-    DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, FRAMES: FRAMES, FRAME_BY_ID: FRAME_BY_ID, DAILY_REWARDS: DAILY_REWARDS,
+    harmonyState, DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, FRAMES: FRAMES, FRAME_BY_ID: FRAME_BY_ID, DAILY_REWARDS: DAILY_REWARDS,
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,
     castValue: castValue, lineDepth: lineDepth, slots: slots, lanternRadius: lanternRadius, reach: reach,
     upgradeCost: upgradeCost, upgradeNeedsFull: upgradeNeedsFull, matchesOrder: matchesOrder, orderOf: orderOf,

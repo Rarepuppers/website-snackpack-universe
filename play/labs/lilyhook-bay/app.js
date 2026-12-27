@@ -1209,9 +1209,14 @@ function openDecorate(){
   actions.hidden=true;
   // Refit the camera to the exposed area instead of sliding the tray over
   // the gravel and the selected placement on short portrait phones.
+  let markerHeight=0,markerLeft=0;
   function fitEditor(){
     const portrait=innerWidth<=innerHeight;
     const visible=portrait?innerHeight-tray.offsetHeight+16:innerHeight;
+    markerLeft=portrait?0:tray.offsetLeft+tray.offsetWidth;
+    canvas.style.left=markerLeft+"px";
+    canvas.style.width=(innerWidth-markerLeft)+"px";
+    markerHeight=visible;
     canvas.style.height=visible+"px";
     R.resize();
   }
@@ -1221,9 +1226,9 @@ function openDecorate(){
   editing=()=>{
     if(tab!=="tank")return;
     const [x,y]=R.placement(slot,draft.length);
-    const edge=marker.offsetWidth/2+6;   // small phones cut off the end places
-    marker.style.left=Math.max(edge,Math.min(innerWidth-edge,x*innerWidth/100))+"px";
-    marker.style.top=(y*canvas.clientHeight/100)+"px";
+    const edge=21;   // small phones cut off the end places
+    marker.style.left=Math.max(markerLeft+edge,Math.min(innerWidth-edge,markerLeft+x*(innerWidth-markerLeft)/100))+"px";
+    marker.style.top=(y*markerHeight/100)+"px";
   };
   function price(){
     return furnishings.reduce((n,item)=>n+(display[item.id]&&!save.furniture[item.id]?item.price:0),0);
@@ -1242,11 +1247,15 @@ function openDecorate(){
       tank.display=display;
       tank.deco=draft;
     }
-    R.arrange(tank.deco);
-    R.furnish(tank.display);
+    if(!commit){
+      if(draft.some((id,i)=>id!==tank.deco[i]))R.arrange(tank.deco);
+      R.furnish(tank.display);
+    }
     observer.disconnect();
     window.removeEventListener("resize",fitEditor);
     canvas.style.removeProperty("height");
+    canvas.style.removeProperty("left");
+    canvas.style.removeProperty("width");
     R.resize();
     editing=null;
     if(wideRoom()){
@@ -1263,56 +1272,93 @@ function openDecorate(){
     show($("#tank-hint"),!!tank.fish.length);
     $("#tank-decorate").focus({preventScroll:true});
   }
-  function preview(){
-    R.arrange(draft);R.furnish(display);draw();
-  }
+  const owned=d=>!!save.decos[d.id];
+  const label=set=>set[0].toUpperCase()+set.slice(1);
+  const tiles=[...BB.DECOS].sort((a,b)=>Number(owned(b))-Number(owned(a))).map(d=>
+    `<button data-item="${d.id}" ${owned(d)?"":"disabled"}>
+      <img alt="" src="${R.thumb(d.id,false)}">${esc(d.name)}<small>${label(d.set)}</small>${owned(d)?"":`<small>${sourceLabel(d)}</small>`}</button>`).join("");
+  const pieces=furnishings.map(d=>`<button data-room="${d.id}">
+    ${d.image?`<img alt="" src="${d.image}">`:`<i class="sample-${d.id}"></i>`}
+    ${d.name}<small>${save.furniture[d.id]?"Owned":d.price+" pearls"}</small></button>`).join("");
+  const places=draft.map((_,i)=>`<button data-anchor="${i}">${save.tank==="bowl"?["Left","Right","Back"][i]:i+1}</button>`).join("");
+  // Keep both shelves mounted. Focus and horizontal scroll survive swaps and Undo.
+  tray.innerHTML=`<div><button data-tab="tank">In the tank</button><button data-tab="room">Room shop</button></div>
+    <div class="places-row">${places}</div>
+    <p id="edit-hint" aria-live="polite"></p>
+    <div class="shelf" id="tank-shelf"><button data-item="">Empty</button>${tiles}</div>
+    <div class="shelf" id="room-shelf">${pieces}</div>
+    <div class="edit-footer"><p id="edit-cost" aria-live="polite"></p>
+    <button id="cancel-edit">Cancel</button><button id="undo-edit">Undo</button>
+    <button id="save-edit"></button></div>`;
   function snapshot(){history.push({tab,slot,draft:draft.slice(),display:{...display}});}
-  function draw(reset=false){
-    const scroll=reset?0:tray.querySelector(".shelf")?.scrollLeft||0;
+  function draw(){
     const water=tab==="tank",cost=price();
-    if(wideRoom())viewAt(water?2*slot/(draft.length-1)-1:0,water);
     marker.hidden=!water;
-    marker.textContent=String(slot+1);
-    const places=draft.map((_,i)=>`<button data-anchor="${i}" aria-pressed="${i===slot}">${save.tank==="bowl"?["Left","Right","Back"][i]:i+1}</button>`).join("");
-    const owned=d=>!!save.decos[d.id];
-    const tiles=water?`<button data-item="" aria-pressed="${!draft[slot]}">Empty</button>`+
-      [...BB.DECOS].sort((a,b)=>Number(owned(b))-Number(owned(a))).map(d=>
-        `<button data-item="${d.id}" ${owned(d)?"":"disabled"} aria-pressed="${draft[slot]===d.id}">
-          <img alt="" src="${R.thumb(d.id,false)}">${esc(d.name)}${owned(d)?"":`<small>${sourceLabel(d)}</small>`}</button>`).join(""):
-      furnishings.map(d=>`<button data-room="${d.id}" aria-pressed="${!!display[d.id]}">
-        ${d.image?`<img alt="" src="${d.image}">`:`<i class="sample-${d.id}"></i>`}
-        ${d.name}<small>${save.furniture[d.id]?"Owned":d.price+" pearls"}</small></button>`).join("");
-    const note=cost?(save.pearls<cost?`Earn ${cost-save.pearls} more pearls`:!canSpend()?"Upgrade your gear first":`${save.pearls-cost} pearls left after purchase`):
-      water?`${BB.DECO_BY_ID[draft[slot]]?.name||"Empty"} · Match 3 from one set for Harmony`:"Preview freely · Buy once for all tanks";
-    tray.innerHTML=`<div><button data-tab="tank" aria-pressed="${water}">In the tank</button>
-      <button data-tab="room" aria-pressed="${!water}">Room shop</button></div>
-      ${water?`<div class="places-row">${places}</div>`:""}
-      <p aria-live="polite">${note}</p><div class="shelf">${tiles}</div>
-      <div><button id="cancel-edit">Cancel</button><button id="undo-edit" ${history.length?"":"disabled"}>Undo</button>
-      <button class="${cost?"purchase":"primary"}" id="save-edit" ${canSpend()?"":"disabled"}>${cost?"Buy · "+cost+" pearls":"Save"}</button></div>`;
-    tray.querySelector(".shelf").scrollLeft=scroll;
-    const row=tray.querySelector(".places-row");
-    if(row)row.scrollLeft=Math.max(0,row.children[slot].offsetLeft-row.clientWidth/2);
-    tray.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw(true)});
-    tray.querySelector('.places-row [aria-pressed="true"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
-    tray.querySelectorAll("[data-anchor]").forEach(b=>b.onclick=()=>{slot=+b.dataset.anchor;draw()});
-    tray.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{
-      const item=b.dataset.item||null;
-      if(item===draft[slot] || (item&&!save.decos[item]))return;
-      snapshot();
-      const other=item?draft.indexOf(item):-1;
-      if(other>=0)draft[other]=draft[slot];
-      draft[slot]=item;
-      preview();
-    });
-    tray.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>{
-      snapshot();const key=b.dataset.room;display[key]=!display[key];preview();
-    });
-    $("#undo-edit").onclick=()=>{({tab,slot,draft,display}=history.pop());preview()};
-    $("#save-edit").onclick=()=>end(true);
-    $("#cancel-edit").onclick=()=>end(false);
+    $("#tank-shelf").hidden=!water;
+    $("#room-shelf").hidden=water;
+    tray.querySelector(".places-row").hidden=!water;
+    for(const b of tray.querySelectorAll("[data-tab]"))b.setAttribute("aria-pressed",b.dataset.tab===tab);
+    if(water){
+      marker.textContent=String(slot+1);
+      const {active,counts}=BB.harmonyState(draft);
+      const selected=BB.DECO_BY_ID[draft[slot]]?.set;
+      const match=selected||Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+      const progress=match?`${label(match)} · ${Math.min(3,counts[match])} of 3`:"Match 3 from one set for Harmony";
+      $("#edit-hint").textContent=active?`Harmony! ${label(active)}${match!==active?" · "+progress:""}`:progress;
+      for(const b of tray.querySelectorAll("[data-anchor]"))b.setAttribute("aria-pressed",+b.dataset.anchor===slot);
+      for(const b of tray.querySelectorAll("[data-item]")){
+        const id=b.dataset.item;
+        b.setAttribute("aria-pressed",id===(draft[slot]||""));
+        b.classList.toggle("matches",!!match&&!b.disabled&&BB.DECO_BY_ID[id]?.set===match&&!draft.includes(id));
+      }
+    }else{
+      $("#edit-hint").textContent="Preview freely · Buy once for all tanks";
+      for(const b of tray.querySelectorAll("[data-room]"))b.setAttribute("aria-pressed",!!display[b.dataset.room]);
+    }
+    const pending=furnishings.filter(d=>display[d.id]&&!save.furniture[d.id]);
+    const balance=save.pearls<cost?`Earn ${cost-save.pearls} more pearls`:!canSpend()?"Upgrade your gear first":`${save.pearls-cost} pearls left`;
+    $("#edit-cost").hidden=!cost;
+    $("#edit-cost").textContent=cost?`Room shop · ${pending.map(d=>d.name).join(", ")} · ${balance}`:"";
+    $("#undo-edit").disabled=!history.length;
+    const buy=$("#save-edit");
+    buy.className=cost?"purchase":"primary";
+    buy.disabled=!canSpend();
+    buy.textContent=cost?"Buy · "+cost+" pearls":"Save";
   }
-  draw();fitEditor();
+  function selectView(){
+    draw();
+    if(wideRoom())viewAt(tab==="tank"?2*slot/(draft.length-1)-1:0,tab==="tank");
+    if(tab==="tank")tray.querySelector('[data-anchor][aria-pressed="true"]').scrollIntoView({block:"nearest",inline:"nearest"});
+  }
+  tray.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;selectView()});
+  tray.querySelectorAll("[data-anchor]").forEach(b=>b.onclick=()=>{slot=+b.dataset.anchor;selectView()});
+  tray.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{
+    const item=b.dataset.item||null;
+    if(item===draft[slot] || (item&&!save.decos[item]))return;
+    snapshot();
+    const other=item?draft.indexOf(item):-1;
+    if(other>=0)draft[other]=draft[slot];
+    draft[slot]=item;
+    R.arrange(draft);
+    draw();
+  });
+  tray.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>{
+    snapshot();
+    const key=b.dataset.room;
+    display[key]=!display[key];
+    R.furnish(display);
+    draw();
+  });
+  $("#undo-edit").onclick=()=>{
+    ({tab,slot,draft,display}=history.pop());
+    if(tab==="tank")R.arrange(draft);
+    else R.furnish(display);
+    selectView();
+  };
+  $("#save-edit").onclick=()=>end(true);
+  $("#cancel-edit").onclick=()=>end(false);
+  selectView();fitEditor();
+
 }
 /* Photo mode: pick a frame, then take the picture. Frames come with each
  * finished Guide. They are drawn in code; Codex's art replaces the motifs. */

@@ -975,6 +975,10 @@ export function createRenderer(canvas, opts = {}) {
     const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat || M); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
     const glowMat = new THREE.MeshStandardMaterial({ color: col(c), emissive: col(c), emissiveIntensity: 0.6, roughness: 0.2 });
     switch (d.kind) {
+      case "pot":
+        add(new THREE.CylinderGeometry(.32,.21,.56,16,1,true),std(c,{side:THREE.DoubleSide}),0,.3,0,1.38);
+        add(new THREE.TorusGeometry(.32,.035,6,16),M,0,.35,.28,-.19);
+        break;
       case "pads": for (let i = 0; i < 3; i++) add(new THREE.CircleGeometry(0.32, 14, 0.3, 5.8), std(c, { side: THREE.DoubleSide }), (i - 1) * 0.35, 0.6 + i * 0.25, (i % 2) * 0.2, -Math.PI / 2); add(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 4), std("#4f7d3a"), 0, 0.5, 0); break;
       case "reeds": for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(0.04, 0.05, 1.3 + i * 0.12, 5), M, (i - 2) * 0.13, 0.65, (i % 2) * 0.1, 0, 0, (i - 2) * 0.08); if (id === "cattails") for (let i = 0; i < 3; i++) add(new THREE.CapsuleGeometry(0.06, 0.22, 3, 6), std("#8a5a34"), (i - 1) * 0.26, 1.35, 0); break;
       case "arch": add(new THREE.TorusGeometry(0.55, 0.09, 8, 18, Math.PI), M, 0, 0.05, 0).scale.set(1, 0.9, 2.2); add(new THREE.BoxGeometry(1.2, 0.06, 0.4), M, 0, 0.5, 0); break;
@@ -1007,7 +1011,6 @@ export function createRenderer(canvas, opts = {}) {
     solids.length=0;steeringIn=0;
     shape.decorations.clear();
     const spots = shape.spots(shape.capacity);
-    const sets = {};
     (decoList || []).forEach((did, i) => {
       if (!did || !BB.DECO_BY_ID[did] || !spots[i]) return;
       const m = decoModel(did); m.rotation.y = ((i * 1.3) % 1) - 0.5;
@@ -1019,9 +1022,8 @@ export function createRenderer(canvas, opts = {}) {
         if(!box.isEmpty())solids.push(box);
       }
       shape.decorations.add(m);
-      const set = BB.DECO_BY_ID[did].set; sets[set] = (sets[set] || 0) + 1;
     });
-    harmony = Object.values(sets).some((n) => n >= 3);
+    harmony = !!BB.harmonyState(decoList || []).active;
   }
   // Fixed shells are bounded by the tank catalogue. Keep live fish and
   // save-specific arrangements out of the cache.
@@ -1119,6 +1121,11 @@ export function createRenderer(canvas, opts = {}) {
         (((i*7)%13)/12-.5)*shape.size[1]*.58
       );
       if (!shape.inside(pos, 0.3)) pos.set(0, shape.floorY + 1.2, 0);
+      // Spawn clear of solid scenery before the first steering step.
+      for(const box of solids){
+        if(box.distanceToPoint(pos)<len*.27)pos.y=Math.max(pos.y,box.max.y+len*.27);
+      }
+      if(!shape.inside(pos,.3))pos.set(0,(shape.waterY+shape.floorY)/2,0);
       const pers = BB.PERSONALITIES[f.pers];
       tankFish.push({ ...swimmer(f.uid??i,len), uid:f.uid, m, blinkDelay:3.1+rand()*4.8, pos, vel: new THREE.Vector3(0.3, 0, 0), target: pos.clone(), speed: 0.35 * pers.speed + 0.15, pers, len, t: rand() * 4, loop: 2 + rand() * 6, spin: 0 });
       shape.group.add(m);

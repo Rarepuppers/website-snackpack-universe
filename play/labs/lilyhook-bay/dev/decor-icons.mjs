@@ -35,6 +35,6 @@ try {
     const shipped=JSON.parse(fs.readFileSync(path.join(root,'assets/decor-icons.js'),'utf8').match(/=(\{.*\});/s)[1])
     Object.assign(icons,shipped)
   }
-  if(Object.keys(icons).length!==32)throw Error('Check decoration catalogue')
+  if(Object.keys(icons).length!==33)throw Error('Check decoration catalogue')
   fs.writeFileSync(path.join(root,'assets/decor-icons.js'),'window.LilyhookDecor='+JSON.stringify(icons)+';\n')
 } finally {await browser.close()}

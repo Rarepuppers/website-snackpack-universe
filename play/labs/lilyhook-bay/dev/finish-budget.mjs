@@ -32,7 +32,7 @@ try{
       for(const id of ["abyss","panorama"])for(const sp of ["marigold","starsnapper","lanternfin","oarfish","grandglow","mixed"]){
         const t=B.TANKS.find(t=>t.id===id),tank=s.tanks[t.id]
         tank.deco=heavy.slice(0,t.spots)
-        tank.display={fern:true,lamp:true,mist:true,stand:true}
+        tank.display={fern:true,lamp:true,mist:true,stand:true,tin:true,chart:true}
         tank.fish=Array.from({length:t.size},(_,i)=>({
           sp:sp==="mixed"?B.SPECIES[(i*7)%40].id:sp,finish:sp==="mixed"?i%6:5,
           rare:sp!=="mixed"||i%6>=2,size:2,pers:i%4
