@@ -49,7 +49,7 @@ function layoutKey(game) {
     }
   return variants.sort()[0];
 }
-assert.equal(boards.filter(b=>b.secondSolution).length,4);
+assert.equal(boards.filter(b=>b.secondSolution).length,8);
 const reports = [...boards,...alternateRequests].map(board=>{
   const started = performance.now();
   const {id} = board;

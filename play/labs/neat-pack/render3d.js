@@ -138,7 +138,6 @@ export class PackingView {
     this.point = new THREE.Vector3();
     this.pointer = new THREE.Vector2();
     this.assetCache = new Map();
-    this.thumbnailCache = new Map();
     this.themedCache = new Map();
     this.turn = 0;
     this.moving = null;
@@ -190,39 +189,6 @@ export class PackingView {
     const copiesBefore = this.state.items.slice(0,id).filter((entry) => entry.prop===prop).length;
     const variant = (start + copiesBefore) % (variants.length + 1);
     return variant ? variants[variant - 1] : definition.file;
-  }
-
-  thumbnail(id) { return this.assetThumbnail(this.itemFile(id)); }
-
-  assetThumbnail(file) {
-    if (!this.thumbnailCache.has(file)) {
-      const thumbnail = this.getAsset(file).then((asset) => {
-        if (!asset) return null;
-        if (!this.thumbnailRenderer) {
-          this.thumbnailRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-          this.thumbnailRenderer.setSize(104, 72);
-          this.thumbnailRenderer.setClearColor(0, 0);
-        }
-        const renderer = this.thumbnailRenderer;
-        const scene = new THREE.Scene();
-        const object = asset.clone();
-        scene.add(object, new THREE.HemisphereLight(lighting.fill, lighting.bounce, 2.15));
-        const lamp = new THREE.DirectionalLight(lighting.warm, 2.1);
-        lamp.position.set(-4, 8, -2);
-        scene.add(lamp);
-        const bounds = new THREE.Box3().setFromObject(object);
-        const center = bounds.getCenter(new THREE.Vector3());
-        const size = bounds.getSize(new THREE.Vector3());
-        const half = Math.max(.94, Math.max(size.x,size.y,size.z)*.53);
-        const camera = new THREE.OrthographicCamera(-half*104/72,half*104/72,half,-half,.1,40);
-        camera.position.copy(center).add(new THREE.Vector3(4,6,6));
-        camera.lookAt(center);
-        renderer.render(scene,camera);
-        return renderer.domElement.toDataURL();
-      }).catch(() => null);
-      this.thumbnailCache.set(file, thumbnail);
-    }
-    return this.thumbnailCache.get(file);
   }
 
   containerAsset(file) {

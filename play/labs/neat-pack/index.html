@@ -70,6 +70,7 @@
             <p id="intro-goal-text" class="goals"></p>
           </details>
         </div>
+        <button type="button" id="show-goals" aria-haspopup="dialog" hidden>Goals</button>
       </div>
       <div id="lesson-tools" class="lesson-tools" hidden>
         <button id="lesson-overhang" type="button">Try the overhang</button>
@@ -140,9 +141,14 @@
       </div>
       <div class="tray-head">
         <h2>Packing tray</h2>
+        <div id="tray-pages" role="group" aria-label="Packing tray pages" hidden>
+          <button type="button" aria-label="Previous tray page">‹</button>
+          <span aria-live="polite"></span>
+          <button type="button" aria-label="Next tray page">›</button>
+        </div>
         <div class="tray-status"><span id="remaining"></span>
           <details id="cell-controls" class="cell-controls" hidden>
-            <summary>Cell controls</summary>
+            <summary aria-label="Cell controls">Aim<span> by cell</span></summary>
             <div role="group" aria-label="Aim the selected piece">
               <span id="aim-position" class="sr-only" aria-live="polite"></span>
               <button type="button" data-step="-1,0" aria-label="Aim left">←</button>
@@ -165,6 +171,13 @@
       <button type="button" id="finish-free" hidden>Finish</button>
     </footer>
   </main>
+  <dialog id="goals-panel" aria-labelledby="goals-title">
+    <h2 id="goals-title">Packing goals</h2>
+    <p id="goals-tip"></p>
+    <p>Pack every piece to clear the box. Earn two extra stars for these requests.</p>
+    <div id="goal-list"></div>
+    <form method="dialog"><button class="primary" type="submit">Back to puzzle</button></form>
+  </dialog>
   <dialog id="move-panel" aria-labelledby="move-title">
     <h2 id="move-title">Move packed piece</h2>
     <ul id="packed-pieces" class="hub-list"></ul>

@@ -1,4 +1,4 @@
-import { counter, finishCafe } from './cafe.js';
+import { counter, finishCafe, isCafeDelivery } from './cafe.js';
 import { orient } from './engine.js';
 import { itemName } from './catalogue.js';
 
@@ -42,6 +42,18 @@ const big = [
     '#bbb##/#accss/rrccgg/lllttt/lwwwto/#yApm#','lt','sg','#www##/#accsg/rrccsg/lllttt/lbbbto/#yApm#'],
   ['Picnic Bridge','Which long piece can bridge the two lunch trays?',
     'sscc##rr/ggcc##ma/lllbbbGG/lwww##yp/RRSS##oM','lc','sg','sgcc##rr/sgcc##ma/lllwwwGG/lbbb##yp/RRSS##oM'],
+  ['Orchard Heart','Try a pretzel stem or the tip of a croissant in the point.',
+    '#cc#ss#/accggty/wwwlltt/#rrTlt#/##TTl##/###T###','lt','gs',
+    '#rr#ss#/wwwggcc/TTTatcc/#Tlltt#/##ylt##/###l###'],
+  ['Mabel’s Mug','Leave a narrow strip for the handle. Keep the hole clear.',
+    'uuuccw##/uuuccwLL/lllamw#L/ltbUUU#L/ttbUUUss/#tbgg###','tl','ca',
+    'uuuLLL##/uuuLtwww/UUgttl#b/UUgmtl#b/UUccsllb/#accs###'],
+  ['Windmill Picnic','Fit the two croissants around the bends of the sails.',
+    '###tas#/###tts#/LLLtee#/Lcceeel/#ccglll/#rrg###/#bbb###','te','gl',
+    '###rLs#/###rLs#/eeatLL#/eetttcc/#ebbbcc/#lll###/#lgg###'],
+  ['Lantern Walk','Light the lantern with an apple. Save the loop for a bent piece.',
+    '##LLL##/##L#e##/#dddee#/bdadeet/bdddott/bccsCCt/#ccsCC#/##ygm##/###g###','ad','gs',
+    '##mLL##/##e#L##/#yeeLo#/CCeeddd/CCccdad/ssccddd/#ggbbb#/##ttt##/###t###'],
 ];
 
 const gear = {
@@ -61,8 +73,8 @@ export const collectionNames = {learn:'Little Lunch Lessons',away:'Weekend Away'
 export const collectionOf = (level) => Object.hasOwn(collectionNames,level?.collection) ? level.collection : null;
 
 function blueprint(catalogue,collection,n,[title,line,layout,request,pair]) {
-  const key = collection==='away' ? gear : collection!=='cafe' ? snacks : n<7 ?
-    {...snacks,q:'cup',v:'server',t:'tart',h:'milk',j:'cereal'} :
+  const key = collection==='away' ? gear : collection!=='cafe' ? snacks : !isCafeDelivery(n) ?
+    {...snacks,q:'cup',v:'server',t:'tart',h:'milk',j:'cereal',n:'jam'} :
     {k:'c_cheese',b:'c_bread',m:'c_milk',p:n===7?'parcel_111':'parcel_211',h:'c_honey',s:'parcel_211'};
   const prop = letter => key[letter.toLowerCase()];
   const planes = [layout].flat().map(layer=>layer.split('/'));

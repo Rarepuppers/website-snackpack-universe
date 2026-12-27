@@ -29,7 +29,7 @@ export function cameraControls(canvas,view,clearGhost) {
   }
   pan.onclick = ()=>mode(arrows.hidden);
   fit.onclick = ()=>scale(1);
-  zoom.onclick = ()=>scale(view.camera.zoom===1.5 ? 2 : 1.5);
+  zoom.onclick = ()=>scale(view.camera.zoom===2 ? 1 : view.camera.zoom===1.5 ? 2 : 1.5);
   for (const button of arrows.querySelectorAll('button')) {
     button.onclick = ()=>view.panBy(Number(button.dataset.x)*.22,Number(button.dataset.y)*.22);
   }

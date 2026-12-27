@@ -24,16 +24,26 @@ export const counter = [
     ['bbp/bbh','ss./..h'],'bp','bh'],
   ['Saturday Service','Keep milk in the cold bay. Stage one crate at a time.',
     ['kkmbb/kkMbb','..mpp/..Mss'],'km','ps'],
+  ['Terrace Tea','Mabel has two tarts for the terrace. Leave both tops clear.',
+    ['vqtT/vvcc/sscc','gg../lllQ/lwww'],'lg','vs'],
+  ['The Early Shift','Tip the cereal. Leave room for tea on top.',
+    ['hjjj/Hssn','hjjj/Hggn','hlll/Hlqt'],'lq','ng'],
 ];
+
+export const isCafeDelivery = n => n===7 || n===8;
 
 export function finishCafe(board) {
   const {n,container} = board;
   board.fullGame = n>2;
   if (n<5) return board;
-  board.world = n<7 ? 2 : 3;
+  const delivery = isCafeDelivery(n);
+  // The two specials follow Saturday Service without moving the postcard goal.
+  if (n>8) board.special = true;
+  if (n===10) board.host = 'farmer_dot';
+  board.world = delivery ? 3 : 2;
   board.rules = ['fit','support','heavy','fragile','upright'];
-  container.id = n<7 ? 'pantry' : 'crate';
-  if (n<7) return board;
+  container.id = delivery ? 'crate' : 'pantry';
+  if (!delivery) return board;
   board.sideTable = [2,2];
   // [piece index, x, z, height] in the incoming crate, bottom to top.
   const cargo = n===7 ?

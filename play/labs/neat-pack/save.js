@@ -80,14 +80,16 @@ export function saveBoard(save, state) {
 }
 
 export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf, shelfNotice = false, favorite } = {}) {
-  save.savedAt = Date.now();
+  // The host rejects out-of-order snapshots. If the device clock moves
+  // backwards while travelling, the next legitimate move still needs saving.
+  save.savedAt = Math.max(Date.now(),(save.savedAt ?? 0)+1);
   if (!storage) return;
   try {
     const latest = readSave(storage,levels);
     latest.active = save.active;
     latest.previewSeen ||= save.previewSeen;
     latest.previewOrigin = save.previewOrigin;
-    latest.savedAt = save.savedAt;
+    save.savedAt = latest.savedAt = Math.max(save.savedAt,latest.savedAt+1);
     // Tabs may be playing different boxes. Merge scores and write only
     // the board or preference changed by this action.
     for (const [id, stars] of Object.entries(save.stars)) {

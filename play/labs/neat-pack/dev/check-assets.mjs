@@ -617,6 +617,10 @@ if (milestone === 'm5' || manifest.launchIdentity?.finals) inspect('M5 final lau
     checkWebP(file, width, height, 240000, mono, !mono);
   });
 });
+inspect('tray previews', () => {
+  const {file,columns,files} = manifest.tray;
+  checkWebP(file,columns*120,Math.ceil(files.length/columns)*80,180000,true);
+});
 for (const folder of ['glb', 'ogg', 'webp', 'themes']) {
   const url = new URL(folder + '/', assetRoot);
   let names;
@@ -627,7 +631,7 @@ for (const folder of ['glb', 'ogg', 'webp', 'themes']) {
     continue;
   }
   for (const name of names) {
-    const file = `${folder}/${name}`;
+    const file = `${folder}/${name.replaceAll('\\','/')}`;
     if (/\.(glb|ogg|webp|json)$/.test(name) && !listed.has(file)) failures.push(`${file}: Unlisted file`);
   }
 }

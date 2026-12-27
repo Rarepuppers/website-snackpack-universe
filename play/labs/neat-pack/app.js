@@ -1,4 +1,5 @@
 import { cameraControls } from './camera.js';
+import { trayArt, trayPages } from './tray.js';
 import { collections, collectionNames, collectionOf } from './collections.js';
 import { cafeItems } from './cafe.js';
 import { travelItems } from './travel.js';
@@ -7,7 +8,7 @@ import { levels as worldOne } from './levels.js';
 import { contentLevels } from './content-levels.js';
 import { fridgeExpansion, depotExpansion } from './expansion-levels.js';
 import { dailyLevel, dailyRecipeStart, dateKey, recentDates, secretLevel } from './daily.js';
-import { canLift, canUnpack, complete, dragProbe, drop, lift, liftBlocker, movePlaced, orient, preview,
+import { canLift, canUnpack, complete, dragProbe, drop, houseMet, lift, liftBlocker, movePlaced, orient, preview, tidyMet,
   previewMove, score, undo, unpack } from './engine.js';
 import { hintAction } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
@@ -50,7 +51,7 @@ const placementPrompt = 'Tap the box to place.';
 const repositionPrompt = 'Tap a new spot or use Place.';
 const bananaTurnPrompt = 'Tap Turn to fit the banana along the long gap.';
 const firstSessionTips = {
-  'w1-01':'Tap a snack, then tap the box. You can also drag it from the tray.',
+  'w1-01':'Tap a snack, then tap the box. Or drag it in.',
   'w1-02':'Pick the banana and tap Turn. A long gap runs down the middle.',
   'w1-03':'Try a spot. Undo takes back one move, and Move lets you rearrange a packed snack.',
   'w1-04':'Start with the wide maki tray. Use the edges for the long snacks.',
@@ -83,6 +84,7 @@ async function start() {
   const cafeCount = paidCount('cafe');
 
   const view = new PackingView(canvas, manifest, ui.bays);
+  const pages = trayPages();
   const camera = cameraControls(canvas,view,()=>at(null,true));
   const phases = {
     1:{ name:'Morning Bento', icon:'world_bakery', art:manifest.art?.home_bento },
@@ -140,7 +142,7 @@ async function start() {
   let muteClickUntil = 0;
   let badDrops = 0;
   let homeScroll = null;
-  let favoriteReturn = null;
+  let listReturn = null;
   let shelfReturn = null;
   let shelfNoticeDirty = false;
   let storage;
@@ -153,8 +155,12 @@ async function start() {
     if (event==='access') {
       if (native.fullGame) trialPending = false;
       updateAccess();
-      if (finished && !ui.complete.hidden) resultActions();
       if (!allowed(state.level)) loadLevel(0,false,false);
+      else {
+        ui.previous.disabled = nextIndex(-1)===null;
+        ui.next.disabled = nextIndex(1)===null;
+        if (finished && !ui.complete.hidden) resultActions();
+      }
       if (ui['hub-panel'].open) refreshHub();
     } else if (event==='active') {
       if (!appActive) {
@@ -167,7 +173,8 @@ async function start() {
         updateMusic();
       }
     } else if (event==='back') {
-      if (ui['reset-panel'].open) ui['reset-panel'].close();
+      if (byId('goals-panel').open) byId('goals-panel').close();
+      else if (ui['reset-panel'].open) ui['reset-panel'].close();
       else if (ui['move-panel'].open) ui['move-panel'].close();
       else if (ui['help-panel'].open) ui['help-panel'].close();
       else if (ui['home-settings-panel'].open) ui['home-settings-panel'].close();
@@ -200,6 +207,7 @@ async function start() {
   let musicFile;
   let hinted = null;
   let hintStep = null;
+  let search = null;
   let finished = false;
   const touches = new Map();
   const players = new Map();
@@ -331,7 +339,7 @@ async function start() {
     if (ui.place.disabled) ui['cell-controls'].open = false;
     ui.defer.hidden = finished || !story.includes(state.level);
     ui.cancel.hidden = selected === null;
-    ui.hint.disabled = finished;
+    ui.hint.disabled = finished || !!search;
     const learning = state.level===stackingLesson;
     const teachesStacking = state.level.id==='w1-16' ||
       (lunchboxClub.includes(state.level) && state.size[2]>1);
@@ -364,6 +372,7 @@ async function start() {
     for (const button of tray.querySelectorAll('[data-item]')) {
       const id = Number(button.dataset.item);
       const pressed = String(id === selected);
+      if (id===selected) pages.reveal(button);
       if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed',pressed);
       button.toggleAttribute('data-hint', id === hinted);
     }
@@ -392,14 +401,7 @@ async function start() {
       li.append(button);
       trayCards.set(id,li);
       entries.push(li);
-      view.thumbnail(id).then((src) => {
-        if (!src || trayCards.get(id)!==li) return;
-        const image = new Image();
-        image.alt = '';
-        image.draggable = false;
-        image.src = src;
-        glyph.replaceWith(image);
-      });
+      trayArt(manifest.tray,view.itemFile(id),glyph);
     }
     // Keep one selectable copy per prop on dense tables. After a drop the
     // next copy inherits its place. Hints may select either identical copy.
@@ -441,6 +443,8 @@ async function start() {
         return li;
       }));
     }
+    pages.update(state.level,showingInbound ? ui.unload : tray);
+    updateGoals();
     tools();
   }
 
@@ -460,6 +464,7 @@ async function start() {
   }
 
   function clearHint() {
+    cancelSearch();
     hinted = null;
     hintStep = null;
     ui.hint.lastChild.textContent = 'Hint';
@@ -563,6 +568,14 @@ async function start() {
   }
 
   function nextIndex(delta) {
+    if (listReturn) {
+      const { ids } = listReturn;
+      for (let pos=ids.indexOf(state.level.id)+delta; pos>=0 && pos<ids.length; pos+=delta) {
+        const target = levels.findIndex(level=>level.id===ids[pos]);
+        if (target>=0 && allowed(levels[target])) return target;
+      }
+      return null;
+    }
     const next = levels[index+delta];
     if (collectionOf(state.level)) {
       // New free tables follow the original premium tables. Skip locked entries in either direction.
@@ -647,14 +660,10 @@ async function start() {
     ui.keepsake.replaceChildren();
     ui.keepsake.dataset.secret = secret ?? '';
     if (!entry || ui.keepsake.hidden) return;
-    ui.keepsake.textContent = '✧';
-    view.assetThumbnail(entry.file).then((src) => {
-      if (!src || ui.keepsake.dataset.secret!==secret) return;
-      const image = new Image();
-      image.src = src;
-      image.alt = '';
-      ui.keepsake.replaceChildren(image);
-    });
+    const fallback = document.createElement('span');
+    fallback.textContent = '✧';
+    ui.keepsake.append(fallback);
+    trayArt(manifest.tray,entry.file,fallback);
   }
 
   function canFavorite(level) {
@@ -697,8 +706,31 @@ async function start() {
     }));
   }
 
+  // Draw the empty tray only. Its silhouette is a useful way to recognise
+  // a favourite without giving away any of the packing solution.
+  const silhouettes = new Map();
+  function trayOutline(level) {
+    if (silhouettes.has(level)) return silhouettes.get(level).cloneNode(true);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const path = document.createElementNS(svg.namespaceURI,'path');
+    const {size:[w,d],blocked} = level.container;
+    const gaps = new Set(blocked.map(([x,z])=>z*w+x));
+    let cells = '';
+    for (let i=0;i<w*d;i++) if (!gaps.has(i)) cells += 'M'+(i%w)+' '+Math.floor(i/w)+'h.89v.89h-.89z';
+    path.setAttribute('d',cells);
+    svg.setAttribute('viewBox','0 0 '+w+' '+d);
+    svg.setAttribute('aria-hidden','true');
+    svg.append(path);
+    silhouettes.set(level,svg);
+    return svg.cloneNode(true);
+  }
+
   function renderPackList(list, boards) {
-    list.replaceChildren(...boards.map((level) => {
+    // The two free additions to Big Table have later numbers than some
+    // paid boards. Present the playable route together, keeping stable IDs.
+    const order = list===byId('big-list') && native && !native.fullGame ?
+      [...boards.filter(allowed),...boards.filter(level=>!allowed(level))] : boards;
+    list.replaceChildren(...order.map((level) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
@@ -706,8 +738,35 @@ async function start() {
       const flags = save.requests[level.id] ?? 0;
       const requests = replayBoards.includes(level) && save.stars[level.id] ?
         ` · ${Number(Boolean(flags & 1)) + Number(Boolean(flags & 2))}/2 requests` : '';
-      const size = level.collection==='big' ? ' · '+level.container.size.slice(0,2).join('×') : '';
-      button.textContent = levelLabel(level) + size + requests + (allowed(level) ? '' : ' · Full Game');
+      if (level.collection==='big' || level.collection==='cafe') {
+        const big = level.collection==='big';
+        const locked = !allowed(level);
+        const title = document.createElement('strong');
+        const detail = document.createElement('small');
+        const status = document.createElement('span');
+        const best = save.stars[level.id];
+        button.className = 'puzzle-choice';
+        if (big) button.append(trayOutline(level));
+        const label = document.createElement('span');
+        title.textContent = level.n+'. '+level.title;
+        detail.textContent = (big ? level.container.size.slice(0,2).join('×') :
+          level.special ? 'Café special' : level.inbound ? 'Delivery' : level.container.size[2]>1 ? 'Stacking' : 'Counter') +
+          ' · '+level.items.length+' pieces';
+        label.append(title,detail);
+        status.className = 'puzzle-status';
+        status.textContent = locked ? 'Full Game' : best ? '✓ '+best+'★' :
+          save.boards[level.id]?.length ? 'In progress' : native && !native.fullGame ? 'Free' : 'New';
+        if (locked) {
+          const lock = new Image(15,15);
+          lock.src = './assets/webp/ui/lock.webp';
+          lock.alt = 'Locked';
+          status.prepend(lock);
+          button.classList.add('locked');
+        }
+        button.append(label,status);
+      } else {
+        button.textContent = levelLabel(level) + requests + (allowed(level) ? '' : ' · Full Game');
+      }
       item.append(button);
       return item;
     }));
@@ -715,7 +774,7 @@ async function start() {
 
   function storyExit() {
     const {level} = state;
-    if (!story.includes(level) || story[index+1]?.world===level.world) return null;
+    if (listReturn || !story.includes(level) || story[index+1]?.world===level.world) return null;
     const nextWorld = level.world+1;
     const jobs = story.filter(b=>b.world===nextWorld && allowed(b) && !save.stars[b.id]);
     const target = jobs.find(b=>save.boards[b.id]?.length) ?? jobs[0];
@@ -728,6 +787,7 @@ async function start() {
     if (!finished) return index;
     const next = nextIndex(1);
     if (next!==null) return next;
+    if (listReturn) return index;
     if (!story.includes(state.level)) return index;
     const exit = storyExit();
     if (exit?.target) return levels.indexOf(exit.target);
@@ -818,7 +878,8 @@ async function start() {
       byId(key+'-progress').textContent = count+' / '+boards.length;
       if (paidCount(key)) byId(key+'-note').textContent = native && !native.fullGame ?
         (boards.length-paidCount(key))+' free puzzles · '+paidCount(key)+' more with Full Game' :
-        key==='big' ? 'From a tiny kite to a banquet for 24 pieces' : 'From the pastry counter to the delivery bay';
+        key==='big' ? 'Pick a shape to pack. Use Zoom for a closer look.' :
+        'Pack the first eight orders for Mabel’s postcard. Two café specials follow.';
     }
     refreshRewards();
     const favorites = levels.filter((level) => save.favorites.includes(level.id) && allowed(level) && canFavorite(level));
@@ -894,6 +955,41 @@ async function start() {
   const groupText = (group) => group[0] === group[1] ? `matching ${itemName(group[0]).toLowerCase()} pieces` :
     `${itemName(group[0]).toLowerCase()} and ${itemName(group[1]).toLowerCase()}`;
 
+  let lastGoals;
+  function updateGoals() {
+    const {level} = state;
+    const button = byId('show-goals');
+    button.hidden = !level.house || !!level.freePack;
+    if (button.hidden) return;
+    const checks = [houseMet(state),tidyMet(state)];
+    if (lastGoals?.level===level && checks.every((done,i)=>done===lastGoals.checks[i])) return;
+    lastGoals = {level,checks};
+    const messages = [level.house.text,'Let '+groupText(level.group)+' touch.'];
+    button.setAttribute('aria-label','Packing goals, '+checks.filter(Boolean).length+' of 2 met');
+    const goal = (done,i) => {
+      const line = document.createElement('span');
+      const star = new Image(15,15);
+      star.src = './assets/webp/ui/star_'+(done ? 'on' : 'off')+'.webp';
+      star.alt = done ? 'Met. ' : 'To do. ';
+      line.className = done ? 'goal met' : 'goal';
+      line.append(star, messages[i]);
+      return line;
+    };
+    ui.goals.replaceChildren(...checks.map(goal));
+    if (!ui['intro-goals'].hidden) ui['intro-goal-text'].replaceChildren(...checks.map(goal));
+    byId('goal-list').replaceChildren(...checks.map(goal));
+    byId('goals-tip').textContent = ui.tip.textContent;
+    button.replaceChildren('Goals');
+    const stars = document.createElement('span');
+    stars.setAttribute('aria-hidden','true');
+    for (const line of ui.goals.children) stars.append(line.firstChild.cloneNode());
+    button.append(stars);
+  }
+  byId('show-goals').onclick = () => {
+    cancelGesture();
+    byId('goals-panel').showModal();
+  };
+
   function refreshRewards() {
     const trips = packFor({collection:'away'}).boards;
     const cleared = trips.filter(b=>save.stars[b.id]).length;
@@ -904,7 +1000,7 @@ async function start() {
       byId('picnic-'+i).hidden = !done;
       return done;
     });
-    const postcard = packFor({collection:'cafe'}).boards.every(b=>save.stars[b.id]);
+    const postcard = cafePostcardEarned();
     byId('cafe-postcard').hidden = !postcard;
     byId('trip-souvenirs').hidden = !cleared && !badges.length && !postcard;
     byId('picnic-print').hidden = !badges.length;
@@ -914,6 +1010,10 @@ async function start() {
     byId('travel-tag').classList.toggle('stitched',perfect);
     byId('lining-choice').hidden = cleared<3;
     byId('lining').checked = settings.lining;
+  }
+
+  function cafePostcardEarned() {
+    return packFor({collection:'cafe'}).boards.every(b=>b.special || save.stars[b.id]);
   }
 
   byId('lining').addEventListener('change',()=>{
@@ -972,7 +1072,7 @@ async function start() {
     if (side) {
       refreshRewards();
       const count = side.boards.filter(b=>save.stars[b.id]).length;
-      const subtitle = side.key==='cafe' && count===side.boards.length ? 'Mabel’s café postcard is on your shelf.' :
+      const subtitle = side.key==='cafe' && cafePostcardEarned() ? 'Mabel’s café postcard is on your shelf.' :
         side.key==='away' ? (count===6 ? 'The seaside stamp is on your shelf.' :
         count>=3 ? 'Choose a suitcase lining on your shelf.' : 'Your luggage tag is on the shelf.') :
         side.key==='learn' && !byId('picnic-print').hidden ? 'See your picnic on the shelf.' : '';
@@ -1005,17 +1105,18 @@ async function start() {
     const next = nextIndex(1);
     const exit = storyExit();
     const side = packFor(state.level);
-    const stackingNext = next!==null && levels[next].id==='w1-16';
+    const stackingNext = !listReturn && next!==null && levels[next].id==='w1-16';
     const daily = Boolean(state.level.date);
     ui['practise-next'].hidden = !stackingNext;
-    ui['replay-result'].hidden = (next===null && !daily && !side && !state.level.original && !exit && state.level.id!=='w2-01') || stackingNext;
+    ui['replay-result'].hidden = (next===null && !listReturn && !daily && !side && !state.level.original && !exit && state.level.id!=='w2-01') || stackingNext;
     ui.continue.textContent = shelfReturn?.id===state.level.id ? 'Back to my shelf' : exit ? exit.label :
+      listReturn ? (next===null ? 'Back to '+listReturn.name : 'Next · '+levels[next].title) :
       native && !native.fullGame && state.level.id==='w2-01' ? 'More free puzzles' : daily ? 'Daily archive' : next===null && state.level.original ? 'Back to bonus boards' : next===null && side ? 'Back to '+side.name : next===null ? 'Replay this box' :
       `Next · ${levels[next].title}`;
 
   }
 
-  function loadLevel(number, restart = false, prompt = true) {
+  function loadLevel(number, restart = false, prompt = true, keepList = false) {
     const target = Math.max(0,Math.min(levels.length-1,number));
     if (!allowed(levels[target])) {
       if (prompt) offer('locked-box');
@@ -1031,7 +1132,7 @@ async function start() {
     trialPending = false;
     if (level.id!=='w2-01') save.previewOrigin = null;
     if (shelfReturn?.id!==level.id) shelfReturn = null;
-    if (favoriteReturn!==level.id) favoriteReturn = null;
+    if (!keepList && state?.level!==level) listReturn = null;
     ui['move-panel'].close();
     ui['reset-panel'].close();
     badDrops = 0;
@@ -1044,7 +1145,6 @@ async function start() {
     const [width,depth,layers] = state.size;
     trayCards.clear();
     document.body.dataset.world = level.world;
-    tray.classList.toggle('wide-board-tray',width >= 6 && depth >= 5 && layers === 1);
     ui['zoom-board'].hidden = Boolean(collectionOf(level)) || width < 6 || depth < 5 || layers !== 1;
     ui['zoom-board'].setAttribute('aria-pressed','false');
     if (learning) state.history.length = 0;
@@ -1064,11 +1164,9 @@ async function start() {
     const intro = level.collection==='learn' ? level.line : firstSessionTips[level.id];
     ui.tip.textContent = intro ?? (level.id==='w1-16' ?
       'Aim over a packed snack to stack on it. Peek shows the lower layer.' : level.line);
-    const goals = level.house ? `${level.house.text} Let ${groupText(level.group)} touch.` : '';
-    ui.goals.textContent = intro ? '' : goals;
-    ui['intro-goals'].hidden = !intro;
+    ui.goals.hidden = !!intro || !level.house;
+    ui['intro-goals'].hidden = !intro || !level.house;
     ui['intro-goals'].open = false;
-    ui['intro-goal-text'].textContent = intro ? goals : '';
     ui.bays.replaceChildren(...(level.container.zones ?? []).map(({category}) => {
       const item = document.createElement('li');
       item.dataset.category = category;
@@ -1120,6 +1218,8 @@ async function start() {
 
   function selectPiece(id, pose) {
     selected = id;
+    // The tray uses one small sheet. Warm only the model being handled.
+    view.getAsset(view.itemFile(id));
     rotation = pose?.rotation ?? 0;
     tipped = pose?.tipped ?? false;
     cell = null;
@@ -1172,19 +1272,61 @@ async function start() {
     at(cell, true);
   }
 
+  function cancelSearch() {
+    if (!search) return;
+    clearTimeout(search.timeout);
+    search.worker.terminate();
+    search = null;
+    ui.hint.removeAttribute('aria-busy');
+    ui.hint.disabled = finished;
+    ui.hint.lastChild.textContent = 'Hint';
+    if (feedback.textContent==='Looking for a fit…') message(selected===null ? trayPrompt : selectionPrompt());
+  }
+
   function showHint() {
-    if (finished) return;
+    if (finished || search) return;
     if (camera.moving) camera.exit();
     const step = hintStep;
     if (step) camera.overview();
     cancelGesture();
-    const advice = step ?? hintAction(state);
+    // Replaying a known layout is cheap. Search only unfamiliar arrangements
+    // off the UI thread, even when a large stack needs the entire time budget.
+    const advice = step ?? hintAction(state,0);
+    if (advice.action!=='busy') return presentHint(advice,!!step);
+    const board = state;
+    const revision = board.history.at(-1);
+    const fallback = () => presentHint(hintAction(state,16),false);
+    try {
+      const worker = new Worker(new URL('./hint-worker.js',import.meta.url),{type:'module'});
+      const finish = (result) => {
+        if (search?.worker!==worker) return;
+        cancelSearch();
+        if (board!==state || revision!==state.history.at(-1) || finished || !appActive) return;
+        if (result) presentHint(result,false);
+        else fallback();
+      };
+      search = {worker,timeout:setTimeout(()=>finish({action:'busy'}),2500)};
+      worker.onmessage = event => finish(event.data);
+      worker.onerror = event => { event.preventDefault(); finish(); };
+      worker.onmessageerror = () => finish();
+      ui.hint.disabled = true;
+      ui.hint.setAttribute('aria-busy','true');
+      ui.hint.lastChild.textContent = 'Looking…';
+      message('Looking for a fit…');
+      worker.postMessage({...board,history:[]});
+    } catch {
+      cancelSearch();
+      fallback();
+    }
+  }
+
+  function presentHint(advice,step) {
     if (advice.action === 'busy') {
-      message('No hint yet. Try another move, or use Undo to revisit the last one.', 'rule');
+      message('Still looking. Try again or use Undo.', 'rule');
       return;
     }
     if (advice.action === 'no-move') {
-      message('No single move found. Try Undo to revisit your last placement.', 'rule');
+      message('No single move found. Try Undo.', 'rule');
       return;
     }
     const { action,id } = advice;
@@ -1194,11 +1336,10 @@ async function start() {
       ui.hint.lastChild.textContent = 'Show move';
       const zone = state.level.container.zones?.find(({x,width}) => advice.x>=x && advice.x<x+width);
       const clue = state.level.collection==='away' && state.items[id].prop==='pillow' ?
-        'keep the notch free for a small item' : advice.y ? 'look for a flat, supported spot on an upper layer' :
-        zone ? `look for room in the ${zone.category} bay` :
-          advice.tipped ? 'try tipping it first to change its footprint' : 'look for a gap that fits its footprint';
-      const text = action==='unpack' ? 'Try lifting exposed cargo from the incoming crate.' :
-        action==='lift' ? `${name} is taking up space needed by another piece.` : `Try ${name} next and ${clue}.`;
+        'Keep the notch free.' : advice.tipped ? 'Tip it first.' : advice.y ? 'Find a steady base.' :
+        zone ? `Use the ${zone.category} bay.` : advice.rotation ? 'Try turning it.' : 'Look for a gap.';
+      const text = action==='unpack' ? 'Try lifting exposed cargo.' :
+        action==='lift' ? `Try moving the ${name.toLowerCase()}.` : `${name} next. ${clue}`;
       message(text);
       return;
     }
@@ -1210,14 +1351,16 @@ async function start() {
       tipped = !!advice.tipped;
       at([advice.x,advice.z],true);
       tools();
-      message(`Try ${name} on the dotted cells${advice.y ? ' on the top layer' : ''}.`,'fit');
+      message(`Try ${name} ${advice.y ? 'on layer '+(advice.y+1) : 'on the dotted cells'}.`,'fit');
       canvas.focus({ preventScroll:true });
     } else {
       inspectCrate(action==='unpack');
       resetSelection();
+      if (action==='unpack') pages.reveal(ui.unload.querySelector('[data-unpack="'+id+'"]'));
       view.showObstruction(id);
-      message(action==='unpack' ? `Lift the outlined ${name} onto the side table.` :
-        `Move the outlined ${name} or return it to the tray to make room.`,'rule');
+      message(action==='unpack' ? `Lift the outlined ${name.toLowerCase()}.` :
+        advice.alternative ? `Another route starts by lifting the ${name.toLowerCase()}.` :
+          `Lift the outlined ${name.toLowerCase()} to make room.`,'rule');
     }
     hintStep = advice;
     ui.hint.lastChild.textContent = 'Show move';
@@ -1253,7 +1396,7 @@ async function start() {
     }
     if (proposal?.kind !== 'fit') {
       if (proposal && ++badDrops===2 && state.level.collection==='learn' && !repositioning && !hintStep) {
-        const advice=hintAction(state);
+        const advice=hintAction(state,0);
         if (advice.action==='place' && advice.id===selected) {
           hintStep=advice;
           ui.hint.lastChild.textContent='Show move';
@@ -1297,7 +1440,7 @@ async function start() {
       const first = !save.stars[state.level.id];
       recordResult();
       trialPending = Boolean(native && !native.fullGame && !save.previewSeen && !save.stars['w2-01'] &&
-        first && story.includes(state.level) && state.level.world===1 && !shelfReturn &&
+        first && story.includes(state.level) && state.level.world===1 && !shelfReturn && !listReturn &&
         !['w1-15','w1-20'].includes(state.level.id) &&
         story.filter(b=>allowed(b) && save.stars[b.id]).length>=5);
       tools();
@@ -1368,6 +1511,7 @@ async function start() {
     cancelGesture();
     const action = undo(state);
     if (!action) return;
+    clearHint();
     endSlide();
     clearTimeout(chimeTimer);
     finished = false;
@@ -1392,6 +1536,7 @@ async function start() {
   }
 
   function cancelGesture() {
+    cancelSearch();
     cancelAim();
     hideCorner();
     pointer = null;
@@ -1405,7 +1550,7 @@ async function start() {
   function swivel(direction = 1) {
     view.swivel(direction);
     updatePiecePreview();
-    at(null, true);
+    at(cell, true);
   }
 
   function centroid() {
@@ -1431,6 +1576,13 @@ async function start() {
     drag.probe = dragProbe(state,selected,moving!==null);
     const item = state.items[selected].item;
     const pose = orient(item,rotation,tipped);
+    // Keep the cell actually picked up under the pointer, even for pieces
+    // without a Turn target. Read the hit before the selected mesh is hidden.
+    const origin = moving!==null && state.placements.get(selected);
+    const hit = origin && drag.hit;
+    drag.grab = hit ? pose.cells.findIndex(([x,z])=>x+origin.x===hit[0] && z+origin.z===hit[1]) :
+      pose.cells.findIndex(([x,z])=>!x && !z);
+    if (hit && drag.grab>=0) drag.offset = pose.cells[drag.grab];
     if (corner.disabled) return;
     corner.hidden = false;
     const rect = corner.getBoundingClientRect();
@@ -1440,10 +1592,6 @@ async function start() {
       return;
     }
     drag.corner = rect;
-    const origin = state.placements.get(selected);
-    const hit = origin && view.cellAt(drag.x,drag.y);
-    drag.grab = hit ? pose.cells.findIndex(([x,z])=>x+origin.x===hit[0] && z+origin.z===hit[1]) :
-      pose.cells.findIndex(([x,z])=>!x && !z);
   }
 
   function crossCorner(drag,x,y) {
@@ -1473,11 +1621,15 @@ async function start() {
   }
 
   function pointerDown(event) {
+    // Suppress only the click generated by the previous drag. A deliberate
+    // tap on the next card can arrive well inside the synthetic-click delay.
+    muteClickUntil = 0;
     if (camera.moving) return;
     if (finished || (event.pointerType === 'mouse' && event.button !== 0)) return;
     const source = event.target.closest('[data-item]');
     const board = event.target === canvas;
     if (!source && !board && !(event.pointerType === 'touch' && touches.size)) return;
+    cancelSearch();
     if (event.pointerType === 'touch') {
       touches.set(event.pointerId, [event.clientX,event.clientY]);
       if (touches.size >= 2) {
@@ -1490,9 +1642,12 @@ async function start() {
         return;
       }
     }
-    if (!pointer) pointer = { id: event.pointerId, x: event.clientX, y: event.clientY,
-      item: source ? Number(source.dataset.item) : null, drag: null, board,
-      placed: board ? view.itemAt(event.clientX,event.clientY) : null };
+    if (!pointer) {
+      const placed = board && (showingInbound || state.placements.size) ? view.itemAt(event.clientX,event.clientY) : null;
+      pointer = { id:event.pointerId, x:event.clientX, y:event.clientY,
+        item:source ? Number(source.dataset.item) : null, drag:null, board, placed,
+        hit:placed===null ? null : view.cellAt(event.clientX,event.clientY) };
+    }
   }
 
   function pointerMove(event) {
@@ -1585,6 +1740,7 @@ async function start() {
   document.addEventListener('pointercancel', (event) => pointerEnd(event, true));
   canvas.addEventListener('lostpointercapture', (event) => pointerEnd(event,true));
   window.addEventListener('resize', () => { if (pointer) cancelGesture(); });
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) cancelGesture(); });
   window.addEventListener('blur', () => {
     cancelGesture();
     endPeekPress();
@@ -1593,7 +1749,11 @@ async function start() {
   function aim(dx,dz) {
     if (selected===null || finished) return;
     if (view.camera.zoom!==1) camera.overview();
-    const [x,z] = cursor ?? [0,0];
+    // Arrow keys and the on-screen arrows follow the view after Swivel.
+    // Placements and saved coordinates remain in the box's coordinate system.
+    for (let turn=0;turn<view.turn;turn++) [dx,dz] = [dz,-dx];
+    const [w,d] = state.size;
+    const [x,z] = cursor ?? [[0,0],[0,d-1],[w-1,d-1],[w-1,0]][view.turn];
     const target = [Math.max(0,Math.min(state.size[0]-1,x+dx)),
       Math.max(0,Math.min(state.size[1]-1,z+dz))];
     at(target,true);
@@ -1683,7 +1843,7 @@ async function start() {
   for (const [button,step] of [[ui.previous,-1],[ui.next,1]]) {
     button.addEventListener('click', () => {
       const next = nextIndex(step);
-      if (next!==null) loadLevel(next);
+      if (next!==null) openNext(next);
     });
   }
   ui['finish-free'].addEventListener('click',() => ui.hub.click());
@@ -1708,9 +1868,19 @@ async function start() {
   });
   byId('leave-trial').addEventListener('click',returnFromTrial);
   byId('trial-back').addEventListener('click',returnFromTrial);
+  function openNext(target) {
+    const level = levels[target];
+    const retry = listReturn && !level.freePack && complete(restoreBoard(level,catalogue,save.boards[level.id]));
+    loadLevel(target,retry,true,true);
+  }
   ui.continue.addEventListener('click', () => {
     if (lessonReturn) exitLesson();
     else if (shelfReturn?.id===state.level.id) ui.hub.click();
+    else if (listReturn) {
+      const next = nextIndex(1);
+      if (next===null) openHome();
+      else openNext(next);
+    }
     else if (state.level.date) {
       openHome();
       const archive = ui['daily-archive'].closest('details');
@@ -1779,17 +1949,18 @@ async function start() {
     refreshHub();
     homeScrollArea.scrollTop = restoreCollection ? homeScroll ?? 0 : 0;
     if (restoreCollection) {
-      const fromFavorite = favoriteReturn===state.level.id && save.favorites.includes(favoriteReturn);
-      const list = fromFavorite ? ui['favorites-list'] : collectionOf(state.level) ? packFor(state.level).list : lunchboxClub.includes(state.level) ? ui['club-list'] :
+      const list = listReturn ? listReturn.list : collectionOf(state.level) ? packFor(state.level).list : lunchboxClub.includes(state.level) ? ui['club-list'] :
         alternateRequests.includes(state.level) ? byId('alternate-list') :
         replayBoards.includes(state.level) ? ui['replay-boards'] :
           state.level.freePack ? ui['free-pack'] : state.level.date ? ui['daily-archive'] : null;
       const button = state.level.date ? list?.querySelector(`[data-daily-date="${state.level.date}"]`) :
-        list?.querySelector(`[data-level-index="${index}"]`);
+        list?.querySelector(`[data-level-index="${index}"]`) ?? (listReturn && list.querySelector('button'));
       if (button) {
         list.closest('details').open = true;
         button.scrollIntoView({ block:'nearest' });
         button.focus({ preventScroll:true });
+      } else if (listReturn) {
+        ui['hub-play'].focus();
       }
     }
     updateMusic();
@@ -1803,6 +1974,7 @@ async function start() {
     },
     launch(level,focusId) {
       if (!allowed(level)) return;
+      listReturn = null;
       homeScroll = homeScrollArea.scrollTop;
       ui['hub-panel'].close();
       shelfReturn = { id:level.id,focusId };
@@ -1818,7 +1990,8 @@ async function start() {
     const target = homeTarget();
     shelfReturn = null;
     ui['hub-panel'].close();
-    if (target!==index || finished) loadLevel(target,target===index);
+    if (target!==index) openNext(target);
+    else if (finished) loadLevel(target,true);
   });
   ui['open-free-pack'].addEventListener('click', () => {
     const section = ui['free-pack-section'];
@@ -1836,9 +2009,11 @@ async function start() {
       if (!allowed(target)) { offer('locked-box'); return; }
       homeScroll = homeScrollArea.scrollTop;
       ui['hub-panel'].close();
-      favoriteReturn = list===ui['favorites-list'] ? levels[Number(button.dataset.levelIndex)]?.id : null;
-      loadLevel(Number(button.dataset.levelIndex),list===byId('improve-list') &&
-        complete(restoreBoard(target,catalogue,save.boards[target.id])));
+      const name = list===ui['favorites-list'] ? 'Favourites' : list===byId('improve-list') ? 'Improve stars' : null;
+      listReturn = name ? {list,name,ids:[...list.querySelectorAll('[data-level-index]')]
+        .map(item=>levels[Number(item.dataset.levelIndex)].id)} : null;
+      shelfReturn = null;
+      openNext(Number(button.dataset.levelIndex));
     });
   }
   ui['shuffle-replay'].addEventListener('click', () => {
