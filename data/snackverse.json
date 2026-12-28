@@ -183,7 +183,8 @@
       "place": "bakery-hills",
       "appearances": [
         "snack-haul",
-        "crumble-tumble"
+        "crumble-tumble",
+        "oven-to-order"
       ],
       "bio": "Flat brown cap, white moustache and a sack of flour on his shoulder. He keeps the Bakery Hills mill turning.",
       "kind": "human"
@@ -230,7 +231,8 @@
       "place": "snack-haul-depot",
       "appearances": [
         "snack-haul",
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ],
       "bio": "Duncan drove the first Snack Haul truck. On his first run he set off for Mabel Crumb’s bakery with forty eggs and arrived with one. Mabel baked a very small cake and they shared it. After twenty-two years on the road he gave his keys to Corgi-on-the-Cob and took over the depot. The empty egg box is still on his shelf. “Bring the snacks back in one piece and I’ll keep the kettle on.”",
       "kind": "human",
@@ -437,7 +439,8 @@
       "role": "Rival driver",
       "place": "bakery-hills",
       "appearances": [
-        "snack-haul"
+        "snack-haul",
+        "good-luck-parking"
       ],
       "bio": "Dash races you on roads you have already delivered. Beat his time with two stars and a clean stop, or he says it doesn’t count. He has never once said well done.",
       "kind": "human"
@@ -886,6 +889,72 @@
       "bio": "A crew photograph shows him in the same reflective jacket, raising a mug of tea. Now one eye has clouded. He still taps the old shift change rhythm.",
       "kind": "human",
       "look": "A clouded eye and a reflective yellow jacket with a high collar."
+    },
+    {
+      "id": "tilly-malt",
+      "name": "Tilly Malt",
+      "role": "Shake courier",
+      "place": "chilli-ridge",
+      "appearances": [
+        "oven-to-order"
+      ],
+      "bio": "Watch for striped sleeves at the diner window. Tilly picks up the cold drinks last so the ice survives the ride.",
+      "kind": "human"
+    },
+    {
+      "id": "rhoda-rye",
+      "name": "Rhoda Rye",
+      "role": "Convoy leader",
+      "place": "snack-haul-depot",
+      "appearances": [
+        "oven-to-order"
+      ],
+      "bio": "Duncan taught Rhoda to drive. She has never lost an egg on a delivery, as she reminds him whenever both lanes are busy.",
+      "kind": "human"
+    },
+    {
+      "id": "nell-hobbs",
+      "name": "Nell Hobbs",
+      "role": "Shopkeeper",
+      "place": "corner-snack-shop",
+      "appearances": [
+        "snack-stacker"
+      ],
+      "bio": "Nell judges the height of a stack by eye from the orders counter. She refuses to own a ladder.",
+      "kind": "human"
+    },
+    {
+      "id": "granny-crumb",
+      "name": "Granny Crumb",
+      "role": "Bakery founder",
+      "place": "bakery-hills",
+      "appearances": [
+        "whos-hiding"
+      ],
+      "bio": "Look for a silver bun at the bakery. Granny opened the shop and still checks her granddaughter Mabel’s loaves with one knock.",
+      "kind": "human"
+    },
+    {
+      "id": "judge-russet",
+      "name": "Judge Russet",
+      "role": "Harvest Fair judge",
+      "place": "bakery-hills",
+      "appearances": [
+        "whos-hiding"
+      ],
+      "bio": "An orange flower marks the judge’s jacket. In thirty years of judging apples he has never given a ten.",
+      "kind": "human"
+    },
+    {
+      "id": "major-merriweather",
+      "name": "Major Merriweather",
+      "role": "Parade marshal",
+      "place": "snackville",
+      "appearances": [
+        "whos-hiding"
+      ],
+      "bio": "Follow the feathered cap at the head of the parade. The Major has led everyone down the wrong street twice.",
+      "kind": "human"
     }
   ],
   "otherCharacters": [
@@ -2169,6 +2238,39 @@
       "bio": "Look for a moon patch on one long ear and a biscuit tucked under the seat. Orla can sleep the length of the Toy Shop, even when her wooden cart changes direction.",
       "kind": "animal",
       "look": "Folded cloth ears, a crescent patch and a red cart with wooden wheels."
+    },
+    {
+      "id": "gulp",
+      "name": "Gulp",
+      "role": "The hole with eyes",
+      "place": "cosmic-journey",
+      "appearances": [
+        "tabletop-hole"
+      ],
+      "bio": "Gulp began as a crumb-sized gap in Mabel’s counter. Pick a face in Skins and watch those eyes follow the next snack.",
+      "kind": "fantasy"
+    },
+    {
+      "id": "tuppence",
+      "name": "Tuppence",
+      "role": "Bun thief",
+      "place": "bakery-hills",
+      "appearances": [
+        "whos-hiding"
+      ],
+      "bio": "The black-and-white cat in the yellow scarf got her name from the price of the bun she stole.",
+      "kind": "animal"
+    },
+    {
+      "id": "nana-naan",
+      "name": "Nana Naan",
+      "role": "Orchard goat",
+      "place": "bakery-hills",
+      "appearances": [
+        "whos-hiding"
+      ],
+      "bio": "Pita-Pan’s grandmother wears a purple scarf over her white coat. She ate the orchard sign, so nobody knows what the orchard is called.",
+      "kind": "animal"
     }
   ],
   "places": [
@@ -2240,7 +2342,7 @@
     {
       "id": "bakery-hills",
       "name": "Bakery Hills",
-      "description": "Mabel’s Bakery receives deliveries in Snack Haul. Make the goods in Oven to Order, visit Mabel’s counter in Tabletop Hole, or pack lunchboxes in Neat Pack.",
+      "description": "Mabel’s Bakery receives deliveries in Snack Haul. Make the goods in Oven to Order, visit Mabel’s counter in Tabletop Hole, or pack lunchboxes in Neat Pack. Follow Cider Turn to Windmill Relay in Pantry Ramparts. Between waves, switch the road to send the next crowd past your best towers.",
       "landmarks": [
         "Mabel’s Bakery",
         "Mabel’s packing table",
@@ -2250,6 +2352,7 @@
         "Bakery Bridge",
         "Cider Turn",
         "Orchard Weir",
+        "Windmill Relay",
         "Fruit Stand",
         "Morning Bread Run",
         "Crumb Cellar",
@@ -2581,7 +2684,9 @@
       "landmarks": [
         "Mosslight Gate",
         "Lily pool",
-        "Curled leaf slide"
+        "Curled leaf slide",
+        "Thimble pool",
+        "Seedpod lantern"
       ],
       "world": "jar-worlds"
     },
@@ -2672,7 +2777,7 @@
     {
       "id": "moonbeam-quay",
       "name": "Moonbeam Quay",
-      "description": "Bea Beacon guides the last ferry home. The crescent on the ticket hut lights up when the night crossing opens.",
+      "description": "Bea Beacon guides the last ferry home. The crescent on the ticket hut lights up when the night crossing opens. On Beacon Shift, collect the passenger list at the blue stop. Leave a bay for the mail van on Pilot’s Return.",
       "appearances": [
         "good-luck-parking",
         "oven-to-order",
@@ -2681,7 +2786,10 @@
       "landmarks": [
         "Crescent Ferry",
         "Starboard Slip",
-        "Quayside Café"
+        "Quayside Café",
+        "Beacon Shift",
+        "Lantern Pickup",
+        "Pilot’s Return"
       ],
       "world": "delivery-towns"
     },
@@ -2831,11 +2939,12 @@
     {
       "id": "prehistoric-museum",
       "name": "Prehistoric Pals Museum",
-      "description": "Booklava sets out clues at the discovery bench. Inspect a fossil, test an idea and choose the words for its exhibit label. Come back to see the labels you finished.",
+      "description": "Booklava lays out clues for 13 Museum Mysteries. Inspect a fossil at the discovery bench, test an idea and choose the words for its exhibit label. Come back to see the labels you finished.",
       "landmarks": [
         "Discovery bench",
         "Fossil Cabinet",
-        "Amber Archive"
+        "Amber Archive",
+        "Museum Mysteries"
       ],
       "appearances": [
         "snackpack-11-prehistoric-pals"
@@ -2905,7 +3014,8 @@
         "Railyard Road",
         "Old waiting hall",
         "Dispatch desk",
-        "Diner kitchen"
+        "Diner kitchen",
+        "Bus Yard computer lab"
       ],
       "world": "tabletop"
     },
@@ -3288,6 +3398,9 @@
     },
     "tiptoe-orla": {
       "tiptoe-topple": "Orla"
+    },
+    "dash-dalloway": {
+      "good-luck-parking": "Dash"
     }
   },
   "gamePaths": {
@@ -3456,5 +3569,139 @@
     "mina-mint",
     "pippa-pecan",
     "basil-biscotti"
-  ]
+  ],
+  "visitGuides": {
+    "pantry-ramparts": {
+      "title": "Windmill Relay",
+      "text": "Beat Rat King and clear Cider Turn, then open Windmill Relay from Granary. Clear the broken fence or the mill ruins to make room for an extra tower."
+    },
+    "snackpack-11-prehistoric-pals": {
+      "title": "Museum Mysteries",
+      "text": "Start with the free T. rex case, “The one that got away”. The full collection has twelve more cases. Follow the evidence on four expeditions through Nest Watch, Fossil Feasts, Colours in Stone and Walking Whales.",
+      "topics": [
+        "Nest Watch",
+        "Fossil Feasts",
+        "Colours in Stone",
+        "Walking Whales"
+      ],
+      "cases": [
+        "The one that got away",
+        "Too big for the shell",
+        "A circle of arms",
+        "The accused egg thief",
+        "Charcoal at lunch",
+        "A second course",
+        "A bone in the wrong family",
+        "A splash of rust",
+        "Black or brilliant?",
+        "Follow the stripes",
+        "A whale on four legs",
+        "Feet for the water",
+        "A whale inside a whale?"
+      ]
+    },
+    "good-luck-parking": {
+      "title": "Beacon Shift",
+      "text": "After Career 1-04, choose Beacon Shift for two free night jobs with Bea. In Lantern Pickup, take bay 2 by the lighthouse. In Pilot’s Return, keep that same bay empty for the mail van. Look for Dash’s purple car in Race Dash.",
+      "topics": [
+        "Race Dash",
+        "Lantern Pickup",
+        "Pilot’s Return"
+      ]
+    },
+    "snack-stacker": {
+      "title": "Toy Workshop",
+      "text": "Nell Hobbs keeps the orders counter at the Corner Snack Shop. Collect six shop stamps to open the Toy Workshop. Finish Midnight Express to make the delivery.",
+      "topics": [
+        "Midnight Express"
+      ]
+    },
+    "neat-pack": {
+      "title": "Big Table",
+      "text": "Fit the pieces into Orchard Heart, Mabel’s Mug, Windmill Picnic and Lantern Walk. At Bakery Hills Café, try Terrace Tea and The Early Shift after the original eight orders.",
+      "topics": [
+        "Orchard Heart",
+        "Mabel’s Mug",
+        "Windmill Picnic",
+        "Lantern Walk",
+        "Terrace Tea",
+        "The Early Shift"
+      ]
+    },
+    "oven-to-order": {
+      "title": "Shift specials",
+      "text": "Pack “A slice for later” for Old Crust at the bakery. Tilly collects “Cold drinks, hot lunch” at the diner. At the depot, Duncan needs “Room for two” and Rhoda wants “Both lanes rolling”.",
+      "topics": [
+        "A slice for later",
+        "Cold drinks, hot lunch",
+        "Room for two",
+        "Both lanes rolling"
+      ]
+    },
+    "whos-hiding": {
+      "title": "The orchard picnic",
+      "text": "In the web game, help Granny Crumb pack a picnic. Find the red-check blanket on the hay wagon and the apple basket in the orchard. Look for the Major’s feathered cap over in Snackville."
+    },
+    "tabletop-hole": {
+      "title": "The hole with eyes",
+      "text": "Open Skins in the web game and look under Face to meet the little hole that grew up on Mabel’s counter."
+    },
+    "snack-karts": {
+      "title": "Turbo",
+      "text": "Try a burst of Turbo on a straight, then tap again to save some for the next stretch. Watch for refill cans on the split routes. Earn medals in the 100-kart pack and unlock Mirror on Pretzel Pass and Reverse on Pie Dish Speedway."
+    },
+    "peg-pop-pinball": {
+      "title": "Mirror Practice",
+      "text": "Try to hit three pegs with one shot in Practice. Turn the board around in Mirror Practice and aim for five."
+    },
+    "tilt-survivors": {
+      "title": "Boss practice",
+      "text": "Try a rematch from the results of any of the six boss stages. After a loss, use the thirty-second drill to practise the opening moves."
+    },
+    "lilyhook-bay": {
+      "title": "Aquarium Harmony",
+      "text": "Find both fish in Reed Inlet to earn the Minnow Pot. Match three decorations with the Harmony guide to make the fish dance. Look for the Bait Tin and Bay Chart in the room shop.",
+      "topics": [
+        "Minnow Pot",
+        "Bait Tin",
+        "Bay Chart"
+      ]
+    },
+    "little-jar-worlds": {
+      "title": "Leaf Walk",
+      "text": "After six Woodland letters, open Life in the jar and choose Leaf Walk. Put the curled leaf slide on dry moss. Watch for the green inchworm on a Sunny Morning, then light the seedpod lantern at Firefly Dusk. Add a thimble pool beside the slide and watch the rain give way to sunshine.",
+      "topics": [
+        "Thimble pool",
+        "Seedpod lantern"
+      ]
+    },
+    "snackpack-13-garden-world": {
+      "title": "Root Window",
+      "text": "Join Penny Parsnip at the Root Window to label nine drawings. Compare six pairs with Jimmy Apple-Core, then predict what will change in the greenhouse."
+    },
+    "four-seats-left": {
+      "title": "The Last Lemon",
+      "text": "Visit the Bus Yard computer lab during the first three suburban forks. Later, deliver the bus belt to hire Petra for repairs. At camp, check which promises you made on the road.",
+      "topics": [
+        "Camp care & favours",
+        "Bus Yard computer lab"
+      ]
+    },
+    "snackpack-brain-games-vol-2": {
+      "title": "Golf Solitaire",
+      "text": "Try Round-the-Corner or race the clock in Timed Rush. Pro adds 10,000 Golf Solitaire deals and 1,000 Hard and Expert Water Sort puzzles. Use the numbers on the tubes to retrace a pour.",
+      "topics": [
+        "Round-the-Corner",
+        "Timed Rush",
+        "Water Sort"
+      ]
+    },
+    "snackpack-brain-games-vol-3": {
+      "title": "Spider and Pyramid",
+      "text": "Explore 20,000 winnable deals across Spider and Pyramid, including 15,000 in Pro modes. Ask for a hint or replay a deal from the start. In Chess Explorer, practise key moves in 29 Pro lessons.",
+      "topics": [
+        "Chess Explorer"
+      ]
+    }
+  }
 }

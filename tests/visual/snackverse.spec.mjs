@@ -12,6 +12,15 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator("#captain-gullbeak")).toBeInViewport();
     await search.fill("Beacon Coast");
     await expect(links.first()).toHaveAttribute("href", "#honey-harbour");
+    for (const [term, game] of [["Windmill Relay", "pantry-ramparts"], ["Pilot’s Return", "good-luck-parking"], ["A whale on four legs", "snackpack-11-prehistoric-pals"]]) {
+      await search.fill(term);
+      const result = page.locator(`#codex-search li a[href="#visit-${game}"]`);
+      await result.click();
+      const visit = page.locator("#visit-" + game);
+      await expect(visit).toHaveAttribute("open", "");
+      await expect(visit).toContainText(term);
+    }
+    await expect(page.locator("#visit-snackpack-11-prehistoric-pals ol li")).toHaveCount(13);
     await search.fill("no-such-game");
     await expect(page.getByRole("status")).toContainText("No matches");
     await search.fill("who's hiding");

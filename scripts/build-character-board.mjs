@@ -298,9 +298,13 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   if (id === "brasshawk") stops.push(link("#harbour-views", "Beacon Coast from the air"));
   if (id === "tiny-tracks") stops.push(link("#harbour-views", "Honey Harbour by rail"));
   const app = unfinished(id) ? "" : link(gameRoute(id), "About " + name);
+  const guide = snackverse.visitGuides?.[id];
+  const cases = guide?.cases?.length
+    ? `<ol>${guide.cases.map(title => `<li>${escape(title)}</li>`).join("")}</ol>` : "";
+  const introduction = guide ? `<h4>${escape(guide.title)}</h4><p>${escape(guide.text)}</p>${cases}` : "";
   const preview = ["four-seats-left", "crumble-tumble", "wobbly-forklift", "tiptoe-topple"].includes(id);
   return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${preview ? " · Preview" : unfinished(id) ? " · In development" : ""}</summary>
-${[stops.join(" · "), guests.join(" · ")].filter(Boolean).map(row => "<p>" + row + "</p>").join("")}${app}</details>`;
+${introduction}${[stops.join(" · "), guests.join(" · ")].filter(Boolean).map(row => "<p>" + row + "</p>").join("")}${app}</details>`;
 }).join("\n");
 assert(snackverse.places.every(place => snackverse.worlds.some(world => world.id === place.world)));
 const worldGroups = snackverse.worlds.map(world => `<h3 id="world-${escape(world.id)}">${escape(world.name)}</h3><p>${escape(world.description)}</p>
@@ -368,7 +372,10 @@ const castleGuide = [
 // Keep aliases and landmarks tied to their original entry, even when the
 // label a player remembers is different from the one in the directory.
 const directory = [
-  ...Object.entries(snackverse.games).map(([id, name]) => ["Game", name, "#visit-" + id]),
+  ...Object.entries(snackverse.games).map(([id, name]) => {
+    const guide = snackverse.visitGuides?.[id];
+    return ["Game", name, "#visit-" + id, ...(guide ? [guide.title, ...(guide.topics ?? []), ...(guide.cases ?? [])] : [])];
+  }),
   ...snackverse.worlds.map(w => ["World", w.name, "#world-" + w.id]),
   ...snackverse.places.map(p => ["Place", p.name, "#" + p.id, ...p.landmarks]),
   ...[...residents, ...characters].map(c => ["Character", c.name,
