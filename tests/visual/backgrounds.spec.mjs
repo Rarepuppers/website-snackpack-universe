@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 // One background for every game, chosen in Table settings or Game settings.
-const gear = (page) => page.getByRole("button", { name: /^(Table|Game) settings$/ });
+// The separate tabletop popover also has a Table settings button.
+const gear = (page) => page.locator(".tb-bar").getByRole("button", { name: /^(Table|Game) settings$/ });
 const table = (page) => page.evaluate(() => document.documentElement.dataset.table);
 
 test("a background follows the player, or stays with one game", { tag: ["@game-hearts", "@game-chess", "@game-sudoku"] }, async ({ page }) => {
