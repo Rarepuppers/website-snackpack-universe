@@ -2,6 +2,14 @@ const readings = [
   {
     id: "first-footprints",
     title: "The First Footprints",
+    ends: [3, 8, 12, 14, 16],
+    pictures: [
+      "Cluck and Coop look out at little tracks leading to the snowman.",
+      "The twins hop along the winding trail.",
+      "A tiny bird sneezes a crumb over the brim of the snowman’s hat.",
+      "The twins and the sparrow spring into the air together.",
+      "Looping tracks cover the snow between the cottage and the snowman."
+    ],
     cue: "Read together · Tap twice whenever the twins hop.",
     lines: [
       "Cluck had been awake for seven whole minutes of New Year’s morning when he spotted a terrible mistake.",
@@ -25,6 +33,14 @@ const readings = [
   {
     id: "too-big-for-a-jar",
     title: "Too Big for a Jar",
+    ends: [2, 6, 12, 15, 18],
+    pictures: [
+      "Corgi strains to squeeze the forked stick into his little jar.",
+      "Ted writes on a yellow pad while Corgi looks doubtful.",
+      "Corgi’s ears flap as he shakes his head.",
+      "Two folded notes sit in the jar. Ted lifts the stick and Corgi crouches, ready to run.",
+      "Corgi bounds back through the snow with the stick in his mouth."
+    ],
     cue: "Read aloud · Give Corgi a very serious voice.",
     lines: [
       "On New Year’s Day, Corgi brought his jar to the library. He also brought a stick.",
@@ -50,6 +66,14 @@ const readings = [
   {
     id: "ten-to-one",
     title: "Ten to One",
+    ends: [1, 2, 3, 4, 6],
+    pictures: [
+      "A child pulls up a blue quilt beside a plate of crumbs.",
+      "Eight gold stars hang above seven soft toys.",
+      "A branch taps the window beside five big drops of rain.",
+      "A floppy-eared puppy lifts a paw to scratch at the door.",
+      "The child and puppy sleep cheek to cheek under the moon-patterned quilt."
+    ],
     cue: "A bedtime countdown · Take turns saying the numbers.",
     lines: [
       "Ten little toes tucked under a sheet.\nNine little crumbs from a midnight treat.",
@@ -63,12 +87,36 @@ const readings = [
 ];
 
 export function newYearReadings(esc) {
+  const image = (id, name, alt = "") =>
+    `<img src="/read/events/new-year/${id}/${name}.webp" alt="${esc(alt)}" width="500" height="500" loading="lazy">`;
+  const covers = readings.map(({id,title,ends}, i) =>
+    `<a class="little-cover" href="#${id}">${image(id,"cover")}
+      <span><strong>${esc(title)}</strong><span>${i === 2 ? "Bedtime poem" : "Read together"} · ${ends.length} pages →</span></span></a>`
+  ).join("\n");
+  const books = readings.map(({id,title,cue,lines,pictures,ends}, i) => {
+    if (ends.length !== pictures.length || ends.at(-1) !== lines.length) throw Error("Check pages for " + id);
+    const next = readings[i+1];
+    const pages = ends.map((end, n) => {
+      const text = lines.slice(ends[n-1] ?? 0, end).map(line =>
+        "<p>" + esc(line).replaceAll("\n", "<br>") + "</p>").join("");
+      return `<div class="little-page">${image(id,"page-"+(n+1),pictures[n])}<div>
+        <span class="little-number">Page ${n+1} of ${ends.length}</span>${text}</div></div>`;
+    }).join("\n");
+    return `<article id="${id}" class="little-book" aria-labelledby="${id}-title" tabindex="-1">
+      <header><a href="#short-reads">← New Year shelf</a>
+        <button type="button" data-mode hidden>All pages</button></header>
+      <h3 id="${id}-title">${esc(title)}</h3><p class="little-cue">${esc(cue)}</p>
+      <div class="little-pages" aria-live="polite">${pages}</div>
+      <footer><button type="button" data-back hidden>← Previous</button>
+        <button type="button" data-next hidden>Next page →</button>
+        <a data-end href="#${next?.id ?? "short-reads"}">${next ? "Read " + esc(next.title) : "Back to the shelf"} →</a>
+      </footer>
+    </article>`;
+  }).join("\n");
   return `<section id="short-reads" aria-labelledby="short-title"><div class="shell">
     <h2 id="short-title" class="read-shelf-heading">Two little stories and a bedtime poem</h2>
-    <p class="read-shelf-intro">What happened the morning after midnight? Open a story to read it here.</p>
-    ${readings.map(({id,title,cue,lines}) => `<details id="${id}">
-      <summary>${esc(title)}</summary><p class="cue">${esc(cue)}</p>
-      ${lines.map(line => '<p>'+esc(line).replaceAll('\n','<br>')+'</p>').join('')}
-    </details>`).join('')}
-    </div></section>`;
+    <p class="read-shelf-intro">What happened the morning after midnight? Choose a cover to start reading.</p>
+    <div class="little-shelf">${covers}</div>
+    ${books}
+    </div></section><script defer src="/read/events/new-year/short-reads.js"></script>`;
 }
