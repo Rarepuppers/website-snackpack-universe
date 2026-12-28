@@ -96,11 +96,11 @@ $('#undo').onclick=undo
 $('#again').onclick=()=>start(mode)
 $('#new').onclick=()=>{
   clearTimeout(timer)
-  $('select').value=mode
+  $('dialog select').value=mode
   dialog.returnValue='cancel'
   dialog.showModal()
 }
-dialog.onclose=()=>dialog.returnValue==='start'?start($('select').value):render()
+dialog.onclose=()=>dialog.returnValue==='start'?start($('dialog select').value):render()
 $('details').ontoggle=render
 document.onvisibilitychange=render
 try{

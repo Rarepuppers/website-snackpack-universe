@@ -1,4 +1,5 @@
-export function create({el,button,table,stats,status,action,play,later,finish},L){
+export function create({el,button,table,stats,status,action,play,later,finish,portrait},L){
+  let previous
   function step(s,key,human){
     const old=s.currentIdx
     const roll=key?s.dice:L.rollDie()
@@ -8,6 +9,8 @@ export function create({el,button,table,stats,status,action,play,later,finish},L
     play(next,human)
   }
   function draw(s){
+    const prior=previous
+    previous=s
     const p=s.players[s.currentIdx],name=L.colorLabel(p.color)
     const done=s.phase==='gameover',rolling=s.phase==='rolling'
     const grid=el(table,'div','ludo')
@@ -21,7 +24,10 @@ export function create({el,button,table,stats,status,action,play,later,finish},L
       for(const pos of L.HOME_STRETCH[color])place(el(grid,'div','square '+color),pos)
       if(s.players.some(t=>t.color===color)){
         const home=s.tokens.filter(t=>t.color===color&&t.steps===L.FINISH_STEPS).length
-        el(stats,'span',color+(p.color===color?' active':''),L.colorLabel(color)+' '+home+'/4')
+        const seat=el(stats,'span',color+(p.color===color?' active':''),L.colorLabel(color)+' '+home+'/4')
+        portrait(seat,i)
+        seat.prepend(seat.lastChild)
+        if(prior&&home>prior.tokens.filter(t=>t.color===color&&t.steps===L.FINISH_STEPS).length)window.tabletop?.pop(seat)
       }
     }
     L.RING.forEach((pos,i)=>{
@@ -41,6 +47,19 @@ export function create({el,button,table,stats,status,action,play,later,finish},L
       const pick=()=>step(s,k,true)
       const piece=place(valid?button(grid,t.id+1,pick,'pawn '+t.color):el(grid,'span','pawn '+t.color,t.id+1),pos)
       piece.setAttribute('aria-label',label)
+      const old=prior?.tokens.find(v=>v.id===t.id&&v.color===t.color)
+      if(s.last&&old&&old.steps!==t.steps&&window.tabletop){
+        const delta=t.steps-old.steps, count=delta>0&&delta<=6?delta:1
+        const unit=grid.clientWidth/15,frames=[]
+        for(let i=0;i<=count;i++){
+          const at=L.cellForToken(t.color,t.id,i===count?t.steps:old.steps+i)
+          const x=(at.col-pos.col)*unit,y=(at.row-pos.row)*unit
+          if(i)frames.push({transform:'translate('+((x+frames.at(-1).x)/2)+'px,'+((y+frames.at(-1).y)/2-unit*.35)+'px) scale(1.1)'})
+          frames.push({x,y,transform:'translate('+x+'px,'+y+'px)'})
+        }
+        piece.style.zIndex=4
+        window.tabletop.animate(piece,frames.map(({transform})=>({transform})),Math.max(210,count*78))
+      }
       if(n)piece.style.translate=(n%2?24:-20)+'% '+(n>1?20:-22)+'%'
       if(valid)action('Pawn '+(t.id+1)+(t.steps<0?' · enter':' · '+(t.steps+s.dice)+'/62'),pick)
     }

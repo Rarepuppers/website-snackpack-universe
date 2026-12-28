@@ -59,11 +59,20 @@ export function make(g){
     }
     return pick
   }
+  let previous
   function draw(s,k){
+    const moved=previous&&s.count===previous.count+1
+    const prior=previous
+    previous=s
     for(const p of [0,1]){
       const node=k.text(k.el(document.querySelector('#stats'),'span','sv-seat'+(s.turn===p&&!s.result?' thinking':'')),label(s,p)+(g.score?' · '+g.score(s.pos,p):''))
       node.className='bd-seat'
+      if(window.tabletop){
+        k.portrait(node,local(s)?p:p===mine(s.mode)?0:1)
+        node.prepend(node.lastChild)
+      }
     }
+    g.reserve?.(s.pos,k)
     const options=human(s)?legal(s):[],from=k.picked[0],pair=options.filter(m=>Array.isArray(m))
     const board=k.box('bd '+(g.cls||''))
     if(g.back)board.innerHTML=g.back(s.pos)
@@ -81,6 +90,39 @@ export function make(g){
       node.style.top=(flip?100-y:y)+'%'
       if(piece){const p=k.text(node,piece.text||'','bd-piece '+piece.cls);if(piece.small)k.text(p,piece.small,'bd-small')}
     })
+    if(window.tabletop){
+      const pieceAt=i=>board.querySelector('#spot-'+i+' .bd-piece')
+      const trace=d=>{
+        const path=document.createElementNS('http://www.w3.org/2000/svg','path')
+        path.setAttribute('d',d)
+        path.classList.add('capture-rail')
+        board.querySelector('svg').append(path)
+        return path
+      }
+      if(g.paths&&from!=null)for(const d of g.paths(s.pos,from).values())trace(d)
+      if(moved&&s.last!=null){
+        const [a,b]=[].concat(s.last)
+        const piece=pieceAt(b??a)
+        const route=g.paths?.(prior.pos,a).get(b)
+        if(piece&&route){
+          const path=trace(route), length=path.getTotalLength()
+          const [x,y]=g.place(b,s.pos),scale=board.clientWidth/100
+          const frames=Array.from({length:49},(_,i)=>{
+            const p=path.getPointAtLength(i*length/48)
+            return {transform:'translate('+(p.x-x)*scale+'px,'+(p.y-y)*scale+'px)'}
+          })
+          piece.parentNode.style.zIndex=3
+          window.tabletop.animate(piece,frames,420)
+          window.tabletop.animate(path,[{opacity:1},{opacity:0}],440)
+          path.style.opacity=0
+        }else if(piece&&b!=null){
+          const origin=board.querySelector('#spot-'+a).getBoundingClientRect()
+          const target=piece.parentElement.getBoundingClientRect()
+          piece.parentElement.style.zIndex=3
+          window.tabletop.hop(piece,origin.x-target.x,origin.y-target.y)
+        }else window.tabletop.pop(piece)
+      }
+    }
     k.log(s.log)
     if(human(s)&&!s.result)k.say((local(s)?g.sides[s.turn]+': ':'')+(from===undefined?g.ask(s.pos,s.turn):'Choose a glowing place.'))
     else if(!s.result)k.say('Panda is thinking…')

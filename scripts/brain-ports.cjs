@@ -41,7 +41,7 @@ function page(g,link,web=[]){
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'VideoGame',name:g.name,...(g.also?{alternateName:g.also}:{}),url,description:g.description,isAccessibleForFree:true,gamePlatform:'Web browser'})}</script>
 <script src="../arcade/catalog.js"></script>${extra}<script src="../arcade/library.js"></script>
 <script src="../../game-events.js"></script>
-${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.modes?'<link rel="stylesheet" href="../ports/kit.css">':''}${g.about?'<link rel="stylesheet" href="../arcade/about.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}</head><body data-game="${g.id}" style="--accent:${g.tint}">
+${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.modes?'<link rel="stylesheet" href="../ports/kit.css">':''}${g.about?'<link rel="stylesheet" href="../arcade/about.css">':''}${g.id==='mexican-train'?'<script src="../dominoes/rules.js"></script>':''}${require('./tabletop.cjs').assets(g.id)}</head><body data-game="${g.id}" style="--accent:${g.tint}">
 <main>
 <header><a class="arcade-return" href="${back}">‹ All games</a><span>${g.web?'SnackPack Arcade':'Brain Games · Vol '+g.volume}</span></header>
 <script>${link}</script>${g.web?'<script>arcadeLibrary.remember('+(g.of?JSON.stringify(g.of):'document.body.dataset.game')+')</script>':'<script src="../arcade/return.js"></script>'}

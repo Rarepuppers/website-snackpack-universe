@@ -9,6 +9,7 @@ function records(){
 }
 export function create({el,table,moves,stats,status,play,later,finish,button,card,portrait},engine){
   // A finished game counts once, as its last move is played. Reloading the result does not.
+  let previousMarbles
   function advance(next,human){
     const end=keeps&&engine.view(next,()=>{}).end
     if(end){
@@ -47,6 +48,10 @@ export function create({el,table,moves,stats,status,play,later,finish,button,car
       const strip=el(area,'div','strip')
       row.forEach((k,j)=>cell(strip,k,i+'-'+j))
     })
+    if(layout==='star'&&window.tabletop){
+      if(previousMarbles&&state.steps===previousMarbles.steps+1)window.tabletop.marble(engine,previousMarbles.board,state.last)
+      previousMarbles=state
+    }
     if(scene.end){
       finish(scene.end)
       const results=keeps&&describe(rule,records()[state.mode])

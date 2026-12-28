@@ -98,9 +98,33 @@ function commit(next,restoring=false){
   }catch{$('save').textContent='Storage unavailable. Keep this tab open.'}
   render()
   if(kind==='gin')TableArt.pop(board.querySelector('.pile:not(.stock)'))
-  if(kind==='mancala'&&old?.board)board.querySelectorAll('.pit').forEach(b=>{
-    if(game.board[b.dataset.pit]!==old.board[b.dataset.pit])TableArt.pop(b)
-  })
+  if(kind==='mancala'&&old?.board&&game.lastSown.length&&window.tabletop){
+    const path=game.lastSown, beat=Math.min(86,420/path.length)
+    const destination=i=>i===6||i===13?board.querySelector(i===6?'.store.you':'.store.cpu'):board.querySelector('[data-pit="'+i+'"]')
+    // The first drop follows the emptied pit. The other player's store is skipped.
+    const start=path[0]===0?12:path[0]===7?5:path[0]-1
+    function toss(from,to,delay){
+      const source=destination(from).getBoundingClientRect()
+      const target=destination(to),r=target.getBoundingClientRect()
+      const bead=add('i','gem flight','',target)
+      const x=source.x+source.width/2-r.x-r.width/2,y=source.y+source.height/2-r.y-r.height/2
+      const flight=window.tabletop.animate(bead,[
+        {transform:'translate('+x+'px,'+y+'px)',opacity:1},
+        {transform:'translate('+x/2+'px,'+(y/2-24)+'px)',opacity:1},
+        {transform:'none',opacity:.9}],160,delay)
+      if(flight)flight.onfinish=()=>bead.remove()
+      else bead.remove()
+    }
+    path.forEach((i,j)=>{
+      toss(start,i,j*beat)
+      window.tabletop.animate(destination(i),[{filter:'brightness(1.55)'},{filter:'none'}],155,j*beat+115)
+    })
+    if(game.captured){
+      const last=path.at(-1)
+      for(let j=0;j<Math.min(game.captured,6);j++)toss(j?12-last:last,old.turn?13:6,(path.length-1)*beat+120+j*15)
+    }
+    if(game.captured||game.extraTurn)window.tabletop.animate(destination(old.turn?13:6),[{scale:'1'},{scale:'1.04',filter:'brightness(1.5)'},{scale:'1'}],200,path.length*beat)
+  }
   if(kind==='boxes')TableArt.pop(board.querySelectorAll('.edge')[game.moves.at(-1)])
 }
 function render(){
@@ -188,6 +212,17 @@ function mancala(){
         render()
       }:null,'pit')
       b.dataset.pit=i
+      if(document.documentElement.dataset.only==='mancala'){
+        const count=Math.min(12,g.board[i])
+        b.replaceChildren()
+        for(let j=0;j<count;j++){
+          const gem=add('i','gem','',b),angle=Math.PI*2*j/count+.45
+          gem.style.left=50+30*Math.cos(angle)+'%'
+          gem.style.top=50+30*Math.sin(angle)+'%'
+          gem.style.width=Math.min(29,165/count)+'%'
+        }
+        add('span','amount',g.board[i],b)
+      }
       if(g.board[i])b.classList.add(i<6?"stone-blue":"stone-red")
       b.setAttribute('aria-label',(i<6?'Bottom pit '+(i+1):'Top pit '+(13-i))+', '+g.board[i]+' stones')
       b.classList.toggle('path',path.includes(i))

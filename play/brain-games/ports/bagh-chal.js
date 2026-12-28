@@ -23,6 +23,16 @@ function play(p,m,turn){
   return {...p,cells,lost:p.lost+1}
 }
 export const {start,legal,advance,choose,draw,auto,pace,clicks}=make({
+  reserve(p,k){
+    if(!window.tabletop)return
+    const seats=k.stats.querySelectorAll('.bd-seat')
+    for(const [i,n] of [p.hand,p.lost].entries()){
+      if(!n)continue
+      const row=k.el(seats[i],'span','herd')
+      row.setAttribute('aria-hidden','true')
+      for(let j=0;j<n;j++)k.el(row,'i',i?'lost':'')
+    }
+  },
   sides:['Goats','Tigers'],side:m=>m==='tigers'?1:0,depth:6,limit:70,
   start:()=>({cells:range(25).map(i=>[0,4,20,24].includes(i)?2:0),hand:20,lost:0}),moves,play,
   over:(p,turn)=>p.lost>=5?1:turn&&!moves(p,1).length?0:!turn&&!moves(p,0).length?1:undefined,
@@ -37,7 +47,7 @@ export const {start,legal,advance,choose,draw,auto,pace,clicks}=make({
   quiet:(a,b)=>a.lost===b.lost&&a.hand===b.hand,score:(p,i)=>i?p.lost+'/5 caught':p.hand?p.hand+' to place':'all placed',
   tell:(p,m,n)=>Array.isArray(m)?n.lost>p.lost?'caught a goat.':'moved.':'placed a goat.',why:(p,e)=>e?'Five goats were caught.':'All four tigers are trapped.',
   points:p=>p.cells,place:i=>[10+i%5*20,10+Math.floor(i/5)*20],name:i=>'Row '+(Math.floor(i/5)+1)+', column '+(i%5+1),
-  piece:v=>v?{cls:v===2?'tiger':'goat',text:v===2?'🐯':'🐐',name:v===2?'tiger':'goat'}:null,
+  piece:v=>v?{cls:v===2?'tiger':'goat',name:v===2?'tiger':'goat'}:null,
   ask:(p,t)=>!t&&p.hand?'Place a goat on any empty point.':'Choose '+(t?'a tiger':'a goat')+' to move.',cls:'lined wood',
   back:()=>lines(range(5).map(i=>`M10 ${10+i*20}H90M${10+i*20} 10V90`).join('')+'M10 10 90 90M90 10 10 90M50 10 10 50 50 90 90 50Z'),
 })

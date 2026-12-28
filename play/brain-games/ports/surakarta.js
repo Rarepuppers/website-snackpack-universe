@@ -4,19 +4,30 @@ export const theme='walnut'
 // Each track is a loop of 24 points. The corner arcs sit between groups of six.
 const track=n=>{const m=5-n;return [...range(6).map(c=>n*6+c),...range(6).map(r=>r*6+m),...range(6).map(c=>m*6+5-c),...range(6).map(r=>(5-r)*6+n)]}
 const tracks=[track(1),track(2)]
-function strikes(c,from){
+function strikes(c,from,paths){
   const out=new Set(),me=c[from]
   for(const t of tracks)t.forEach((p,at)=>{
     if(p!==from)return
     for(const d of [1,-1]){
-      let arcs=0
+      let arcs=0,route=paths ? "M"+spot(from) : ""
       for(let k=1,i=at;k<=24;k++){
         const j=(i+d+24)%24
-        if(Math.floor(i/6)!==Math.floor(j/6))arcs++
+        const corner=Math.floor(i/6)!==Math.floor(j/6)
+        if(corner)arcs++
+        if(paths){
+          const radius=t[0]/6*10.4
+          route+=(corner?'A'+radius+' '+radius+' 0 1 '+(d<0?1:0)+' ':'L')+spot(t[j])
+        }
         i=j
         const v=t[i]===from?0:c[t[i]]
         if(v===me)break
-        if(v){if(arcs)out.add(t[i]);break}
+        if(v){
+          if(arcs){
+            out.add(t[i])
+            if(paths&&!paths.has(t[i]))paths.set(t[i],route)
+          }
+          break
+        }
       }
     }
   })
@@ -36,6 +47,11 @@ function moves(c,turn){
 const count=(c,p)=>c.filter(v=>v===p+1).length
 const spot=i=>[24+i%6*10.4,24+Math.floor(i/6)*10.4]
 export const {start,legal,advance,choose,draw,auto,pace,clicks}=make({
+  paths(c,from){
+    const paths=new Map()
+    strikes(c,from,paths)
+    return paths
+  },
   sides:['Red','Black'],depth:3,limit:50,flip:false,
   start:()=>range(36).map(i=>i<12?2:i>23?1:0),moves,play:(c,[a,b])=>{const n=[...c];n[b]=n[a];n[a]=0;return n},
   over:(c,turn)=>!count(c,turn)?1-turn:!moves(c,turn).length?1-turn:undefined,

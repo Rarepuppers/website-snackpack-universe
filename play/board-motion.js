@@ -20,12 +20,13 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var running = new WeakMap(), leaving = [];
 
-  function enabled() { return !reduced.matches && typeof Element.prototype.animate === "function"; }
+  function enabled() { return document.body.dataset.motion !== "off" && !reduced.matches && typeof Element.prototype.animate === "function"; }
   function middle(rect) { return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; }
   function gap(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
   function run(el, frames, options, at) {
     var animation = el.animate(frames, Object.assign({ fill: "backwards", easing: EASE }, options));
+    if (document.body.dataset.motion === "fast") animation.playbackRate = 2;
     if (at) animation.currentTime = at;
     running.set(el, { frames: frames, options: options, animation: animation });
     el.classList.add("is-moving");
@@ -112,7 +113,7 @@
     if (!enabled()) return;
     Array.from(els).forEach(function (el, i) {
       el.animate([{ transform: "translateY(-14px) rotate(" + (i % 2 ? 160 : -160) + "deg) scale(.7)", opacity: .3 }, { transform: "none", opacity: 1 }],
-        { duration: 300, delay: i * 40, easing: EASE, fill: "backwards" });
+        { duration: document.body.dataset.motion === "fast" ? 150 : 300, delay: i * 40, easing: EASE, fill: "backwards" });
     });
   }
 

@@ -125,6 +125,7 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
   <script defer src="/play/brain-offer.js"></script>
+<link rel="stylesheet" href="/play/tabletop/table.css"><script defer src="/play/tabletop/table.js" data-edition="snakes-and-ladders"></script>
 </head>
 <body>
 <header class="topbar">
@@ -454,7 +455,7 @@
       if (from === 62 && to === 18) path = "M " + a.x + " " + a.y + " Q 3.38 5.6 " + b.x + " " + b.y;
       shape("path", {d: path, stroke: "#fff7dc", "stroke-width": .35});
       shape("path", {d: path, stroke: "#125343", "stroke-width": .29});
-      shape("path", {d: path, stroke: "#279567", "stroke-width": .21});
+      shape("path", {"data-slide":from, d: path, stroke: "#279567", "stroke-width": .21});
       shape("path", {d: path, stroke: "#b4e583", "stroke-width": .09, "stroke-dasharray": ".06 .24"});
       shape("circle", {cx: b.x, cy: b.y, r: .085, fill: "#c7ec84"});
     }
@@ -529,12 +530,18 @@
   function rollTurn() {
     var generation = gameGeneration;
     busy = true; setTurnReadout();
+    if (document.body.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var face = Math.floor(Math.random()*6)+1;
+      setDice(face);
+      moveCurrent(face);
+      return;
+    }
     var frames = 0;
     var anim = setInterval(function () {
       if (generation !== gameGeneration) { clearInterval(anim); return; }
       setDice(Math.floor(Math.random() * 6) + 1);
       frames++;
-      if (frames >= 8) {
+      if (frames >= (document.body.dataset.motion === 'fast' ? 4 : 8)) {
         clearInterval(anim);
         var dice = Math.floor(Math.random() * 6) + 1;
         setDice(dice);
@@ -587,7 +594,19 @@
 
     setTimeout(function () {
       if (generation !== gameGeneration) return;
-      renderTokens(msg ? 460 : 0); renderPlayers();
+      var slide = overlay.querySelector('[data-slide="'+landed+'"]');
+      if (slide && window.tabletop) {
+        drawTokens();
+        var token = tokensEl.querySelector('[data-player="'+p.id+'"]');
+        var length = slide.getTotalLength(), end = slide.getPointAtLength(length);
+        var unit = tokensEl.clientWidth/10;
+        var frames = Array.from({length:41},function (_,i) {
+          var point = slide.getPointAtLength(length*i/40);
+          return {translate:(point.x-end.x)*unit+'px '+(point.y-end.y)*unit+'px'};
+        });
+        window.tabletop.animate(token,frames,460);
+      } else renderTokens(msg ? 460 : 0);
+      renderPlayers();
       if (msg) { statusEl.textContent = msg; }
       if (p.pos >= 100) { finish(p); return; }
       current = (current + 1) % players.length;
