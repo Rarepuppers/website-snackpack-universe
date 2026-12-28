@@ -87,8 +87,15 @@ test('calendar, weekly progress, resume and replay',async({page})=>{
  await expect(page.locator('.quest progress')).toBeVisible()
  await page.getByLabel('Previous month').click()
  await page.locator('.dates button').first().click()
- await expect(page.locator('.archive .pick')).toHaveCount(27)
- await page.locator('.archive .pick').first().click()
+ const date=await page.locator('.archive h2').innerText()
+ const expected=await page.locator('.dl-card[data-replayable]').evaluateAll((cards,date)=>cards.map(card=>{
+  const url=new URL(card.href)
+  url.searchParams.set('daily',date)
+  return url.href
+ }),date)
+ const picks=page.locator('.archive .pick')
+ expect(await picks.evaluateAll(links=>links.map(link=>link.href))).toEqual(expected)
+ await page.locator('.archive .pick[href*="/math-cages/"]').click()
  await expect(page.locator('#score')).not.toBeEmpty()
 })
 

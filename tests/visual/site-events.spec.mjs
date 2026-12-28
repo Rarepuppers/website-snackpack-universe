@@ -210,9 +210,14 @@ test("the hub leads with the played games and offers a friend row", async ({ pag
 
   if (await page.isVisible('.hub-filter-toggle')) await page.click('.hub-filter-toggle');
   await page.locator('[data-category="together"]').click();
-  const shown = await page.locator("#games .game-grid .game-tile-wrap:not([hidden]) a.game-tile").evaluateAll((t) => t.map((a) => new URL(a.href).pathname));
-  expect(shown).toContain("/play/connect-4/");
+  const shown = await page.locator("#games .game-grid .game-tile-wrap:not([hidden]) a.game-tile").evaluateAll((t) => t.map((a) => {
+    const url = new URL(a.href);
+    return url.pathname + url.search;
+  }));
+  expect(shown).toContain("/play/together/?game=connect-4");
   expect(shown).not.toContain("/play/chess/");
+  expect(shown).toContain("/play/together/?game=chess");
+  expect(shown).not.toContain("/play/sudoku/");
 });
 
 test("the homepage leads with free games and books on fresh and returning visits", async ({ page }) => {
