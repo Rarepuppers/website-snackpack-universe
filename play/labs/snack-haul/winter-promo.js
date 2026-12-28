@@ -9,5 +9,8 @@ function refreshWinterPromo() {
 }
 if (banner) {
   refreshWinterPromo();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshWinterPromo();
+  });
   window.addEventListener("pageshow",refreshWinterPromo);
 }

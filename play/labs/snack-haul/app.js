@@ -344,6 +344,24 @@ const DUNCAN = {
 };
 const duncanFace = () => (artUrl("manager_duncan") ? `<img src="${artUrl("manager_duncan")}" alt="">` : "");
 const duncanSays = (line, tip = "", mood = "") => `<div class="duncan"${mood ? ` data-duncan="${mood}"` : ""}>${duncanFace()}<p><b>${DUNCAN.name}</b> “${esc(line)}”${tip ? ` <span>${esc(tip)}</span>` : ""}</p></div>`;
+// Match the customer voice on successful Special Orders.
+const orderThanks = {
+  mabel: ["Just in time for the buns.", "Every last one! Save room for a slice."],
+  dot: ["The cows heard you coming.", "Full load! Even the cows are impressed."],
+  comb: ["Welcome ashore, driver.", "All present and accounted for, skipper!"],
+  yolanda: ["You made it! Cone or cup?", "The whole lot! Make that a double scoop."],
+  pepper: ["I saved you a front row seat.", "A full house! I'll put the popcorn on."],
+  nora: ["Right on cue. The market's buzzing.", "Every stall gets a share tonight!"],
+  crust: ["Pull up a flour sack. Tea’s on.", "The whole load! I'll dust off my best apron."],
+  brie: ["I kept a spot for you at the fair.", "All here! Time to ring the cheese bell."],
+};
+function deliveryReply(d, r, loss, tip, quiet) {
+  const customer = d.order && SH.CUSTOMERS[d.customer];
+  const lines = customer && orderThanks[customer.id];
+  if (!lines || quiet || r.status !== "done" || r.stars < 2) return duncanOnRun(r, loss, tip, quiet);
+  return `<div class="duncan">${customerFace(customer)}<p><b>${esc(customer.name)}</b> “${esc(lines[r.stars - 2])}”${tip ? ` <span>${esc(tip)}</span>` : ""}</p></div>`;
+}
+
 // One Duncan per result: `quiet` keeps only the tip when he or a new driver is already on the sheet.
 function duncanOnRun(r, loss, tip, quiet) {
   const lines = DUNCAN.says[DUNCAN.says[r.reason] ? r.reason : loss || r.status !== "done" ? "loss" : r.stars === 3 ? "perfect" : ""];
@@ -1038,6 +1056,7 @@ function startDelivery(delivery) {
   state.gap = state.ghost ? SH.ghostGap() : null;
   state.hudGap = null;
   $("gap").hidden = !state.gap;
+  $("restart").hidden = false;
   $("horn").hidden = save.hornButton === false;
   $("lasso").hidden = !game.lassoLeft;
   world.buildRoute(game);
@@ -1188,7 +1207,11 @@ function finishDelivery(g) {
   if (d.daily && save.daily.last >= dailyDate) d.paid = true;
   const r = SH.report(g);
   if (d.garageTrial) return finishGarageTrial(g, r);
-  if (r.parked) setTimeout(() => play("park_" + r.parked, 0.7), 700);
+  const resultGame = state.game;
+  const resultSound = (fn, delay) => setTimeout(() => {
+    if (state.game === resultGame && state.mode === "result") fn();
+  }, delay);
+  if (r.parked) resultSound(() => play("park_" + r.parked, 0.7), 700);
   if (d.winter) return finishWinterRun(r,d);
   const s = save.stats;
   s.metres += Math.round(Math.max(0, g.truck.getPosition().x - 8));
@@ -1266,7 +1289,7 @@ function finishDelivery(g) {
       if (r.stars > (save.stars[d.id] || 0)) save.stars[d.id] = r.stars;
       // Best time per truck, for the route sheet (Q17).
       if (r.stars >= 2) { save.truckBest = save.truckBest || {}; const tb = (save.truckBest[d.id] ||= {}), tt = Math.round(r.time * 10) / 10; if (!tb[r.truck] || tt < tb[r.truck]) tb[r.truck] = tt; }
-      if (!save.best[d.id] || r.time < save.best[d.id]) { if (save.best[d.id] && r.stars >= 2) setTimeout(() => play("saved", 0.6), 2000); save.best[d.id] = Math.round(r.time * 10) / 10; }
+      if (!save.best[d.id] || r.time < save.best[d.id]) { if (save.best[d.id] && r.stars >= 2) resultSound(() => play("saved", 0.6), 2000); save.best[d.id] = Math.round(r.time * 10) / 10; }
       if (r.express) save.express[d.id] = true;
       if (r.medal > (save.medal[d.id] || 0)) save.medal[d.id] = r.medal;
       // Keep the pedals of the fastest run, for the ghost.
@@ -1378,14 +1401,14 @@ function finishDelivery(g) {
     ${why && !d.long ? `<p>${esc(why)}</p>` : ""}
     ${r.dockHit && r.status === "done" && !d.long ? "<p>You hit the depot wall, so no medal this time. Brake and stop inside the arrows.</p>" : ""}
     ${loss && !d.long ? `<p class="challenge">${esc(lossSummary(loss))}</p>` : ""}
-    ${d.long ? "" : duncanOnRun(r, loss, tipAfterLoss, !!meeting || stageUp > 0 || eggs != null)}
+    ${d.long ? "" : deliveryReply(d, r, loss, tipAfterLoss, !!meeting || stageUp > 0 || eggs != null)}
     ${r.missedPickup ? "<p>You drove past the pickup stop, so those loads were left behind.</p>" : ""}
     ${r.status === "done" && !d.long ? `<p>${r.time.toFixed(1)}s${medalName ? ", " + ico("medal_" + medalName.toLowerCase()) + " " + medalName + " medal" : ""}. Gold ${r.medals.gold}s, silver ${r.medals.silver}s, bronze ${r.medals.bronze}s</p>` : ""}
     ${list ? `<ul class="lines">${list}<li class="total"><span>Earned</span><span>${ico("coin", "🪙")} ${r.earned}</span></li></ul>` : ""}
     ${masteryPay ? `<div class="unlocked">${ico("garage", "🚚")} ${esc(SH.truckSpec(truckId).name)} mastery ${masteryLevel(truckId)} bonus +${masteryPay}</div>` : ""}
     ${masteryUp ? `<div class="unlocked">${ico("garage", "🚚")} ${esc(SH.truckSpec(truckId).name)} reached mastery level ${masteryUp}</div>` : ""}
     ${newPaints.map((p) => `<div class="unlocked">${ico("paint", "🎨")} New paint: ${esc(p.name)}</div>`).join("")}
-    ${orderPay ? `<div class="unlocked">${SH.CUSTOMERS[d.customer].icon} ${esc(SH.CUSTOMERS[d.customer].name)} is delighted +${orderPay}, and a depot part</div>` : ""}
+    ${orderPay ? `<div class="unlocked">${SH.CUSTOMERS[d.customer].icon} ${esc(SH.CUSTOMERS[d.customer].name)} · +${orderPay} coins and a depot part</div>` : ""}
     ${milestones.map((x) => `<div class="unlocked">${ico("long_haul", "🛣️")} First time past ${x.m} m here +${x.pay}</div>`).join("")}
     ${cupLine ? `<div class="${/cup \+/.test(cupLine) ? "unlocked" : "challenge"}">${ico("medal_gold", "🏆")} ${esc(cupLine)}</div>` : ""}
     ${eggs != null ? `<div class="unlocked">🥚 ${eggs} of ${d.load.length * d.eggs} eggs. Duncan managed 1.${eggPay ? " +" + eggPay : ""}</div>${duncanSays(DUNCAN.eggs[eggs === d.load.length * d.eggs ? "all" : eggs >= 30 ? "most" : "some"])}` : ""}
@@ -1420,10 +1443,6 @@ function finishDelivery(g) {
   veil.classList.add("on");
   focusResult();
   engineLoops(null); roadLoops(null);
-  const resultGame = state.game;
-  const resultSound = (fn, delay) => setTimeout(() => {
-    if (state.game === resultGame && state.mode === "result") fn();
-  }, delay);
   if (r.status === "done" && !d.long) for (let i = 0; i < r.stars; i++) {
     resultSound(() => play("star_" + (i + 1), 0.52) || play("star", 0.6, 1 + i * 0.08), 500 + i * 170);
   }
@@ -1437,13 +1456,27 @@ function finishDelivery(g) {
   if (chPay) resultSound(() => play("stamp", 0.42), 1250);
   if (save.crumb[d.id] && r.medal === 3 && r.stars === 3) resultSound(() => play("crumb", 0.52), 1450);
   if (r.dockHit) resultSound(() => play("near_miss", 0.33), 380);
-  if (r.medal) setTimeout(() => play("medal", 0.7), 1150);
-  if (goals.length) setTimeout(() => play("goal", 0.7), 1500);
-  if (done.length) setTimeout(() => play("contract_done", 0.7), 1800);
+  if (r.medal) resultSound(() => play("medal", 0.7), 1150);
+  if (goals.length) resultSound(() => play("goal", 0.7), 1500);
+  if (done.length) resultSound(() => play("contract_done", 0.7), 1800);
   if (r.status === "done" || d.long) play("delivered", 0.9) || [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.24, "triangle", 0.07, i * 0.1));
   else play("failed", 0.8) || [294, 247].forEach((f, i) => beep(f, 0.3, "triangle", 0.07, i * 0.16));
   $("drive").hidden = true;
 }
+// A run can cross midnight. Keep its report and rewards, but retire expired actions.
+function retireWinterActions() {
+  if (!state.delivery?.winter || currentEvent()?.key === state.delivery.eventKey) return;
+  $("restart").hidden = true;
+  if (state.mode !== "result" && state.mode !== "paused") return;
+  sheet.querySelector('[data-act="retry"]')?.remove();
+  sheet.querySelector('[data-act="winter-next"]')?.remove();
+  const back = sheet.querySelector('[data-act="winter"]');
+  if (back) {
+    back.dataset.act = "home";
+    back.textContent = "Home";
+  }
+}
+
 function finishWinterRun(report, delivery) {
   const { rewards, coins } = finishWinter(save,delivery.eventKey,delivery,report,masteryLevel);
   persist();
@@ -1469,6 +1502,7 @@ function finishWinterRun(report, delivery) {
       <button class="btn" data-act="retry">Try again</button>
       <button class="btn" data-act="winter">Back to Winter Haul</button>
     </div>`;
+  retireWinterActions();
   veil.classList.add("on"); driveEl.hidden=true;
   engineLoops(null); roadLoops(null);
   if (done) play("jingle_sting",.7) || [523,659,784].forEach((f,i)=>beep(f,.16,"triangle",.07,i*.09));
@@ -1875,6 +1909,7 @@ function pause() {
   sheet.innerHTML = `<h2>Paused</h2>${what ? `<p class="challenge">${esc(what)}</p>` : ""}${d.long || d.winter ? "" : `<p>Gold ${m.gold}s with the whole load, silver ${m.silver}s, bronze ${m.bronze}s.</p>`}
     <div class="row pause-actions"><button class="btn primary" data-act="resume">Resume</button><button class="btn" data-act="retry">Restart</button>${d.garageTrial ? '<button class="btn" data-act="delivery-back">Leave practice</button>' : '<button class="btn" data-act="home">Leave delivery</button>'}</div>
     <div class="row pause-settings" role="group" aria-label="Quick settings">${quickSettings()}</div>`;
+  retireWinterActions();
   veil.classList.add("on");
 }
 // Sound, music and vibration on the pause card: changing them keeps the run going.
@@ -1997,7 +2032,23 @@ deviceMotion?.addEventListener("change", () => {
   syncMotion();
   if (state.screen === "settings") renderScreen();
 });
+let calendarDay = localDate();
+let calendarTimer;
+function refreshCalendar(redraw = true) {
+  const now = new Date();
+  const today = localDate(now);
+  clearTimeout(calendarTimer);
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  calendarTimer = setTimeout(refreshCalendar, midnight - now + 100);
+  if (today === calendarDay) return;
+  calendarDay = today;
+  retireWinterActions();
+  if (redraw && world && state.mode === "menu" && ["home", "winter", "garage", "events"].includes(state.screen)) renderScreen();
+}
+refreshCalendar();
+window.addEventListener("pageshow", refreshCalendar);
 document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshCalendar(false);
   if (document.hidden) {
     if (state.mode === "replay") endReplay();
     pause();
@@ -2040,6 +2091,7 @@ window.SnackHaulPause = () => {
 };
 window.SnackHaulResume = () => {
   nativeSuspended = false;
+  refreshCalendar();
   syncMenuAnimation();
   if (audio.ctx && save.sound) audio.ctx.resume();
 };
@@ -2187,7 +2239,7 @@ function customerFace(customer) {
     ? `<span class="face" aria-hidden="true"><img src="${portrait}" alt="" data-portrait-fallback="${esc(customer.icon)}"></span>`
     : `<span class="face" aria-hidden="true">${customer.icon}</span>`;
 }
-ui.addEventListener("error", (ev) => {
+for (const panel of [ui, sheet]) panel.addEventListener("error", (ev) => {
   const icon = ev.target.dataset?.portraitFallback;
   if (icon) ev.target.replaceWith(document.createTextNode(icon));
 }, true);

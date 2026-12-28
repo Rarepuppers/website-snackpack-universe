@@ -12,7 +12,7 @@ const { chromium } = process.env.PLAYWRIGHT_HOME
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg" };
 const server = http.createServer((req, res) => {
   let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
-  if (file.endsWith("/")) file += "index.html";
+  if (file.endsWith(path.sep)) file += "index.html";
   if (!file.startsWith(site) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
   fs.createReadStream(file).pipe(res);

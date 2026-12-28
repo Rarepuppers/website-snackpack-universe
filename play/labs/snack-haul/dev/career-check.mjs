@@ -367,6 +367,48 @@ try {
   await motion.waitForFunction(x => Math.abs(window.__snackHaul.world().camera.position.x - x) > 0.015, suspended);
   await motion.context().close();
   console.log("Settings geometry, Lasso persistence, motion preferences and native menu pause/resume passed");
+
+  const season = await open({ crew: { duncan: true, subzero: true }, stars: { "bakery-1": 3 }, winterRewards: { snowflake: true } });
+  await season.waitForFunction(() => window.__snackHaul.assets.done);
+  const changeDay = async day => {
+    await season.clock.setFixedTime(new Date(2027, 0, day, day === 6 ? 23 : 0, day === 6 ? 59 : 0));
+    await season.evaluate(() => window.SnackHaulResume());
+  };
+  await changeDay(6);
+  await season.click('[data-nav="winter"]');
+  await changeDay(7);
+  assert.equal(await season.locator(".home").count(), 1);
+  assert.equal(await season.locator('[data-nav="winter"]').count(), 0);
+  await changeDay(6);
+  await season.evaluate(() => {
+    const h = window.__snackHaul;
+    h.startDelivery(h.SH.WINTER_DOORS[2]);
+    window.SnackHaulPause();
+  });
+  await changeDay(7);
+  assert.equal(await season.locator('#sheet [data-act="retry"]').count(), 0);
+  await season.click('[data-act="resume"]');
+  await season.evaluate(() => {
+    const h = window.__snackHaul, g = h.state.game;
+    while (g.status === "driving" && g.clock < 200) g.step(h.SH.botInput(g, 4.4));
+    if (g.status !== "done") throw Error("Door 3 did not finish");
+    h.state.mode = "result";
+    h.finishDelivery(g);
+  });
+  await text(season, "#sheet", /Home/);
+  assert.equal(await season.locator('#sheet [data-act="retry"]').count(), 0);
+  await season.reload();
+  await season.waitForFunction(() => window.__snackHaul?.assets.done);
+  const savedSeason = await season.evaluate(() => window.__snackHaul.save());
+  assert(savedSeason.winterRewards.snowflake && savedSeason.winterRewards.sleigh && savedSeason.events.winter2026.doors[3]);
+  await season.evaluate(() => {
+    const h = window.__snackHaul;
+    h.startDelivery(h.SH.ORDERS[0]);
+  });
+  await finish(season, 3);
+  await text(season, "#sheet .duncan", /Mabel Crumb.*Save room/s);
+  await season.context().close();
+  console.log("Winter rollover, saved rewards and customer reply passed");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
