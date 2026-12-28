@@ -17,7 +17,7 @@ function poker(a) {
       ? 8
       : same[0][0] === 4
         ? 7
-        : same[0][0] === 3 && same[1][0] === 2
+        : same[0][0] === 3 && same[1]?.[0] === 2
           ? 6
           : flush
             ? 5
@@ -26,7 +26,7 @@ function poker(a) {
               : same[0][0] === 3
                 ? 3
                 : same[0][0] === 2
-                  ? same[1][0] === 2
+                  ? same[1]?.[0] === 2
                     ? 2
                     : 1
                   : 0
@@ -39,7 +39,7 @@ export function deals(c) {
     if (g === 78)
       s.deck = shuffle(
         range(52)
-          .filter((x) => !rank(x) || rank(x) >= 5 - (suit(x) === 1 || suit(x) === 2))
+          .filter((x) => !rank(x) || rank(x) >= 4 - (suit(x) === 1 || suit(x) === 2))
           .concat(52),
       )
     const size = {
@@ -85,12 +85,13 @@ export function deals(c) {
   let { h, pile, deck, sel, bank } = s,
     a = h[t],
     top = pile.at(-1)
-  if (i >= 0) v.secret = h[i].map(label).join(' ')
+  const face = (x) => (g === 78 && x === 52 ? 'Joker' : label(x))
+  if (i >= 0) v.secret = h[i].map(face).join(' ')
   const remove = (x) => a.splice(a.indexOf(x), 1)
   const selectable = () =>
     a.forEach((x) =>
       act(
-        (sel.includes(x) ? '✓ ' : '') + label(x),
+        (sel.includes(x) ? '✓ ' : '') + face(x),
         () => (s.sel = sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x]),
       ),
     )
@@ -124,7 +125,7 @@ export function deals(c) {
         s.need = Math.floor(s.high / 5) + (g === 78 ? 6 : 7)
         s.t = s.declarer
         if (g === 78) {
-          h[s.t].push(...deck)
+          h[s.t].push(...deck.splice(0))
           s.phase = 1
         } else {
           s.phase = 2
@@ -172,7 +173,7 @@ export function deals(c) {
       v.help += ' • Dummy ' + icons[dummy] + ' ' + h[dummy].map(label).join(' ')
     grid(
       4,
-      s.trick.map((y) => icons[y.p] + label(y.x)),
+      s.trick.map((y) => icons[y.p] + face(y.x)),
     )
     for (let x of hand)
       if (!s.trick.length || kind(x) === lead || !hand.some((y) => kind(y) === lead))
@@ -425,6 +426,10 @@ export function deals(c) {
   }
   if (g === 83) {
     let k = bank[t].length ? 5 : 3
+    if (i !== t) {
+      v.help = 'Waiting for the next arrangement'
+      return
+    }
     v.help =
       'Choose ' +
       k +
@@ -490,7 +495,7 @@ export function deals(c) {
   }
   if (g === 85) {
     v.help = 'Drop a rank, then draw. Call Yaniv at seven or below. Hand ' + value(a)
-    if (value(a) <= 7)
+    if (!s.phase && value(a) <= 7)
       act('Yaniv', () => {
         s.points = h.map((x) => -value(x))
         if (h.some((x, p) => p !== t && value(x) <= value(a))) s.points[t] -= 30

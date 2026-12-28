@@ -103,3 +103,96 @@ for (const name of ['🔴10', '🔴11', '🃏', 'Lay meld', 'Finish turn']) {
   run(tiles, 0, action.id)
 }
 assert(tiles.done)
+
+// A non-pass auction must leave enough cards for every trick, including after the kitty.
+for (const g of [77, 78, 87]) {
+  const game = start(g, 4, 417)
+  const play = (label) => {
+    const a = run(game, game.t).actions.find((x) => !label || x.label === label)
+    assert(a, label)
+    run(game, game.t, a.id)
+  }
+  if (g === 87) {
+    for (let i = 0; i < 4; i++) play('Bid 2')
+  } else {
+    play(g === 77 ? '1♣' : '6♣')
+    for (let i = 0; i < 3; i++) play('Pass')
+    if (g === 78) {
+      assert.equal(game.h[game.t].length, 13)
+      for (let i = 0; i < 3; i++) play(run(game, game.t).actions[i].label)
+      play('Bury')
+    }
+  }
+  for (let i = 0; i < (g === 78 ? 40 : 52); i++) play()
+  assert(game.done)
+  assert(game.h.every((hand) => !hand.length))
+}
+const pusoy = start(83, 2, 411)
+pusoy.h[0] = [0, 13, 26, ...pusoy.h[0].filter((x) => x % 13).slice(0, 10)]
+for (let i = 0; i < 3; i++) run(pusoy, 0, String(i))
+run(pusoy, 0, run(pusoy, 0).actions.at(-1).id)
+assert(!run(pusoy, -1).help.includes('A♣'))
+
+// Exercise a full solution for each race mode.
+import { words } from '../play/together/words.js'
+for (let g = 97; g <= 111; g++) {
+  for (let k = 0; k < 10; k++) {
+    let s = start(g, 1, 'race' + k),
+      r = s.runners[0]
+    function move(f, arg) {
+      if (s.done) return
+      const v = run(s, 0)
+      const a = v.actions.find((x) =>
+        typeof f === 'number' ? x.cell === f : typeof f === 'function' ? f(x) : x.label === f,
+      )
+      if (!a) throw Error(g + ' ' + f + ' ' + JSON.stringify(v.actions.slice(-3)))
+      run(s, 0, a.id, arg)
+    }
+    if ([97, 98, 102, 110].includes(g))
+      for (let j of s.blanks) {
+        move((a) => a.label.endsWith(String(s.sol[j])))
+        move(j)
+      }
+    if (g === 99) for (let j = 0; j < 25; j++) if (!s.mines.includes(j)) move(j)
+    if (g === 100)
+      for (let j = 0; j < 1400 && !s.done; j++) move(['←', '↓', '→', '↓', '←', '↓', '→', '↑'][j % 8])
+    if (g === 101)
+      s.picture.forEach((x, j) => {
+        if (x) move(j)
+      })
+    if ([103, 104].includes(g))
+      for (let j = 0; j < 16; j++) {
+        move(j)
+        if (j % 4 === 3) move('Submit')
+      }
+    if (g === 105)
+      for (let w of words) {
+        if (w.length >= 3 && w.includes(s.seven[0]) && [...w].every((x) => s.seven.includes(x))) {
+          for (let x of w) move(s.seven.indexOf(x))
+          move('Submit')
+          if (s.done) break
+        }
+      }
+    if (g === 106)
+      for (let group of s.groups) {
+        for (let word of group) move(s.tiles.indexOf(word))
+        move('Submit')
+      }
+    if (g === 107) for (let w of s.square) move((a) => a.kind === 'text', w)
+    if (g === 108) for (let j of s.path.slice(1)) move(j)
+    if (g === 109) for (let j = 0; j < 20; j++) move(j)
+    if (g === 111) {
+      move('×')
+      move(0)
+      move(1)
+      move('+')
+      move(0)
+      move(1)
+      move(0)
+      move(1)
+    }
+    assert(s.done, ids[g] + ' seed ' + k)
+  }
+}
+
+console.log('150 puzzle trial solutions passed')
