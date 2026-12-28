@@ -31,8 +31,8 @@
     "play": "braingames",
     "apple": "https://apps.apple.com/us/app/snackpack-brain-games/id6837927540",
     "image": "assets/offline-game-collection.webp",
-    "pitch": "Play Solitaire, Sudoku and Mahjong offline. Try 300 Kakuro puzzles.",
-    "free": "Play a free mode in all {vol1} games.",
+    "pitch": "Play {vol1Total} games offline, including Solitaire, Sudoku and Mahjong.",
+    "free": "Every game has a free mode. Try {vol1} library games and {vol1Arcade} more in the Arcade.",
     "extra": "Try tougher boards and new rules, including Grandmaster Sudoku and Vegas Draw 3.",
     "previews": [
       "assets/screenshots/phone-solitaire.webp",
@@ -95,6 +95,7 @@
   {
     "slug": "snackpack-12-zoo-world",
     "caption": "Zoo animals and sounds",
+    "searchDescription": "Guess animal sounds, explore close-up photos and read wildlife stories with Zoo World for Android. Meet 24 animals free. No ads or subscriptions.",
     "name": "Zoo World",
     "category": "Discovery",
     "play": "zooworld",

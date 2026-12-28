@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snackpack Brain Games | Offline Solitaire, Sudoku &amp; More</title>
-<meta name="description" content="Offline puzzle collection · Play Solitaire, Sudoku and Mahjong offline. Try 300 Kakuro puzzles. Play a free mode in all 26 games. No ads.">
+<title>Brain Games Vol. 1 | Offline Solitaire, Sudoku &amp; Mahjong</title>
+<meta name="description" content="Offline puzzle collection · Play 41 games offline, including Solitaire, Sudoku and Mahjong. Every game has a free mode. Try 26 library games and 15 more in the Arcade. No ads.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/apps/snackpack-brain-games/">
 <meta name="apple-itunes-app" content="app-id=6837927540">
 <meta name="theme-color" content="#4b62d6">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
-<meta property="og:title" content="Snackpack Brain Games | Offline Solitaire, Sudoku &amp; More">
-<meta property="og:description" content="Offline puzzle collection · Play Solitaire, Sudoku and Mahjong offline. Try 300 Kakuro puzzles. Play a free mode in all 26 games. No ads.">
+<meta property="og:title" content="Brain Games Vol. 1 | Offline Solitaire, Sudoku &amp; Mahjong">
+<meta property="og:description" content="Offline puzzle collection · Play 41 games offline, including Solitaire, Sudoku and Mahjong. Every game has a free mode. Try 26 library games and 15 more in the Arcade. No ads.">
 <meta property="og:image" content="https://www.snackpackuniverse.com/apps/snackpack-brain-games/assets/offline-game-collection.webp">
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/snackpack-brain-games/">
 <meta property="og:type" content="website">
@@ -34,6 +34,30 @@
   }
   a.showcase-tile:hover span { text-decoration: underline; }
   a.showcase-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+
+  .collection { padding:clamp(16px,3vw,38px) 0 0 }
+  .collection .app-hero-card { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:28px }
+  .collection h1 { font-size:clamp(2.75rem,5vw,4.8rem); line-height:1.02; margin:16px 0 }
+  .collection .lead { font-size:clamp(1.12rem,1.55vw,1.35rem); line-height:1.45; margin:12px 0 }
+  .collection .shop-buttons { justify-content:flex-start; gap:12px }
+  .collection p { line-height:1.55 }
+  .deck { display:flex; align-items:center; justify-content:center; padding:10% 0 }
+  .deck img { width:34%; height:auto; border:4px solid #372b24; border-radius:13% / 6%; box-shadow:0 12px 24px #20171335 }
+  .deck img:first-child { transform:rotate(-8deg); margin-right:-8% }
+  .deck img:last-child { transform:rotate(8deg); margin-left:-8% }
+  .deck img:nth-child(2) { position:relative; z-index:1; width:38% }
+  .try-games { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:22px }
+  .try-games a { display:block; color:inherit; text-decoration:none }
+  .try-games a:hover strong,.try-games a:focus-visible strong { text-decoration:underline }
+  .try-games img { width:58px; height:58px; float:left; margin:0 15px 8px 0; border-radius:14px }
+  .try-games strong { display:block; font-size:1.18rem; margin-bottom:5px }
+  @media(max-width:840px) {
+    .collection .app-hero-card,.try-games { grid-template-columns:1fr; gap:14px }
+    .collection .app-hero-card { padding:20px }
+    .deck { width:min(100%,405px); justify-self:center; padding:5% 0 }
+    .collection h1 { font-size:clamp(1.7rem,9.3vw,3rem) }
+    .collection .shop-buttons { gap:6px }
+  }
 </style>
 <script defer src="./preview-trailer.js"></script>
 <script type="application/ld+json">
@@ -41,7 +65,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "genre": ["Offline puzzle collection","Solitaire and Sudoku"],
-  "name": "Snackpack Brain Games",
+  "name": "SnackPack Brain Games",
   "applicationCategory": "GameApplication",
   "operatingSystem": "iOS, Android",
   "description": "A collection of offline games, including Sudoku, Kakuro, Memory Match, Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Minesweeper, 2048, Word Search, Checkers, Connect 4, Reversi, Hearts, Spades, Gin Rummy, Mancala, Nine Men's Morris, Cascade, Euchre, Dominoes, Pinball, Photo Jigsaw, Bowling, Whac-A-Mole and Nertz, with local stats and daily challenges. No ads.",
@@ -71,10 +95,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Is Snackpack Brain Games free?",
+      "name": "Is SnackPack Brain Games free?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Snackpack Brain Games is free to download from the App Store and Google Play. An optional one-time Pro upgrade unlocks additional modes and themes."
+        "text": "Yes. Every game has a free mode. An optional one-time Pro upgrade unlocks additional modes and themes."
       }
     },
     {
@@ -87,7 +111,7 @@
     },
     {
       "@type": "Question",
-      "name": "Does Snackpack Brain Games work offline?",
+      "name": "Does SnackPack Brain Games work offline?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes. Once installed, every game plays fully offline with no connection required. Your best scores, times, wins, and daily streak are saved locally on your device."
@@ -106,12 +130,12 @@
       "name": "What platforms is it available on?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Snackpack Brain Games is available on the App Store for iOS and on Google Play for Android."
+        "text": "SnackPack Brain Games is available on the App Store for iOS and on Google Play for Android."
       }
     },
     {
       "@type": "Question",
-      "name": "Who makes Snackpack Brain Games?",
+      "name": "Who makes SnackPack Brain Games?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "It is made by SnackPack Studios, part of the SnackPack Universe lineup of calm, family-friendly apps."
@@ -141,7 +165,7 @@
     {
       "@type": "ListItem",
       "position": 3,
-      "name": "Snackpack Brain Games",
+      "name": "SnackPack Brain Games",
       "item": "https://www.snackpackuniverse.com/apps/snackpack-brain-games/"
     }
   ]
@@ -208,53 +232,53 @@
 </header>
 
 <main>
-  <section class="app-hero">
+  <section class="app-hero collection">
     <div class="shell">
       <div class="app-hero-card">
-        <h1>Brain Games Vol. 1</h1>
-        <!-- offer -->
-<div class="shop-offer" data-app="snackpack-brain-games">
-  <span class="pick-badge">Great for travel</span>
-  <p class="lead">We recommend Brain Games Vol 1 for travellers who like switching between familiar offline games. Start with Solitaire and swap to Sudoku or Mahjong when you want a different puzzle.</p>
-  <p class="shop-terms">Free to start. No ads. No subscriptions.</p>
-  <div class="shop-buttons"><a class="shop-button" data-platform="apple" data-app="snackpack-brain-games" href="https://apps.apple.com/us/app/snackpack-brain-games/id6837927540?pt=129847440&amp;ct=web-product-snackpack-brain-games&amp;mt=8" aria-label="Download Brain Games Vol 1 on the App Store"><img src="/assets/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
+        <div>
+          <!-- collection-size -->
+<span class="pick-badge">41 offline games · No ads</span>
+<!-- /collection-size -->
+          <h1>Brain Games Vol.&nbsp;1</h1>
+          <p class="lead">A hand of Solitaire on the train, a Mini Sudoku over coffee or a Mahjong board for the flight home.</p>
+          <p>Every game has a free mode. No account or subscription needed.</p>
+<!-- store-buttons -->
+<div class="shop-buttons"><a class="shop-button" data-platform="apple" data-app="snackpack-brain-games" href="https://apps.apple.com/us/app/snackpack-brain-games/id6837927540?pt=129847440&amp;ct=web-product-snackpack-brain-games&amp;mt=8" aria-label="Download Brain Games Vol 1 on the App Store"><img src="/assets/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
 <a class="shop-button" data-platform="play" data-app="snackpack-brain-games" href="/go/app-page/snackpack-brain-games/braingames/" aria-label="Get Brain Games Vol 1 on Google Play"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>
-  <div class="shop-preview"><img src="./assets/screenshots/phone-solitaire.webp" alt="" decoding="async"><img src="./assets/screenshots/phone-sudoku.webp" alt="" decoding="async"><img src="./assets/screenshots/phone-mahjong.webp" alt="" decoding="async"></div>
-  <dl><dt>Included free</dt><dd>Play a free mode in all 26 games.</dd>
-  <dt>Optional one-time unlock</dt><dd>Try tougher boards and new rules, including Grandmaster Sudoku and Vegas Draw 3.</dd></dl>
-  <p class="shop-note">Each volume is a separate app with its own Pro upgrade.</p>
-</div>
-<!-- /offer -->
-        <div class="stack-inline">
-
-
-          <a class="btn btn-secondary" href="#game-lineup">Browse the games</a>
-          <a class="btn btn-secondary" href="../../play/">Play free in your browser</a>
-          <a class="btn btn-secondary" href="../../privacy/snackpack-brain-games/">Privacy policy</a>
+<!-- /store-buttons -->
+          <p><a class="text-link" href="#included">What does Pro add?</a></p>
         </div>
-        <p class="ios-note" style="margin-top:14px;">Play <a class="text-link" href="../../play/solitaire/">Solitaire</a> or <a class="text-link" href="../../play/hearts/">Hearts</a> right in your browser.</p>
+        <div class="deck">
+          <img src="./assets/screenshots/phone-sudoku.webp" alt="Sudoku with notes and a number pad">
+          <img src="./assets/screenshots/phone-solitaire.webp" alt="A game of Solitaire in progress">
+          <img src="./assets/screenshots/phone-mahjong.webp" alt="A Mahjong Solitaire tile layout">
+        </div>
       </div>
     </div>
   </section>
-
   <section>
-    <div class="shell showcase-shell">
-      <div class="showcase-copy">
-        <h2 class="section-title">Classic cards, puzzles, strategy, and arcade games</h2>
-        <p class="section-copy">Snackpack Brain Games is built for people who just want to sit down and play — no ads interrupting a Sudoku, no sign-in before a round, and no connection required. Switch between puzzles, strategy, and arcade games whenever the mood changes, and your stats follow you across all of them.</p>
-        <ul class="showcase-points">
-          <li>Race the computer in Nertz or work through 300 Kakuro puzzles with step-by-step hints.</li>
-          <li>Plays fully offline once installed — perfect for flights, commutes, and downtime.</li>
-          <li>Best scores, times, wins, and a daily streak tracked locally on your device.</li>
-          <li>Optional one-time Pro upgrade unlocks extra modes and themes.</li>
-        </ul>
+    <div class="shell">
+      <h2 class="section-title">Try a game in your browser</h2>
+      <div class="try-games">
+        <a class="content-card" href="/play/solitaire/"><img src="./assets/game-icons/solitaire.webp" alt=""><strong>Play Solitaire →</strong>Build up from the aces.</a>
+        <a class="content-card" href="/play/sudoku/"><img src="./assets/game-icons/sudoku.webp" alt=""><strong>Play Sudoku →</strong>Find the missing numbers.</a>
+        <a class="content-card" href="/play/mahjong/"><img src="./assets/game-icons/mahjong.webp" alt=""><strong>Play Mahjong →</strong>Match the open tiles.</a>
       </div>
-      <div class="showcase-frame">
-        <img class="showcase-feature" src="./assets/offline-game-collection.webp" alt="Playing cards, game tiles, puzzles and books" width="768" height="500" loading="lazy" decoding="async">
-      </div>
+      <p><a class="text-link" href="#game-lineup">Browse the full lineup ↓</a></p>
     </div>
   </section>
-
+  <section id="included">
+    <div class="shell grid two-up">
+      <article class="content-card">
+        <h2>Included free</h2>
+        <p class="section-copy">Try the Daily Deal, start a Sudoku puzzle book or race a computer opponent in Nertz. Play offline after installation and keep your scores and saves on your device.</p>
+      </article>
+      <article class="content-card">
+        <h2>Optional Pro upgrade</h2>
+        <p class="section-copy">One purchase adds tougher challenges such as Grandmaster Sudoku and Vegas Draw 3, extra books, layouts and themes. Connect to the store to buy or restore Pro. Each volume has its own upgrade.</p>
+      </article>
+    </div>
+  </section>
   <section aria-labelledby="game-lineup">
     <div class="shell">
       <div class="section-head">
@@ -371,33 +395,12 @@
   <section>
     <div class="shell grid two-up">
       <article class="content-card">
-        <h2>What's inside</h2>
-        <ul class="list-clean">
-          <li><strong>Cards and tiles:</strong> Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Hearts, Spades, Gin Rummy, and Euchre.</li>
-          <li><strong>Puzzles:</strong> Sudoku, Kakuro, Memory Match, Minesweeper, 2048, Word Search, and Photo Jigsaw.</li>
-          <li><strong>Strategy:</strong> Checkers, Connect 4, Reversi, Mancala, Nine Men's Morris, and Dominoes.</li>
-          <li><strong>Arcade:</strong> Cascade, Pinball, Bowling, and Whac-A-Mole.</li>
-          <li><strong>Plays fully offline:</strong> no connection needed once installed.</li>
-          <li><strong>Best scores and times:</strong> your stats, wins, and daily streak are tracked locally on your device.</li>
-          <li><strong>Themes, sound, and accessibility:</strong> switch colour schemes, toggle sound effects, use larger game text, and enable colorblind mode.</li>
-        </ul>
-      </article>
-      <article class="content-card">
-        <h2>Why people love it</h2>
-        <p class="section-copy">Brain Games isn't a noisy arcade — it's a quiet corner for your favourite classics. Every game includes how-to-play rules and in-game help: Sudoku has notes and tracked hints, Word Search supports drag or tap-start/tap-end selection, and Minesweeper adds extra lives, chord reveal, question marks, safe marks, number highlights, and optional colour flags. Pick it up for a single round or settle in for a streak — no account, no ads, no pressure.</p>
-      </article>
-    </div>
-  </section>
-
-  <section>
-    <div class="shell grid two-up">
-      <article class="content-card">
         <h2>Privacy-first setup</h2>
         <p class="section-copy">Brain Games is a mixed-audience app for children, teens, and adults. It uses a neutral age screen before app content, stores the age response locally, shows no ads, does not use the advertising ID, and keeps under-13 purchase and restore options behind a grown-up gate.</p>
       </article>
       <article class="content-card">
-        <h2>Calm by design</h2>
-        <p class="section-copy">Like every SnackPack release, Brain Games is built to be focused and respectful of your attention: no account required, no third-party ads, and no advertising or cross-app tracking SDKs. An optional one-time Pro upgrade unlocks additional modes and themes.</p>
+        <h2>Play comfortably</h2>
+        <p class="section-copy">Use larger game text, reduce motion, adjust sounds or turn on colourblind mode. You can play without creating an account. <a class="text-link" href="../../privacy/snackpack-brain-games/">Read the privacy policy</a>.</p>
       </article>
     </div>
   </section>
@@ -406,12 +409,12 @@
     <div class="shell">
       <div style="max-width:720px;margin:0 auto;text-align:center;">
         <h2 class="section-title" style="margin-bottom:10px;">Frequently asked questions</h2>
-        <p class="section-copy" style="margin:0 auto 28px;">A few quick answers about Snackpack Brain Games.</p>
+        <p class="section-copy" style="margin:0 auto 28px;">A few quick answers about SnackPack Brain Games.</p>
       </div>
       <div class="faq-list">
         <details class="faq-item">
-          <summary>Is Snackpack Brain Games free?</summary>
-          <p>Yes. It's free to download from the App Store and Google Play. An optional one-time Pro upgrade unlocks additional modes and themes.</p>
+          <summary>Is SnackPack Brain Games free?</summary>
+          <p>Yes. Every game has a free mode. An optional one-time Pro upgrade unlocks additional modes and themes.</p>
         </details>
         <details class="faq-item">
           <summary>What games are included?</summary>
@@ -430,7 +433,7 @@
           <p>It's available on the App Store for iOS and on Google Play for Android.</p>
         </details>
         <details class="faq-item">
-          <summary>Who makes Snackpack Brain Games?</summary>
+          <summary>Who makes SnackPack Brain Games?</summary>
           <p>It's made by SnackPack Studios, part of the SnackPack Universe lineup of calm, family-friendly apps.</p>
         </details>
       </div>
@@ -441,16 +444,16 @@
     <div class="shell newsletter-card">
       <div class="newsletter-row">
         <div>
-          <h2 class="section-title">Get Snackpack Brain Games</h2>
+          <h2 class="section-title">Get SnackPack Brain Games</h2>
           <p class="section-copy">Scan the QR code for your device or open its store listing below.</p>
         </div>
         <div class="stack-inline store-qr-list">
           <div class="featured-qr">
-            <img src="../../assets/qrcodes/qr-code-brain-games-ios.png" alt="QR code to download Snackpack Brain Games on the App Store" loading="lazy" decoding="async">
+            <img src="../../assets/qrcodes/qr-code-brain-games-ios.png" alt="QR code to download SnackPack Brain Games on the App Store" loading="lazy" decoding="async">
             <span>Scan to download<br>Brain Games<br>on the App Store</span>
           </div>
           <div class="featured-qr">
-            <img src="../../assets/qrcodes/qr-code-brain-games.png" alt="QR code to download Snackpack Brain Games on Google Play" loading="lazy" decoding="async">
+            <img src="../../assets/qrcodes/qr-code-brain-games.png" alt="QR code to download SnackPack Brain Games on Google Play" loading="lazy" decoding="async">
             <span>Scan to download<br>Brain Games<br>on Android</span>
           </div>
         </div>
@@ -527,7 +530,7 @@
     <span class="foot-support-copy"><strong>Enjoying SnackPack?</strong><span>We're a small studio — tips and donations help us keep building calm, ad-free apps.</span></span>
   </div>
   <div class="shell foot-wrap">
-    <p class="foot-note">Snackpack Brain Games app page.</p>
+    <p class="foot-note">SnackPack Brain Games app page.</p>
     <div class="footer-links">
       <a class="text-link" href="../">Apps</a>
       <a class="text-link" href="../../privacy/snackpack-brain-games/">Privacy</a>
