@@ -13,10 +13,15 @@ for (const id of [..."abcdef", "duncan"]) {
   Assets.models["props/crowd_" + id] = { root };
 }
 
-function cast(game, customer, level) {
-  const world = { quality: { level }, scene: new Scene(), crowd: [], surface: () => .2 };
+function cast(game, customer, level, reduceMotion = false) {
+  const world = { reduceMotion, quality: { level }, scene: new Scene(), crowd: [], surface: () => .2 };
   World3D.prototype.buildCrowd.call(world, game, { x: 0, z: 0 }, customer);
   assert.equal(world.crowd.length, level + 1);
+  for (const { figure, guide, x, z } of world.crowd) {
+    const still = reduceMotion && guide;
+    assert.equal(figure.position.x, still ? x - 1.65 : x);
+    assert.equal(figure.position.z, still ? z + 0.9 : z);
+  }
   return world.crowd.map(({ figure }) => {
     const original = Assets.models["props/crowd_" + figure.name].root;
     assert.equal(figure.children.length, original.children.length + Number(figure.name !== "duncan"));
@@ -31,6 +36,8 @@ for (const [index, id] of [...shops, null].entries()) {
   const crew = cast(game, customer, 2);
   assert.equal(new Set(crew).size, 3);
   assert.equal(crew[0], id ? "abcdef"[(game.delivery.shop ?? index) % 6] : "duncan");
-  for (const level of [0, 1, 2]) assert.deepEqual(cast(game, customer, level), crew.slice(0, level + 1));
+  for (const level of [0, 1, 2]) {
+    for (const reduced of [false, true]) assert.deepEqual(cast(game, customer, level, reduced), crew.slice(0, level + 1));
+  }
 }
 console.log("Distinct crews, stable guides and uniforms across quality changes.");
