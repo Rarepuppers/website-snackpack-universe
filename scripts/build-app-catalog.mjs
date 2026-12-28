@@ -10,6 +10,16 @@ const recommendations = JSON.parse(read('data/app-recommendations.json'));
 const check = process.argv.includes('--check');
 const origin = 'https://www.snackpackuniverse.com';
 const counts = JSON.parse(read('data/game-counts.json')).brainGames;
+// Games in the app's Arcade that are not also in its main library. A library
+// game has a file in game-icons; a finished Arcade picture goes in arcade-icons.
+const arcade = {};
+vm.runInNewContext(read('play/brain-games/arcade/catalog.js'),arcade);
+function arcadeExtras(slug, volume) {
+  return arcade.arcadeGames.filter(g=>g.volume===volume && !g.port &&
+    !fs.existsSync('apps/'+slug+'/assets/game-icons/'+g.id+'.webp'));
+}
+counts.vol1Arcade = arcadeExtras('snackpack-brain-games', 1).length;
+counts.vol1Total = counts.vol1 + counts.vol1Arcade;
 const catalog = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g, (_, key) => {
   if (!counts[key]) throw Error(key);
   return counts[key];
@@ -135,15 +145,11 @@ for (const a of catalog) {
   save(file, html.replace(/<meta property="og:image"[^>]*>/, tag => tag+'\n<meta name="twitter:card" content="'+card+'">'));
 }
 
-// Games in the app's Arcade that are not also in its main library. A library
-// game has a file in game-icons; a finished Arcade picture goes in arcade-icons.
-const arcade = {};
-vm.runInNewContext(read('play/brain-games/arcade/catalog.js'),arcade);
 function arcadeSection(a) {
   const volume = +(a.play.match(/\d$/)?.[0] ?? 1);
   const picture = g => 'assets/arcade-icons/'+g.id+'.webp';
   const has = file => fs.existsSync('apps/'+a.slug+'/'+file);
-  const games = arcade.arcadeGames.filter(g=>g.volume===volume && !g.port && !has('assets/game-icons/'+g.id+'.webp'))
+  const games = arcadeExtras(a.slug, volume)
     .sort((x,y)=>has(picture(y))-has(picture(x)) || x.name.localeCompare(y.name));
   if (games.length < 10) throw Error('Check Arcade games for '+a.slug);
   const items = games.map(g=>`<li><a href="/play/brain-games/${g.url}">${has(picture(g))?`<img src="./${picture(g)}" width="56" height="56" alt="" loading="lazy" decoding="async">`:''}<span><strong>${esc(g.name)}</strong><span>${esc(g.description)}</span></span></a></li>`);
@@ -196,6 +202,9 @@ for (const a of apps) {
   ${codes.map(key=>`<div class="shop-qr"><img width="108" height="108" src="/assets/qrcodes/${a.slug}-${key}.svg" alt="" loading="lazy">Scan to open ${key==='apple'?'the App Store':'Google Play'}</div>`).join('')}
   <div class="shop-links">${links.map(b=>`<a href="/apps/${b.slug}/">${esc(b.name)} →</a>`).join(' ')} <a href="/apps/">All apps →</a></div>
 </div>`;
+  if (a.play === 'braingames') {
+    html = insert(html,'collection-size',`<span class="pick-badge">${counts.vol1Total} offline games · No ads</span>`);
+  }
   if (brain) html = insert(html,'arcade',arcadeSection(a));
   html = insert(html,'more-apps',more.replace(/ +$/gm,''));
   const description=esc(a.searchDescription ?? (genre+' · '+a.pitch+' '+a.free+' No ads.'));
