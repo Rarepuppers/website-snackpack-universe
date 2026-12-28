@@ -124,7 +124,8 @@
         "oven-to-order",
         "peg-pop-pinball",
         "crumble-tumble",
-        "wobbly-forklift"
+        "wobbly-forklift",
+        "yeti-set-snow"
       ],
       "bio": "Pink bobble hat, striped scarf and a mint cone in hand. Yolanda makes the ice cream and runs the parlour.",
       "kind": "human"
@@ -2283,6 +2284,42 @@
       "bio": "Hetty takes the first step onto every new bridge. Look for her tall red comb and white tail. She always saves the last oat for the smallest hen.",
       "kind": "animal",
       "look": "A carved white hen with a red comb, one yellow foot in the air and four hens in tow."
+    },
+    {
+      "id": "yeti-rumble",
+      "name": "Rumble",
+      "role": "Pine Pass guard",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Snow-white coat and an orange scarf. Rumble sleeps through the first 45 seconds of every run. When the picnic goes flying he gets up for a snack. Watch for the circle where he’ll land.",
+      "kind": "fantasy",
+      "villain": true
+    },
+    {
+      "id": "yeti-flicker",
+      "name": "Flicker",
+      "role": "Lantern Village guard",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Rusty fur, a sea-green scarf and a lamp in one hand. Flicker can spot a sandwich at the far end of the village. Step out of the striped lane before the lamp sweeps past.",
+      "kind": "fantasy",
+      "villain": true
+    },
+    {
+      "id": "yeti-rime",
+      "name": "Rime",
+      "role": "Blue Ice Gorge guard",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "An ice crown and a bright pink scarf over blue fur. Rime can grab two cups of cocoa in the blink of an eye. Aim for the gap between the two marks on the ice.",
+      "kind": "fantasy",
+      "villain": true
     }
   ],
   "places": [
@@ -2465,7 +2502,10 @@
       "description": "Yolanda Frost sends ice cream down steep, icy roads where early braking can save the load.",
       "landmarks": [
         "Ice House",
-        "Ice Cream Parlour"
+        "Ice Cream Parlour",
+        "Pine Pass",
+        "Lantern Village",
+        "Blue Ice Gorge"
       ],
       "appearances": [
         "snack-haul",
@@ -2473,7 +2513,8 @@
         "oven-to-order",
         "crumble-tumble",
         "wobbly-forklift",
-        "four-seats-left"
+        "four-seats-left",
+        "yeti-set-snow"
       ],
       "world": "delivery-towns"
     },
@@ -3441,7 +3482,8 @@
     "four-seats-left",
     "wonky-windups",
     "tiptoe-topple",
-    "useful-rubble"
+    "useful-rubble",
+    "yeti-set-snow"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -3476,7 +3518,8 @@
     "four-seats-left": "Four Seats Left",
     "wonky-windups": "Wonky Windups",
     "tiptoe-topple": "Tiptoe Topple",
-    "useful-rubble": "Useful Rubble"
+    "useful-rubble": "Useful Rubble",
+    "yeti-set-snow": "Yeti Set Snow"
   },
   "parkingTour": [
     {
