@@ -286,11 +286,12 @@
     if (pool.length) featuredFirst.push(pool[Math.floor(Date.now() / 86400000) % pool.length].slug);
   }
   window.addEventListener('library-updated',function(){if(library){favs=library.stars();render()}})
+  let discovery;
   function render() {
     var query = input.value.trim().toLowerCase();
     var visible = 0;
     var historyIds = (library ? library.recent() : []).map(item => item.slug);
-    var home = !query && !seats && activeCategory === "all" && select.value === "featured";
+    var home = !discovery?.active() && !query && !seats && activeCategory === "all" && select.value === "featured";
     if (home) featureGames(historyIds);
     else featuredFirst.length = 5;
     records.forEach(function (record) {
@@ -307,8 +308,10 @@
         target = parts[0] + (parts[0].includes("?") ? "&" : "?") + "daily=" + new Date().toISOString().slice(0, 10) +
           (record.slug === "thirteen" ? "&featured=1" : "") + (parts[1] ? "#" + parts[1] : "");
       }
+      if(discovery?.mode()==='4')target='./profile/?anytime='+record.slug
+      if(discovery?.mode()==='3'&&categories.online.includes(record.slug)&&record.slug!=='thirteen')target='./together/?game='+record.slug
       record.tile.setAttribute("href", target);
-      record.wrap.hidden = !(matchesCategory && matchesText && (!seats || record.cats.includes(seats)));
+      record.wrap.hidden = !((!discovery || discovery.test(record)) && matchesCategory && matchesText && (!seats || record.cats.includes(seats)));
       if (!record.wrap.hidden) visible++;
       var starred = favs.indexOf(record.slug) >= 0;
       record.fav.classList.toggle("is-favourite", starred);
@@ -335,14 +338,16 @@
        seats === "solo" ? " · 1 person, no computer opponent" : "");
     empty.hidden = visible !== 0;
     panel.querySelector(".hub-pick").hidden = visible === 0;
-    var searching = !!seats || !!query || activeCategory !== "all" || select.value !== "featured";
+    var searching = discovery?.active() || !!seats || !!query || activeCategory !== "all" || select.value !== "featured";
     var applied = Array.from(panel.querySelectorAll('#hub-options [aria-pressed="true"]'), b => b.textContent);
+    if(discovery){ discovery.update();applied.push(...discovery.labels()) }
     toggle.querySelector("span").textContent = applied.join(" · ") || "Filters";
     panel.querySelector(".arcade-clear").disabled = !searching;
     recentPanel.hidden = searching || !recentPanel.querySelector("a.arcade-recent-card");
     togetherPanel.hidden = searching;
   }
   function clearFilters() {
+    discovery?.clear();
     seats = "";
     panel.querySelectorAll("[data-seats]").forEach(function (b) { b.setAttribute("aria-pressed","false"); });
     input.value = ""; select.value = "featured"; activeCategory = "all";
@@ -442,5 +447,7 @@
     }
     if (!event.persisted && view && Number.isFinite(view.y)) requestAnimationFrame(()=>scrollTo(0,view.y));
   });
+  if(['cards','board'].includes(params.get('browse')))panel.querySelector('[data-category="'+params.get('browse')+'"]').click()
   renderRecent(); render();
+  import('./discovery.js').then(m=>{discovery=m.install(panel,records,render);render()}).catch(()=>{})
 }());

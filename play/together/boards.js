@@ -4,8 +4,26 @@ import { moves, fence, path } from './fences.js'
 const chips = ['', '🔴', '🔵', '🟢', '🟡']
 const dice = (x) => '⚀⚁⚂⚃⚄⚅'[x - 1]
 export function boards(c) {
-  const { s, g, i, t, n, v, init, cmd, timer, grid, act, range, icons, all, shuffle, rand, next, end } =
-    c
+  const {
+    s,
+    g,
+    i,
+    t,
+    n,
+    v,
+    init,
+    cmd,
+    timer,
+    grid,
+    act,
+    range,
+    icons,
+    all,
+    shuffle,
+    rand,
+    next,
+    end,
+  } = c
   if (g === 35) return letters(c)
   const roll = () => 1 + rand(6),
     other = 1 - t,
@@ -171,12 +189,15 @@ export function boards(c) {
       chess
         .board()
         .flat()
-        .map((x) => (x ? '♔♕♖♗♘♙♚♛♜♝♞♟'['kqrbnp'.indexOf(x.type) + (x.color === 'b' ? 6 : 0)] : '')),
+        .map((x) =>
+          x ? '♔♕♖♗♘♙♚♛♜♝♞♟'['kqrbnp'.indexOf(x.type) + (x.color === 'b' ? 6 : 0)] : '',
+        ),
     )
     indices.forEach((j) => {
       let a = square(j),
         move = list.find(
-          (x) => x.from === sel && x.to === a && (!x.promotion || x.promotion === (s.promotion || 'q')),
+          (x) =>
+            x.from === sel && x.to === a && (!x.promotion || x.promotion === (s.promotion || 'q')),
         )
       if (move)
         act(
@@ -206,7 +227,9 @@ export function boards(c) {
     const hop = g === 44
     v.help =
       chips[me] +
-      (hop ? ' • Walk or hop into the opposite row.' : ' • Capture when possible. Kings move both ways.')
+      (hop
+        ? ' • Walk or hop into the opposite row.'
+        : ' • Capture when possible. Kings move both ways.')
     grid(
       8,
       b.map((x) => chips[Math.abs(x)] + (x < 0 ? '♛' : '')),
@@ -217,13 +240,17 @@ export function boards(c) {
         .filter((j) => Math.abs(b[j]) === p + 1)
         .forEach((j) => {
           for (const a of dirs) {
-            if (!hop && (Math.abs(a) === 8 || Math.abs(a) === 1 || (b[j] > 0 && a * (p ? -1 : 1) < 0)))
+            if (
+              !hop &&
+              (Math.abs(a) === 8 || Math.abs(a) === 1 || (b[j] > 0 && a * (p ? -1 : 1) < 0))
+            )
               continue
             let k = j + a,
               l = k + a
             if (!inside(j, k)) continue
             if (!b[k]) list.push([j, k])
-            else if ((hop || Math.abs(b[k]) !== p + 1) && inside(k, l) && !b[l]) list.push([j, l, k])
+            else if ((hop || Math.abs(b[k]) !== p + 1) && inside(k, l) && !b[l])
+              list.push([j, l, k])
           }
         })
       if (!hop && list.some((x) => x.length === 3)) list = list.filter((x) => x.length === 3)
@@ -290,21 +317,24 @@ export function boards(c) {
         if ((a !== x && b !== x) || (train && s.cover == null && k !== n && k !== t && !s.open[k]))
           return
         count++
-        act(a + '│' + b + ' → ' + (train ? icons.slice(0, n)[k] || '🚂' : k ? 'Right' : 'Left'), () => {
-          let y = a === x ? b : a
-          if (!s.ends.length) s.ends = [b, a]
-          else s.ends[k] = y
-          if (!train) s.track[k ? 'push' : 'unshift'](k ? x + '│' + y : y + '│' + x)
-          if (k === t) s.open[t] = false
-          h[t].splice(j, 1)
-          s.pass = 0
-          if (!h[t].length) end('Last domino', t)
-          if (train) {
-            s.cover = a === b ? k : null
-            if (a === b) return
-          }
-          next()
-        })
+        act(
+          a + '│' + b + ' → ' + (train ? icons.slice(0, n)[k] || '🚂' : k ? 'Right' : 'Left'),
+          () => {
+            let y = a === x ? b : a
+            if (!s.ends.length) s.ends = [b, a]
+            else s.ends[k] = y
+            if (!train) s.track[k ? 'push' : 'unshift'](k ? x + '│' + y : y + '│' + x)
+            if (k === t) s.open[t] = false
+            h[t].splice(j, 1)
+            s.pass = 0
+            if (!h[t].length) end('Last domino', t)
+            if (train) {
+              s.cover = a === b ? k : null
+              if (a === b) return
+            }
+            next()
+          },
+        )
       })
     })
     if (!count)
@@ -349,7 +379,10 @@ export function boards(c) {
     h[t].forEach((x) =>
       act(
         (sel.includes(x) ? '✓' : '') + label(x),
-        () => (s.sel = sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x].sort((a, b) => a - b)),
+        () =>
+          (s.sel = sel.includes(x)
+            ? sel.filter((y) => y !== x)
+            : [...sel, x].sort((a, b) => a - b)),
       ),
     )
     if (
@@ -417,16 +450,48 @@ export function boards(c) {
         if (d[0] === d[1]) d.push(...d)
       })
     else {
+      // Play as many dice as possible. If only one die fits, use the larger.
+      function sequences(board, bar, dice, root = false) {
+        const choices = []
+        for (const j of bar ? [t ? 24 : -1] : indices.filter((k) => board[k] * sign > 0)) {
+          for (const a of new Set(dice)) {
+            const k = j + a * sign,
+              out = k < 0 || k >= 24
+            if (out) {
+              if (bar || indices.some((l) => board[l] * sign > 0 && (t ? l > 5 : l < 18))) continue
+              if (
+                (t ? k < -1 : k > 24) &&
+                indices.some((l) => board[l] * sign > 0 && (l - j) * sign < 0)
+              )
+                continue
+            } else if (board[k] * sign < -1) continue
+            const left = dice.slice(),
+              copy = board.slice()
+            left.splice(left.indexOf(a), 1)
+            if (!bar) copy[j] -= sign
+            if (!out) copy[k] = copy[k] === -sign ? sign : copy[k] + sign
+            const length = 1 + (left.length ? sequences(copy, Math.max(0, bar - 1), left) : 0)
+            if (!root && length === dice.length) return length
+            choices.push({ j, a, length })
+          }
+        }
+        const max = Math.max(0, ...choices.map((m) => m.length))
+        if (!root) return max
+        const high = Math.max(0, ...choices.map((m) => m.a))
+        return choices.filter((m) => m.length === max && (max !== 1 || m.a === high))
+      }
+      const legal = sequences(b, s.bar[t], d, true)
       let count = 0
       for (let j of s.bar[t] ? [t ? 24 : -1] : indices.filter((k) => b[k] * sign > 0))
         for (let a of new Set(d)) {
+          if (!legal.some((m) => m.j === j && m.a === a)) continue
           let k = j + a * sign,
             out = k < 0 || k >= 24
           if (out ? indices.some((l) => b[l] * sign > 0 && (t ? l > 5 : l < 18)) : b[k] * sign < -1)
             continue
           count++
           act(
-            (s.bar[t] ? 'Bar' : j + 1) + ' → ' + (out ? 'Home' : k + 1),
+            (s.bar[t] ? 'Bar' : j + 1) + ' → ' + (out ? 'Home' : k + 1) + ' · ' + dice(a),
             () => {
               if (s.bar[t]) s.bar[t]--
               else b[j] -= sign

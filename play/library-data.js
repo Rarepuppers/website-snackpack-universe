@@ -1087,5 +1087,57 @@ export const library = {
  "hangman": [
   "Hangman",
   "/play/brain-games/hangman/"
+ ],
+ "beggar-my-neighbour": [
+  "Beggar-My-Neighbour",
+  "/play/brain-games/beggar-my-neighbour/"
+ ],
+ "bid-euchre": [
+  "Bid Euchre",
+  "/play/brain-games/bid-euchre/"
+ ],
+ "count-the-hand": [
+  "Cribbage hand counting practice",
+  "/play/brain-games/count-the-hand/"
+ ],
+ "escoba": [
+  "Escoba card game",
+  "/play/brain-games/escoba/"
+ ],
+ "german-whist": [
+  "German Whist",
+  "/play/brain-games/german-whist/"
+ ],
+ "hus": [
+  "Hus mancala",
+  "/play/brain-games/hus/"
+ ],
+ "russian-solitaire": [
+  "Russian Solitaire",
+  "/play/brain-games/russian-solitaire/"
+ ],
+ "sea-battle": [
+  "Sea Battle",
+  "/play/brain-games/sea-battle/"
+ ],
+ "sichuan-mahjong": [
+  "Sichuan Mahjong (Bloody Mahjong)",
+  "/play/brain-games/sichuan-mahjong/"
+ ],
+ "snap": [
+  "Snap card game",
+  "/play/brain-games/snap/"
+ ],
+ "spit": [
+  "Spit card game",
+  "/play/brain-games/spit/"
+ ],
+ "switch": [
+  "Switch card game (Two Four Jacks)",
+  "/play/brain-games/switch/"
+ ],
+ "tic-tac-toe": [
+  "Tic-Tac-Toe (Noughts and Crosses)",
+  "/play/brain-games/tic-tac-toe/"
  ]
 }

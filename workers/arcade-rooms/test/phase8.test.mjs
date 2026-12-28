@@ -18,7 +18,9 @@ function fixture(t) {
     sql.exec(readFileSync(new URL(name, migrations), 'utf8'))
   for (let n = 0; n < 16; n++) {
     const id = 'account-' + n
-    sql.prepare("INSERT INTO users VALUES (?,?,'Jade','Tiger',0,'fox','welcome',0,0,0,0)").run(id, id)
+    sql
+      .prepare("INSERT INTO users VALUES (?,?,'Jade','Tiger',0,'fox','welcome',0,0,0,0)")
+      .run(id, id)
   }
   const db = {
     prepare: (q) => ({
@@ -44,7 +46,7 @@ test('catalogue including 121st, sync conflicts and account deletion', async (t)
   const { db, sql, call } = fixture(t)
   for (const id of Object.keys(library))
     assert.deepEqual(await recordEvent(db, { id: 'account-0' }, id, 'start'), {})
-  assert.equal(sql.prepare('SELECT count(*) AS n FROM stats').get().n, 272)
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM stats').get().n, 285)
   assert.ok((await recordEvent(db, { id: 'account-0' }, 'bad-id', 'start')).error)
   const changes = [{ item: 'star:oware', value: true, version: 0 }]
   assert.equal((await call(0, 'settings', { changes })).items['star:oware'].version, 1)
@@ -101,4 +103,51 @@ test('daily stamps require opt-in, stay isolated and are deleted with the accoun
   assert.equal((await call(1, 'daily')).days.length, 0)
   await deleteUser(db, 'account-0')
   assert.equal(sql.prepare('SELECT count(*) AS n FROM arcade_daily').get().n, 0)
+})
+test('circle admission, opt-in results, single-use links, revocation and cascade', async (t) => {
+  const { call, sql, db } = fixture(t)
+  const { id } = await call(0, 'circleCreate', { title: 'Team Oak', emblem: 2 })
+  const { code } = await call(0, 'circleInvite', { id })
+  assert.equal((await call(1, 'circleJoin', { code })).pending, true)
+  assert.equal((await call(2, 'circleJoin', { code })).status, 409)
+  assert.equal((await call(1, 'circleView', { id })).status, 409)
+  const { players } = await call(0, 'circleView', { id })
+  const seat = players.find((p) => !p.self).seat
+  assert.equal((await call(0, 'circleApprove', { id, seat })).players.length, 2)
+  assert.equal((await call(1, 'circleSetup', { id, plan: [], games: [] })).status, 409)
+  await call(1, 'settings', { changes: [{ item: 'daily', value: true, version: 0 }] })
+  await call(1, 'circleShare', { id, share: 2 })
+  await call(1, 'daily', { games: ['oware'], game: 'oware', score: 4, day: '1970-01-01' })
+  assert.equal((await call(0, 'circleView', { id })).marks[0].points, 4)
+  await call(1, 'circleShare', { id, share: 1 })
+  assert.equal((await call(0, 'circleView', { id })).marks[0].points, null)
+  await call(1, 'circleShare', { id, share: 0 })
+  assert.deepEqual((await call(0, 'circleView', { id })).marks, [])
+  await call(0, 'circleRemove', { id, seat })
+  assert.equal((await call(1, 'circleView', { id })).status, 409)
+  await deleteUser(db, 'account-0')
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM game_circles').get().n, 0)
+})
+test('holiday requires both players, pace, personal archive and cloud conflicts', async (t) => {
+  const { call } = fixture(t)
+  const { id, code } = await call(0, 'create', { g: 27, pace: 7 })
+  await call(1, 'join', { code })
+  assert.equal((await call(0, 'turnCount')).count, 1)
+  const action = (n, action, rev) =>
+    call(n, action, { id, rev, nonce: crypto.randomUUID(), move: '0' })
+  assert.equal((await action(0, 'holiday', 1)).due, 7 * day)
+  assert.equal((await action(0, 'acceptPause', 2)).status, 409)
+  assert.equal((await action(1, 'acceptPause', 2)).due, 14 * day)
+  assert.equal((await action(0, 'move', 3)).status, 409)
+  await action(0, 'resign', 3)
+  assert.equal((await call(0, 'compare', { id, rev: 4 })).series.length, 0)
+  assert.equal((await call(1, 'compare', { id, rev: 5 })).series[0].result, 'Win')
+  assert.equal((await call(0, 'compare', { id, rev: 6 })).series.length, 0)
+  await call(0, 'archive', { id })
+  assert.equal((await call(0, 'inbox')).tables[0].archived, 1)
+  assert.equal((await call(1, 'inbox')).tables[0].archived, 0)
+  const input = { game: 'solitaire', data: '[]', rev: 0 }
+  assert.equal((await call(0, 'cloud', input)).save.rev, 1)
+  assert.equal((await call(0, 'cloud', input)).status, 409)
+  assert.equal((await call(1, 'cloud', { game: 'solitaire' })).save, null)
 })

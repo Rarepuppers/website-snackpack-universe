@@ -56,6 +56,7 @@ export function snapshot(r, i, host) {
   )
     game.note = ''
   return {
+    lineup:r.lineup,
     race: r.race,
     began: r.began,
     elapsed: r.elapsed,
@@ -200,6 +201,7 @@ export function update(r, i, m, host = false, local = false) {
     r.matches = []
     delete r.game
   } else if (m.type === 'options') {
+    if(Array.isArray(m.lineup)&&m.lineup.length<=24&&m.lineup.every(valid))r.lineup=m.lineup
     if (Object.hasOwn(lists, m.list) || m.list === '') r.playlist = m.list
     if ([30, 60, 90, 120].includes(m.seconds)) r.seconds = m.seconds
     if (formats.includes(m.format) && r.format !== m.format) {

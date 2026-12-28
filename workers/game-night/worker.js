@@ -29,7 +29,9 @@ export class Night {
       this.data = await ctx.storage.get('room')
       if (this.data?.parts) {
         this.parts = this.data.parts
-        const chunks = await ctx.storage.get(Array.from({ length: this.data.parts }, (_, i) => 'p' + i))
+        const chunks = await ctx.storage.get(
+          Array.from({ length: this.data.parts }, (_, i) => 'p' + i),
+        )
         this.data = JSON.parse(
           Array.from({ length: this.data.parts }, (_, i) => chunks.get('p' + i)).join(''),
         )
@@ -44,7 +46,7 @@ export class Night {
   }
   count(event, n = 1) {
     const g = this.data?.r.g
-    if (g == null || !this.db) return
+    if (g == null || !this.db || this.data.qa) return
     this.ctx.waitUntil(
       this.db
         .prepare(
@@ -101,6 +103,10 @@ export class Night {
           console.warn('result delayed')
         }
       if (r.players.filter((p) => !p.cpu).length > 1) {
+        if (!d.finishedNight) {
+          this.count('completedNight')
+          d.finishedNight = true
+        }
         this.count('finish')
         this.count('moves', s.moves)
         this.count('stateWrites', d.writes || 0)
@@ -171,14 +177,20 @@ export class Night {
       try {
         const host = i === (r.owner || 0)
         const data = snapshot(r, i, host)
+        data.rotated = !!this.data.inviteKey
         data.inviteKey = a.tv ? undefined : this.data.inviteKey
-        data.screen = this.data.screen
+        data.screen = a.tv ? undefined : this.data.screen
+        if (a.tv) data.display = a.display?.slice(0, 4)
         if (host) {
           data.approval = !!r.approval
           data.requests = live
             .map((x) => x.deserializeAttachment())
             .filter((x) => x?.waiting)
             .map((x) => x.request)
+          data.displays = live
+            .map((x) => x.deserializeAttachment())
+            .filter((x) => x?.tv && x.display)
+            .map((x) => x.display)
           data.viewers = live.filter((x) => x.deserializeAttachment()?.tv).length
         }
         ws.send(JSON.stringify(data))
@@ -208,7 +220,11 @@ export class Night {
       let key = crypto.randomUUID()
       if (m.create) {
         if (this.data) return ws.close(4002, 'Code already in use')
-        this.data = { r: room(Number.isInteger(m.g) && ids[m.g] ? m.g : 0), keys: [key] }
+        this.data = {
+          qa: m.qa === true,
+          r: room(Number.isInteger(m.g) && ids[m.g] ? m.g : 0),
+          keys: [key],
+        }
       } else {
         if (!this.data) return ws.close(4001, 'Room unavailable')
         let { r, keys } = this.data
@@ -221,20 +237,28 @@ export class Night {
         if (m.tv) {
           if (r.allowTV === false) return ws.close(4001, 'Spectators disabled')
           a.tv = true
+          a.display = crypto.randomUUID()
         } else if (keys.includes(m.token)) key = m.token
         else {
-          if (r.approval && !r.locked && (!r.game || r.game.done)) {
+          if (!r.locked && (r.approval || (r.game && !r.game.done))) {
             a.waiting = true
             a.key = key
             a.request = crypto.randomUUID()
             a.ticket = m.ticket
             ws.serializeAttachment(a)
-            ws.send(JSON.stringify({ waiting: a.request.slice(0, 5) }))
+            ws.send(
+              JSON.stringify({
+                waiting: a.request.slice(0, 5),
+                nextRound: !!r.game && !r.game.done,
+              }),
+            )
             this.broadcast()
             return
           }
-          if (r.locked || !update(r, 0, { type: 'joinSeat' }, true))
-            return ws.close(4001, 'Round active or room full. Try TV view.')
+          if (r.locked || !update(r, 0, { type: 'joinSeat' }, true)) {
+            this.count('joinRefused')
+            return ws.close(4001, 'Room locked or full. Ask the host for TV view.')
+          }
           keys.push(key)
         }
       }
@@ -252,8 +276,16 @@ export class Night {
           p.avatar = m.avatar
         delete this.data.members?.[key]
         if (m.ticket) await this.link(key, m.ticket)
-        if (m.create) this.count('host')
-        else if (m.token === key) this.count('reconnect')
+        if (m.create) {
+          this.count('host')
+          if (m.returnWeek === true) this.count('returnWithinWeek')
+          if (
+            Array.isArray(m.lineup) &&
+            m.lineup.length <= 24 &&
+            m.lineup.every((g) => Number.isInteger(g) && ids[g])
+          )
+            this.data.r.lineup = m.lineup
+        } else if (m.token === key) this.count('reconnect')
       }
       if (!a.tv) ws.send(JSON.stringify({ token: key }))
     } else {
@@ -262,7 +294,18 @@ export class Night {
         i = keys.indexOf(a.key)
       if (i < 0) return
       if (i === (r.owner || 0) && m.type === 'close') return this.clear()
-      if (i === (r.owner || 0) && ['approval', 'renew', 'resetTV', 'admit', 'deny'].includes(m.type)) {
+      if (
+        i === (r.owner || 0) &&
+        ['removeTV', 'approval', 'renew', 'resetTV', 'admit', 'deny'].includes(m.type)
+      ) {
+        if (m.type === 'removeTV' && typeof m.x === 'string') {
+          const peer = this.ctx
+            .getWebSockets()
+            .find((p) => p.deserializeAttachment()?.display === m.x)
+          if (!peer?.deserializeAttachment()?.tv) return
+          this.data.screen = crypto.randomUUID()
+          peer.close(4001, 'TV disconnected by host')
+        }
         if (m.type === 'approval') r.approval = !r.approval
         if (m.type === 'renew' || m.type === 'resetTV') {
           if (m.type === 'renew') this.data.inviteKey = crypto.randomUUID()
@@ -273,9 +316,12 @@ export class Night {
           }
         }
         if (m.type === 'admit' || m.type === 'deny') {
-          const peer = this.ctx.getWebSockets().find((x) => x.deserializeAttachment()?.request === m.x)
+          const peer = this.ctx
+            .getWebSockets()
+            .find((x) => x.deserializeAttachment()?.request === m.x)
           const b = peer?.deserializeAttachment()
           if (!b?.waiting) return
+          if (m.type === 'admit' && r.game && !r.game.done) return
           if (m.type === 'deny' || r.locked || !update(r, i, { type: 'joinSeat' }, true))
             peer.close(4001, 'Seat unavailable')
           else {
@@ -294,6 +340,7 @@ export class Night {
       }
       if (m.type === 'start' && r.players.filter((p) => !p.cpu).length > 1) {
         this.count('start')
+        this.count('size' + r.players.filter((p) => !p.cpu).length)
         this.count(r.round === 1 ? 'firstRound' : 'anotherRound')
       }
       if (m.type === 'react') {

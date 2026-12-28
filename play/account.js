@@ -115,6 +115,13 @@
       name.className = "sp-account-chip-name";
       name.textContent = p.nickname + (p.badgeIcon ? " " + p.badgeIcon : "");
       chip.appendChild(icon); chip.appendChild(name);
+      if(location.pathname==='/play/'||location.pathname==='/play/profile/'){
+        api.arcade({action:'turnCount'}).then(function(r){if(r.count&&chip.contains(name)){
+          name.textContent+=' · '+r.count+' to play'
+          chip.setAttribute('aria-label','My Arcade Room, '+r.count+' turns waiting')
+          var badge=document.createElement('b');badge.textContent=r.count;badge.className='turn-count';chip.appendChild(badge)
+        }}).catch(function(){})
+      }
       chip.setAttribute("aria-label", "My Arcade Room · " + p.nickname);
       chip.hidden = false;
     } else {
@@ -183,7 +190,7 @@
     if (event.type === "keydown") {
       if (event.ctrlKey || event.metaKey || event.altKey || event.key === "Tab") return;
       if (target && target.closest && target.closest("input, textarea, select, summary, a, nav, .site-header")) return;
-    } else if (!target || !target.closest || !target.closest(".game-stage, .game-shell, #game, .game-wrap, main") || target.closest("a,nav,summary,select,.game-favourite")) {
+    } else if (!target || !target.closest || !target.closest(".game-stage, .game-shell, #game, .game-wrap, main") || target.closest("a,nav,summary,select,.game-favourite,#sp-cloud,dialog")) {
       return;
     }
     started = true;

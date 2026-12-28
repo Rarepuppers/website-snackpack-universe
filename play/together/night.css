@@ -1241,3 +1241,17 @@ dialog button[data-do='avatar'] {
 .g34 .actions button,.g35 .actions button {min-height:44px;min-width:44px;font-size:1.05rem}
 .g34 .secret,.g35 .secret {font-size:clamp(18px,3vw,26px);line-height:1.55}
 .g30 .board .cell {letter-spacing:-.09em;font-size:clamp(8px,2.25vw,16px)}
+
+#trial-bar {position:sticky;z-index:20;top:0;background:#271934e8;color:#ffe18d;padding:4px 8px}
+.tv-banner{grid-column:1/-1;text-align:center;letter-spacing:.12em;text-transform:uppercase;color:#ffe498;font-weight:900}
+.tv-countdown{position:fixed;right:5vw;top:9vh;display:grid;place-items:center;width:94px;height:94px;background:#fddb73;color:#29203a;font:bold 60px system-ui;border-radius:50%;box-shadow:0 10px 32px #13062050;pointer-events:none}
+.tv .awards{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.tv .awards img{width:100px;height:100px;object-fit:cover}
+.tv .podium h2{font-size:clamp(26px,4vw,58px)}
+.tv .seatbar{justify-content:center;flex-wrap:wrap}
+.tv .seatbar .seat{max-width:100%;padding:10px 14px}
+@media(prefers-reduced-motion:no-preference){
+ body.tv:not(.quiet) .seat,body.tv:not(.quiet) .awards>div{animation:nineEntry .55s ease-out both}
+ body.tv:not(.quiet) .seat:nth-child(even),body.tv:not(.quiet) .awards>div:nth-child(even){animation-delay:.12s}
+ @keyframes nineEntry{from{opacity:.2;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}
+}

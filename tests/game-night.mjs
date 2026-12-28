@@ -155,7 +155,8 @@ for (let g = 97; g <= 111; g++) {
       }
     if (g === 99) for (let j = 0; j < 25; j++) if (!s.mines.includes(j)) move(j)
     if (g === 100)
-      for (let j = 0; j < 1400 && !s.done; j++) move(['←', '↓', '→', '↓', '←', '↓', '→', '↑'][j % 8])
+      for (let j = 0; j < 1400 && !s.done; j++)
+        move(['←', '↓', '→', '↓', '←', '↓', '→', '↑'][j % 8])
     if (g === 101)
       s.picture.forEach((x, j) => {
         if (x) move(j)
@@ -241,11 +242,62 @@ console.log('Oware conservation, timeline team finishes and partnership foot tra
 
 for (const g of [33, 35]) {
   const s = start(g, 2, 42, 60, 'Classic')
-  const action = run(s, 0).actions.find(a => a.cell >= 0)
+  const action = run(s, 0).actions.find((a) => a.cell >= 0)
   run(s, 0, action.id)
   for (const seat of [1, -1]) {
     const view = run(s, seat)
     assert.equal(view.lastCell, undefined)
-    assert(!view.grid?.cells.some(c => c.label === '◎'))
+    assert(!view.grid?.cells.some((c) => c.label === '◎'))
   }
+}
+
+// Phase 9. Play representative complete matches, not only opening snapshots.
+{
+  const play = (s, label) => {
+    const action = run(s, s.t).actions.find((x) => x.label === label)
+    assert(action, 'Missing ' + label)
+    assert(run(s, s.t, action.id).changed)
+  }
+  const chess = start(28, 2, 8)
+  for (const move of ['f2', 'f3', 'e7', 'e5', 'g2', 'g4', 'd8', 'Qh4#']) play(chess, move)
+  assert.equal(chess.done, 'Checkmate')
+  const draw = start(28, 2, 9)
+  for (let i = 0; i < 2; i++)
+    for (const move of ['g1', 'Nf3', 'g8', 'Nf6', 'f3', 'Ng1', 'f6', 'Ng8']) play(draw, move)
+  assert.equal(draw.done, 'Draw')
+  const b = start(37, 2, 1)
+  b.b.fill(0)
+  b.b[22] = 1
+  b.b[23] = 1
+  b.d = [6, 5]
+  assert.equal(run(b, 0).actions.length, 2)
+  assert(run(b, 0).actions.every((a) => a.label.startsWith('23 → Home')))
+  b.b[23] = 0
+  assert.deepEqual(
+    run(b, 0).actions.map((a) => a.label),
+    ['23 → Home · ⚅'],
+  )
+  b.bar[0] = 1
+  b.d = [1, 2]
+  b.b[0] = -2
+  b.b[1] = -2
+  assert.equal(run(b, 0).actions[0].label, 'Pass')
+  for (const g of [33, 37, 51, 54, 112, 117]) {
+    const s = start(g, 2, 178)
+    for (let k = 0; k < 1000 && !s.done; k++) {
+      const a = run(s, s.t).actions
+      let move =
+        a.find((x) => x.label === 'Roll') ||
+        a.find((x) => x.label === 'Draw stock') ||
+        a.find((x) => x.label === 'Discard') ||
+        a.find((x) => x.label === 'Pass' && g === 112 && k > 30) ||
+        a.find((x) => !x.label.startsWith('Double')) ||
+        a[0]
+      assert(move, 'Missing move for ' + g)
+      assert(!run(s, -1).secret)
+      run(s, s.t, move.id)
+    }
+    assert(s.done, 'Unfinished ' + g)
+  }
+  console.log('Checkmate, repetition, mandatory dice and six complete Anytime engines passed')
 }

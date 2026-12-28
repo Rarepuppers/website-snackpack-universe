@@ -2,12 +2,26 @@ const questions = [
   ['Kitchen', 'What makes bread dough rise?', 'Yeast', 'Salt', 'Oil', 'Rice'],
   ['Kitchen', 'What is tofu made from?', 'Soybeans', 'Corn', 'Wheat', 'Milk'],
   ['Kitchen', 'Which is a citrus fruit?', 'Pomelo', 'Papaya', 'Pear', 'Plum'],
-  ['Kitchen', 'What gives pesto its familiar green colour?', 'Basil', 'Pepper', 'Garlic', 'Pine nuts'],
+  [
+    'Kitchen',
+    'What gives pesto its familiar green colour?',
+    'Basil',
+    'Pepper',
+    'Garlic',
+    'Pine nuts',
+  ],
   ['Nature', 'Which animal lays eggs?', 'Platypus', 'Koala', 'Whale', 'Dolphin'],
   ['Nature', 'Which is a marsupial?', 'Wombat', 'Badger', 'Otter', 'Hare'],
   ['Nature', 'Which animal has three hearts?', 'Octopus', 'Shark', 'Gull', 'Tiger'],
   ['Nature', 'What do caterpillars become?', 'Butterflies or moths', 'Beetles', 'Wasps', 'Snails'],
-  ['Space', 'Which is the largest planet in our solar system?', 'Jupiter', 'Earth', 'Mars', 'Neptune'],
+  [
+    'Space',
+    'Which is the largest planet in our solar system?',
+    'Jupiter',
+    'Earth',
+    'Mars',
+    'Neptune',
+  ],
   ['Space', 'Which planet is closest to the Sun?', 'Mercury', 'Venus', 'Mars', 'Earth'],
   ['Space', 'What is the Sun?', 'Star', 'Moon', 'Planet', 'Galaxy'],
   ['Space', 'Which planet has a moon named Titan?', 'Saturn', 'Mars', 'Earth', 'Venus'],
@@ -44,6 +58,82 @@ questions.push(
   ['Numbers', 'How many degrees make a right angle?', '90', '180', '45', '60'],
   ['Arts', 'Which is a woodwind instrument?', 'Clarinet', 'Tuba', 'Harp', 'Banjo'],
   ['Arts', 'Who wrote Romeo and Juliet?', 'Shakespeare', 'Dickens', 'Austen', 'Homer'],
+)
+// Keep six subjects. Even a group choosing the same subject every round sees fresh questions.
+questions.push(
+  ['Kitchen', 'Which seed is popped to make popcorn?', 'Corn', 'Wheat', 'Rice', 'Oats'],
+  ['Kitchen', 'Which tool is best for beating egg whites?', 'Whisk', 'Peeler', 'Sieve', 'Tongs'],
+  [
+    'Kitchen',
+    'What makes bread dough rise during proofing?',
+    'Carbon dioxide',
+    'Oxygen',
+    'Nitrogen',
+    'Steam',
+  ],
+  ['Kitchen', 'Which fruit is dried to make prunes?', 'Plum', 'Pear', 'Apricot', 'Grape'],
+  ['Nature', 'What does a tadpole grow into?', 'Frog', 'Butterfly', 'Turtle', 'Lizard'],
+  ['Nature', 'Which animal builds a lodge with sticks?', 'Beaver', 'Bat', 'Mole', 'Seal'],
+  ['Nature', 'Which is a mammal?', 'Dolphin', 'Trout', 'Shark', 'Octopus'],
+  ['Nature', 'Which plant part absorbs most water from soil?', 'Root', 'Flower', 'Fruit', 'Seed'],
+  [
+    'Space',
+    'Which planet comes after Earth moving away from the Sun?',
+    'Mars',
+    'Venus',
+    'Saturn',
+    'Mercury',
+  ],
+  ['Space', 'What is the name of our galaxy?', 'Milky Way', 'Andromeda', 'Whirlpool', 'Sombrero'],
+  ['Space', 'Which planet is closest to the Sun?', 'Mercury', 'Mars', 'Earth', 'Neptune'],
+  [
+    'Space',
+    'What passes between Earth and the Sun in a solar eclipse?',
+    'Moon',
+    'Jupiter',
+    'Mars',
+    'Saturn',
+  ],
+  ['Places', 'Which country is home to Mount Fuji?', 'Japan', 'Peru', 'Nepal', 'Canada'],
+  [
+    'Places',
+    'Which ocean separates Africa from Australia?',
+    'Indian',
+    'Atlantic',
+    'Arctic',
+    'Southern',
+  ],
+  [
+    'Places',
+    'What is the capital of New Zealand?',
+    'Wellington',
+    'Auckland',
+    'Dunedin',
+    'Hamilton',
+  ],
+  [
+    'Places',
+    'Which continent contains Brazil?',
+    'South America',
+    'North America',
+    'Asia',
+    'Africa',
+  ],
+  ['Numbers', 'How many seconds in two and a half minutes?', '150', '125', '160', '180'],
+  ['Numbers', 'What is half of three quarters?', '3/8', '1/4', '3/2', '2/3'],
+  ['Numbers', 'Complete the squares · 1, 4, 9, 16, …', '25', '20', '24', '36'],
+  ['Numbers', 'How many diagonals does a square have?', '2', '3', '4', '8'],
+  ['Arts', 'How many strings on a standard violin?', '4', '5', '6', '8'],
+  ['Arts', 'Which tool holds a canvas upright?', 'Easel', 'Palette', 'Kiln', 'Chisel'],
+  [
+    'Arts',
+    'What do you call a play performed entirely in song with an orchestra?',
+    'Opera',
+    'Mime',
+    'Sketch',
+    'Recital',
+  ],
+  ['Arts', 'What does a potter use to fire clay?', 'Kiln', 'Loom', 'Easel', 'Lathe'],
 )
 const topics = [...new Set(questions.map((q) => q[0]))]
 const phrases =
@@ -128,7 +218,9 @@ export function festival(c) {
   }
   const simultaneous = () => {
     v.active = i >= 0 && s.answers[i] == null
-    v.note = [s.log, all.filter((j) => s.answers[j] != null).length + '/' + n + ' locked in'].join(' • ')
+    v.note = [s.log, all.filter((j) => s.answers[j] != null).length + '/' + n + ' locked in'].join(
+      ' • ',
+    )
   }
   const score = (p, x = 1) => (s.points[p] += x)
   if (g === 62 || g === 69 || g === 76) {
@@ -246,9 +338,12 @@ export function festival(c) {
       ' • ' +
       s.score.join(' vs ') +
       ' • ' +
-      ['Nominate a scout', 'Approve the scout?', 'Scout chooses in secret', 'Identify the saboteur'][
-        s.phase
-      ]
+      [
+        'Nominate a scout',
+        'Approve the scout?',
+        'Scout chooses in secret',
+        'Identify the saboteur',
+      ][s.phase]
     if (!s.phase)
       all.forEach((j) =>
         act(icons[j], () => {
@@ -367,7 +462,12 @@ export function festival(c) {
       67: 'Secretly name a famous person',
       68:
         'What is both ' +
-        pick(s, ['tiny and powerful', 'sweet and sticky', 'quiet and terrifying', 'silly and brave']) +
+        pick(s, [
+          'tiny and powerful',
+          'sweet and sticky',
+          'quiet and terrifying',
+          'silly and brave',
+        ]) +
         '?',
       75: 'Draw a ' + prompt,
     }[g]
@@ -424,7 +524,8 @@ export function festival(c) {
     )
   } else {
     v.help = 'Vote for your favourite'
-    if (g === 75) v.gallery = s.order.map((p, k) => ({ word: 'Sketch ' + (k + 1), lines: s.ink[p] }))
+    if (g === 75)
+      v.gallery = s.order.map((p, k) => ({ word: 'Sketch ' + (k + 1), lines: s.ink[p] }))
     s.order.forEach((p, k) => {
       if (p !== t)
         act(g === 75 ? 'Sketch ' + (k + 1) : s.used[p], () => {

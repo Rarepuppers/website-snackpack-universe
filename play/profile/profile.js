@@ -39,7 +39,7 @@
   function showSignedOut() {
     show("pf-signed-in", false);
     window.arcadeProfile=null
-    $("pf-lead").textContent=location.hash.startsWith("#join=")?"Sign in to review a private Play Anytime invitation.":"Save favourites, collect badges and play a turn when you have time."
+    $("pf-lead").textContent=location.hash.startsWith("#circle=")?"Sign in to review a private Game Circle invitation.":location.hash.startsWith("#join=")?"Sign in to review a private Play Anytime invitation.":"Save favourites, collect badges and play a turn when you have time."
     $("ar-inbox").replaceChildren();$("ar-tools").replaceChildren()
     $("pf-avatar").hidden=true;
     $("pf-title").textContent = "Play across devices";

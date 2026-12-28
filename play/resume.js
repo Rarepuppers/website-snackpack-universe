@@ -217,6 +217,22 @@
     document.addEventListener("visibilitychange", flushOnHide);
     window.addEventListener("pagehide", saveNow);
     window.setTimeout(offerResume, 0);
+    if(['minesweeper','sudoku','killer-sudoku','solitaire','freecell'].includes(options.game)){
+      function setupCloud(){
+        if(!window.SPAccount?.signedIn()||destroyed)return
+        import('/play/cloud-slot.js').then(m=>m.install({
+          game:options.game,variant,read,save:saveNow,valid:validEnvelope,
+          apply:function(entry,v,local){
+            if(destroyed||variant()!==v||!validEnvelope(entry,v)||stale(storageKey(v))||JSON.stringify(read(v))!==JSON.stringify(local))throw Error('Local progress changed.')
+            window.clearTimeout(timer)
+            if(!window.SnackPackStore.setJSON(storageKey(v),entry))throw Error('Device storage is full.')
+            remember(storageKey(v)); removePrompt(); offerResume()
+          }
+        })).catch(()=>{})
+      }
+      if(document.readyState==='complete')setupCloud()
+      else window.addEventListener('load',setupCloud,{once:true})
+    }
 
     return {
       changed: changed,

@@ -1,12 +1,21 @@
 import { library } from '../library-data.js'
-import { names, cast, portrait, ids } from '../together/catalog.js'
+import { dashboard } from './nine.js'
+import { names as tables, cast, portrait, ids } from '../together/catalog.js'
 import { refresh } from '../sync.js'
+const names = [...tables, 'Royal Game of Ur']
+let archived = false
 const A = window.SPAccount,
   $ = (s) => document.querySelector(s),
   root = $('#ar-room')
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 const button = (cmd, label, id = '') =>
-  '<button type="button" data-ar="' + cmd + '" data-key="' + esc(id) + '">' + esc(label) + '</button>'
+  '<button type="button" data-ar="' +
+  cmd +
+  '" data-key="' +
+  esc(id) +
+  '">' +
+  esc(label) +
+  '</button>'
 const row = (s) => '<div class="ar-row">' + s + '</div>'
 const call = (action, x = {}) => A.arcade({ action, ...x })
 const link = (id) =>
@@ -65,12 +74,18 @@ function menu() {
   current = null
   const active = inbox.tables.filter((r) => !r.finished).length
   const games = inbox.tables
+    .filter((r) => !!r.archived === archived)
     .map((r) => {
       const line = r.waiting
         ? 'Invitation expires ' + date(r.expires)
         : r.finished
           ? r.result
-          : (r.turn ? 'Your turn' : 'Waiting') + ' · ' + (r.due < Date.now() ? 'Overdue' : date(r.due))
+          : r.pause
+            ? 'Holiday until ' + date(r.pause)
+            : (r.turn && r.due > Date.now() && r.due - Date.now() < 86400000 ? 'Due soon · ' : '') +
+              (r.turn ? 'Your turn' : 'Waiting') +
+              ' · ' +
+              (r.due < Date.now() ? 'Overdue' : date(r.due))
       return (
         '<article><strong>' +
         esc(names[r.g]) +
@@ -80,7 +95,10 @@ function menu() {
           (r.waiting
             ? button('invite', 'Replace invitation', r.id)
             : button('view', r.finished ? 'Result' : 'Open table', r.id)) +
-            (r.finished ? button('create', 'New match', r.g) : '') +
+            (r.finished
+              ? button('rematch', 'Rematch', r.id) +
+                button('archive', archived ? 'Restore' : 'Archive', r.id)
+              : '') +
             (r.waiting || r.finished ? button('close', r.waiting ? 'Cancel' : 'Remove', r.id) : ''),
         ) +
         '</article>'
@@ -90,19 +108,23 @@ function menu() {
   $('#ar-inbox').innerHTML =
     '<h3>Play Anytime · ' +
     active +
-    ' / 3</h3><p>Invite one friend. Take up to 72 hours per turn. After that your opponent can extend or claim. Tables expire after 30 inactive days.</p>' +
+    ' / 3</h3><p>Invite one friend. Choose 1, 3 or 7 days per turn. After that your opponent can extend or claim. Tables expire after 30 inactive days.</p>' +
     row(
       '<select aria-label="Challenge game" id="ar-choice">' +
-        inbox.supported.map((g) => '<option value="' + g + '">' + esc(names[g]) + '</option>').join('') +
+        inbox.supported
+          .map((g) => '<option value="' + g + '">' + esc(names[g]) + '</option>')
+          .join('') +
         '</select>' +
+        '<select id="ar-pace" aria-label="Time per turn"><option value="1">1 day</option><option value="3" selected>3 days</option><option value="7">7 days</option></select>' +
+        button('toggleArchive', archived ? 'Current tables' : 'Archive') +
         button('create', 'Challenge a friend') +
         button('home', 'Refresh'),
     ) +
     games
 }
 function panel() {
-  const guest = [...new Set([...read('sp_favs', []), ...read('brain.arcade.stars', [])])].filter((x) =>
-    Object.hasOwn(library, x),
+  const guest = [...new Set([...read('sp_favs', []), ...read('brain.arcade.stars', [])])].filter(
+    (x) => Object.hasOwn(library, x),
   )
   const stars = prefs.on ? prefs.stars : guest
   const person = prefs.items.portrait?.value ?? 5
@@ -175,7 +197,7 @@ function panel() {
     '</details>' +
     '<details><summary>Daily stamps · ' +
     (daily ? 'Sync enabled' : 'On this device') +
-    '</summary><p>Save completed game names and UTC dates from now on for one year. Local scores and puzzle answers stay here. Pausing keeps existing stamps.</p>' +
+    '</summary><p>Save completed game names and UTC dates from now on for one year. Optional circle scores are separate. Puzzle answers stay here. Pausing keeps existing stamps.</p>' +
     button('daily', daily ? 'Pause daily sync' : 'Enable daily sync') +
     (daily ? button('dailyRead', 'View saved stamps') : '') +
     '<div id="ar-days"></div></details>' +
@@ -201,7 +223,7 @@ function panel() {
     ) +
     '</details>' +
     totals() +
-    '<details><summary>Data and devices</summary><p>Export your profile, library and table summaries. Game-specific cloud backups stay in their games.</p>' +
+    '<details><summary>Data and devices</summary><p>Export your profile, library and table summaries. Includes cloud slots and your circle memberships. Keep your download private.</p>' +
     row(
       button('export', 'Download records') +
         button('switch', 'Switch Google account') +
@@ -221,12 +243,32 @@ async function load(data) {
     menu()
     panel()
     info('')
+    await dashboard({
+      profile,
+      inbox,
+      prefs,
+      refresh,
+      updated: (p) => {
+        prefs = p
+        panel()
+      },
+    })
+    const target = new URLSearchParams(location.search).get('anytime')
+    if (target) {
+      const g = target === 'royal-game-of-ur' ? 130 : ids.indexOf(target)
+      if (i.supported.includes(g)) {
+        $('#ar-choice').value = g
+        $('#ar-inbox').scrollIntoView()
+      }
+    }
     if (code()) {
       const result = await call('preview', { code: code() })
       $('#ar-inbox').innerHTML =
         '<h3>Invitation · ' +
         esc(names[result.g]) +
-        '</h3><p>Accept only if you know who sent this link.</p>' +
+        ' · ' +
+        result.pace +
+        ' days per turn</h3><p>Accept only if you know who sent this link.</p>' +
         row(button('join', 'Join') + button('decline', 'Decline') + button('block', 'Block sender'))
       root.scrollIntoView()
     }
@@ -250,6 +292,19 @@ function board(r) {
     ' · ' +
     esc(v.help) +
     '</p>'
+  if (r.last)
+    html +=
+      '<p>Last move · P' +
+      (r.last.seat + 1) +
+      ' · ' +
+      esc(r.last.label) +
+      (r.last.cell >= 0 ? ' · square ' + (r.last.cell + 1) : '') +
+      '</p>'
+  if (r.pause) html += '<p>Paused until ' + date(r.pause) + '</p>'
+  if (r.pause) {
+    v.actions = []
+    v.active = false
+  }
   if (v.secret) html += '<strong>' + esc(v.secret) + '</strong>'
   if (v.grid)
     html +=
@@ -283,14 +338,30 @@ function board(r) {
     '</p><details><summary>Move history</summary>' +
     esc(r.history.join(' · ')) +
     '</details>'
+  html +=
+    '<details><summary>Private head-to-head</summary><p>Both players must opt in per table. Only shared matches still in the 30-day history appear.</p>' +
+    button('compare', r.compare?.[seat] ? 'Stop sharing this result' : 'Include this result') +
+    r.series.map((x) => '<p>' + esc(names[x.g]) + ' · ' + x.result + '</p>').join('') +
+    '</details>'
+  if (v.grid && r.last?.delta?.length) html += button('replay', 'Replay last move')
+  if (!v.result && !r.pause && !r.usedPause)
+    html += row(
+      r.requested == null
+        ? button('holiday', 'Request 7-day break')
+        : (r.requested !== seat ? button('acceptPause', 'Accept break') : 'Break requested') +
+            button('cancelPause', 'Cancel break'),
+    )
   html += v.result
-    ? button('create', 'Rematch invitation', g)
+    ? button('rematch', 'Rematch invitation', r.id)
     : row(
         (!v.active && r.due <= Date.now()
-          ? button('extend', 'Extend by 72 hours') + button('claim', 'Claim match')
+          ? button('extend', 'Extend by ' + r.pace + ' days') + button('claim', 'Claim match')
           : '') + button('resign', 'Resign'),
       )
   $('#ar-inbox').innerHTML = html
+  const cells = document.querySelectorAll('.ar-board>*')
+  for (const [j] of r.last?.delta || []) cells[j]?.classList.add('nine-last')
+  cells[v.lastCell]?.classList.add('nine-last')
 }
 root.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-ar]')
@@ -302,9 +373,32 @@ root.addEventListener('click', async (e) => {
   try {
     if (a === 'home') return await load(profile)
     if (a === 'view') return board(await call(a, { id: k }))
-    if (a === 'create' || a === 'invite') {
+    if (a === 'toggleArchive') {
+      archived = !archived
+      return menu()
+    }
+    if (a === 'archive') {
+      await call(a, { id: k, restore: archived })
+      return await load(profile)
+    }
+    if (a === 'compare') return board(await call('compare', { id: current.id, rev: current.rev }))
+    if (a === 'replay') {
+      const cells = document.querySelectorAll('.ar-board>*')
+      const replay = current
+      for (const [j, old] of replay.last.delta) if (cells[j]) cells[j].textContent = old || '·'
+      await new Promise((resolve) => setTimeout(resolve, 900))
+      if (current === replay) board(replay)
+      return
+    }
+    if (a === 'create' || a === 'invite' || a === 'rematch') {
       if (a === 'invite' && !confirm('Invalidate the old invitation?')) return
-      const r = await call(a, { id: k, g: Number(k || $('#ar-choice').value) })
+      const prior = inbox.tables.find((r) => r.id === k)
+      const r = await call(a === 'rematch' ? 'create' : a, {
+        id: k,
+        again: a === 'rematch' ? k : null,
+        g: prior?.g ?? Number($('#ar-choice').value),
+        pace: prior?.pace || Number($('#ar-pace')?.value),
+      })
       const url = location.origin + '/play/profile/#join=' + r.code
       $('#ar-inbox').innerHTML =
         '<h3>Private invitation</h3><p>Share this once with a friend. Valid for seven days.</p><input readonly aria-label="Invitation" id="ar-url" value="' +
@@ -324,7 +418,9 @@ root.addEventListener('click', async (e) => {
       if (r.id) return board(await call('view', { id: r.id }))
       return await load(profile)
     }
-    if (['move', 'claim', 'extend', 'resign'].includes(a)) {
+    if (
+      ['move', 'claim', 'extend', 'resign', 'holiday', 'acceptPause', 'cancelPause'].includes(a)
+    ) {
       if (['resign', 'claim'].includes(a) && !confirm('End this match?')) return
       const arg =
         a === 'move' && current.game.actions.find((x) => x.id === k)?.kind === 'text'
@@ -332,7 +428,13 @@ root.addEventListener('click', async (e) => {
           : ''
       if (arg === null) return
       return board(
-        await call(a, { move: k, arg, id: current.id, rev: current.rev, nonce: crypto.randomUUID() }),
+        await call(a, {
+          move: k,
+          arg,
+          id: current.id,
+          rev: current.rev,
+          nonce: crypto.randomUUID(),
+        }),
       )
     }
     if (a === 'close') {
@@ -390,9 +492,18 @@ root.addEventListener('click', async (e) => {
     if (a === 'export') {
       const daily = await call('daily')
       const url = URL.createObjectURL(
-        new Blob([JSON.stringify({ profile, items: prefs.items, inbox, daily }, null, 2)], {
-          type: 'application/json',
-        }),
+        new Blob(
+          [
+            JSON.stringify(
+              { profile, items: prefs.items, inbox, daily, extra: await call('roomExport') },
+              null,
+              2,
+            ),
+          ],
+          {
+            type: 'application/json',
+          },
+        ),
       )
       const link = document.createElement('a')
       link.href = url

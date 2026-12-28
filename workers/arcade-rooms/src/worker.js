@@ -101,11 +101,12 @@ async function handle(request, env, url, ctx) {
   if (!user) return json({ error: "Signed out." }, 401);
   if (method==="POST" && path==="/me/arcade"){
     const raw=await request.text()
-    if(raw.length>16000)return json({error:"Request too large."},413)
+    if(raw.length>135000)return json({error:"Request too large."},413)
     let b
     try{b=JSON.parse(raw)}catch{return json({error:"Invalid action."},400)}
     if(!b||typeof b.action!=='string')return json({error:"Invalid action."},400)
-    return arcade(env.DB,user,b,json)
+    if(b.action!=='cloud'&&raw.length>16000)return json({error:"Request too large."},413)
+    return arcade(env.DB,user,b,json,Date.now(),token)
   }
   if (method === "POST" && path === "/me/bastion") {
     const limit = 710000;
@@ -152,6 +153,13 @@ export default {
     if (env.PRIVATE_ROOMS === "enabled") {
       if(new Date(event.scheduledTime).getUTCMinutes()===0){
         const now=Date.now()
+        // Estimated storage writes only. Do not confuse these with account-wide usage.
+        try{
+          const usage=await env.DB.prepare("SELECT sum(total) AS writes FROM night_counts WHERE day=? AND event='stateWrites'").bind(new Date(now).toISOString().slice(0,10)).first()
+          const level=[90,75,50].find(n=>usage?.writes>=n*1000)
+          if(level)console.warn('Completed room write estimate crossed '+level+'% of daily free allowance')
+        }catch{console.warn('Night usage check unavailable')}
+        await env.DB.batch([env.DB.prepare('DELETE FROM circle_nights WHERE played<?').bind(now-35*86400000),env.DB.prepare('DELETE FROM circle_scores WHERE day<?').bind(new Date(now-8*86400000).toISOString().slice(0,10))])
         await env.DB.prepare('DELETE FROM arcade_daily WHERE day<?').bind(new Date(now-365*86400000).toISOString().slice(0,10)).run()
         await env.DB.batch(['DELETE FROM arcade_turns WHERE expires<?','DELETE FROM arcade_seats WHERE expires<?','DELETE FROM arcade_results WHERE at<?'].map((sql,i)=>env.DB.prepare(sql).bind(now-(i===2?35*86400000:0))))
       }

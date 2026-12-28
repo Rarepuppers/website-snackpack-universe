@@ -1,6 +1,6 @@
 import { library } from './library-data.js'
 const api = window.SPAccount
-const storage = () => sessionStorage.getItem('sp_tab_only') ? sessionStorage : localStorage
+const storage = () => (sessionStorage.getItem('sp_tab_only') ? sessionStorage : localStorage)
 const get = (key, d) => {
   try {
     return JSON.parse(storage().getItem(key)) ?? d
@@ -25,6 +25,12 @@ export function refresh(changes = {}) {
     const edits = Object.fromEntries(
       snapshot.filter(([id]) => Object.hasOwn(library, id)).map(([id, v]) => ['star:' + id, v]),
     )
+    if (items.history?.value && changes.history == null) {
+      const newest = get('sp_recent', [])[0]?.slug
+      const recent = items.recent?.value || []
+      if (newest && Object.hasOwn(library, newest) && recent[0] !== newest)
+        changes.recent = [newest, ...recent.filter((g) => g !== newest)].slice(0, 12)
+    }
     const list = Object.entries({ ...edits, ...changes }).map(([item, value]) => ({
       item,
       value,
@@ -33,7 +39,8 @@ export function refresh(changes = {}) {
     while (list.length) {
       const data = await request(list.splice(0, 60))
       items = data.items
-      if (data.conflicts.length) throw Error('Another device changed this library. Refresh to retry.')
+      if (data.conflicts.length)
+        throw Error('Another device changed this library. Refresh to retry.')
     }
     if (key !== account()) return {}
     const left = get(queue, []).slice(snapshot.length)
@@ -47,7 +54,11 @@ export function refresh(changes = {}) {
     put(queue, left)
     put('arc-stars-' + key, [...stars])
     put('arc-sync-' + key, !!on)
-    put('arc-prefs-' + key, { portrait: items.portrait?.value, plan: items.plan?.value })
+    put('arc-prefs-' + key, {
+      portrait: items.portrait?.value,
+      plan: items.plan?.value,
+      visual: items.visual?.value,
+    })
     window.dispatchEvent(new Event('library-updated'))
     return { items, stars: [...stars], on, key }
   }
