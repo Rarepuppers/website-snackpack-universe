@@ -807,6 +807,16 @@ function isSolved(level, state) {
 function stateKey(state) {
     return `${state.player}|${[...state.boxes].sort((a, b) => a - b).join(',')}`;
 }
+/** History entries are the positions before each step, including tap-to-walk. */
+function undoSteps(history, pushHistory, throughPush) {
+    const index = throughPush ? pushHistory.lastIndexOf(true) : history.length - 1;
+    if (index < 0 || history.length !== pushHistory.length)
+        return null;
+    return {
+        state: history[index], history: history.slice(0, index), pushHistory: pushHistory.slice(0, index),
+        steps: history.length - index, pushed: pushHistory[index],
+    };
+}
 /**
  * dailyBanks.ts -- which entry of a daily bank belongs to a given day.
  *
