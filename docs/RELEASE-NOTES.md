@@ -151,7 +151,7 @@ The game count is now 191. All rules, wording and art are our own.
 
 - `123afbda` added activity shortcuts, resource search, five printable collections in total, a permanent colouring gallery, two practice sheets and anonymous library events. The original 77 individual PDFs are intact.
 - `8710e0f7` added verified daily boards and replay-first app suggestions with classroom exclusions and footer support. `077c0698` and `aae95abb` improved puzzle logic, practice and mobile play.
-- `e94ecc30` updated discovery and store links. Review the [Reads](../READ-PLAN-2026-10.md) and [arcade](../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md) plans before expanding either pilot.
+- `e94ecc30` updated discovery and store links. Review the [Reads](../READ-PLAN-2026-10.md) and [arcade](../docs/archive/ARCADE-2026-12-24.md) plans before expanding either pilot.
 
 ## 2026-12-12 - Neat Pack on Google Play, Snack Haul QR codes on the homepage
 
@@ -199,7 +199,7 @@ The iOS section sits below the homepage hero. Brain Games Vol. 1 has its officia
 
 - [209453b](https://github.com/Rarepuppers/website-snackpack-universe/commit/209453b) improved FreeCell help and shared game-status contrast.
 - [6551629](https://github.com/Rarepuppers/website-snackpack-universe/commit/6551629) fixed Thirteen, 2048 and Killer Sudoku save and input behavior and added reminder displays and first-move counts.
-- [b942795](https://github.com/Rarepuppers/website-snackpack-universe/commit/b942795) added quick rules, a worked opening trick and a guide-to-game count. See the [arcade plan](../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md#decisions-still-open) for the late-December review. Live browser checks verified the event requests. GoatCounter receipt was unverified.
+- [b942795](https://github.com/Rarepuppers/website-snackpack-universe/commit/b942795) added quick rules, a worked opening trick and a guide-to-game count. See the [arcade plan](../docs/archive/ARCADE-2026-12-24.md#decisions-still-open) for the late-December review. Live browser checks verified the event requests. GoatCounter receipt was unverified.
 
 ## 2026-11-26 - Credit footer on every printed book page
 

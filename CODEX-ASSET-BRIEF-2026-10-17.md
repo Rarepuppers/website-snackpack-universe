@@ -1,6 +1,6 @@
 # Shared game art brief · 23 December 2026
 
-Items 1–18 shipped. See the [web art delivery record](docs/archive/ARCADE-ART-2026-11-delivery.md). **Batch 3, the court cards, comes first.** Use batch 2 when a game is scheduled. Follow the [arcade plan](ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md) for measurement.
+Items 1–18 shipped. See the [web art delivery record](docs/archive/ARCADE-ART-2026-11-delivery.md). **Batch 3, the court cards, comes first.** Use batch 2 when a game is scheduled. Follow the [arcade plan](ARCADE-PLAN.md) for measurement.
 
 ## Ground rules
 
