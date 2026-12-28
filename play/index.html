@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="./play.css?v=13">
 <style>
+/* Keep tile descriptions wrapping consistently across platforms with different font hinting. */
+.game-tile p { text-rendering: geometricPrecision; }
 /* A second name stays together, on its own line in the two-column phone grid. */
 .tile-also { white-space: nowrap; }
 @media (max-width: 440px) { .tile-also { display: block; } }
