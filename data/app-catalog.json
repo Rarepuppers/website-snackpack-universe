@@ -555,11 +555,10 @@
     "caption": "Downhill ski chase",
     "name": "Yeti Set Snow",
     "category": "Games",
-    "comingSoon": true,
-    "play": null,
+    "play": "yetisetsnow",
     "apple": null,
     "image": "assets/feature.webp",
-    "searchDescription": "Carve through a crowd, smash a picnic and outrun a hungry yeti. Ski Pine Pass and a daily course for free. Coming to iPhone, iPad and Android.",
+    "searchDescription": "Race to the lift, land tricks and outrun a hungry yeti on Android. Ski Pine Pass and the daily course for free.",
     "pitch": "The yeti wakes in 45 seconds. How much trouble can you cause?",
     "free": "Ski Pine Pass, chase your daily best and collect six jackets.",
     "extra": "One Full Game purchase opens Lantern Village and Blue Ice Gorge, with two more yetis."
