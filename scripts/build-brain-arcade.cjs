@@ -10,13 +10,31 @@ const readText = file => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const {ports,page}=require('./brain-ports.cjs')
 const web=require('./web-tables.cjs')
 const classic=require('./classic-pages.cjs')
+// Preserve the two published Game Night button styles on regeneration.
+const {ids:roomIds}=require('../play/together/catalog.js')
+const buttonPages=new Set(['liars-dice','pig','go','hex','whist','speed','ultimate-tic-tac-toe',
+  'five-in-a-row','cheat','bunco','oh-hell','xiangqi','nine-mens-morris','pinochle'])
+const beforeWays=new Set(['cribbage','battleships','dominoes','euchre','mancala','canasta','crazy-eights'])
+const styledPages=new Set([...beforeWays,'shut-the-box','farkle','go-fish','ludo','president','sevens','old-maid',
+  'chinese-checkers','dots-and-boxes','gin-rummy','mexican-train','bingo','six-card-golf','durak'])
+function withRoom(html,slug){
+  if(!buttonPages.has(slug)&&!styledPages.has(slug))return html
+  const id=({'five-in-a-row':'gomoku','nine-mens-morris':'morris'})[slug]||slug
+  if(!roomIds.includes(id))throw Error('Unknown Game Night room '+id)
+  const href='href="/play/together/?game='+id+'"'
+  const attrs=buttonPages.has(slug)?'class="btn" '+href:
+    href+' style="display:inline-block;padding:10px 15px;margin:8px 0;background:#412750;color:#fff3da;font-weight:750;border-radius:16px;text-decoration:none"'
+  const anchor=beforeWays.has(slug)?'<nav class="ways"':'</main>'
+  if(!html.includes(anchor))throw Error('Missing Game Night anchor '+slug)
+  return html.replace(anchor,'<div style="text-align:center"><a '+attrs+'>Game Night · Play with friends →</a></div>\n'+anchor)
+}
 const source={}
 require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/catalog.js'),'utf8'),source)
 const expansions=source.arcadeGames.filter(g=>g.expansion)
 for(const game of [...ports,...expansions,...web]){
   const file=path.join(root,'play/brain-games',game.id,'index.html')
-  const html=withBreadcrumbs(page(game,readText(path.join(root,'tests/arcade/return-link.js')),web),
-    'play/brain-games/'+game.id+'/index.html')
+  const html=withRoom(withBreadcrumbs(page(game,readText(path.join(root,'tests/arcade/return-link.js')),web),
+    'play/brain-games/'+game.id+'/index.html'),game.id)
   if(check){
     if(readText(file)!==html)throw Error('Stale '+game.id)
   }else{
@@ -76,7 +94,7 @@ for (const [dir,out] of Object.entries(folders)) {
       for (const p of classic.pages.filter(p => p.folder === out && p.slug !== out)) {
         const own = path.join(root,'play/brain-games',p.slug,'index.html')
         const ownSource = out==='classics' ? text.replace('<script src="../../daily-state.js"></script>\n<script src="../daily-board.js"></script>\n','') : text
-        const html = classic.page(p,ownSource,withBreadcrumbs)
+        const html = withRoom(classic.page(p,ownSource,withBreadcrumbs),p.slug)
         if (check) {
           if (readText(own) !== html) throw Error('Stale '+p.slug)
         } else {
@@ -85,7 +103,7 @@ for (const [dir,out] of Object.entries(folders)) {
         }
       }
     }
-    const bytes = text === null ? raw : Buffer.from(name === 'index.html' ? classic.build(text,out,withBreadcrumbs) : text)
+    const bytes = text === null ? raw : Buffer.from(name === 'index.html' ? withRoom(classic.build(text,out,withBreadcrumbs),out) : text)
     if (check) {
       if(text === null ? !fs.readFileSync(file).equals(bytes) : readText(file) !== bytes.toString()) throw Error('Stale release file '+file)
     } else fs.writeFileSync(file,bytes)

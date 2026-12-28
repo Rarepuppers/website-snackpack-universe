@@ -1,21 +1,43 @@
 // Both catalogs use the same local history. Keep legacy keys for older offline pages.
 (function () {
+  if(/^(?:\/play\/brain-games\/[^/]+\/)$/.test(location.pathname)&&!window.SPAccount&&!document.querySelector('script[src="/play/account.js"]')){
+    const script=document.createElement('script');script.src='/play/account.js';document.head.appendChild(script)
+  }
   const games = window.arcadeGames || []
   const ids = new Set(games.map(g => g.id))
+  function storage(key) {
+    return key.startsWith('arc-') && sessionStorage.getItem('sp_tab_only') ? sessionStorage : localStorage
+  }
   function read(key) {
     try {
-      const data = JSON.parse(localStorage.getItem(key))
+      const data = JSON.parse(storage(key).getItem(key))
       if (Array.isArray(data)) return data
     } catch {}
     return []
   }
   function write(key, data) {
-    try { localStorage.setItem(key, JSON.stringify(data)); return true } catch { return false }
+    try { storage(key).setItem(key, JSON.stringify(data)); return true } catch { return false }
+  }
+  function cloud(){
+    try{
+     const key=(JSON.parse(sessionStorage.getItem('sp_arcade_profile')||localStorage.getItem('sp_arcade_profile')))?.profile?.libraryKey
+     if(key&&storage('arc-sync-').getItem('arc-sync-'+key)==='true')return key
+    }catch{}
   }
   function stars() {
+    const key=cloud();if(key)return read('arc-stars-'+key)
     return [...new Set([...read('sp_favs'), ...read('brain.arcade.stars').filter(id => ids.has(id))])]
   }
   function saveStars(list) {
+    const key=cloud()
+    if(key){
+      const old=stars(),pending=read('arc-queue-'+key)
+      for(const item of new Set([...old,...list]))if(old.includes(item)!==list.includes(item))pending.push([item,list.includes(item)])
+      write('arc-queue-'+key,pending)
+      write('arc-stars-'+key,list)
+      import('/play/sync.js').then(m=>m.refresh()).catch(()=>{})
+      return true
+    }
     const saved = write('sp_favs', list)
     return write('brain.arcade.stars', list.filter(id => ids.has(id))) && saved
   }

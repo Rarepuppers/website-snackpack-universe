@@ -64,6 +64,14 @@ function releaseBlock({name, form, privacy}) {
   ${CLOSE}`;
 }
 
+// Search titles include subtitles or volume numbering that differ from the
+// short names in the published opt-in copy.
+const signupNames = new Map([
+  ["snackpack-12-zoo-world", "Zoo World"],
+  ["snackpack-brain-games", "Brain Games"],
+  ["snackpack-brain-games-vol-3", "Brain Games Vol 3"],
+]);
+
 function block(appName, source) {
   const copy = source
     ? "A handful of new games a month. No spam, and you can unsubscribe in one click."
@@ -131,7 +139,7 @@ for (const slug of fs.readdirSync(appsDir).sort()) {
   const title = (original.match(/<title>([^<]*)<\/title>/) || [])[1] || slug;
   const appName = title.split("|")[0].replace(/^SnackPack\s+/i, "").trim() || "this app";
   const alert = releaseAlerts[slug];
-  updatePage(file, alert ? releaseBlock(alert) : block(appName), `apps/${slug}/index.html`);
+  updatePage(file, alert ? releaseBlock(alert) : block(signupNames.get(slug) ?? appName), `apps/${slug}/index.html`);
 }
 
 // Small measured arcade pilot. SOURCE is deliberately page-specific so Brevo
