@@ -130,7 +130,7 @@ test("tip line: takes turns with the app suggestion", tag, async ({ browser }) =
   await page.close();
 });
 
-test("a second Rummy 500 finish offers Vol 2 inline and a dismissal applies across games", tag, async ({browser})=>{
+test("a second Rummy 500 finish offers Vol 2 inline and a dismissal applies across games", {tag:"@game-rummy-500"}, async ({browser})=>{
   const page=await browser.newPage({userAgent:'iPhone',viewport:{width:390,height:844}})
   await page.addInitScript(()=>{ window.SP_EVENTS_DEBUG=[] })
   await open(page,'rummy-500')
