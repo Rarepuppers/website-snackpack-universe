@@ -203,7 +203,7 @@ for (const file of walkHtml(root)) {
 const phraseFiles = {
   "llms.txt": [
     { key: "vol1", re: /(Every game has a free mode. Try )(\d+)( library games)/ },
-    { key: "vol2", re: /(Play free modes in all )(\d+)( games offline)/ },
+    { key: "vol2", re: /(Explore )(\d+)( library games and)/ },
     { key: "vol3", re: /(Try free modes in )(\d+)( library games and)/ },
     { key: "arcade", re: /(\n)(\d+)( classic games playable instantly)/ },
     // Opens a paragraph, so it reads as a word rather than a digit.

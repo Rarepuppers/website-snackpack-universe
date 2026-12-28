@@ -43,15 +43,15 @@
   {
     "slug": "snack-haul",
     "caption": "Cargo truck driving",
-    "searchDescription": "Race over hills, deliver fragile cargo and upgrade seven trucks in this funny physics driving game. Play offline with no ads or subscriptions.",
+    "searchDescription": "Can you deliver 40 eggs intact? Drive over hills, race your ghost and upgrade seven trucks in Snack Haul. Play offline without ads on iPhone, iPad and Android.",
     "name": "Snack Haul",
     "category": "Games",
     "play": "snackhaul",
     "apple": "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643",
     "image": "assets/airborne.jpg",
-    "pitch": "Can you drive a wobbling cake over a hill in one piece?",
-    "free": "Drive Bakery Hills and the first two Dairy Dunes roads. Earn Hop-Tart Bunny with eight Bakery Hills stars.",
-    "extra": "Explore all six regions, deliver cheese for Brie and add the Roo Ute to your garage."
+    "pitch": "Can you haul 40 eggs over the hills without cracking one?",
+    "free": "Drive Bakery Hills, 11 side roads and the first two Dairy Dunes roads. Earn six Bakery Hills stars to unlock Forty Eggs.",
+    "extra": "Open 45 more roads and collect five more trucks, including the Roo Ute."
   },
   {
     "slug": "good-luck-parking",
@@ -182,8 +182,9 @@
     "play": "braingames2",
     "apple": "https://apps.apple.com/us/app/thirteen-ludo-brain-games/id6850524240",
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Race to clear your hand in Speed, play Thirteen or solve Picross.",
-    "free": "Play free modes in all {vol2} games offline.",
+    "pitch": "Learn Thirteen in eight lessons, play Rummy 500 against the computer or share a Ludo board on one device.",
+    "free": "Every game has a free mode. Explore {vol2} library games and {vol2Arcade} Arcade games.",
+    "searchDescription": "Play Thirteen, Rummy 500 and Ludo in Brain Games Vol 2. Explore {vol2} library games and {vol2Arcade} Arcade games. All {vol2Total} work offline without ads.",
     "extra": "Add Vol 2 game modes, Crossword packs and themes.",
     "previews": [
       "assets/screenshots/ludo.webp",

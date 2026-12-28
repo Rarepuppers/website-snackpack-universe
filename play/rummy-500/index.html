@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Play Rummy 500 Online Free Against the Computer | No Ads</title>
-<meta name="description" content="Play Rummy 500 online free against the computer, with the rules and card values on the same page. Make sets and runs and race to 500. No ads or sign-up.">
+<title>Play Rummy 500 Online Free | Rules &amp; Score Calculator</title>
+<meta name="description" content="Play Rummy 500 against the computer for free. Check ace values, learn how to score melds and cards left in hand, or calculate your round score. No ads.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/rummy-500/">
 <meta name="theme-color" content="#de6a38">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
-<meta property="og:title" content="Play Rummy 500 Online Free Against the Computer | No Ads">
-<meta property="og:description" content="Play Rummy 500 online free against the computer, with the rules and card values on the same page. Make sets and runs and race to 500. No ads or sign-up.">
+<meta property="og:title" content="Play Rummy 500 Online Free | Rules &amp; Score Calculator">
+<meta property="og:description" content="Play Rummy 500 against the computer for free. Check ace values, learn how to score melds and cards left in hand, or calculate your round score. No ads.">
 <meta property="og:image" content="https://www.snackpackuniverse.com/play/social/rummy-500.png">
 <meta property="og:url" content="https://www.snackpackuniverse.com/play/rummy-500/">
 <meta property="og:type" content="website">
@@ -188,6 +188,10 @@
   #rm-summary { grid-area: melds; }
   .rm-table:has(#rm-summary > *) .rm-melds { visibility: hidden; }
   .rm-table .tc-hand { grid-area: hand; }
+  #score-calculator { scroll-margin-top: 92px; margin: 24px 0; }
+  #score-calculator label { display: block; margin: 12px 0; font-weight: 700; }
+  #score-calculator input { display: block; box-sizing: border-box; width: 100%; max-width: 28rem; margin-top: 5px; padding: 10px; border: 1px solid currentColor; border-radius: 8px; font: inherit; font-size: 16px; background: transparent; color: inherit; }
+  #score-calculator output { display: block; font-weight: 700; margin-block: 12px; }
   #play, #rules-and-scoring, #how-to-play { scroll-margin-top: 92px; }
   .rm-actions { margin-top: 12px; }
   .rm-actions .btn-game { min-height: 46px; }
@@ -208,6 +212,7 @@
         <span class="eyebrow">Free · No ads · No download</span>
         <h1>Rummy 500</h1>
         <p class="lead" style="max-width:560px;margin-left:auto;margin-right:auto;">The sets-and-runs card game where every card you lay scores at once. Lay off on anyone's melds, go out first, and race the computer to 500. No ads, no sign-in.</p>
+        <p><a class="text-link" href="#rules-and-scoring">Rules and card values</a> · <a class="text-link" href="#score-calculator">Score calculator</a></p>
       </div>
     </div>
   </section>
@@ -281,7 +286,20 @@
           </tbody>
         </table>
       </div>
-      <p>For example, laying down the 7, 8 and 9 of hearts scores 24 points. If you still hold a King when another player goes out, you lose 10.</p>
+      <h3>How do you score a hand of Rummy 500?</h3>
+      <p>Add up the cards you played, including any you added to someone else’s meld. Subtract the cards still in your hand. Add that difference to your previous total.</p>
+      <p>Say you start at 480. You lay down 7♥ 8♥ 9♥ for 24 points and add 10♥ for another 10. An opponent goes out while you hold an ace. You earn 34 − 15 = 19 points, leaving you just short at 499.</p>
+      <details class="faq-item"><summary>Can a round score be negative?</summary>
+        <p>Yes. Three fives score 15. Holding a queen and a king costs 20, so subtract 5 from your running total. An ace costs 15 even though it plays low in A–2–3.</p>
+      </details>
+      <div id="score-calculator" class="content-card">
+        <h3>Rummy 500 score calculator</h3>
+        <p id="rank-help">Enter ranks separated by spaces or commas. Use A, 2 through 10, J, Q and K. Leave a field empty for no cards. This adds points only and does not check melds or change your game.</p>
+        <label>Cards you played<input id="score-played" value="7 8 9 10" aria-describedby="rank-help" autocomplete="off" spellcheck="false" maxlength="208"></label>
+        <label>Cards left in your hand<input id="score-left" value="A" aria-describedby="rank-help" autocomplete="off" spellcheck="false" maxlength="208"></label>
+        <output for="score-played score-left" aria-live="polite">34 played − 15 left = 19 points this round</output>
+        <button class="btn" type="button">Clear cards</button>
+      </div>
       <p><a class="text-link" href="#play">Play a free game</a> or read <a class="text-link" href="#how-to-play">how to play</a>.</p>
     </div>
   </section>
@@ -1220,6 +1238,32 @@ function cpuPlayTurn(state) {
       }
     });
   }
+  // Reuse the game’s card values without touching the current deal.
+  const calculator = document.getElementById("score-calculator");
+  const fields = [...calculator.querySelectorAll("input")];
+  const result = calculator.querySelector("output");
+  function updateScore() {
+    const ranks = "A 2 3 4 5 6 7 8 9 10 J Q K".split(" ");
+    const counts = Array(14).fill(0);
+    const totals = fields.map(field => field.value.toUpperCase().split(/[\s,]+/).filter(Boolean)
+      .reduce((sum, token) => {
+        const r = ranks.indexOf(token) + 1;
+        counts[r]++;
+        return sum + cardValue({ r });
+      }, 0));
+    const [played, left] = totals;
+    const net = played - left;
+    result.textContent = counts[0] ? "Check the ranks. Try 7 8 9 10 or A, K."
+      : counts.some(n => n > 4) ? "A single deck has only four cards of each rank."
+      : played + " played − " + left + " left = " + net + (Math.abs(net) === 1 ? " point" : " points") + " this round";
+  }
+  calculator.addEventListener("input", updateScore);
+  calculator.querySelector("button").addEventListener("click", () => {
+    fields.forEach(field => field.value = "");
+    updateScore();
+    fields[0].focus();
+  });
+  updateScore();
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
