@@ -78,3 +78,18 @@ test("the daily game deals the same hand to everyone", async ({ browser }) => {
   expect(hands[0].split(", ")).toHaveLength(13);
   expect(hands[0]).toBe(hands[1]);
 });
+
+test("round calculator counts cards independently of the deal", async ({ page }) => {
+  await page.goto("/play/rummy-500/#score-calculator");
+  const score = page.locator("#score-calculator output");
+  await expect(score).toContainText("19 points");
+  await page.locator("#score-played").fill("5 5 5");
+  await page.locator("#score-left").fill("q, k");
+  await expect(score).toContainText("-5 points");
+  await page.locator("#score-left").fill("5 5");
+  await expect(score).toContainText("only four");
+  await page.locator("#score-left").fill("11");
+  await expect(score).toContainText("Check the ranks");
+  await page.getByRole("button", { name: "Clear cards" }).click();
+  await expect(score).toHaveText("0 played − 0 left = 0 points this round");
+});

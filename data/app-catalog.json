@@ -182,8 +182,9 @@
     "play": "braingames2",
     "apple": "https://apps.apple.com/us/app/thirteen-ludo-brain-games/id6850524240",
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Race to clear your hand in Speed, play Thirteen or solve Picross.",
-    "free": "Play free modes in all {vol2} games offline.",
+    "pitch": "Learn Thirteen in eight lessons, play Rummy 500 against the computer or share a Ludo board on one device.",
+    "free": "Every game has a free mode. Explore {vol2} library games and {vol2Arcade} Arcade games.",
+    "searchDescription": "Play Thirteen, Rummy 500 and Ludo in Brain Games Vol 2. Explore {vol2} library games and {vol2Arcade} Arcade games. All {vol2Total} work offline without ads.",
     "extra": "Add Vol 2 game modes, Crossword packs and themes.",
     "previews": [
       "assets/screenshots/ludo.webp",
