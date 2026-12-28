@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Domino Pairs Online Free | Daily Puzzle · SnackPack</title>
+<meta name="description" content="Fit all 15 dominoes into the garden. Each pair appears once. Play Domino Pairs free with daily and practice boards, hints and local saves. No ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/domino-pairs/">
+<link rel="icon" href="/play/tiles/domino-pairs.webp">
+<meta property="og:title" content="Domino Pairs · SnackPack Arcade">
+<meta property="og:description" content="Fit all 15 dominoes into the garden. Each pair appears once.">
+<meta property="og:url" content="https://www.snackpackuniverse.com/play/domino-pairs/">
+<meta property="og:image" content="https://www.snackpackuniverse.com/play/domino-pairs/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../puzzle-kit/puzzles.css">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Domino Pairs",
+  "url": "https://www.snackpackuniverse.com/play/domino-pairs/",
+  "description": "Fit all 15 dominoes into the garden. Each pair appears once.",
+  "image": "https://www.snackpackuniverse.com/play/domino-pairs/social.jpg",
+  "gamePlatform": "Web browser",
+  "genre": "Puzzle",
+  "isAccessibleForFree": true,
+  "playMode": "SinglePlayer"
+}</script>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How can I spot a forced domino?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Look for the two rings that make the double zero. If only two rings touch, join those before you try the other numbers. Now check the corners. A square with only one free neighbour has to pair with it. The list under the board shows which pieces you have already used."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When does the daily puzzle change?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Everyone gets the same Domino Pairs puzzle for each UTC date. The next one opens at midnight UTC. If you still have yesterday’s puzzle open, finish it at your own pace and choose Daily to load today’s board. Only a win on today’s puzzle counts towards today’s streak."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does my progress save?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "This browser remembers your daily board and your practice board separately. Switch between them whenever you like. Reloading clears the Undo history. Clearing site data or moving to another browser can also remove your saved boards and your best daily result."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do hints affect my result?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A hint helps with the next step. You can still finish the challenge and earn your daily tick. Reset takes you back to the starting position and keeps the hint count. Your best daily result is the fewest hints you have used to complete a daily board."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I play with a keyboard?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Press Tab to reach the board, then use the arrow keys to move between tiles. Space or Enter selects a tile. Use Tab to reach Undo, Hint and Reset."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What can I share?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "After solving a board, choose Share result to copy your score or open the share menu on supported devices. Your friends can try the puzzle themselves without seeing the answer. You can also start another practice puzzle while you wait for the next daily challenge."
+      }
+    }
+  ]
+}</script>
+<script src="../audio.js" defer></script>
+<script src="../game-ui-assets.js" defer></script>
+<script src="../store.js" defer></script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{})
+</script>
+<script defer src="../funnel.js"></script>
+<script defer src="../daily-state.js"></script>
+<script defer src="../share-result.js"></script>
+<script type="module" src="../puzzle-kit/play.js"></script>
+</head>
+<body data-no-keyboard-reason="Custom keyboard controls in puzzle-kit/play.js" data-own-save-reason="Separate practice and UTC editions with SnackPackStore best results" data-puzzle="domino-pairs">
+<header><a href="../?back=1#games">‹ All games</a><a href="../daily/">Daily challenges</a><button type="button" data-sp-audio-toggle>Sound</button></header>
+<main>
+<section class="game-stage" aria-label="Domino Pairs">
+  <div class="cover"><img src="social.jpg" alt="" width="1200" height="630"><div><small id="date">Daily puzzle</small><h1>Domino Pairs</h1></div></div>
+  <div class="intro">
+    <div class="modes"><button id="daily">Daily</button><button id="practice">Practice</button></div>
+    <p>Fit all 15 dominoes into the garden. Each pair appears once.</p>
+    <div class="meter"><span id="bar"></span></div>
+    <strong id="score"></strong>
+  </div>
+  <div class="mat game-board-wrap"><div id="board"><noscript>Enable JavaScript to play.</noscript></div></div>
+  <div class="controls">
+    <div id="message" role="status"></div>
+    <div id="tools"></div>
+    <div class="actions"><button id="undo">Undo</button><button id="hint">Hint</button><button id="reset">Reset</button></div>
+    <div id="result" hidden></div>
+    <details><summary>How to play</summary><p>Tap two neighbouring squares to join them horizontally or vertically. A ring stands for zero. Use every pair from 0–0 to 4–4 once in either direction. Tap a placed domino to lift it.</p><p>Look for a pair with just one possible home. Doubles are a good starting point.</p></details>
+  </div>
+</section>
+<p id="save">Progress saves in this browser. The daily puzzle changes at midnight UTC.</p>
+<!-- related-games:generated -->
+<h2>More daily puzzles</h2>
+<nav><a href="../train-tracks/"><img src="../tiles/train-tracks.webp" width="52" height="52" alt="">Train Tracks</a><a href="../word-groups/"><img src="../tiles/word-groups.webp" width="52" height="52" alt="">Word Groups</a><a href="../honeycomb/"><img src="../tiles/honeycomb.webp" width="52" height="52" alt="">Honeycomb Words</a><a href="../word-squares/"><img src="../tiles/word-squares.webp" width="52" height="52" alt="">Word Squares</a></nav>
+<!-- /related-games:generated -->
+<section class="questions">
+<h2>Domino Pairs tips and questions</h2>
+<details><summary>How can I spot a forced domino?</summary><p>Look for the two rings that make the double zero. If only two rings touch, join those before you try the other numbers. Now check the corners. A square with only one free neighbour has to pair with it. The list under the board shows which pieces you have already used.</p></details>
+<details><summary>When does the daily puzzle change?</summary><p>Everyone gets the same Domino Pairs puzzle for each UTC date. The next one opens at midnight UTC. If you still have yesterday’s puzzle open, finish it at your own pace and choose Daily to load today’s board. Only a win on today’s puzzle counts towards today’s streak.</p></details>
+<details><summary>Does my progress save?</summary><p>This browser remembers your daily board and your practice board separately. Switch between them whenever you like. Reloading clears the Undo history. Clearing site data or moving to another browser can also remove your saved boards and your best daily result.</p></details>
+<details><summary>How do hints affect my result?</summary><p>A hint helps with the next step. You can still finish the challenge and earn your daily tick. Reset takes you back to the starting position and keeps the hint count. Your best daily result is the fewest hints you have used to complete a daily board.</p></details>
+<details><summary>Can I play with a keyboard?</summary><p>Press Tab to reach the board, then use the arrow keys to move between tiles. Space or Enter selects a tile. Use Tab to reach Undo, Hint and Reset.</p></details>
+<details><summary>What can I share?</summary><p>After solving a board, choose Share result to copy your score or open the share menu on supported devices. Your friends can try the puzzle themselves without seeing the answer. You can also start another practice puzzle while you wait for the next daily challenge.</p></details>
+<p class="funnel-card">For more puzzles on your phone, explore the <a href="/apps/snackpack-brain-games/">SnackPack Brain Games app</a>. Domino Pairs is a browser exclusive.</p>
+</section>
+</main>
+<footer class="foot"><a href="../">SnackPack Arcade</a><a href="/privacy/arcade/">Privacy</a></footer>
+<script defer src="/cloudflareinsights.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body>
+</html>
