@@ -43,15 +43,15 @@
   {
     "slug": "snack-haul",
     "caption": "Cargo truck driving",
-    "searchDescription": "Race over hills, deliver fragile cargo and upgrade seven trucks in this funny physics driving game. Play offline with no ads or subscriptions.",
+    "searchDescription": "Can you deliver 40 eggs intact? Drive over hills, race your ghost and upgrade seven trucks in Snack Haul. Play offline without ads on iPhone, iPad and Android.",
     "name": "Snack Haul",
     "category": "Games",
     "play": "snackhaul",
     "apple": "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643",
     "image": "assets/airborne.jpg",
-    "pitch": "Can you drive a wobbling cake over a hill in one piece?",
-    "free": "Drive Bakery Hills and the first two Dairy Dunes roads. Earn Hop-Tart Bunny with eight Bakery Hills stars.",
-    "extra": "Explore all six regions, deliver cheese for Brie and add the Roo Ute to your garage."
+    "pitch": "Can you haul 40 eggs over the hills without cracking one?",
+    "free": "Drive Bakery Hills, 11 side roads and the first two Dairy Dunes roads. Earn six Bakery Hills stars to unlock Forty Eggs.",
+    "extra": "Open 45 more roads and collect five more trucks, including the Roo Ute."
   },
   {
     "slug": "good-luck-parking",
