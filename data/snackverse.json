@@ -1042,6 +1042,61 @@
       ],
       "bio": "Follow the feathered cap at the head of the parade. The Major has led everyone down the wrong street twice.",
       "kind": "human"
+    },
+    {
+      "id": "elias-hale",
+      "name": "Elias Hale",
+      "role": "Groundskeeper & landscaper",
+      "place": "willowbank-farm",
+      "appearances": [
+        "sprout-graft"
+      ],
+      "bio": "A silver beard, a green cap and a folding ruler. Elias measures the patches of shade between the stones on the path to Reed Pond. His plans always leave room for a picnic blanket.",
+      "kind": "human"
+    },
+    {
+      "id": "sana-vale",
+      "name": "Sana Vale",
+      "role": "Head gardener",
+      "place": "willowbank-farm",
+      "appearances": [
+        "sprout-graft"
+      ],
+      "bio": "In her spotted red scarf, Sana plants a low canopy for the snails beside Reed Pond. She shares a pear with Tomás and saves the pips.",
+      "kind": "human"
+    },
+    {
+      "id": "dr-linh-tran",
+      "name": "Dr Linh Tran",
+      "role": "Field botanist",
+      "place": "garden-world",
+      "appearances": [
+        "sprout-graft"
+      ],
+      "bio": "Look for round glasses and the fern stitched on her jacket. Linh brings a flask of tea to the Root Window and compares flowers grown from the same pair of cuttings in different light.",
+      "kind": "human"
+    },
+    {
+      "id": "tomas-rios",
+      "name": "Tomás Ríos",
+      "role": "Orchard farmer",
+      "place": "willowbank-farm",
+      "appearances": [
+        "sprout-graft"
+      ],
+      "bio": "Tomás wears a straw hat with a turquoise band. He takes pears and tiny bouquets to market, leaving one basket of bells to brush his hat by the packing shed.",
+      "kind": "human"
+    },
+    {
+      "id": "edie-moss",
+      "name": "Edie Moss",
+      "role": "Garden apprentice",
+      "place": "garden-world",
+      "appearances": [
+        "sprout-graft"
+      ],
+      "bio": "A pencil peeks out of Edie’s yellow beret. She labels cuttings and carries letters between the glasshouse and the farm. A trail of cake crumbs leads back to her workbench.",
+      "kind": "human"
     }
   ],
   "otherCharacters": [
@@ -2085,7 +2140,8 @@
       "role": "Root Window illustrator",
       "place": "garden-world",
       "appearances": [
-        "snackpack-13-garden-world"
+        "snackpack-13-garden-world",
+        "sprout-graft"
       ],
       "bio": "A brown vole in a teal waistcoat with a pale parsnip pin. Penny carries a brass magnifying glass. When the wind blows the labels off her drawings, she asks visitors to look for tiny roots and buds.",
       "kind": "animal"
@@ -2433,6 +2489,17 @@
       "bio": "An ice crown and a bright pink scarf over blue fur. Rime can grab two cups of cocoa in the blink of an eye. Aim for the gap between the two marks on the ice.",
       "kind": "fantasy",
       "villain": true
+    },
+    {
+      "id": "elowen",
+      "name": "Elowen",
+      "role": "Glasshouse keeper",
+      "place": "garden-world",
+      "appearances": [
+        "sprout-graft"
+      ],
+      "bio": "A russet fox with cream cheeks and a blue flowered scarf. Elowen keeps the keys to the Sunroom tucked in its folds. She saves the first slice of honey cake for the gardener who helps her reopen the doors.",
+      "kind": "animal"
     }
   ],
   "places": [
@@ -3101,10 +3168,12 @@
         "Bee Garden",
         "Greenhouse lab",
         "Cherry Blossom Festival",
-        "Fruit Orchard"
+        "Fruit Orchard",
+        "The Sunroom"
       ],
       "appearances": [
-        "snackpack-13-garden-world"
+        "snackpack-13-garden-world",
+        "sprout-graft"
       ],
       "world": "storybook"
     },
@@ -3235,6 +3304,21 @@
       "appearances": [
         "tiptoe-topple"
       ]
+    },
+    {
+      "id": "willowbank-farm",
+      "name": "Willowbank Farm",
+      "description": "Across the footbridge, an apple orchard slopes towards Reed Pond. Tomás packs fruit in the red shed while Sana and Elias plant the path down to the water.",
+      "landmarks": [
+        "Willow Footbridge",
+        "Apple Orchard",
+        "Packing Shed",
+        "Reed Pond"
+      ],
+      "appearances": [
+        "sprout-graft"
+      ],
+      "world": "storybook"
     }
   ],
   "animalAppearances": {
@@ -3599,7 +3683,8 @@
     "tiptoe-topple",
     "useful-rubble",
     "yeti-set-snow",
-    "website-play"
+    "website-play",
+    "sprout-graft"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -3636,7 +3721,8 @@
     "tiptoe-topple": "Tiptoe Topple",
     "website-play": "Game Night",
     "useful-rubble": "Useful Rubble",
-    "yeti-set-snow": "Yeti Set Snow"
+    "yeti-set-snow": "Yeti Set Snow",
+    "sprout-graft": "Sprout & Graft"
   },
   "parkingTour": [
     {
@@ -3883,6 +3969,19 @@
       "text": "Explore 20,000 winnable deals across Spider and Pyramid, including 15,000 in Pro modes. Ask for a hint or replay a deal from the start. In Chess Explorer, practise key moves in 29 Pro lessons.",
       "topics": [
         "Chess Explorer"
+      ]
+    },
+    "sprout-graft": {
+      "title": "A new window in Garden World",
+      "text": "After the storm, Elowen needs fifteen gifts to reopen the Sunroom. Match two cuttings to the light in a letter and press the flower in your journal. Find Penny at the Root Window or follow the orchard path to Willowbank Farm. Each gift plants a flower on a place page. Tap it to read the postcard again.",
+      "topics": [
+        "Cozy Conservatory",
+        "Gold leaves",
+        "Grafting",
+        "Sunroom",
+        "Willowbank Farm",
+        "Root Window",
+        "Reed Pond"
       ]
     }
   }
