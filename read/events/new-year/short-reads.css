@@ -1,0 +1,9 @@
+#short-reads {background:#f3f1ff;scroll-margin-top:5rem}
+#short-reads details {max-width:48rem;margin:1rem auto;background:white;color:#282550;border-radius:1rem;border:1px solid #ccc9e6}
+#short-reads summary {padding:1rem 1.3rem;cursor:pointer;font-weight:800;font-size:1.2rem}
+#short-reads summary:hover {color:#6238aa}
+#short-reads summary:focus-visible {outline:3px solid #653daf;border-radius:1rem}
+#short-reads details p {max-width:38em;margin:0 auto 1em;padding:0 1.2rem;font:1.16rem/1.65 Georgia,serif;color:inherit}
+#short-reads details .cue {font:600 1rem/1.5 system-ui;color:#58458c}
+#short-reads details[open] {padding-bottom:.75rem}
+@media print {#short-reads details:not([open]) {display:none} #short-reads details {break-before:page}}

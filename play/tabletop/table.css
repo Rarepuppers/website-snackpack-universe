@@ -133,7 +133,9 @@ body[data-parlor]{background:var(--table-room);background-attachment:fixed;color
 [data-edition=royal-game-of-ur] .ur-area{max-width:clamp(275px,calc(74svh - 260px),380px)}
 [data-edition=tock] .tk-board{max-width:clamp(300px,calc(100svh - 450px),460px)}
 /* Arcade games keep their native options, scorecards and full-screen controls. */
-[data-edition]:has(.game-stage) main>section:has(.game-stage){background:var(--table-room);padding-block:10px;border-block:2px solid #603d2166}
+/* A chosen Game settings background takes precedence over the default room. */
+html:not([data-page]) [data-edition]:has(.game-stage) main>section:has(.game-stage){background:var(--table-room)}
+[data-edition]:has(.game-stage) main>section:has(.game-stage){padding-block:10px;border-block:2px solid #603d2166}
 [data-edition] .game-stage.big-board{border-radius:18px;box-shadow:0 6px 18px #1c120d42;border:1px solid #c39659}
 [data-edition] .game-stage+.table-prefs{justify-content:center;margin:14px 0 4px}
 [data-edition] :is(.ck-board,.rv-board,.ch-board,.sl-board-wrap,.bg-board){box-shadow:0 0 0 2px #926035,0 3px 0 3px #432311,0 8px 14px #2a110844}

@@ -1,3 +1,4 @@
+import {withBreadcrumbs} from './lib/breadcrumbs.mjs'
 import fs from 'node:fs'
 import {additions} from './phase-five.mjs'
 const games=[
@@ -28,7 +29,7 @@ for(const [id,name,goal,rules,tip,source,assessment,example] of games){
     ['What can I share?', 'After solving a board, choose Share result to copy your score or open the share menu on supported devices. Your friends can try the puzzle themselves without seeing the answer. You can also start another practice puzzle while you wait for the next daily challenge.']
   ]
   const schema={'@context':'https://schema.org','@type':'FAQPage',mainEntity:faq.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
-  fs.writeFileSync('play/'+id+'/index.html' ,`<!doctype html>
+  fs.writeFileSync('play/'+id+'/index.html',withBreadcrumbs(`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -93,7 +94,7 @@ ${faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').jo
         data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
 </body>
 </html>
-`)
+`,'play/'+id+'/index.html'))
   fs.writeFileSync('play/'+id+'/SCORECARD.md',`# ${name}
 
 - Format reference · [Related puzzle](${source}). ${assessment} Descriptive name with SnackPack branding. Original art and puzzle data.

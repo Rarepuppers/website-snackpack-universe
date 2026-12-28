@@ -348,6 +348,8 @@ function kitMesh(kit, shadows, glowing = false) {
 // A quality rebuild must bring back the same shift, even if it adds a worker.
 const crowdIds = "abcdef";
 const shifts = new WeakMap();
+const GUIDE_STEP_X = 1.65, GUIDE_STEP_Z = 0.9;
+
 function crowdShift(game, customer) {
   if (!shifts.has(game)) {
     // Keep each shop's greeter, including Mabel on Duncan's Forty Eggs route.
@@ -2225,7 +2227,9 @@ export class World3D {
       const x = doorway.x - (guide ? .35 : near ? 3.65 : .55);
       const z = doorway.z + (guide ? 1.52 : near ? 3.4 : -4.15);
       const ground = guide || near ? SH.heightAt(game.terrain, x) : this.surface(x, z);
-      figure.position.set(x, ground, z);
+      // Without the walk, pose the greeter clear of the Gas pedal from the start.
+      const still = guide && this.reduceMotion;
+      figure.position.set(still ? x - GUIDE_STEP_X : x, ground, still ? z + GUIDE_STEP_Z : z);
       this.scene.add(figure);
       this.crowd.push({ figure, arms: ["arm_l", "arm_r"].map((name) => figure.getObjectByName(name)),
         x, z, ground, guide, phase: i * 1.71 });
@@ -3085,7 +3089,7 @@ export class World3D {
         const { figure, arms, x, z, ground, phase, guide } = person;
         if (this.reduceMotion) continue;
         const walk = guide ? sat((d.open - 0.8) / 0.2) : 0;
-        figure.position.set(x - walk * 1.65, ground + 0.017 * walk * Math.abs(Math.sin(this.time * 12)), z + walk * 0.9);
+        figure.position.set(x - walk * GUIDE_STEP_X, ground + 0.017 * walk * Math.abs(Math.sin(this.time * 12)), z + walk * GUIDE_STEP_Z);
         arms.forEach((arm, i) => {
           if (arm) arm.rotation.z = (i ? 1 : -1) * (0.35 + 0.62 * (0.5 + 0.5 * Math.sin(this.time * 4 + phase)));
         });

@@ -15,11 +15,8 @@ require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/
 const expansions=source.arcadeGames.filter(g=>g.expansion)
 for(const game of [...ports,...expansions,...web]){
   const file=path.join(root,'play/brain-games',game.id,'index.html')
-  // Table styling follows the breadcrumb block in the published pages.
-  const table=require('./tabletop.cjs').assets(game.id)
-  const sourcePage=page(game,readText(path.join(root,'tests/arcade/return-link.js')),web)
-  const html=withBreadcrumbs(sourcePage.replace(table,''), 'play/brain-games/'+game.id+'/index.html')
-    .replace('</head>',table+'</head>')
+  const html=withBreadcrumbs(page(game,readText(path.join(root,'tests/arcade/return-link.js')),web),
+    'play/brain-games/'+game.id+'/index.html')
   if(check){
     if(readText(file)!==html)throw Error('Stale '+game.id)
   }else{

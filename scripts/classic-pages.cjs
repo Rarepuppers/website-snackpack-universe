@@ -89,7 +89,8 @@ function page(p,html,withBreadcrumbs){
     .replace(/<\/html>\s*$/,'</body></html>\n')
   html=html.replace(/<\/main>/,()=>about(p)+'</main>')
     .replace('</head>','<link rel="stylesheet" href="../arcade/about.css">\n</head>')
-  return withBreadcrumbs(html,`play/brain-games/${p.slug}/index.html`).replace("</head>",require("./tabletop.cjs").assets(p.slug)+"</head>")
+  html=html.replace("</head>",require("./tabletop.cjs").assets(p.slug)+"</head>")
+  return withBreadcrumbs(html,`play/brain-games/${p.slug}/index.html`)
 }
 // Shared by every page with tips under the game.
 function about(p){

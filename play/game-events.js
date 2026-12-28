@@ -42,7 +42,7 @@
 
   var nav = window.navigator || {};
   try { if (localStorage.getItem("sp.analytics.off") === "1") return; } catch (_) {}
-  var optedOut = nav.globalPrivacyControl === true || nav.doNotTrack === "1" || window.doNotTrack === "1";
+  var optedOut = nav.globalPrivacyControl === true || [nav.doNotTrack, window.doNotTrack].some(function (value) { return value === "1" || value === "yes"; });
   var automated = nav.webdriver === true || /HeadlessChrome|ChromeHeadless|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
   if (optedOut || (automated && !debug)) return;
 
@@ -158,12 +158,21 @@
     if (window.IntersectionObserver) {
       var views = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
-          if (entry.intersectionRatio < 0.5) return;
+          if (document.hidden || !entry.isIntersecting || entry.intersectionRatio < 0.5 || !entry.target.isConnected) return;
           record(entry.target.matches(".sp-suggestion") ? "offer-shown" : "tip-footer-view");
           views.unobserve(entry.target);
         });
       }, {threshold: 0.5});
-      document.querySelectorAll(".foot-support a, .sp-suggestion").forEach(function (node) { views.observe(node); });
+      // No threshold crossing is guaranteed when a background tab becomes visible.
+      function watchPlacements() {
+        views.disconnect();
+        if (document.hidden) return;
+        document.querySelectorAll(".foot-support a, .sp-suggestion").forEach(function (node) {
+          if (!seen.has(node.matches(".sp-suggestion") ? "offer-shown" : "tip-footer-view")) views.observe(node);
+        });
+      }
+      watchPlacements();
+      document.addEventListener("visibilitychange", watchPlacements);
     }
     function placementTap(event) {
       if (event.type === "auxclick" && event.button !== 1) return;
@@ -283,10 +292,10 @@
   var started = false;
   var visibleMs = 0, visibleSince = 0, timeSent = false;
   function onInput(event) {
-    if (started || event.target?.closest?.(".arcade-feedback")) return;
+    if (started || document.hidden || event.target?.closest?.(".arcade-feedback, .sp-suggestion, .brain-offer, .foot-support, .sp-tip-line")) return;
     var target = event.target;
     if (event.type === "keydown") {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.key === "Tab") return;
+      if (event.ctrlKey || event.metaKey || event.altKey || /^(Tab|Control|Meta|Shift|Alt|AltGraph|CapsLock|NumLock|ScrollLock|PageUp|PageDown|F[0-9]{1,2})$/.test(event.key)) return;
       if (target && target.closest && target.closest("input, textarea, select, summary, a, nav, .site-header")) return;
     } else if (!target || !target.closest || !target.closest(".game-stage") || target.closest("a")) {
       return;
@@ -313,7 +322,8 @@
     if (!started || timeSent) return;
     if (visibleSince) { visibleMs += Date.now() - visibleSince; visibleSince = 0; }
     timeSent = true;
-    count("time-" + bucket(visibleMs));
+    var action = "time-" + bucket(visibleMs);
+    send(game + "/" + action, game + " " + action, true);
   }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) onHide();
@@ -440,8 +450,8 @@
         place = i < 1 || i > 12 ? "13-plus" : i <= 5 ? "1-5" : "6-12";
       }
       if (tile.closest(".game-grid")) send(slug + "/grid-open", slug + " grid open", true);
-      send("hub/" + slug, "hub " + slug);
-      send("hub-position/" + place, "hub position " + place);
+      send("hub/" + slug, "hub " + slug, true);
+      send("hub-position/" + place, "hub position " + place, true);
     }, true);
   }
 })();
