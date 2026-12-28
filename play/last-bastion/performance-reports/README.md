@@ -1,5 +1,7 @@
 # Last Bastion performance reports
 
+See the [October resolution preflight](../archive/2026-10-03-resolution-preflight.md) and [Night Ferry balance evidence](../archive/NIGHT-FERRY-QA.md).
+
 Run the advisory browser measurement from `play/last-bastion/dev`:
 
 ```powershell

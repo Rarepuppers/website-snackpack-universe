@@ -470,6 +470,17 @@ export class PrototypeScene extends Phaser.Scene {
       const r=readFleet(this.saveStore).run!;
       const label=document.createElement("div");
       label.textContent=r.mode+" · "+(r.turn+1)+" / "+this.expeditionContext.encounter.exodus.title;
+      if(r.mode==="Night Ferry"){
+        const tips: Record<string,string> = {
+          Escort:"Circle the ferry and clear nearby enemies",
+          Defence:"Destroy all three channel terminals",
+          Salvage:"Collect the marked cargo",
+          Champion:"Hunt the marked champion",
+          Boss:"Save a dash for the guardian’s attack",
+          Horde:"Stay mobile until time runs out",
+        };
+        label.textContent="Night Ferry · "+(r.turn+1)+"/5 · "+(tips[r.fight!] ?? "Clear the patrol for repairs");
+      }
       label.style.cssText="position:fixed;top:12%;left:50%;transform:translateX(-50%);padding:6px 14px;background:#051220d9;color:#ffe49d;font:bold 14px system-ui;pointer-events:none";
       document.body.append(label);
       this.time.delayedCall(4400,()=>label.remove());

@@ -399,3 +399,46 @@
     margin: 0.8em 0;
   }
 }
+
+.ex-bridge[data-livery="Dawn"] {
+  --stripe: #ffad91;
+}
+.ex-bridge .manifest {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  max-width: 860px;
+}
+.ex-bridge .manifest span {
+  padding: .75em;
+  background: #0c2337ee;
+  color: #b7cadb;
+  border-top: 3px solid currentColor;
+}
+.ex-bridge .manifest .now { color: #ffd68a; background: #382b1dee; }
+.ex-bridge .manifest .aboard, .ex-bridge .payout { color: #8cf4d9; }
+.ex-bridge .manifest .refit { color: #c6afff; }
+.ex-bridge .shuttle {
+  float: right;
+  display: block;
+  width: 38px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(0 0,25% 0,25% 19%,62% 19%,62% 31%,78% 31%,78% 44%,100% 44%,100% 69%,75% 69%,75% 81%,38% 81%,38% 100%,6% 100%,6% 75%,16% 75%,16% 38%,0 38%);
+}
+.ex-bridge .manifest .ahead i { opacity: .35; }
+.ex-bridge .manifest .now i { animation: departing 2s ease-in-out infinite alternate; }
+@keyframes departing { to { transform: translateX(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ex-bridge .manifest .now i { animation: none; }
+}
+@media (max-width: 790px) {
+  .ex-bridge .manifest { grid-template-columns: 1fr 1fr; }
+}
+@media (max-height: 760px) {
+  .ex-bridge.ferry .top { padding-block: .65em; }
+  .ex-bridge.ferry .station h1 { font-size: 2.35em; }
+  .ex-bridge.ferry .station p { margin-block: .4em; }
+  .ex-bridge.ferry .station h2 { margin-top: .55em; }
+  .ex-bridge.ferry .station button { padding-block: .65em; }
+}

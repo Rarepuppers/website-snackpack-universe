@@ -1,5 +1,17 @@
 # Last Bastion · Release notes
 
+## 3.0.0 · Night Ferry · Web
+
+Press **X** on the main menu for Fleet Ops. Choose **Night Ferry** for a five-fight evacuation. Your existing operation takes priority if one is underway.
+
+- Four crews are calling. Answer a call for ten passengers or take a refit to recover up to three health and tune your lead weapon. Trade samples for field medicine between fights.
+- Protect the ferry, destroy three terminals, collect six cargo markers and hunt a champion. A wave clear alone cannot rescue a crew. Watch the manifest to see who made it aboard.
+- Get three crews past a guardian to hear a transmission. Collect all three in the Archive. Save all four crews on one crossing to unlock Dawn colours in Command HQ.
+- After a win, choose your next crossing or retry the same seed. On a loss, look for advice about the fight that stopped you.
+- Long Drop stays at twenty waves after changing Custom settings. Fleet Ops and Hangar now have separate buttons with room between them.
+
+The game remains free and ad-free. Keyboard and mouse or a controller required.
+
 ## Aftermath · 19 December 2026
 
 [Open the command deck](https://www.snackpackuniverse.com/play/last-bastion/?exodus=1) or press X on the home screen. Existing Exodus runs keep their rules. Start a new Campaign for the following changes.

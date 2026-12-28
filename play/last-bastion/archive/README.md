@@ -6,6 +6,9 @@ Unlinked relative paths quoted inside these older documents were written from th
 
 ## December releases
 
+- [Night Ferry 3.0 audit and implementation plan](previous-plans/NIGHT-FERRY.md) and [verification record](NIGHT-FERRY-QA.md)
+- [Aftermath campaign and balance trials](previous-plans/AFTERMATH.md)
+
 - [Exodus campaign, release checks and reproduction](previous-plans/EXODUS.md)
 - [Reforged production and rendering checks](previous-plans/REFORGED.md)
 - [Ascendancy designs, balance evidence and previous checklist](previous-plans/ASCENDANCY.md)
@@ -16,6 +19,8 @@ Unlinked relative paths quoted inside these older documents were written from th
 - [Frontier and earlier playtest evidence](previous-plans/FRONTIER-2026-12-18.md)
 
 ## Archived before the December playtest
+
+- [October resolution preflight](2026-10-03-resolution-preflight.md)
 
 - [ACCEPTANCE-WORKSHEET-2026-10-17.md](previous-plans/ACCEPTANCE-WORKSHEET-2026-10-17.md)
 - [ASSET-IMPROVEMENT-PLAN-2026-10-16.md](previous-plans/ASSET-IMPROVEMENT-PLAN-2026-10-16.md)

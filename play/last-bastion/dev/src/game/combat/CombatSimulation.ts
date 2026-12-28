@@ -2151,7 +2151,7 @@ export class CombatSimulation {
     const signature = this.hero.id === "medic" || this.hero.id === "tactician";
     if (signature) this.preferredDraft = options.startingBuild?.preferredDraft ?? options.armoryChoice;
     const support=options.expeditionEncounter?.exodus;
-    const starterSupport=support&&support.threat===0&&support.wave===1&&!support.kit
+    const starterSupport=support&&(support.threat===0||support.ferrySupport)&&support.wave===1&&!support.kit
       &&["medic","scout","tactician"].includes(this.hero.id);
     const initialLoadout = carriedWeaponIds && carriedWeaponIds.length > 0
       ? createWeaponLoadout(carriedWeaponIds)
@@ -10324,6 +10324,8 @@ export class CombatSimulation {
       return;
     }
     if (this.expeditionEncounter !== null && this.status === "combat") {
+      // Night Ferry rescues are decided by the objective, even after all reinforcements die.
+      if (this.expeditionEncounter.exodus?.requireObjective) return;
       const timedComplete = this.waveEndsOnTimer
         && this.waveDurationSeconds !== null
         && this.waveElapsedSeconds >= this.waveDurationSeconds;
@@ -10626,8 +10628,8 @@ export class CombatSimulation {
       }
       this.waveLiveCap = wave.liveCap;
       this.waveThreatBudget = wave.threatBudget;
-      this.waveDurationSeconds = wave.durationSeconds;
-      this.waveEndsOnTimer = wave.timerEndsWave;
+      this.waveDurationSeconds = encounter.exodus?.requireObjective ? null : wave.durationSeconds;
+      this.waveEndsOnTimer = !encounter.exodus?.requireObjective && wave.timerEndsWave;
       // Expedition combat now drops one powerup per wave too (previously none).
       this.spawnPowerup(this.powerupForWave(index));
       return;
@@ -11239,6 +11241,10 @@ function furnishArena(base: ArenaDefinition, options: CombatSimulationOptions): 
   const keepClear = [
     { x: widthMetres / 2, y: heightMetres / 2, radiusMetres: SPAWN_CLEARANCE_METRES },
   ];
+  // Keep the six cargo markers, three terminals and paths between them walkable.
+  const encounter = options.expeditionEncounter;
+  if (encounter?.exodus?.requireObjective && encounter.objectiveMode !== "escort")
+    keepClear[0]!.radiusMetres = 9;
   if (base.fence) {
     keepClear.push(
       { x: base.fence.switchPosition.x, y: base.fence.switchPosition.y, radiusMetres: 2 },

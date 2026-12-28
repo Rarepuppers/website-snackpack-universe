@@ -83,14 +83,14 @@ export function dispatch(sector: number, seed: number) {
 }
 export const missions = {
   Combat: "Clear the approach. Recover supplies and XP.",
-  Horde: "Survive the timer. Earn 45 bonus scrap.",
+  Horde: "Survive the timer. Earn 45 scrap.",
   Champion: "Hunt a named elite for a relic and 3 research.",
   Boss: "Defeat the sector guardian. Earn a core and tune the lead weapon.",
   Elite: "Break the patrol. Recover a relic.",
   "Mini-boss": "Kill the heavy contact for a relic.",
   Escort: "Protect the transport for 10 evacuees.",
   Rescue: "Escort survivors. Bring 10 aboard.",
-  Defence: "Deny the channel. Restore a defence battery.",
-  Liberation: "Clear the works for a specialist shop and a battery.",
-  Salvage: "Collect the cargo for a sample and 55 bonus scrap.",
+  Defence: "Destroy all three channel terminals. Restore a defence battery.",
+  Liberation: "Clear the works for a defence battery.",
+  Salvage: "Collect the cargo for a sample and 55 scrap.",
 };

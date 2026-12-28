@@ -62,10 +62,14 @@ function fight(heroId, seed, extra = {}) {
     const { x, y } = s.playerPosition;
     const dist = (e) => Math.hypot(e.position.x - x, e.position.y - y);
     const priority =
-      process.env.LB_MIX &&
+      (process.env.LB_MIX || process.env.LB_FERRY) &&
       i > 600 &&
       s.enemies.find((unit) => unit.rank === "mini-boss" || unit.rank === "boss");
-    const e = priority || [...s.enemies].sort((a, b) => dist(a) - dist(b))[0];
+    const terminal =
+      process.env.LB_FERRY &&
+      s.denyObjective?.status === "active" &&
+      s.enemies.filter((enemy) => enemy.type === "storm-node").sort((a, b) => dist(a) - dist(b))[0];
+    const e = terminal || priority || [...s.enemies].sort((a, b) => dist(a) - dist(b))[0];
     const target = [...s.eliteRewards, ...s.pickups, ...s.powerups].sort((a, b) => dist(a) - dist(b))[0];
     const aim = e ? norm(e.position.x - x, e.position.y - y) : { x: 1, y: 0 };
     const phase = i * 0.04;
@@ -82,6 +86,11 @@ function fight(heroId, seed, extra = {}) {
     if (s.enemies.length && s.waveNumber < 10 && ++noKills > 300) {
       move = norm(sim.widthMetres / 2 - x, sim.heightMetres / 2 - y);
       if (noKills >= 350) noKills = 0;
+    }
+    if (terminal && dist(terminal) > 2.5) move = aim;
+    if (process.env.LB_FERRY && s.collectObjective?.status === "active") {
+      const cargo = s.collectObjective.pickups.find((item) => !item.collected)?.position;
+      if (cargo) move = norm(cargo.x - x, cargo.y - y);
     }
     s = sim.step(
       {
@@ -132,7 +141,13 @@ try {
     const offset = Number(process.env.LB_OFFSET ?? 0);
     for (let seed = 1 + offset; seed <= offset + Number(process.argv[2] ?? 4); seed++) {
       const fleet = empty();
-      let r = (fleet.run = start(seed, pilot, Number(process.env.LB_LEVEL ?? 0)));
+      const ferry = process.env.LB_FERRY;
+      let r = (fleet.run = start(
+        seed,
+        pilot,
+        Number(process.env.LB_LEVEL ?? 0),
+        ferry ? "Night Ferry" : "Campaign",
+      ));
       const mixed = !!process.env.LB_MIX;
       if (mixed && seed % 4 >= 2) {
         r.flags.push("clinic", "engineer", "gunner", "signals", "biologist", "quartermaster");
@@ -149,9 +164,10 @@ try {
           if (r.turn === 12 && !r.priority) directive(r, "Rescue");
           if (r.pending) signal(r)?.options[0][2]();
         }
-        if (!r.step) chooseEvent(r, r.sector % 2);
+        if (!ferry && !r.step) chooseEvent(r, r.sector % 2);
         signal(r)?.options.at(-1)[2]();
         r.fight = ["Horde", "Champion", "Boss"][r.step - 1];
+        if (ferry) r.fight = routes(r).at(ferry === "rescue" ? 0 : -1);
         if (mixed && seed % 2) r.fight = routes(r).at(-1);
         if (mixed && r.build && ((seed + r.turn) % 6) % 3 === 2 && r.build.scrap >= 50) {
           r.build.scrap -= 50;
@@ -176,6 +192,17 @@ try {
         }
         if (trial) {
           const m = s.runMetrics;
+          if (
+            ferry &&
+            s.status === "victory" &&
+            [s.collectObjective, s.denyObjective, s.escortObjective].some((o) => o && o.status !== "complete")
+          )
+            throw Error("Unfinished objective counted as victory");
+          if (ferry && s.status === "defeat") {
+            report.causes ??= {};
+            const cause = m.defeatCause ?? "unknown";
+            report.causes[cause] = (report.causes[cause] ?? 0) + 1;
+          }
           for (const k of ["ticks", "shield", "crowded"]) report[k] += combat[k];
           for (const [dst, src] of [
             ["weapons", m.damageByWeapon],
@@ -197,7 +224,7 @@ try {
         resolve(fleet, s.status === "victory", capture(s), s.playerMaxHealth);
       }
       cleared.push(r.turn);
-      if (r.turn === 24) {
+      if (r.turn === (ferry ? 5 : 24)) {
         report.wins++;
         report.groups[group] = (report.groups[group] ?? 0) + 1;
       }

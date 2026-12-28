@@ -13,11 +13,11 @@
  * couple of shared scripts. So we precache the shell and let each game page
  * cache itself the first time it's visited.
  */
-const CACHE = "snackpack-arcade-v118";
+const CACHE = "snackpack-arcade-v119";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
-const LAST_BASTION_RELEASE = "2026-12-19-aftermath-1";
+const LAST_BASTION_RELEASE = "3.0.0-night-ferry-2";
 const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 
 // Stable public filenames make a partial cache refresh unsafe: a new scene can

@@ -1,0 +1,271 @@
+{
+  "recruitRescue": [
+    {
+      "pilot": "marine",
+      "wins": 34,
+      "lost": {
+        "0-Boss": 3,
+        "3-Champion": 5,
+        "1-Boss": 7,
+        "0-Escort": 1
+      },
+      "causes": {
+        "Caught in an explosion": 5,
+        "Overrun by enemy contact": 6,
+        "Felled by an enemy attack": 3,
+        "Consumed by an arena hazard": 1,
+        "Escort drone destroyed": 1
+      },
+      "bosses": 34,
+      "kills": 2207,
+      "ticks": 85982
+    },
+    {
+      "pilot": "medic",
+      "wins": 40,
+      "lost": {
+        "0-Escort": 8,
+        "1-Defence": 2
+      },
+      "causes": {
+        "Escort drone destroyed": 5,
+        "Overrun by enemy contact": 5
+      },
+      "bosses": 40,
+      "kills": 2275,
+      "ticks": 104920
+    },
+    {
+      "pilot": "scout",
+      "wins": 42,
+      "lost": {
+        "1-Boss": 2,
+        "0-Escort": 4,
+        "3-Champion": 2
+      },
+      "causes": {
+        "Felled by an enemy attack": 2,
+        "Overrun by enemy contact": 4,
+        "Escort drone destroyed": 1,
+        "Caught in an explosion": 1
+      },
+      "bosses": 42,
+      "kills": 1964,
+      "ticks": 80325
+    },
+    {
+      "pilot": "assault",
+      "wins": 46,
+      "lost": {
+        "3-Champion": 1,
+        "1-Boss": 1,
+        "0-Escort": 1,
+        "0-Boss": 1
+      },
+      "causes": {
+        "Overrun by enemy contact": 1,
+        "Caught in an explosion": 2,
+        "Escort drone destroyed": 1
+      },
+      "bosses": 46,
+      "kills": 2171,
+      "ticks": 57831
+    },
+    {
+      "pilot": "tactician",
+      "wins": 31,
+      "lost": {
+        "1-Boss": 10,
+        "0-Escort": 5,
+        "3-Champion": 4
+      },
+      "causes": {
+        "Felled by an enemy attack": 5,
+        "Overrun by enemy contact": 7,
+        "Escort drone destroyed": 1,
+        "Caught in an explosion": 6
+      },
+      "bosses": 31,
+      "kills": 2118,
+      "ticks": 99304
+    }
+  ],
+  "recruitRefit": [
+    {
+      "pilot": "marine",
+      "wins": 34,
+      "lost": {
+        "3-Combat": 4,
+        "1-Boss": 1,
+        "2-Horde": 5,
+        "3-Mini-boss": 5,
+        "0-Boss": 1
+      },
+      "causes": {
+        "Caught in an explosion": 6,
+        "Overrun by enemy contact": 4,
+        "Felled by an enemy attack": 5,
+        "Consumed by an arena hazard": 1
+      },
+      "bosses": 34,
+      "kills": 3836,
+      "ticks": 77495
+    },
+    {
+      "pilot": "medic",
+      "wins": 47,
+      "lost": {
+        "3-Mini-boss": 3
+      },
+      "causes": {
+        "Consumed by an arena hazard": 2,
+        "Overrun by enemy contact": 1
+      },
+      "bosses": 47,
+      "kills": 3988,
+      "ticks": 109617
+    },
+    {
+      "pilot": "scout",
+      "wins": 38,
+      "lost": {
+        "3-Combat": 4,
+        "3-Mini-boss": 5,
+        "2-Horde": 2,
+        "1-Boss": 1
+      },
+      "causes": {
+        "Caught in an explosion": 8,
+        "Overrun by enemy contact": 2,
+        "Felled by an enemy attack": 1,
+        "Struck by an enemy projectile": 1
+      },
+      "bosses": 38,
+      "kills": 3635,
+      "ticks": 75335
+    },
+    {
+      "pilot": "assault",
+      "wins": 39,
+      "lost": {
+        "3-Combat": 4,
+        "2-Horde": 6,
+        "3-Mini-boss": 1
+      },
+      "causes": {
+        "Caught in an explosion": 4,
+        "Felled by an enemy attack": 3,
+        "Struck by an enemy projectile": 2,
+        "Consumed by an arena hazard": 1,
+        "Overrun by enemy contact": 1
+      },
+      "bosses": 39,
+      "kills": 3689,
+      "ticks": 61293
+    },
+    {
+      "pilot": "tactician",
+      "wins": 43,
+      "lost": {
+        "2-Horde": 4,
+        "3-Mini-boss": 3
+      },
+      "causes": {
+        "Overrun by enemy contact": 4,
+        "Struck by an enemy projectile": 3
+      },
+      "bosses": 43,
+      "kills": 3773,
+      "ticks": 91700
+    }
+  ],
+  "veteranRescue": [
+    {
+      "pilot": "marine",
+      "wins": 9,
+      "lost": {
+        "3-Champion": 3,
+        "0-Boss": 3,
+        "0-Escort": 2,
+        "1-Boss": 3
+      },
+      "causes": {
+        "Overrun by enemy contact": 4,
+        "Felled by an enemy attack": 3,
+        "Struck by an enemy projectile": 2,
+        "Caught in an explosion": 1,
+        "Escort drone destroyed": 1
+      },
+      "bosses": 9,
+      "kills": 835,
+      "ticks": 35368
+    },
+    {
+      "pilot": "medic",
+      "wins": 13,
+      "lost": {
+        "0-Escort": 5,
+        "3-Champion": 1,
+        "1-Defence": 1
+      },
+      "causes": {
+        "Escort drone destroyed": 3,
+        "Overrun by enemy contact": 4
+      },
+      "bosses": 13,
+      "kills": 759,
+      "ticks": 44917
+    },
+    {
+      "pilot": "scout",
+      "wins": 10,
+      "lost": {
+        "0-Escort": 6,
+        "3-Champion": 1,
+        "1-Boss": 3
+      },
+      "causes": {
+        "Consumed by an arena hazard": 1,
+        "Felled by an enemy attack": 3,
+        "Overrun by enemy contact": 4,
+        "Escort drone destroyed": 2
+      },
+      "bosses": 10,
+      "kills": 675,
+      "ticks": 32675
+    },
+    {
+      "pilot": "assault",
+      "wins": 18,
+      "lost": {
+        "0-Escort": 1,
+        "0-Boss": 1
+      },
+      "causes": {
+        "Struck by an enemy projectile": 2
+      },
+      "bosses": 18,
+      "kills": 848,
+      "ticks": 26060
+    },
+    {
+      "pilot": "tactician",
+      "wins": 6,
+      "lost": {
+        "3-Champion": 7,
+        "0-Escort": 5,
+        "1-Boss": 1,
+        "0-Boss": 1
+      },
+      "causes": {
+        "Felled by an enemy attack": 5,
+        "Overrun by enemy contact": 7,
+        "Struck by an enemy projectile": 1,
+        "Caught in an explosion": 1
+      },
+      "bosses": 6,
+      "kills": 641,
+      "ticks": 31283
+    }
+  ]
+}

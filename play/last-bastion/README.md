@@ -1,6 +1,6 @@
 # Last Bastion
 
-[Play Last Bastion](https://www.snackpackuniverse.com/play/last-bastion/) · [Current plan and playtest checklist](CURRENT-PLAN.md) · [Release notes](RELEASE-NOTES.md)
+[3.0 QA record](archive/NIGHT-FERRY-QA.md) · [Play Last Bastion](https://www.snackpackuniverse.com/play/last-bastion/) · [Current plan and playtest checklist](CURRENT-PLAN.md) · [Release notes](RELEASE-NOTES.md)
 
 The browser game lives in the website repository. Keep it on the Arcade origin so local progress and optional SnackPack accounts remain available.
 

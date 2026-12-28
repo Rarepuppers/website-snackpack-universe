@@ -151,7 +151,7 @@ export class SemanticShell {
     } else if (state.screen === "menu") {
       text("heading", "LAST BASTION", 43, 56, 425, 140, "h1").className = "siege-wordmark";
       text("tagline", "HOLD THE LINE", 49, 32, 360, 18).className = "siege-tag";
-      text("mission", "Build your arsenal. Defend the gate. Get the convoy home.", 48, 214, 335, 58).className = "siege-mission";
+      text("mission", "Four crews. Five fights. Board Night Ferry in Fleet Ops.", 48, 214, 335, 58).className = "siege-mission";
       text("shade", "", 0, 268, 960, 272).className = "siege-shade";
       state.menuCards.forEach((card, index) => {
         const el = button(`menu-${card.id}`, "", 46 + (index % 3) * 292, index < 3 ? 295 : 410 + (Math.floor(index / 3) - 1) * 35, 282, index < 3 ? 98 : 31,
@@ -172,10 +172,12 @@ export class SemanticShell {
       }));
       hangar.className = "siege-account";
       if (window.SPAccount) button("account", accountLabel(), 665, 492, 167, 28, openArcade).className = "siege-account";
-      const campaign=button("exodus","X  AFTERMATH ▸",380,492,176,28,()=>{location.href="?exodus=1"});
-      campaign.className="siege-account";
-      campaign.style.color="#ffda85";
-      text("keys", "Arrows   Move     Enter   Select", 46, 504, 320, 24).className = "siege-keys";
+      const campaign = button("exodus", "X  FLEET OPS  /  CAMPAIGN ▸", 274, 488, 248, 36, () => {
+        location.href = "?exodus=1";
+      });
+      campaign.className = "siege-account";
+      Object.assign(campaign.style, { color: "#ffda85", borderColor: "#ffbf59", background: "#302419", font: "bold 13px monospace" });
+      text("keys", "Arrows  Move   Enter  Select", 46, 504, 218, 24).className = "siege-keys";
       button("back", "Back", 844, 492, 68, 28, () => this.actions.intent("back")).className = "siege-back";
     } else if (state.screen === "armory") {
       const entry = ARMORY_NODES[state.armoryIndex]!;

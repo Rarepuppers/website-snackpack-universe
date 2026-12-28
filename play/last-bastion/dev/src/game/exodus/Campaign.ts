@@ -83,6 +83,7 @@ export const champions = [
 ] as const;
 export const modes = [
   "Campaign",
+  "Night Ferry",
   "Long Drop",
   "Boss Rush",
   "Weekly",
@@ -149,6 +150,8 @@ export type Run = {
   launched?: boolean;
 };
 export type Fleet = {
+  ferryBest?: Summary;
+  crossings?: number[];
   starts?: number;
   clears?: number;
   retries?: number;
@@ -199,12 +202,27 @@ export function read(store: LocalSaveStore): Fleet {
   if (fleet.run && !isHeroId(fleet.run.hero)) throw Error("Unknown pilot");
   if (
     fleet.version !== 1 ||
+    (fleet.run?.mode === "Night Ferry" &&
+      (!Number.isInteger(fleet.run.turn) ||
+        fleet.run.turn < 0 ||
+        fleet.run.turn > 4 ||
+        (fleet.run.path?.length ?? 0) !== fleet.run.turn ||
+        (fleet.run.fight && !routes(fleet.run).includes(fleet.run.fight)))) ||
     !Array.isArray(fleet.log) ||
     !Array.isArray(fleet.endings) ||
     (fleet.run && (!regions[fleet.run.sector] || !modes.includes(fleet.run.mode)))
   )
     throw Error("Unknown fleet record");
   fleet.specs ??= {};
+  fleet.stars ??= [];
+  fleet.upgrades ??= [];
+  fleet.favourites ??= [];
+  fleet.memorial ??= [];
+  fleet.starsByHero ??= {};
+  if (fleet.run) {
+    fleet.run.flags ??= [];
+    fleet.run.stats ??= {};
+  }
   return fleet;
 }
 export function start(seed: number, hero: string, level = 0, mode: Mode = "Campaign"): Run {
@@ -308,7 +326,42 @@ export function sortie(r: Run) {
     encodeURIComponent(r.hero)
   );
 }
+// Each berth has one distress call and one opportunity to refit.
+export const berths = [
+  ["Pier Nine", "The last dockhands are pushing a lifeboat through the wreckage.", "Escort", "Salvage"],
+  ["Battery Hill", "Finch can cover the stairwell while the night shift climbs out.", "Defence", "Elite"],
+  ["Ice Station", "Juno hears knocking inside a sealed cargo container.", "Salvage", "Horde"],
+  ["Casting Hall", "A patrol has the furnace crew pinned behind the moulds.", "Champion", "Combat"],
+] as const;
+export function ferryPair(r: Run, turn = r.turn): [Mission, Mission] {
+  const berth = berths[turn]!;
+  return [
+    berth[2],
+    (r.seed >> turn) % 2 ? (["Combat", "Salvage", "Elite", "Mini-boss"] as const)[turn]! : berth[3],
+  ];
+}
+export function ferryCount(r: Pick<Run, "path">) {
+  return berths.filter((b, i) => r.path?.[i] === b[2]).length;
+}
+export const crossings = [
+  [
+    "Harbour lights",
+    "Pier Nine rang the old shift bell. From orbit we could see the lights coming back on, one window at a time.",
+  ],
+  [
+    "The last gun",
+    "Finch turned the last battery away from the sea. The first ship through the gap was a fishing boat towing a hospital raft.",
+  ],
+  [
+    "Open channel",
+    "The ice went quiet. Juno left the channel open anyway. A minute later someone on the far side whistled the all-clear.",
+  ],
+] as const;
+export function ferryGuardian(seed: number) {
+  return seed % crossings.length;
+}
 export function schedule(r: Run, w = r.turn + 1): Mission {
+  if (r.mode === "Night Ferry") return w >= 5 ? "Boss" : ferryPair(r, w - 1)[0];
   if (r.aftermath && r.mode === "Weekly") {
     if (w === 10) return "Boss";
     if (w === 3 || w === 7) return "Champion";
@@ -323,22 +376,28 @@ export function schedule(r: Run, w = r.turn + 1): Mission {
   return "Combat";
 }
 export const lengthOf = (r: Run) =>
-  r.mode === "Endless"
-    ? Infinity
-    : r.mode === "Boss Rush"
-      ? 8
-      : r.mode === "Apex Hunts"
-        ? 3
-        : r.mode === "Weekly"
-          ? 10
-          : r.limit;
+  r.mode === "Night Ferry"
+    ? 5
+    : r.mode === "Endless"
+      ? Infinity
+      : r.mode === "Boss Rush"
+        ? 8
+        : r.mode === "Apex Hunts"
+          ? 3
+          : r.mode === "Weekly"
+            ? 10
+            : r.limit;
 export function champion(r: Run) {
   const i =
-    (r.aftermath && r.mode === "Weekly" ? r.seed + (r.turn === 2 ? 0 : 2) : r.sector + r.branch + r.turn) %
-    champions.length;
+    (r.mode === "Night Ferry"
+      ? r.seed
+      : r.aftermath && r.mode === "Weekly"
+        ? r.seed + (r.turn === 2 ? 0 : 2)
+        : r.sector + r.branch + r.turn) % champions.length;
   return champions[r.aftermath && i === r.lastChampion ? (i + 1) % champions.length : i]!;
 }
 export function routes(r: Run): Mission[] {
+  if (r.mode === "Night Ferry" && r.turn < 4) return ferryPair(r);
   if (!campaign(r)) return [schedule(r)];
   if (r.step === 1 && r.flags.includes("tow")) return ["Escort"];
   if (r.step === 1)
@@ -403,6 +462,10 @@ export function combatContext(r: Run) {
   encounter.bossKind = kind === "boss" ? (sector[3] as BossKind) : null;
   const horde = type === "Horde";
   const weekly = !!r.aftermath && r.mode === "Weekly";
+  const ferry = r.mode === "Night Ferry";
+  const supported = r.mode === "Campaign" || ferry;
+  const ferrySupport = ferry && r.level === 1;
+  const starterSupport = !!r.aftermath && supported && (!r.level || ferrySupport);
   const siege = r.sector === 7 && campaign(r);
   const pressure =
     Number((r.order && r.turn >= 9 && r.turn < 12) || r.flags.includes("outbreak")) +
@@ -416,6 +479,7 @@ export function combatContext(r: Run) {
         wave.kind === "ordinary"
           ? Math.round(
               budget *
+                (ferry && encounter.objectiveMode ? (r.level === 0 ? 0.7 : 0.9) : 1) *
                 (weekly && r.seed % 3 === 0
                   ? 1.2
                   : (horde && r.flags.includes("redirect") ? 0.65 : 1) *
@@ -435,11 +499,13 @@ export function combatContext(r: Run) {
           ? "spines"
           : undefined;
   encounter.exodus = {
+    ferrySupport,
+    requireObjective: ferry && !!encounter.objectiveMode,
     weekly,
     aftermath: r.aftermath,
-    tacticalSupport: !!r.aftermath && r.mode === "Campaign" && !r.level && r.hero === "tactician",
-    scoutShield: !!r.aftermath && r.mode === "Campaign" && r.hero === "scout" && !r.level,
-    opening: !!r.aftermath && r.mode === "Campaign" && horde && r.sector < 2 && !r.level,
+    tacticalSupport: starterSupport && r.hero === "tactician",
+    scoutShield: starterSupport && r.hero === "scout",
+    opening: !!r.aftermath && supported && horde && r.sector < 2 && !r.level,
     wave: r.turn + 1,
     threat: r.level,
     iron: r.mode === "Ironman",
@@ -453,6 +519,7 @@ export function combatContext(r: Run) {
         Math.floor(r.turn / 20) * 0.25 +
         Number(r.flags.includes("nest")) * 0.15 -
         Math.min(4, r.guard) * 0.055) *
+        (ferry && !r.level ? 0.85 : 1) *
         (weekly && r.seed % 3 === 2 && wave.kind !== "ordinary" ? 1.2 : 1) *
         (siege && r.priority === "Fortify" ? 0.8 : 1) *
         (siege && r.priority === "Cure" && boss && r.science >= 3 ? 0.7 : 1) *
@@ -562,6 +629,21 @@ export function finish(f: Fleet, outcome: string, win = false) {
         exits[name] = (exits[name] ?? 0) + 1;
       }
     }
+    if (r.mode === "Night Ferry" && win) {
+      const count = ferryCount(r);
+      const records = (f.crossings ??= []);
+      if (count >= 3 && !records.includes(r.sector)) records.push(r.sector);
+      summary.reason =
+        count +
+        " of 4 crews home. " +
+        (count === 4
+          ? "All hands accounted for. Dawn livery available in Command HQ."
+          : "Take a distress call instead of a refit to bring another crew home.");
+      const best = f.ferryBest;
+      if (!best || count > ferryCount(best) || (count === ferryCount(best) && r.level > best.level))
+        f.ferryBest = summary;
+      if (count === 4 && !(f.awards ??= []).includes("Dawn")) f.awards.push("Dawn");
+    }
     f.previous = f.last;
     f.last = summary;
     if (
@@ -626,7 +708,13 @@ export function resolve(
   if (r.mode === "Endless") f.record = Math.max(f.record, r.turn);
   f.starsByHero[r.hero] = (f.starsByHero[r.hero] ?? 0) + 1;
   const boss = type === "Boss";
-  if (type === "Rescue" || type === "Escort") r.people += 10;
+  if (r.mode === "Night Ferry" && !boss) {
+    if (type === ferryPair(r, r.turn - 1)[0]) r.people += 10;
+    else {
+      build.health = Math.min(max, build.health + 3);
+      if (build.weapons[0]) build.weapons[0].tier = Math.min(5, build.weapons[0].tier + 1);
+    }
+  } else if (type === "Rescue" || type === "Escort") r.people += 10;
   if (type === "Defence" || type === "Liberation") r.guard++;
   if (type === "Salvage") r.science++;
   build.scrap = Math.floor(build.scrap) + (type === "Horde" ? 45 : type === "Salvage" ? 55 : 15);
@@ -675,13 +763,17 @@ export function resolve(
       return;
     }
     r.sector =
-      r.mode === "Boss Rush"
-        ? r.turn
-        : r.mode === "Apex Hunts"
-          ? [3, 6, 7][r.turn]!
-          : r.mode === "Custom"
-            ? r.sector
-            : Math.min(7, Math.floor((r.turn * 8) / Math.min(20, lengthOf(r))));
+      r.mode === "Night Ferry"
+        ? r.turn === 4
+          ? ferryGuardian(r.seed)
+          : r.turn
+        : r.mode === "Boss Rush"
+          ? r.turn
+          : r.mode === "Apex Hunts"
+            ? [3, 6, 7][r.turn]!
+            : r.mode === "Custom"
+              ? r.sector
+              : Math.min(7, Math.floor((r.turn * 8) / Math.min(20, lengthOf(r))));
   }
 }
 export function chooseEvent(r: Run, choice: number) {
@@ -719,6 +811,17 @@ export function stock(r: Run) {
 export function service(r: Run, name: string) {
   const b = r.build!;
   switch (name) {
+    case "Field medicine":
+      if (
+        r.mode !== "Night Ferry" ||
+        r.science < 1 ||
+        b.health >= r.max ||
+        r.flags.includes("stop-" + r.turn)
+      )
+        return;
+      r.science--;
+      b.health = Math.min(r.max, b.health + 4);
+      break;
     case "Medical":
       b.health = r.max;
       break;

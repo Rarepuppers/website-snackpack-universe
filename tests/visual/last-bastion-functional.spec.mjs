@@ -2235,3 +2235,64 @@ test("convoy carries its map version, later wave art and five-lane branches thro
   await page.screenshot({path:testInfo.outputPath("convoy-detail.png")});
   expect(errors).toEqual([]);
 });
+
+test("Night Ferry shows the stakes, resumes a committed rescue and keeps compact layouts usable", async ({page}, info) => {
+  await page.setViewportSize({width:960,height:540});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/play/last-bastion/?exodus=1&operation=ferry");
+  await expect(page.getByRole("combobox",{name:"Operation"})).toHaveValue("Night Ferry");
+  await page.screenshot({path:info.outputPath("deploy.png")});
+  await page.getByRole("button",{name:"Deploy",exact:true}).click();
+  await expect(page.locator(".manifest .now")).toContainText("Pier Nine");
+  await expect(page.locator(".manifest .now i")).toHaveCSS("animation-name","none");
+  await expect(page.locator(".mission")).toHaveCount(2);
+  await expect(page.locator(".mission").first()).toBeFocused();
+  await page.screenshot({path:info.outputPath("compact.png")});
+  await page.setViewportSize({width:1440,height:900});
+  await page.screenshot({path:info.outputPath("desktop.png")});
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/sortie=/);
+  await expect(page.locator("#game-root canvas")).toBeVisible();
+  await page.goto("/play/last-bastion/?exodus=1");
+  await expect(page.getByRole("button",{name:/Resume Escort/})).toBeVisible();
+});
+
+test("Custom settings never shorten Long Drop", async ({page}) => {
+  await page.goto("/play/last-bastion/?exodus=1");
+  const mode = page.getByRole("combobox",{name:"Operation"});
+  await mode.selectOption("Custom");
+  await page.getByRole("combobox",{name:"Waves"}).selectOption("5");
+  await mode.selectOption("Long Drop");
+  await page.getByRole("button",{name:"Deploy",exact:true}).click();
+  await expect(page.locator(".timeline span")).toHaveCount(7);
+  await page.getByRole("button",{name:/^Extract/}).click();
+  await page.getByRole("button",{name:/Confirm extraction/}).click();
+  await expect(page.getByRole("heading",{name:"Extracted"})).toBeVisible();
+});
+
+test("Fleet Ops opens from the menu and a warmed ferry survives offline reload", async ({page}, info) => {
+  const failures = watchRuntime(page);
+  await page.setViewportSize({width:960,height:540});
+  await page.goto("/play/last-bastion/?flow=menu");
+  await page.waitForFunction(() => window.__shellState?.screen === "menu");
+  const fleet = await page.locator('[data-shell-key="exodus"]').boundingBox();
+  const hangar = await page.locator('[data-shell-key="hangar"]').boundingBox();
+  expect(fleet.x + fleet.width).toBeLessThanOrEqual(hangar.x);
+  await page.screenshot({path:info.outputPath("fleet-menu.png")});
+  await page.keyboard.press("x");
+  await expect(page.getByRole("heading",{name:"Night Ferry"})).toBeVisible();
+  await page.getByRole("button",{name:"Deploy",exact:true}).click();
+  await page.locator(".mission").first().click();
+  await page.waitForFunction(()=>window.__combatAccessibilityAudit && !window.__combatAssetFailure);
+  await page.screenshot({path:info.outputPath("escort.png")});
+  await page.goto("/play/last-bastion/?exodus=1");
+  const resume = page.getByRole("button",{name:/Resume Escort/});
+  await expect(resume).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(resume).toBeVisible();
+  await resume.click();
+  await page.waitForFunction(()=>window.__combatAccessibilityAudit && !window.__combatAssetFailure);
+  expect(failures).toEqual([]);
+});

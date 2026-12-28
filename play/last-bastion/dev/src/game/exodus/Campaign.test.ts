@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  ferryCount,
+  ferryGuardian,
   campaign,
   signal,
   chart,
@@ -144,7 +146,16 @@ describe("Exodus", () => {
       const f = empty(),
         r = (f.run = start(7, "marine", 0, mode));
       if (campaign(r)) continue;
-      const count = mode === "Weekly" ? 10 : mode === "Apex Hunts" ? 3 : mode === "Boss Rush" ? 8 : 20;
+      const count =
+        mode === "Night Ferry"
+          ? 5
+          : mode === "Weekly"
+            ? 10
+            : mode === "Apex Hunts"
+              ? 3
+              : mode === "Boss Rush"
+                ? 8
+                : 20;
       for (let n = 0; n < count; n++) {
         r.fight = schedule(r);
         if (mode === "Long Drop" && (n === 9 || n === 19)) expect(r.fight).toBe("Boss");
@@ -373,4 +384,104 @@ it("keeps the new Tactician kit local to fresh Recruit campaigns", () => {
       mode === "Campaign" ? "marauder-ar" : "arc-carbine",
     ]);
   }
+});
+
+describe("Night Ferry", () => {
+  it("resumes every branch and rewards only completed rescues across all guardians", () => {
+    for (const seed of [1, 2, 3])
+      for (let choices = 0; choices < 16; choices++) {
+        let fleet = empty();
+        commission(fleet, start(seed, "marine", 0, "Night Ferry"));
+        let crews = 0;
+        for (let turn = 0; turn < 5; turn++) {
+          const run = fleet.run!;
+          const refit = (choices >> turn) & 1;
+          const options = routes(run);
+          expect(new Set(options).size).toBe(turn === 4 ? 1 : 2);
+          if (turn === 4) expect(run.sector).toBe(ferryGuardian(seed));
+          else if (!refit) crews++;
+          run.fight = options[refit]!;
+          const disk = new LocalSaveStore(null);
+          const saved = JSON.stringify(fleet);
+          const restored = read({ load: () => ({ ...disk.load(), exodus: saved }) } as LocalSaveStore);
+          expect(restored.run).toEqual(run);
+          fleet = restored;
+          const b = build();
+          resolve(fleet, true, b);
+          if (turn < 4) {
+            expect(b.health).toBe(refit ? 12 : 9);
+            expect(b.weapons[0]!.tier).toBe(refit ? 2 : 1);
+            expect(fleet.run!.people).toBe(crews * 10);
+          }
+        }
+        expect(fleet.crossings).toEqual(crews >= 3 ? [ferryGuardian(seed)] : []);
+        expect(fleet.endings).toEqual([]);
+        expect(ferryCount(fleet.ferryBest!)).toBe(crews);
+        expect(fleet.awards ?? []).toEqual(choices ? [] : ["Dawn"]);
+        retry(fleet);
+        expect(fleet.run).toMatchObject({ seed, turn: 0, mode: "Night Ferry" });
+        const best = fleet.ferryBest;
+        finish(fleet, "Extracted");
+        expect(fleet.ferryBest).toBe(best);
+      }
+  });
+  it("keeps the second weapon on Veteran ferries only", () => {
+    for (const mode of ["Night Ferry", "Weekly", "Campaign"] as const) {
+      const r = start(101, "scout", 1, mode);
+      r.fight = "Escort";
+      const encounter = combatContext(r).encounter;
+      const sim = new CombatSimulation({ expeditionEncounter: encounter, heroId: "scout" });
+      expect(sim.snapshot().playerMaxShield).toBe(mode === "Night Ferry" ? 2 : 0);
+      expect(sim.snapshot().equippedWeapons.length).toBe(mode === "Night Ferry" ? 2 : 1);
+    }
+  });
+  it("requires the actual ferry objective even after a timed wave or a full clear", () => {
+    for (const type of ["Escort", "Defence", "Salvage"] as const) {
+      const r = start(101, "marine", 0, "Night Ferry");
+      r.fight = type;
+      const encounter = combatContext(r).encounter;
+      const sim = new CombatSimulation({ expeditionEncounter: encounter, fieldRules: true });
+      expect(sim.snapshot().density.timerEndsWave).toBe(false);
+      const test = sim as unknown as {
+        spawnQueue: unknown[];
+        waveEndsOnTimer: boolean;
+        waveElapsedSeconds: number;
+        waveDurationSeconds: number;
+        updateEncounterProgress: (delta: number) => void;
+      };
+      test.spawnQueue = [];
+      for (const enemy of sim.snapshot().enemies) sim.dealDamage(enemy.id, 10000);
+      for (const timer of [false, true]) {
+        test.waveEndsOnTimer = timer;
+        test.waveDurationSeconds = 20;
+        test.waveElapsedSeconds = 21;
+        test.updateEncounterProgress(0.05);
+        expect(sim.snapshot().status).toBe("combat");
+        expect(sim.snapshot().pendingDecision).toBeFalsy();
+      }
+      const campaign = start(101, "marine");
+      campaign.fight = type;
+      expect(combatContext(campaign).encounter.exodus?.requireObjective).toBe(false);
+    }
+  });
+  it("spends one sample at most once per stop", () => {
+    const r = start(21, "marine", 0, "Night Ferry");
+    r.build = build();
+    r.build.health = 3;
+    r.science = 2;
+    service(r, "Field medicine");
+    service(r, "Field medicine");
+    expect(r.build.health).toBe(7);
+    expect(r.science).toBe(1);
+  });
+  it("keeps the livery locked if the guardian stops the ferry", () => {
+    const f = empty();
+    commission(f, start(5, "marine", 0, "Night Ferry"));
+    for (let i = 0; i < 5; i++) {
+      f.run!.fight = routes(f.run!)[0]!;
+      resolve(f, i < 4, build());
+    }
+    expect(f.awards).toBeUndefined();
+    expect(f.ferryBest).toBeUndefined();
+  });
 });

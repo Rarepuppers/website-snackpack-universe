@@ -1,5 +1,9 @@
 import type { LocalSaveStore } from "../save/LocalSaveStore";
 import {
+  crossings,
+  berths,
+  ferryCount,
+  ferryGuardian,
   key,
   stock,
   read,
@@ -60,6 +64,8 @@ const journals = {
   tactician: "Foundry key · I taught the presses to recognise a human hand. Today one stopped for a child.",
 };
 const descriptions: Record<Mode, string> = {
+  "Night Ferry":
+    "Four crews are stranded. At each stop, rescue ten people or refit your weapons and hull. Beat the guardian with all four crews to earn the Dawn livery.",
   Campaign: "Escort the evacuation through eight sectors. Your choices decide who reaches the gate.",
   "Long Drop": "20 waves. Prepare for hordes, champions and a major contact every tenth wave.",
   Weekly: "A shared ten-wave operation. New chart each Monday UTC. Ranked enemies return fire.",
@@ -90,6 +96,7 @@ const facilities = [
 ] as const;
 const traits = ["signals", "clinic", "engineer", "biologist", "gunner", "quartermaster"];
 const services: Record<string, string> = {
+  "Field medicine": "Trade 1 sample to recover 4 HP.",
   Medical: "Restore health to capacity.",
   Research: "Recover a clean sample.",
   "Safe Haven": "Recover 3 HP and rescue five civilians.",
@@ -119,6 +126,7 @@ export function openBridge(store: LocalSaveStore) {
     return;
   }
   const f = initial;
+  let crossing = -1;
   let doctrine: Run["doctrine"];
   let contract: Contract | undefined, alternative: WeaponId | undefined;
   const retryLast = () => {
@@ -162,7 +170,11 @@ export function openBridge(store: LocalSaveStore) {
     );
   }
   let screen = f.debrief ? "Aftermath" : "Operations",
-    mode: Mode = "Campaign",
+    mode: Mode =
+      new URLSearchParams(location.search).get("operation") === "ferry" ||
+      (!f.starts && !f.last && !f.log.length)
+        ? "Night Ferry"
+        : "Campaign",
     pilot = save.selectedHeroId,
     level = 0,
     limit = 20,
@@ -178,7 +190,13 @@ export function openBridge(store: LocalSaveStore) {
   if (quiet) root.classList.add("still");
   let audio: AudioContext | undefined;
   function note(freq = 196) {
-    if (!save.settings.soundEnabled || !window.AudioContext) return;
+    if (
+      !save.settings.masterVolume ||
+      !save.settings.sfxVolume ||
+      !save.settings.soundEnabled ||
+      !window.AudioContext
+    )
+      return;
     try {
       audio ??= new AudioContext();
       const ctx = audio,
@@ -252,7 +270,7 @@ export function openBridge(store: LocalSaveStore) {
     b.disabled = disabled;
     b.onclick = () => {
       if (!busy) {
-        note();
+        note(cls === "mission" ? 294 : cls === "danger" ? 147 : 196);
         fn();
       }
     };
@@ -278,6 +296,7 @@ export function openBridge(store: LocalSaveStore) {
     };
   }
   function commit(launch = false) {
+    confirm = false;
     if (!store.saveExodus(JSON.stringify(f))) {
       root.replaceChildren();
       parent = root;
@@ -394,9 +413,11 @@ export function openBridge(store: LocalSaveStore) {
   }
   function deploy() {
     panel(
-      "Aftermath",
-      "EXODUS / COMMAND DECK",
-      "The Brood took the colonies. Our own factories turned against us. Eight sectors stand between the last civilian fleet and an open gate.",
+      mode === "Night Ferry" ? "Night Ferry" : "Fleet operations",
+      "AFTERMATH / COMMAND DECK",
+      mode === "Night Ferry"
+        ? "Five fights until sunrise. Inez has one ferry left and the docks are going dark."
+        : "The Brood took the colonies. Our own factories turned against us. Eight sectors stand between the last civilian fleet and an open gate.",
     );
     row("controls");
     select("Operation", [...modes], [...modes], mode, (id) => (mode = id as Mode));
@@ -438,6 +459,15 @@ export function openBridge(store: LocalSaveStore) {
           (v) => (alternative = (v || undefined) as WeaponId | undefined),
         );
     }
+    if (mode === "Night Ferry" && f.ferryBest) {
+      select(
+        "Crossing",
+        ["Random", ...crossings.map(([name], i) => name + (f.crossings?.includes(i) ? " ✓" : ""))],
+        ["-1", "0", "1", "2"],
+        String(crossing),
+        (id) => (crossing = Number(id)),
+      );
+    }
     if (mode === "Custom") {
       select(
         "Sector",
@@ -462,7 +492,15 @@ export function openBridge(store: LocalSaveStore) {
       );
     }
     end();
-    tag("h2", mode);
+    if (mode !== "Night Ferry") tag("h2", mode);
+    else {
+      if (f.ferryBest) history(f.ferryBest, "Best crossing · " + ferryCount(f.ferryBest) + "/4 crews");
+      tag(
+        "p",
+        "Move with WASD or the left stick. Keep moving as you fire. Spend scrap between fights.",
+        "readout",
+      );
+    }
     tag("p", descriptions[mode]);
     if (mode === "Weekly") {
       tag(
@@ -485,7 +523,14 @@ export function openBridge(store: LocalSaveStore) {
             : "Damage a Champion with a light weapon and win. Unlock the Arc Carbine, a pilot log and violet livery.",
           "readout",
         );
-      if (mode === "Campaign" && pilot === "scout" && !level)
+      if (mode === "Night Ferry" && level === 1 && ["scout", "medic", "tactician"].includes(pilot))
+        tag(
+          "p",
+          "Veteran ferry · Keep your second starting weapon." +
+            (pilot === "scout" ? " Your two shield points recharge after 3 seconds." : ""),
+          "readout",
+        );
+      if ((mode === "Campaign" || mode === "Night Ferry") && pilot === "scout" && !level)
         tag(
           "p",
           "Scout · Two shield points. Break contact for 3 seconds to recharge. Dash for 2.5 seconds of faster fire.",
@@ -500,9 +545,11 @@ export function openBridge(store: LocalSaveStore) {
       )
         tag(
           "p",
-          mode === "Campaign" && pilot === "tactician"
-            ? "Recruit support · Marauder AR and faster Event Horizon pulls during the first two Hordes."
-            : "Recruit support · Start with a second weapon.",
+          mode === "Night Ferry" && pilot === "tactician"
+            ? "Recruit support · Marauder AR and Event Horizon."
+            : mode === "Campaign" && pilot === "tactician"
+              ? "Recruit support · Marauder AR and faster Event Horizon pulls during the first two Hordes."
+              : "Recruit support · Start with a second weapon.",
           "muted",
         );
     }
@@ -516,14 +563,18 @@ export function openBridge(store: LocalSaveStore) {
           level,
           mode,
         );
+        if (mode === "Night Ferry" && crossing >= 0)
+          r.seed = Math.floor((r.seed - 1) / 3) * 3 + (crossing || 3);
         if (mode === "Campaign") {
           if (f.awards?.includes(pilot)) r.doctrine = doctrine;
           r.contract = contract;
           r.alternative = alternative;
         }
         r.sector = mode === "Custom" ? sector : mode === "Apex Hunts" ? 3 : 0;
-        r.limit = limit;
-        r.kit = kit;
+        if (mode === "Custom") {
+          r.limit = limit;
+          r.kit = kit;
+        }
         commission(f, r);
         commit();
       },
@@ -540,6 +591,35 @@ export function openBridge(store: LocalSaveStore) {
       "muted",
     );
   }
+  function manifest(r: Run) {
+    const berth = berths[r.turn];
+    const guardian = regions[ferryGuardian(r.seed)]![2];
+    tag(
+      "h2",
+      crossings[ferryGuardian(r.seed)]![0] +
+        " · " +
+        ferryCount(r) +
+        "/4 crews aboard · " +
+        guardian +
+        " at dawn",
+    );
+    row("manifest");
+    berths.forEach(([name, , mission], i) => {
+      const state =
+        i === r.turn ? "now" : i > r.turn ? "ahead" : r.path?.[i] === mission ? "aboard" : "refit";
+      const tile = tag("span", "", state);
+      tag("b", name, "", tile);
+      tag("i", "", "shuttle", tile).setAttribute("aria-hidden", "true");
+      tag("small", state.toUpperCase(), "", tile);
+    });
+    end();
+    tag(
+      "p",
+      berth?.[1] ??
+        "The ferry is in the launch corridor. Draw the guardian away from the docks and keep a clear escape lane.",
+      "lead",
+    );
+  }
   function route(r: Run) {
     const region = regions[r.sector]!;
     panel(
@@ -547,9 +627,11 @@ export function openBridge(store: LocalSaveStore) {
       r.mode + " / " + levels[r.level] + " / " + region[5],
       r.aftermath && campaign(r) && r.turn === 6 && !r.order
         ? "Two stations have gone dark. The fleet can reach only one before the Foundry sends reinforcements."
-        : campaign(r)
-          ? region[4]
-          : descriptions[r.mode],
+        : r.mode === "Night Ferry"
+          ? "Night Ferry · Contact " + (r.turn + 1) + " of 5"
+          : campaign(r)
+            ? region[4]
+            : descriptions[r.mode],
     );
     if (campaign(r)) {
       row("timeline chart");
@@ -564,12 +646,15 @@ export function openBridge(store: LocalSaveStore) {
       });
       end();
     } else {
-      if (r.mode === "Weekly" && r.aftermath) tag("p", weekRule(r.seed), "readout");
-      row("timeline");
-      const last = Math.min(lengthOf(r), r.turn + 7);
-      for (let n = r.turn + 1; n <= last; n++)
-        tag("span", n + " " + schedule(r, n), n === r.turn + 1 ? "here" : "");
-      end();
+      if (r.mode === "Night Ferry") manifest(r);
+      else {
+        if (r.mode === "Weekly" && r.aftermath) tag("p", weekRule(r.seed), "readout");
+        row("timeline");
+        const last = Math.min(lengthOf(r), r.turn + 7);
+        for (let n = r.turn + 1; n <= last; n++)
+          tag("span", n + " " + schedule(r, n), n === r.turn + 1 ? "here" : "");
+        end();
+      }
     }
     tag(
       "p",
@@ -758,7 +843,7 @@ export function openBridge(store: LocalSaveStore) {
     } else {
       tag("h2", "Choose contact");
       row();
-      for (const m of routes(r)) {
+      for (const [index, m] of routes(r).entries()) {
         const c = champion(r);
         const b = button(
           m,
@@ -770,6 +855,21 @@ export function openBridge(store: LocalSaveStore) {
               : ""),
           "mission",
         );
+        if (r.mode === "Night Ferry" && m !== "Boss") {
+          const title = b.querySelector("b")!;
+          title.textContent = (index ? "Refit · " : "Rescue · ") + m;
+          tag(
+            "small",
+            index
+              ? "Win for +3 HP and +1 lead weapon tier (max 5). Leave this crew behind."
+              : "Bring this crew aboard · 10 passengers.",
+            "payout",
+            b,
+          );
+        }
+        if (r.mode === "Night Ferry" && m === "Escort")
+          b.querySelector("small")!.textContent =
+            "Circle the ferry. Clear nearby enemies before they damage it.";
         if (m === "Champion") badge(b, champions.indexOf(c));
         if (m === "Boss" && r.sector === 5) badge(b, 5);
       }
@@ -786,6 +886,7 @@ export function openBridge(store: LocalSaveStore) {
           stops[(r.seed + r.turn) % 6]!,
           stops[(r.seed + r.turn + 3) % 6]!,
           "Armoury",
+          ...(r.mode === "Night Ferry" && r.science > 0 && r.build.health < r.max ? ["Field medicine"] : []),
           ...(r.flags.includes("signals") || r.flags.includes("radar") ? ["Secret"] : []),
         ]) {
           const offer = name === "Shop" ? stock(r) : undefined;
@@ -861,7 +962,7 @@ export function openBridge(store: LocalSaveStore) {
       tag("h2", "Convoy livery");
       tag("p", "Pilots with a log can choose Courier or Field lab on their next campaign.");
       row();
-      for (const id of ["Standard", "Lifeline", "Light touch"])
+      for (const id of ["Standard", "Lifeline", "Light touch", "Dawn"])
         if (id === "Standard" || f.awards.includes(id))
           button(
             id,
@@ -869,7 +970,13 @@ export function openBridge(store: LocalSaveStore) {
               f.badge = id;
               commit();
             },
-            id === "Standard" ? "Mint" : id === "Lifeline" ? "Amber" : "Violet",
+            id === "Standard"
+              ? "Mint"
+              : id === "Lifeline"
+                ? "Amber"
+                : id === "Dawn"
+                  ? "Sunrise coral"
+                  : "Violet",
           );
       end();
       for (const [id, text] of Object.entries(journals))
@@ -927,6 +1034,19 @@ export function openBridge(store: LocalSaveStore) {
       "p",
       "Endless record · " + f.record + "   /   Pilot and threat victories · " + f.stars.length + " of 30",
     );
+    if (f.ferryBest) history(f.ferryBest, "Night Ferry · " + ferryCount(f.ferryBest) + " of 4 crews");
+    tag("h2", "Ferry transmissions · " + (f.crossings?.length ?? 0) + "/3");
+    tag(
+      "p",
+      "Bring at least three crews past each guardian. After your first crossing, choose your destination at deployment.",
+    );
+    row();
+    crossings.forEach(([name, text], i) => {
+      const tile = tag("article");
+      tag("b", name, "", tile);
+      tag("small", f.crossings?.includes(i) ? text : "Signal lost · " + regions[i]![2], "", tile);
+    });
+    end();
     tag("p", f.stars.join(" • "));
     tag("p", "Starred weapons · " + f.favourites.map((id) => guns[id as WeaponId]?.displayName).join(", "));
     row();
@@ -984,6 +1104,7 @@ export function openBridge(store: LocalSaveStore) {
   }
   function draw() {
     root.replaceChildren();
+    root.classList.toggle("ferry", (f.run?.mode ?? mode) === "Night Ferry");
     root.dataset.livery = f.badge ?? "Standard";
     parent = root;
     root.scrollTop = 0;
@@ -1024,7 +1145,13 @@ export function openBridge(store: LocalSaveStore) {
           i * 0.45 +
           "s";
       }
-      panel(f.debrief, "FLEET TRANSMISSION", finales.find((a) => a[0] === f.debrief)?.[1] ?? f.log[0] ?? "");
+      const message =
+        f.debrief === "Night Ferry complete" && f.last
+          ? ferryCount(f.last) >= 3
+            ? crossings[ferryGuardian(f.last.seed)]![1]
+            : "Bring three crews home to recover this crossing’s transmission."
+          : finales.find((a) => a[0] === f.debrief)?.[1];
+      panel(f.debrief, "FLEET TRANSMISSION", message ?? "Command has received your flight record.");
       tag("p", f.log[0]);
       if (f.last) {
         const s = f.last;
@@ -1041,7 +1168,7 @@ export function openBridge(store: LocalSaveStore) {
             (s.signed ? " · " + s.contract + " complete. Visit HQ for your pilot log." : ""),
         );
         if (s.top) tag("p", "Weapon damage · " + s.top);
-        if (s.hits && Object.values(s.hits).some(value => value > 0))
+        if (s.hits && Object.values(s.hits).some((value) => value > 0))
           tag(
             "p",
             "Incoming damage · " +
@@ -1051,6 +1178,23 @@ export function openBridge(store: LocalSaveStore) {
                 .join(" / "),
             "muted",
           );
+        if (f.debrief === "Convoy lost") {
+          const contact = s.path?.at(-1);
+          tag(
+            "p",
+            "Next attempt · " +
+              (contact === "Escort" || contact === "Rescue"
+                ? "Circle the transport and clear enemies beside it first."
+                : contact === "Boss"
+                  ? "Save your dash for the guardian’s wind-up. Tune your lead weapon before launching."
+                  : contact === "Horde"
+                    ? "Keep an open lane behind you. Survive the timer instead of chasing every pickup."
+                    : s.mode === "Night Ferry"
+                      ? "Take a refit for repairs and a stronger lead weapon."
+                      : "Spend scrap at the Armoury between contacts to raise your lead weapon tier."),
+            "readout",
+          );
+        }
         history(s, "This operation");
         if (f.previous) history(f.previous, "Previous");
         if (canRetry())
@@ -1093,6 +1237,10 @@ export function openBridge(store: LocalSaveStore) {
       all[(all.indexOf(document.activeElement as HTMLElement) + dir + all.length) % all.length]?.focus();
   }
   window.addEventListener("keydown", (e) => {
+    if (e.repeat && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      return;
+    }
     if (e.key === "Escape") page("Operations");
     if (e.target instanceof HTMLSelectElement) return;
     if (e.key.startsWith("Arrow")) {
@@ -1102,6 +1250,10 @@ export function openBridge(store: LocalSaveStore) {
   });
   let down = false;
   function pad() {
+    if (document.hidden) {
+      requestAnimationFrame(pad);
+      return;
+    }
     const p = navigator.getGamepads?.().find((v) => v?.connected);
     const hit = (i: number) => !!p?.buttons[i]?.pressed;
     const dir = hit(12) ? -1 : hit(13) ? 1 : 0,
