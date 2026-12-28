@@ -1,5 +1,5 @@
 // Correspondence adapter for Royal Game of Ur. Both routes meet on the middle row.
-const path = (seat, n) => (n <= 4 ? seat * 16 + 4 - n : n <= 12 ? n + 3 : seat * 16 + 18 - n)
+const path = (seat, n) => (n <= 4 ? seat * 16 + 4 - n : n <= 12 ? n + 3 : seat * 16 + 20 - n)
 const safe = (n) => [4, 8, 14].includes(n)
 export function startUr() {
   return {

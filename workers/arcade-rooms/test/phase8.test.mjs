@@ -151,3 +151,19 @@ test('holiday requires both players, pace, personal archive and cloud conflicts'
   assert.equal((await call(0, 'cloud', input)).status, 409)
   assert.equal((await call(1, 'cloud', { game: 'solitaire' })).save, null)
 })
+test('Ur keeps the exit lane separate from start and finish counters', async () => {
+  const { startUr, ur } = await import('../src/ur.js')
+  for (const seat of [0,1]) {
+    const s = startUr()
+    s.t = seat
+    s.pieces[seat] = [13,14,0,0,0,0,0]
+    s.roll = 1
+    const view = ur(s,seat)
+    assert.deepEqual(view.grid.cells.slice(16*seat+4,16*seat+8).map(c=>c.label),
+      seat ? ['↗5','✓0','◆','◆'] : ['↗5','✓0','●','●'])
+    const move = view.actions.find(a=>a.cell===seat*16+6)
+    ur(s,seat,move.id)
+    assert.equal(s.points[seat],1)
+    assert.equal(s.lastCell,seat*16+5)
+  }
+})
