@@ -7,13 +7,26 @@ import {spawn} from 'node:child_process'
 import {availableParallelism} from 'node:os'
 const games=createRequire(import.meta.url)('../../scripts/more-games.cjs')
 const only=process.argv.slice(2)
-if(!only.length){
-  // One process per game, a few at a time.
-  const queue=games.map(g=>g.id)
-  await Promise.all(Array.from({length:Math.min(6,availableParallelism())},async()=>{
-    for(let id;id=queue.shift();)await new Promise(done=>spawn(process.execPath,['--no-warnings',import.meta.filename,id],{stdio:'inherit'}).on('close',code=>{if(code)process.exit(1);done()}))
+for (const id of only) assert.ok(games.some(g => g.id === id), 'Unknown game: ' + id)
+if (only.length !== 1) {
+  // Each game needs its own clock. Use the same bounded pool for focused
+  // changes with multiple dependants as for the full release suite.
+  const queue = only.length ? [...new Set(only)] : games.map(g => g.id)
+  const workers = Math.min(queue.length, 6, availableParallelism())
+  await Promise.all(Array.from({length: workers}, async () => {
+    while (queue.length) {
+      const id = queue.shift()
+      await new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, ['--no-warnings', import.meta.filename, id], {stdio: 'inherit'})
+        child.once('error', reject)
+        child.once('close', (code, signal) => {
+          if (code === 0) resolve()
+          else reject(new Error(id + ' rules failed (' + (signal ?? code) + ')'))
+        })
+      })
+    }
   }))
-  console.log('All rules passed')
+  console.log('Selected rules passed')
   process.exit()
 }
 // Board rivals think for a set time. A faster clock keeps these runs short.
@@ -68,24 +81,28 @@ Object.assign(cards,{
   go:s=>assert.equal(s.board.length,s.n*s.n),
 })
 const skip={'russian-solitaire':1,'scorpion-solitaire':1,spit:1}
-const runs={'colour-code':20,'tic-tac-toe':40,'sea-battle':80,oware:12,canasta:60,'hand-and-foot':60,rummy:120,pinochle:60,go:2,xiangqi:1,hnefatafl:2,surakarta:2,'bagh-chal':1,tock:8,'spite-and-malice':12,'riichi-mahjong':12,'hong-kong-mahjong':12,'sichuan-mahjong':12,hangman:40,hus:4}
+const runs={'colour-code':20,'sea-battle':80,oware:12,canasta:60,'hand-and-foot':60,rummy:120,pinochle:60,go:2,xiangqi:1,hnefatafl:2,surakarta:2,'bagh-chal':1,tock:8,'spite-and-malice':12,'riichi-mahjong':12,'hong-kong-mahjong':12,'sichuan-mahjong':12,hangman:40,hus:4}
 async function simulate(g){
   const r=await load(g.id),out=[]
   for(const mode of Object.keys(g.modes)){
-    const count=runs[g.id]||200,ends={}
+    // Hard and local both use optimal self-play. Exercise both starters twice,
+    // sample the random easy opponent, and keep the full human reply walk below.
+    const count=g.id==='tic-tac-toe' ? (mode==='easy'?12:4) : runs[g.id]||200
+    const ends={}
     let most=0
     for(let i=0;i<count;i++){
       let s=r.start(mode),n=0
       for(;!s.result||g.id==='escoba'&&!s.done;n++){
-        assert(n<6000,g.id+' '+mode+' stalled '+JSON.stringify(s).slice(0,900))
+        if(n>=6000)assert.fail(g.id+' '+mode+' stalled '+JSON.stringify(s).slice(0,900))
         if(g.id==='escoba'&&s.result){s=r.start(mode,s);continue}
         const move=r.choose(s),before=JSON.stringify(s)
         const next=g.id==='escoba'?r.advance(s,...move):r.advance(s,move)
-        assert.notEqual(next,s,g.id+' refused '+JSON.stringify(move)+before.slice(0,600))
+        if(next===s)assert.fail(g.id+' refused '+JSON.stringify(move)+before.slice(0,600))
         assert.equal(JSON.stringify(s),before,g.id+' changed the old state')
         s=JSON.parse(JSON.stringify(next))
         cards[g.id]?.(s)
       }
+      if(g.id==='tic-tac-toe'&&mode!=='easy')assert.match(s.result,/^Draw/)
       most=Math.max(most,n)
       const end=typeof s.result==='string'?s.result.replace(/\d+/g,'#').slice(0,44):'done'
       ends[end]=(ends[end]||0)+1

@@ -5,6 +5,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+// Parse modules without evaluating them or resolving browser imports. Enable
+// the VM API once for the entire batch, including direct CLI invocations.
+if (!vm.SourceTextModule) {
+  const child = spawnSync(process.execPath, [
+    "--experimental-vm-modules", "--no-warnings", fileURLToPath(import.meta.url),
+  ], { stdio: "inherit" });
+  if (child.error) throw child.error;
+  process.exit(child.status ?? 1);
+}
 
 const root = path.resolve(".");
 const candidates = [
@@ -22,11 +33,18 @@ const candidates = [
 
 const failures = [];
 for (const file of candidates) {
-  const result = spawnSync(process.execPath, ["--check", file], {
-    encoding: "utf8",
-  });
-  if (result.status !== 0) {
-    failures.push(`${path.relative(root, file)}\n${result.stderr || result.stdout}`);
+  const source = fs.readFileSync(file, "utf8");
+  try {
+    if (file.endsWith(".mjs")) new vm.SourceTextModule(source, { identifier: file });
+    else if (path.dirname(file) === path.join(root, "scripts")) {
+      vm.compileFunction(source, ["exports", "require", "module", "__filename", "__dirname"], { filename: file });
+    } else new vm.Script(source, { filename: file });
+  } catch {
+    // Ambiguous .js files can contain ESM. Let Node decide and retain its
+    // filename, line and caret diagnostics for every actual syntax error.
+    const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+    if (result.error) throw result.error;
+    if (result.status !== 0) failures.push(`${path.relative(root, file)}\n${result.stderr || result.stdout}`);
   }
 }
 

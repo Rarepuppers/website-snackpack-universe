@@ -12,11 +12,10 @@ assert.equal(scope([...standalone, 'play/thirteen/index.html']), 'game-thirteen'
 assert.ok(selection(scope([...launch, ...standalone, 'privacy/index.html'])).files.includes('discovery.spec.mjs'));
 assert.equal(scope(['privacy/arcade/index.html']), 'spec-site-events');
 assert.ok(selection('site').files.includes('discovery.spec.mjs'));
-const skipped = { catalog: false, arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, publication: false };
+const skipped = { arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, publication: false };
 assert.deepEqual(integrityChecks([]), skipped);
-assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), { ...skipped, catalog: true, characters: true });
+assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), { ...skipped, characters: true });
 for (const [check, inputs] of Object.entries({
-  catalog: ['apps/example/index.html', 'guides/example/index.html', 'data/app-catalog.json'],
   arcade: ['play/index.html', 'play/thirteen/index.html', 'sitemap.xml'],
   characters: ['characters/index.html', 'apps/teeter-racers/assets/maps/dinner.webp'],
   contrast: ['site.css', 'play/play.css'],
@@ -71,6 +70,8 @@ assert.ok(selection('game-lilyhook-bay').files.includes('lilyhook-page.spec.mjs'
 const port = id => 'play/brain-games/ports/' + id + '.js';
 const husRules = 'tests/arcade/rules/hus.mjs';
 assert.equal(scope([port('hus')]), 'ports-hus');
+assert.equal(scope([port('hus'), 'README.md', 'docs/changes.md']), 'ports-hus');
+assert.equal(scope(['scripts/check-javascript.mjs', 'scripts/check-site.mjs']), 'none');
 assert.equal(scope([husRules]), 'ports-hus');
 assert.equal(scope([port('hus'), husRules, '']), 'ports-hus');
 assert.equal(scope([port('nim'), port('hus')]), 'ports-hus+nim');

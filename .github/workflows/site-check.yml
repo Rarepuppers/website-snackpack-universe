@@ -84,7 +84,6 @@ jobs:
       thirteen: ${{ steps.filter.outputs.thirteen }}
       tripeaks: ${{ steps.filter.outputs.tripeaks }}
       javascript: ${{ steps.filter.outputs.javascript }}
-      catalog: ${{ steps.filter.outputs.catalog }}
       arcade: ${{ steps.filter.outputs.arcade }}
       contrast: ${{ steps.filter.outputs.contrast }}
       characters: ${{ steps.filter.outputs.characters }}
@@ -201,10 +200,6 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Verify generated app listings and campaign links
-        if: needs.changes.outputs.catalog != 'false'
-        run: node scripts/build-app-catalog.mjs --check
-
       - name: Check Thirteen practice solutions
         if: needs.changes.outputs.thirteen != 'false'
         run: node scripts/check-thirteen-practice.mjs
@@ -252,7 +247,7 @@ jobs:
       - name: Check website delivery contract
         run: node scripts/check-website-delivery.mjs
 
-      - name: Check site integrity
+      - name: Check site integrity including generated app listings and campaign links
         run: node scripts/check-site.mjs
 
       # Catches the drift that hit three times in a week: a volume gains a game

@@ -40,7 +40,6 @@ export function integrityChecks(files) {
   const touches = pattern => files.some(file => pattern.test(file));
   const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs)$/);
   return {
-    catalog: shared || touches(/^(?:index\.html$|apps\/|guides\/|assets\/|data\/(?:app-|game-counts|activity-guides)|scripts\/(?:lib\/|build-app-))/),
     arcade: shared || touches(/^(?:play\/|sw\.js$|sitemap\.xml$|data\/arcade-|scripts\/(?:lib\/|check-(?:new-game|game-faq)|build-arcade-schema))/),
     contrast: shared || touches(/^(?:site\.css|play\/play\.css|scripts\/check-contrast\.mjs)$/),
     characters: shared || touches(/^(?:animals\/|characters\/|read\/|data\/|assets\/|apps\/|index\.html$|scripts\/)/),
@@ -97,7 +96,7 @@ function runPorts(mode, options) {
   }
   // One rules process per game keeps game-specific clock settings isolated.
   const build = generated ? [['scripts/build-brain-arcade.cjs', '--check']] : [];
-  runTasks([...build, ...ids.map(id => ['tests/arcade/more-games-rules.mjs', id]),
+  runTasks([...build, ['tests/arcade/more-games-rules.mjs', ...ids],
     ['tests/arcade/more-games.cjs', ...ids]]);
 }
 
@@ -110,6 +109,9 @@ function runTasks(tasks) {
 }
 
 export function scope(files, base, head) {
+  // A release note alongside a port must not expand a single game into the
+  // complete browser suite. These checks have their own integrity steps.
+  files = files.filter(path => path && !/^(?:docs\/.*|.*\.md|scripts\/check-(?:game-faq|javascript|site)\.mjs)$/.test(path));
   const ports = portScope(files);
   if (ports) return ports;
   // The standalone Brain Games release suite exercises these bundles. None
@@ -162,7 +164,7 @@ export function scope(files, base, head) {
       !/^read\/(activities|events|printables|assets)\//.test(path)) selected.add('book');
     else if (/^(read\/|characters\/|animals\/|for-teachers\/|data\/(character-|read-|web-books|web-originals))/.test(path)) selected.add('reads');
     else if (/^(index\.html$|privacy\/(?:arcade\/)?index\.html$|apps\/|guides\/|go\/|assets\/qrcodes\/|data\/(app-|activity-guides)|scripts\/build-(app-|go-links))/.test(path)) selected.add('site');
-    else if (/^(sitemap\.xml|llms\.txt|robots\.txt|docs\/.*|.*\.md|scripts\/check-game-faq\.mjs)$/.test(path)) continue;
+    else if (/^(sitemap\.xml|llms\.txt|robots\.txt)$/.test(path)) continue;
     else return 'all';
   }
   if (selected.has('reads')) for (const name of ['site','book','christmas','seo']) selected.delete(name);
