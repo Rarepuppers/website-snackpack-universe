@@ -4,6 +4,12 @@ Decision on 28 December 2026 · Pause catalogue and art expansion. Fix demonstra
 
 [Arcade](https://www.snackpackuniverse.com/play/) · [Daily](https://www.snackpackuniverse.com/play/daily/) · [Game Night](https://www.snackpackuniverse.com/play/together/) · [My Arcade Room](https://www.snackpackuniverse.com/play/profile/) · [Previous plan](docs/archive/ARCADE-2026-12-24.md)
 
+## Brain Games boundary
+
+Website Play owns online rooms, invites, accounts, Circles, cloud slots, spectators and Play Anytime. Volumes 1–3 offer offline play and local multiplayer on a shared device. Keep this distinction in hub copy, generators and future reviews. Do not infer missing features from unequal catalogues, player counts, daily rotations, access rules or save formats. Never send a guest to install an app to join a room.
+
+For shared games, check the same rule variant before carrying across a fix. Keep shared engine tests, art, metadata and generated ports current. Preserve browser controls and separate online validation. The companion repository tracks each title in `reports/brain-games-audit.md`. A new web game stays on the web by default. Consider a themed Vol. 4 only after sustained genuine starts, finishes and return play across review windows, plus a good offline fit. No automatic port or launch.
+
 ## Why stop expanding
 
 The grid has 272 destinations. The [account library](play/library-data.js) recognises 285 keys including 13 variants. The 75 dailies, 130 tables and 20 Play Anytime choices overlap. Keep distinct counts. All 16 games in [My Game Closet’s extended-turn list](https://mygamecloset.com/js/longgames.js) have counterparts here, including Battleships and Connect 4. Our four additional choices are Walls, Five in a Row, Oware and Royal Game of Ur. Both services offer one, three or seven days per turn. Rule variants may differ.
