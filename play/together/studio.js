@@ -460,7 +460,7 @@ export function letters({ s, init, all, rand, t, v, grid, act, range, next, end 
     b.map(
       (x, j) =>
         x ||
-        (j === s.sel
+        (v.active && j === s.sel
           ? '◎'
           : j === 40
             ? '★'
@@ -517,4 +517,5 @@ export function letters({ s, init, all, rand, t, v, grid, act, range, next, end 
       'text',
     )
   act('Swap rack and pass', advance)
+  if (s.sel >= 0) act('Clear selection', () => (s.sel = -1), -1, 0)
 }

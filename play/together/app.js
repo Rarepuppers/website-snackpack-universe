@@ -868,6 +868,7 @@ function render() {
       esc(names[g]) +
       '</h2>' +
       seatbar() +
+      (g >= 97 && g <= 111 && !done && !tv ? btn(prefs.focusBoard ? 'Normal size' : 'Large board','focusBoard') : '') +
       (state.paused
         ? '<h2>Paused</h2>'
         : done
@@ -886,8 +887,9 @@ function render() {
             esc(v.note) +
             '</p>') +
       '</section>'
+  const puzzle = g >= 97 && g <= 111 && v && !done
   main.innerHTML =
-    '<div class="play">' +
+    '<div class="play' + (puzzle && prefs.focusBoard ? ' expanded' : '') + '">' +
     left +
     '<aside class="panel">' +
     (report ? '<b>' + esc(report) + '</b>' : '') +
@@ -1079,7 +1081,7 @@ async function download(gallery) {
     })
   else {
     x.fillText('SnackPack • Game Night', 40, 60)
-    x.fillText(state.round + ' rounds', 40, 115)
+    x.fillText(state.round + (state.round === 1 ? ' round' : ' rounds'), 40, 115)
     const ranked = [...state.players].sort((a, b) => b.total - a.total)
     await Promise.all(ranked.map(async (p, j) => {
       const y = 173 + j * 46
@@ -1093,7 +1095,7 @@ async function download(gallery) {
       }
       x.fillStyle = p.total === ranked[0].total ? '#975300' : '#322141'
       x.fillText(cast[p.avatar], 100, y, 320)
-      x.fillText(p.total + ' points', 440, y, 200)
+      x.fillText(p.total + (p.total === 1 ? ' point' : ' points'), 440, y, 200)
     }))
   }
   let link = document.createElement('a')
@@ -1480,6 +1482,11 @@ document.addEventListener('click', async (e) => {
       send('report')
       toast('Flag sent to the host')
       break
+    case 'focusBoard':
+      prefs.focusBoard = !prefs.focusBoard
+      save('prefs', prefs)
+      render()
+      break
     case 'repeatNight':
       planned = [...new Set(state.history.slice().reverse().map((entry) => entry.g))].slice(0, 24)
       save('plan', planned)
@@ -1494,7 +1501,7 @@ document.addEventListener('click', async (e) => {
           scores() +
           '</div>' +
           row(
-            (state.host && state.history.length && (!state.game || state.game.done)
+            (state.host && state.history.length && (!state.game || state.game.result)
               ? btn('Play lineup again', 'repeatNight') : '') +
             (state.game?.replay?.length ? btn('Replay moves', 'replay', 0) : '') +
               (state.race ? btn('Challenge a friend • ' + seconds(state.elapsed), 'challenge') : '') +

@@ -127,7 +127,9 @@ export function run(s, i, cmd = '', arg = '') {
     v.actions = []
     if (s.gallery) v.gallery = s.gallery
   }
-  v.lastCell = s.g === 27 ? s.landed : s.lastCell
+  // Only expose moves made on a public board, never a private setup or draft.
+  if (g === 27) v.lastCell = s.landed
+  if ([28, 29, 42].includes(g)) v.lastCell = s.lastCell
   v.deadline = s.deadline
   return v
 }

@@ -53,6 +53,12 @@ export function track({ s, g, n, t, init, range, act, all, v, grid, rand, next, 
     s.h = all.map(() => [-1, -1, -1, -1])
     return
   }
+  v.trail = s.steps
+  const cell = (p) => 15 * p.row + p.col
+  const square = (j) => {
+    const row = Math.floor((j - 1) / 10)
+    return (9 - row) * 10 + (row % 2 ? 9 - ((j - 1) % 10) : (j - 1) % 10)
+  }
   const jumps = {
     1: 38,
     4: 14,
@@ -92,7 +98,6 @@ export function track({ s, g, n, t, init, range, act, all, v, grid, rand, next, 
     )
   } else {
     let b = range(225).fill('')
-    const cell = (p) => 15 * p.row + p.col
     L.RING.forEach((p, j) => (b[cell(p)] = L.SAFE_RING_INDICES.has(j) ? '★' : '·'))
     L.COLORS.forEach((x, k) =>
       L.HOME_STRETCH[x].forEach((p) => (b[cell(p)] = ['🟥', '🟩', '🟨', '🟦'][k])),
@@ -100,7 +105,7 @@ export function track({ s, g, n, t, init, range, act, all, v, grid, rand, next, 
     all.forEach((j) =>
       s.h[j].forEach((x, k) => {
         let a = cell(L.cellForToken(colors[j], k, x))
-        b[a] = icons[j]
+        b[a] = icons[j] + '①②③④'[k]
       }),
     )
     v.help = 'Six to enter. Stars are safe. Roll exactly to finish. ' + s.h[t].join(' / ')
@@ -109,9 +114,15 @@ export function track({ s, g, n, t, init, range, act, all, v, grid, rand, next, 
   if (!s.roll)
     act('Roll dice', () => {
       let a = 1 + rand(6)
+      s.steps = []
       s.log = icons[t] + ' ' + '⚀⚁⚂⚃⚄⚅'[a - 1]
       if (!ludo) {
         let j = Math.min(100, s.pos[t] + a)
+        s.steps = range(j - s.pos[t]).map((k) => square(s.pos[t] + k + 1))
+        if (jumps[j]) {
+          s.steps.push(square(jumps[j]))
+          s.log += (jumps[j] > j ? ' • Ladder ' : ' • Snake ') + j + ' → ' + jumps[j]
+        }
         s.pos[t] = jumps[j] || j
         if (s.pos[t] === 100) end('Home!', t)
         next()
@@ -128,14 +139,20 @@ export function track({ s, g, n, t, init, range, act, all, v, grid, rand, next, 
       if (legal(x))
         act('Move ' + (k + 1) + ' • ' + s.roll, () => {
           let y = (s.h[t][k] = x < 0 ? 0 : x + s.roll)
+          s.steps = range(y - x).map((z) => cell(L.cellForToken(colors[t], k, x + z + 1)))
           const j = L.ringIndexFor(colors[t], y)
+          const capture = (p, z) => {
+            if (z < 0 || z >= L.RING_LENGTH || L.ringIndexFor(colors[p], z) !== j) return z
+            s.log += ' • ' + icons[p] + ' sent home'
+            return -1
+          }
           if (y < L.RING_LENGTH && !L.SAFE_RING_INDICES.has(j))
             all
               .filter((p) => p !== t)
               .forEach(
                 (p) =>
                   (s.h[p] = s.h[p].map((z) =>
-                    z >= 0 && z < L.RING_LENGTH && L.ringIndexFor(colors[p], z) === j ? -1 : z,
+                    capture(p, z),
                   )),
               )
           if (s.h[t].every((z) => z === L.FINISH_STEPS)) end('All four home!', t)

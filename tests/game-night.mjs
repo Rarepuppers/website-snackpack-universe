@@ -238,3 +238,14 @@ step('Discard')
 assert(hand.done)
 assert.equal(hand.points[0], hand.points[2])
 console.log('Oware conservation, timeline team finishes and partnership foot transfer passed')
+
+for (const g of [33, 35]) {
+  const s = start(g, 2, 42, 60, 'Classic')
+  const action = run(s, 0).actions.find(a => a.cell >= 0)
+  run(s, 0, action.id)
+  for (const seat of [1, -1]) {
+    const view = run(s, seat)
+    assert.equal(view.lastCell, undefined)
+    assert(!view.grid?.cells.some(c => c.label === '◎'))
+  }
+}

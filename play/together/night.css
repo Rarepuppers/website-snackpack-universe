@@ -1234,3 +1234,10 @@ dialog button[data-do='avatar'] {
 .g28 .cell[data-coord]{position:relative}
 .g28 .cell[data-coord]:after{content:attr(data-coord);position:absolute;left:1px;bottom:0;font:700 clamp(7px,1.9vw,11px) system-ui;background:#342438e8;color:white;padding:1px}
 .g28 .flipped .cell,.g29 .flipped .cell,.g42 .flipped .cell{animation:none}
+
+.play.expanded {display:block;max-width:1100px;margin:auto}
+.play.expanded .board {width:100%;max-width:900px}
+.play.expanded aside {margin-top:16px}
+.g34 .actions button,.g35 .actions button {min-height:44px;min-width:44px;font-size:1.05rem}
+.g34 .secret,.g35 .secret {font-size:clamp(18px,3vw,26px);line-height:1.55}
+.g30 .board .cell {letter-spacing:-.09em;font-size:clamp(8px,2.25vw,16px)}
