@@ -51,7 +51,16 @@ test("Codex destinations exist and every game has a way back", async ({ page }) 
   expect(broken).toEqual([]);
   const data = await (await page.request.get("/data/snackverse.json")).json();
   for (const id of Object.keys(data.games)) {
-    const response = await page.request.get(data.gamePaths[id] ?? "/apps/" + id + "/");
+    const path = data.gamePaths[id] ?? "/apps/" + id + "/";
+    const entry = page.locator("#visit-" + id);
+    // The public Codex links internally until a game has a published page.
+    if (data.inDevelopment.includes(id) && (await entry.locator("summary").innerText()).includes("In development")) {
+      await expect(page.locator('a[href="#visit-' + id + '"]').first()).toBeAttached();
+      await expect(page.locator('a[href="' + path + '"]')).toHaveCount(0);
+      continue;
+    }
+    await expect(entry.locator('a[href="' + path + '"]')).toBeAttached();
+    const response = await page.request.get(path);
     expect(response.ok(), id).toBe(true);
     expect(await response.text(), id).toContain('href="/snackverse/#');
   }
