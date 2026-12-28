@@ -165,8 +165,8 @@
     "play": "braingames3",
     "apple": "https://apps.apple.com/us/app/brain-games-3-chess-sudoku/id6851230003",
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Play a full game of Chess or settle in with Sudoku.",
-    "free": "Try all {vol3} games offline, including Backgammon.",
+    "pitch": "Play {vol3Total} offline games including Chess, Sudoku and Backgammon.",
+    "free": "Try free modes in {vol3} library games and {vol3Arcade} more in the Arcade.",
     "extra": "Add 540 puzzle boards and Sokoban rooms, plus tougher opponents.",
     "previews": [
       "screenshots/games1.webp",
@@ -225,8 +225,8 @@
     "play": "prehistoricpals",
     "apple": null,
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Inspect the fossils and choose the best museum label.",
-    "free": "Solve a T. rex mystery, explore five expeditions and keep 12 species guides.",
+    "pitch": "Inspect fossil clues and solve dinosaur mysteries offline.",
+    "free": "Try the T. rex case, five expeditions and 12 species guides free.",
     "extra": "Get all 13 Museum Mysteries, 18 expeditions, 77 species and 30 Amber+ stories."
   },
   {
@@ -237,9 +237,9 @@
     "play": "gardenworld",
     "apple": null,
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Grow a garden and discover which creatures visit after dark.",
-    "free": "Grow 31 plants in four habitats.",
-    "extra": "Grow 36 more plants and explore four new habitats."
+    "pitch": "Grow a sunflower, meet butterflies and explore 247 nature photos.",
+    "free": "Grow 44 plants in five habitats.",
+    "extra": "Add 68 plants, 31 creatures and seven habitats with Full Garden."
   },
   {
     "slug": "snackpack-1-abcs-alphabet",

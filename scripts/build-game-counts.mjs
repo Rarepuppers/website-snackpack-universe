@@ -204,7 +204,7 @@ const phraseFiles = {
   "llms.txt": [
     { key: "vol1", re: /(Every game has a free mode. Try )(\d+)( library games)/ },
     { key: "vol2", re: /(Play free modes in all )(\d+)( games offline)/ },
-    { key: "vol3", re: /(Try all )(\d+)( games offline, including Backgammon)/ },
+    { key: "vol3", re: /(Try free modes in )(\d+)( library games and)/ },
     { key: "arcade", re: /(\n)(\d+)( classic games playable instantly)/ },
     // Opens a paragraph, so it reads as a word rather than a digit.
     { key: "daily", re: /(\n)(\w+|\d+)( games have a shared daily puzzle)/, asWord: true }

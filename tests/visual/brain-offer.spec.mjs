@@ -177,3 +177,24 @@ test("privacy signals suppress arcade counts", { tag: "@game-2048" }, async ({pa
   await page.keyboard.press("ArrowLeft");
   expect(await page.evaluate(()=>window.SP_EVENTS_DEBUG)).toEqual([]);
 });
+
+test("volume three offers match each mobile store and stay out of classroom mode", async ({browser}) => {
+  for (const [device,store] of [["iPhone","apple"],["iPad","apple"],["Android","play"]]) {
+    const page = await browser.newPage({userAgent:device, viewport:{width:390,height:844}});
+    for (const slug of ["chess","backgammon","killer-sudoku"]) {
+      await page.goto("/play/"+slug+"/");
+      const badge = page.locator(".brain-offer [data-store]:visible");
+      await expect(badge).toHaveAttribute("data-store",store);
+      const url = new URL(await badge.getAttribute("href"));
+      if (store === "apple") {
+        expect(url.pathname).toContain("id6851230003");
+        expect(url.searchParams.get("ct")).toBe("arcade-"+slug);
+      } else {
+        expect(url.searchParams.get("id")).toBe("com.snackpackuniverse.braingames3");
+      }
+    }
+    await page.goto("/play/chess/?classroom=1");
+    await expect(page.locator(".brain-offer")).toBeHidden();
+    await page.close();
+  }
+});
