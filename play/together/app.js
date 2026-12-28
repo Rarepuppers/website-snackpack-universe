@@ -447,7 +447,7 @@ function connect(id, create = false) {
       data.report !== state?.report ||
       JSON.stringify(data.votes) !== JSON.stringify(state?.votes)
     if (data.game?.active && !state?.game?.active && prefs.vibrate) navigator.vibrate?.(45)
-    state = data
+    acceptSnapshot(data)
     if (state.lineup?.length) planned = state.lineup
     reconnect = 0
     history.replaceState(null, '', tv ? location.href : url())
@@ -494,10 +494,20 @@ function privateTurn(r) {
     (r.g < 21 || [22, 23, 24, 25, 32, 33, 34, 35, 38, 46].includes(r.g) || r.g >= 47)
   )
 }
+// Keep analytics optional if a blocker or offline connection prevents loading it.
+const counts = Promise.all([import('./counts.js'), import('../game-events.js')])
+  .then(([module]) => module.countRound, () => null)
+function acceptSnapshot(next) {
+  const previous = state, preview = rehearsal || tv || demoTV || q.has('qa')
+  state = next
+  counts.then(count => {
+    if (window.gameNightEvent) count?.(previous, next, preview, window.gameNightEvent)
+  })
+}
 function sync() {
   if (!rehearsal) save('local', local)
   const i = active(local) || 0
-  state = snapshot(local, demoTV ? -1 : i, !demoTV)
+  acceptSnapshot(snapshot(local, demoTV ? -1 : i, !demoTV))
   render()
 }
 function send(type, extra = {}) {

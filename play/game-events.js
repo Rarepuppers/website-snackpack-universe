@@ -95,6 +95,15 @@
     if (surface && !document.hidden) observe(document.querySelector(surface === "hub" ? "#games .game-grid" : "#list"), surface);
   });
 
+  if (location.pathname.startsWith("/play/together/")) {
+    // The caller selects the fixed slug from the Game Night catalogue, never the URL.
+    window.gameNightEvent = function (id, action) {
+      if (!/^[a-z0-9-]+$/.test(id) || !["start", "complete"].includes(action)) return;
+      send(id + "/" + action, id + " " + action, true);
+    };
+    return;
+  }
+
   if (location.pathname.startsWith("/play/brain-games/")) {
     window.observeArcadeTiles = function(root) { observe(root, "catalog"); };
     var playing = new Set();

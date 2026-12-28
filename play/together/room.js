@@ -30,6 +30,7 @@ export function snapshot(r, i, host) {
     r
   const seat = r.pair ? r.pair.indexOf(i) : i
   let game = r.game ? run(r.game, seat) : null
+  if (game) game.humanPlayed = !!r.game.humanPlayed
   if (game && g !== 3) {
     // References in prompts follow the fruit a player chose for this room.
     const translate = (x) =>
@@ -145,6 +146,7 @@ export function update(r, i, m, host = false, local = false) {
   ) {
     const stage = s.round
     if (!run(s, r.pair ? r.pair.indexOf(i) : i, m.action, m.arg ?? '').changed) return false
+    if (!a[i].cpu && !a[i].sub) s.humanPlayed = true
     if (stage !== s.round) r.started = r.rev + 1
     if (r.last) r.last[i] = r.rev + 1
     if (s.moves >= ([20, 29, 44].includes(g) ? 300 : g >= 97 && g <= 111 ? 4000 : 1500) && !s.done)
