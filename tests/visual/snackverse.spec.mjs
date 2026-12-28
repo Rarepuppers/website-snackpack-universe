@@ -35,7 +35,8 @@ for (const width of [320, 390, 1280]) {
     await page.locator("#visit-tabletop-hole").getByText("About Tabletop Hole").click();
     await page.locator('a[href="/snackverse/#visit-tabletop-hole"]').click();
     await expect(page.locator("#visit-tabletop-hole")).toHaveAttribute("open", "");
-    await expect(page.locator("#visit-four-seats-left summary")).toContainText("Preview");
+    await expect(page.locator("#visit-four-seats-left summary")).toContainText("Google Play");
+    await expect(page.locator("#visit-hamelot summary")).toContainText("App Store");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

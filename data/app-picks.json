@@ -6,7 +6,8 @@
     "Start on Bakery Hills and aim to finish with your cargo intact. Once you can do that, try beating your own ghost.",
     "snack-haul",
     "snack-karts",
-    "good-luck-parking"
+    "good-luck-parking",
+    "four-seats-left"
   ],
   "hole-and-physics-games": [
     "Hole games and physics puzzles",
@@ -16,7 +17,8 @@
     "tabletop-hole",
     "snack-stacker",
     "neat-pack",
-    "peg-pop-pinball"
+    "peg-pop-pinball",
+    "tilted-brass"
   ],
   "short-break-games": [
     "Games for a short break",
@@ -30,7 +32,10 @@
     "atlas-quest",
     "little-jar-worlds",
     "lilyhook-bay",
-    "tiny-tracks"
+    "tiny-tracks",
+    "brasshawk",
+    "lampwick-lane",
+    "hamelot"
   ],
   "offline-brain-games": [
     "Which offline Brain Games volume should I try?",

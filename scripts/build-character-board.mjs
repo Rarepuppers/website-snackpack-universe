@@ -221,6 +221,7 @@ output("characters/index.html", page("Meet the Characters", `<section class="cas
 
 
 const snackverse = JSON.parse(read(local("data/snackverse.json")));
+const storeListings = new Map(JSON.parse(read(local("data/app-catalog.json"))).map(app => [`/apps/${app.slug}/`, app]));
 assert(!snackverse.unannounced && !snackverse.planned, "This is the private Codex. Write the public copy with canon/tools/publish.mjs");
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
@@ -302,8 +303,10 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   const cases = guide?.cases?.length
     ? `<ol>${guide.cases.map(title => `<li>${escape(title)}</li>`).join("")}</ol>` : "";
   const introduction = guide ? `<h4>${escape(guide.title)}</h4><p>${escape(guide.text)}</p>${cases}` : "";
-  const preview = ["four-seats-left", "crumble-tumble", "wobbly-forklift", "tiptoe-topple"].includes(id);
-  return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${preview ? " · Preview" : unfinished(id) ? " · In development" : ""}</summary>
+  const listing = storeListings.get(gameRoute(id));
+  const stores = [listing?.apple && "App Store", listing?.play && "Google Play"].filter(Boolean);
+  const status = listing?.comingSoon ? "Preview" : unfinished(id) ? "In development" : stores.join(" and ");
+  return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${status ? " · " + status : ""}</summary>
 ${introduction}${[stops.join(" · "), guests.join(" · ")].filter(Boolean).map(row => "<p>" + row + "</p>").join("")}${app}</details>`;
 }).join("\n");
 assert(snackverse.places.every(place => snackverse.worlds.some(world => world.id === place.world)));

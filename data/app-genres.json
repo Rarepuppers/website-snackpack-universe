@@ -178,5 +178,35 @@
     "Peg puzzles",
     "What happens when I hit the last gold peg?",
     "The flippers drop away for Snack Rush. Swipe up to nudge your ball towards the ×5 basket."
+  ],
+  "brasshawk": [
+    "Plane shooter",
+    "Arcade flight",
+    "How do I take a weapon from another plane?",
+    "Aim for the part you want. When it breaks loose, fly into it to bolt it onto your plane. Lift your thumb to slow time while you line up the catch."
+  ],
+  "lampwick-lane": [
+    "Shadow puzzles",
+    "Light and shade",
+    "How can two visitors share a windowsill?",
+    "Slide a book between the lamp and the hedgehog. The moth can sit in the light while the hedgehog rests in the shadow."
+  ],
+  "hamelot": [
+    "Turn-based roguelike",
+    "Dungeon puzzles",
+    "Do the guards move while I think?",
+    "Take your time. The guards wait for your move. Look for a way to send one sliding onto the spikes while Sir Rowan slips past."
+  ],
+  "tilted-brass": [
+    "Marble labyrinth",
+    "Physics puzzles",
+    "Can I play without tilting my phone?",
+    "Yes. Drag a finger to tilt the board. Try a gentle movement near a sliding gate so the marble has time to roll through."
+  ],
+  "four-seats-left": [
+    "Survival driving",
+    "Zombie road trip",
+    "How do I get past a crowd quietly?",
+    "Build speed before a downhill stretch, then let go of the gas. Watch the noise ring shrink as you coast past the crowd."
   ]
 }

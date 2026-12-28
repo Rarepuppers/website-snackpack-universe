@@ -110,7 +110,7 @@ save('apps/index.html',insert(read('apps/index.html'),'directory',directory.repl
 let home = insert(read('index.html'),'promise',promise);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on the App Store)/, apps.filter(a=>a.apple).length);
-for (const [tag,store,slugs] of [['ios','apple',['snackpack-brain-games-vol-3','snackpack-brain-games-vol-2','tiny-tracks','lilyhook-bay','little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['peg-pop-pinball','tiny-tracks','lilyhook-bay','atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
+for (const [tag,store,slugs] of [['ios','apple',['hamelot','tilted-brass','lampwick-lane','brasshawk','snackpack-brain-games-vol-3','snackpack-brain-games-vol-2','tiny-tracks','lilyhook-bay','little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['four-seats-left','peg-pop-pinball','tiny-tracks','lilyhook-bay','atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
   home = insert(home,'latest-'+tag,slugs.map(slug=>{
     const a=bySlug(slug);
     const icon=slug==='peg-pop-pinball'?'icon.webp':['tiny-tracks','lilyhook-bay','whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
@@ -176,7 +176,10 @@ for (const a of apps) {
   <dt>Optional one-time unlock</dt><dd>${esc(a.extra)}</dd></dl>
   ${brain?'<p class="shop-note">Each volume is a separate app with its own Pro upgrade.</p>':''}
 </div>`;
-  html = insert(html,'offer',offer.replace(/ +$/gm,''));
+  // Illustrated pages retain their own free and paid sections.
+  html = html.includes('<!-- store-buttons -->')
+    ? insert(html,'store-buttons',buttons(a,'product'))
+    : insert(html,'offer',offer.replace(/ +$/gm,''));
   const [genre,subgenre,question,answer]=genres[a.slug];
   const [guide,[title,,,,...members]]=Object.entries(groups).find(([,group])=>group.slice(4).includes(a.slug));
   const peers=members.map(bySlug).filter(b=>b!==a && ((b.play&&a.play)||(b.apple&&a.apple)));
