@@ -1,3 +1,4 @@
+import { arcade } from './anytime.js'
 import { bastion } from "./bastion.js";
 // Thirteen tables and optional arcade profiles for the SnackPack arcade.
 //   Room:  one Durable Object per table (friend tables and open tables).
@@ -98,6 +99,14 @@ async function handle(request, env, url, ctx) {
     });
   }
   if (!user) return json({ error: "Signed out." }, 401);
+  if (method==="POST" && path==="/me/arcade"){
+    const raw=await request.text()
+    if(raw.length>16000)return json({error:"Request too large."},413)
+    let b
+    try{b=JSON.parse(raw)}catch{return json({error:"Invalid action."},400)}
+    if(!b||typeof b.action!=='string')return json({error:"Invalid action."},400)
+    return arcade(env.DB,user,b,json)
+  }
   if (method === "POST" && path === "/me/bastion") {
     const limit = 710000;
     if (Number(request.headers.get("Content-Length")) > limit) return json({error:"Save too large."},413);
@@ -141,6 +150,11 @@ async function handle(request, env, url, ctx) {
 export default {
   async scheduled(event, env) {
     if (env.PRIVATE_ROOMS === "enabled") {
+      if(new Date(event.scheduledTime).getUTCMinutes()===0){
+        const now=Date.now()
+        await env.DB.prepare('DELETE FROM arcade_daily WHERE day<?').bind(new Date(now-365*86400000).toISOString().slice(0,10)).run()
+        await env.DB.batch(['DELETE FROM arcade_turns WHERE expires<?','DELETE FROM arcade_seats WHERE expires<?','DELETE FROM arcade_results WHERE at<?'].map((sql,i)=>env.DB.prepare(sql).bind(now-(i===2?35*86400000:0))))
+      }
       await pruneRooms(env.DB);
       await advanceDue(env.DB,Date.now(),id=>notify(env,id));
     }

@@ -64,7 +64,7 @@ console.log(
 )
 
 import { cast, portrait, daily, newGame } from '../play/together/catalog.js'
-assert.equal(new Set(ids).size, 127)
+assert.equal(new Set(ids).size, 130)
 assert.equal(cast.length, 24)
 cast.forEach((_, j) => assert(existsSync('.' + portrait(j))))
 ids.forEach((id, g) => {
@@ -196,3 +196,45 @@ for (let g = 97; g <= 111; g++) {
 }
 
 console.log('150 puzzle trial solutions passed')
+
+for (let seed = 1; seed < 21; seed++) {
+  const s = start(128, 2, seed)
+  while (!s.done) {
+    const v = run(s, s.t),
+      action = v.actions[(seed + s.moves) % v.actions.length]
+    assert(action)
+    run(s, s.t, action.id)
+    assert.equal(
+      [...s.points, ...s.pits].reduce((a, b) => a + b),
+      48,
+    )
+  }
+  const timeline = start(129, 4, seed)
+  while (!timeline.done) {
+    const pos = timeline.line.filter((e) => e[0] < timeline.queue[0][0]).length
+    run(timeline, timeline.t, String(pos))
+  }
+  assert.deepEqual(timeline.points, [6, 6, 6, 6])
+}
+const hand = start(127, 4, 5)
+assert.equal(hand.deck.length, 182)
+assert(!run(hand, -1).secret)
+const step = (label) => {
+  const action = run(hand, hand.t).actions.find((x) => x.label === label)
+  assert(action, label)
+  run(hand, hand.t, action.id)
+}
+hand.phase = 1
+hand.hand[0] = [2, 15, 28]
+for (const label of ['3♣', '3♦', '3♥']) step(label)
+step('Meld 3♣ 3♦ 3♥')
+assert.equal(hand.hand[0].length, 11)
+assert.equal(hand.foot[0].length, 0)
+hand.hand[0] = [11]
+hand.foot[2] = []
+hand.melds[0] = { 2: [2, 15, 28, 41, 56, 69, 82], 3: [3, 16, 29, 42, 57, 70, 52] }
+step('Q♣')
+step('Discard')
+assert(hand.done)
+assert.equal(hand.points[0], hand.points[2])
+console.log('Oware conservation, timeline team finishes and partnership foot transfer passed')

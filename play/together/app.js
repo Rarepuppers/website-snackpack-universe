@@ -73,7 +73,65 @@ let lastBall,
   seatFilter = 0,
   modeFilter = 'Any mode',
   planned = read('plan', [])
-const url = () => location.origin + '/play/together/?room=' + code
+const url = (watch = false) =>
+  location.origin +
+  '/play/together/?room=' +
+  code +
+  (watch ? '&tv=1' : '') +
+  ((watch ? state?.screen : state?.inviteKey) ? '#key=' + (watch ? state.screen : state.inviteKey) : '')
+function profilePrefs() {
+  try {
+    return (
+      JSON.parse((sessionStorage.getItem('sp_tab_only') ? sessionStorage : localStorage).getItem('arc-prefs-' + window.SPAccount.cached()?.profile?.libraryKey)) ||
+      {}
+    )
+  } catch {
+    return {}
+  }
+}
+const rulesText = {
+  26: '3 or 18 holes',
+  28: 'Untimed or a custom turn clock',
+  33: 'Automatic or manual fleet placement',
+  34: 'Compact rack or two sets with jokers and a 30-point opening',
+  46: 'Line, full card or four corners',
+  47: 'Single hand or match with passing',
+  48: 'Single hand or match scoring',
+  53: '3 or 10 points',
+  54: 'Quick hand or first to 121',
+  129: '6 or 10 space milestones',
+}
+const hosts = (g) =>
+  g === 129 ? 4 : [0, 1, 75].includes(g) ? 2 : category(g) === 2 ? 3 : g === 62 || g === 69 ? 5 : g % 2
+const cue = (g) =>
+  prefs.hideHosts
+    ? ''
+    : '<span class="host-cue"><img src="' +
+      '/play/together/art/host-' +
+      hosts(g) +
+      '.webp' +
+      '" alt="">' +
+      cast[hosts(g)] +
+      '</span>'
+const lengthOf = (g) =>
+  [28, 35, 37, 44, 47, 48, 54, 55, 77, 78, 79, 82, 87, 112, 113, 126, 127].includes(g)
+    ? 30
+    : category(g) === 1
+      ? 5
+      : 10
+const details = (g) =>
+  [
+    lengthOf(g) + ' min',
+    bots.includes(g) ? 'CPU available' : '',
+    cooperative.includes(g) ? 'Co-op' : '',
+    freeInput.includes(g) ? 'Drawing or typing' : '',
+    rulesText[g] || '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+var previousGame
+let reconnect = 0
+
 const panels = ['All games', 'Party', 'Puzzles', 'Tabletop', 'Cards']
 const headline = (g) => descriptions[g] || editions[g - 27] || 'Play a quick house edition with friends.'
 function toast(x) {
@@ -99,6 +157,7 @@ function tone(f = 540, d = 0.1) {
 function theme() {
   document.body.classList.toggle('quiet', !!prefs.quiet)
   document.body.classList.toggle('tv', tv)
+  document.body.classList.toggle('contrast', !!prefs.contrast)
   document.documentElement.style.setProperty(
     '--bg',
     'url("/play/together/art/' + prefs.theme + '.webp")',
@@ -120,8 +179,13 @@ function settings() {
   modal(
     '<h2>Make it yours</h2>' +
       '<p>Room and playing surface</p>' +
+      (state ? btn('Remember for ' + names[state.g], 'remember') : '') +
       row(pick('theme', themes, prefs.theme) + pick('surface', surfaces, prefs.surface || 'automatic')) +
-      row(['vibrate', 'caller'].map((k) => btn(k + (prefs[k] ? ' on' : ' off'), 'toggle', k)).join('')) +
+      row(
+        ['vibrate', 'caller', 'contrast', 'hideHosts']
+          .map((k) => btn(k + (prefs[k] ? ' on' : ' off'), 'toggle', k))
+          .join(''),
+      ) +
       row(
         ['sound', 'music', 'quiet']
           .map((k, j) =>
@@ -200,7 +264,7 @@ function shelf() {
           (state?.safe && freeInput.includes(g)) ||
           !{
             'Any mode': true,
-            'New arrivals': g >= 62 && g < 97,
+            'New arrivals': g >= 127 || (g >= 62 && g < 97),
             Cooperative: cooperative.includes(g),
             Computer: bots.includes(g),
             Daily: daily(g),
@@ -237,17 +301,20 @@ function intro() {
     has = g >= 0
   main.innerHTML =
     '<section class="hero"><img class="portrait" src="' +
-    (has ? art[g] : portrait(5)) +
+    (has ? art[g] : '/play/together/art/host-0.webp') +
     '" alt=""><div class="stack"><small>' +
-    (has ? size(g) + ' • Game Night' : 'Private tables • 127 games') +
+    (has ? size(g) + ' • Game Night' : 'Private tables • 130 games') +
     '</small><h1>' +
     esc(has ? names[g] : 'Game Night') +
     '</h1><p>' +
-    (has ? headline(g) : 'Gather around one screen or invite friends to play from anywhere.') +
+    (has
+      ? headline(g) + ' ' + details(g)
+      : 'Pass one device, share a live room or take turns across days.') +
     '</p>' +
     row(
       btn('Create a room', 'host', '', 'primary') +
         btn('One device', 'local', '', 'mint') +
+        '<a class="btn" href="/play/profile/#ar-room">Play Anytime</a>' +
         (g >= 97 && g <= 111 ? btn('Time trial', 'trial') : '') +
         (has && limits(g)[0] === 1 ? btn('Play solo', 'solo') : '') +
         (daily(g) ? btn('Daily challenge', 'daily') : ''),
@@ -275,24 +342,44 @@ function connect(id, create = false) {
     esc(id) +
     '…</h2><a href="/play/together/">Back to Game Night</a></section>'
   let socket = (ws = new WebSocket('wss://snackpack-game-night.snackpackuniverse.workers.dev/' + id))
-  socket.onopen = () =>
+  socket.onopen = async () => {
+    let ticket
+    if (!tv && window.SPAccount?.signedIn())
+      try {
+        ticket = (await window.SPAccount.arcade({ action: 'ticket' })).ticket
+      } catch {}
+    if (socket.readyState !== 1) return
     socket.send(
       JSON.stringify({
         type: 'hello',
+        ticket,
+        avatar: profilePrefs().portrait,
+        invite: location.hash.slice(5),
         create,
         token: read('key' + id, ''),
         g: Math.max(0, selected),
         tv,
       }),
     )
+  }
   socket.onmessage = (e) => {
+    if (ws !== socket) return
     let data = JSON.parse(e.data)
+    if (data.waiting) {
+      main.innerHTML =
+        '<section class="panel"><h2>Waiting for host approval</h2><p>Your request • ' +
+        esc(data.waiting) +
+        '</p><a href="/play/together/">Leave</a></section>'
+      return
+    }
     if (data.token) {
       save('key' + id, data.token)
       save('last', id)
       return
     }
     let redraw =
+      JSON.stringify(state?.requests) !== JSON.stringify(data.requests) ||
+      state?.viewers !== data.viewers ||
       state?.owner !== data.owner ||
       JSON.stringify(state?.players) !== JSON.stringify(data.players) ||
       state?.rev !== data.rev ||
@@ -303,7 +390,8 @@ function connect(id, create = false) {
       JSON.stringify(data.votes) !== JSON.stringify(state?.votes)
     if (data.game?.active && !state?.game?.active && prefs.vibrate) navigator.vibrate?.(45)
     state = data
-    history.replaceState(null, '', url() + (tv ? '&tv=1' : ''))
+    reconnect = 0
+    history.replaceState(null, '', tv ? url(true) : url())
     if (redraw) render()
     else if (data.reaction && data.reaction.at > lastReaction) {
       lastReaction = data.reaction.at
@@ -323,7 +411,8 @@ function connect(id, create = false) {
       toast(e.reason)
       return
     }
-    toast('Connection lost • retrying')
+    reconnect = Date.now() + 3000
+    toast('Connection lost • retrying in 3s')
     retry = setTimeout(() => connect(id, create && !state && !read('key' + id, '')), 3000)
   }
 }
@@ -332,6 +421,11 @@ function host() {
 }
 function openLocal(n, day = '') {
   local = room(Math.max(0, selected), n)
+  const av = profilePrefs().portrait
+  if (av != null) {
+    if (av < n) local.players[av].avatar = 0
+    local.players[0].avatar = av
+  }
   sync()
   if (day || n === 1) send('start', { daily: day, race: q.get('challenge') })
 }
@@ -405,16 +499,17 @@ function seatbar() {
   )
 }
 function invites() {
-  if (!code) return ''
+  if (!code || tv) return ''
   return (
     '<div class="stack"><small>Invite code</small><h2>' +
     code +
     '</h2><img class="qr" alt="Scan to join">' +
     row(
-      btn('Copy link', 'copy') +
+      (state.inviteKey ? '<small>Use the new link or QR. The code alone no longer works.</small>' : '') +
+        btn('Copy link', 'copy') +
         '<a class="btn" target="_blank" rel="noopener" href="' +
-        url() +
-        '&tv=1">TV view</a>',
+        url(true) +
+        '">TV view</a>',
     ) +
     '</div>'
   )
@@ -438,6 +533,8 @@ function lobby() {
     esc(names[g]) +
     '</h2><p>' +
     headline(g) +
+    ' ' +
+    details(g) +
     '</p>' +
     seatbar() +
     (!tv
@@ -468,13 +565,18 @@ function lobby() {
             btn(teams ? 'Teams on' : 'Teams off', 'teams'),
         ) +
         (playlist ? '<p>' + lists[playlist].map((x) => names[x]).join(' → ') + '</p>' : '') +
-        (valid
-          ? row(
-              btn('Start game', 'start', '', 'primary') +
-                (daily(g) ? btn('Daily race', 'dailyStart') : '') +
-                '',
-            )
-          : '<p>Needs ' + size(g) + (!bots.includes(g) ? ' • human seats only' : '') + '</p>')
+        (valid &&
+        !local &&
+        state.requireReady &&
+        a.some((p, j) => j !== state.owner && !p.cpu && !p.ready)
+          ? '<p>Waiting for ready players</p>'
+          : valid
+            ? row(
+                btn('Start game', 'start', '', 'primary') +
+                  (daily(g) ? btn('Daily race', 'dailyStart') : '') +
+                  '',
+              )
+            : '<p>Needs ' + size(g) + (!bots.includes(g) ? ' • human seats only' : '') + '</p>')
       : '<p>Waiting for the host to start…</p>') +
     '</section>'
   )
@@ -541,7 +643,7 @@ function board(v) {
   }
   if (v.scene)
     html += '<img src="/play/together/art/' + v.scene + '.webp" width="220" alt="Caption prompt">'
-  if (v.sound != null) html += btn('▶ Listen', 'soundEffect', v.sound, 'mint')
+  if(v.sound!=null)html+=btn('▶ Listen','soundEffect',v.sound,'mint')+'<details><summary>Visual sound clue</summary><p>'+['Two high rings repeated','A rapid low roll','An upward swoop then a fall','Steady ticking','A low rumble','Two descending chimes','Rising pops','Three long notes'][v.sound]+'</p></details>'
   if (v.arena || v.lines || v.golf)
     html +=
       '<canvas width="600" height="450" id="pad" aria-label="' +
@@ -638,7 +740,12 @@ function finish(v) {
     list = planned.includes(g) && !playlist ? planned : lists[playlist] || [],
     next = list[(list.indexOf(g) + 1) % list.length]
   if (!tv && (!state.pair || state.pair.includes(i)) && !stats.seen.includes(id + round)) {
-    if ((!local || players.length === 1) && win.includes(players[i]?.avatar) && read('lastProfileRound', '') === id + ':' + round)
+    if (
+      local &&
+      players.length === 1 &&
+      win.includes(players[i]?.avatar) &&
+      read('lastProfileRound', '') === id + ':' + round
+    )
       window.SPAccount?.report(ids[g], 'win')
     stats.seen.unshift(id + round)
     stats.seen.length = Math.min(100, stats.seen.length)
@@ -669,6 +776,7 @@ function finish(v) {
     '</h2><p>' +
     esc(v.result) +
     '</p></div>' +
+    awards() +
     scores() +
     row(
       (v.replay?.length ? btn('Replay moves', 'replay', 0) : '') +
@@ -686,6 +794,8 @@ function finish(v) {
 }
 function render() {
   const { g, game: v, players: a, host: h, report, reaction, i, votes } = state
+  const screen=state.id+'-'+state.round+'-'+(v?.result?'end':v?'game':'lobby')
+  if(screen!==render.screen||cover){render.screen=screen;window.scrollTo(0,0)}
   if (cover) {
     main.innerHTML =
       '<section class="panel table"><small>Pass the device</small><h1>' +
@@ -697,12 +807,27 @@ function render() {
       '</section>'
     return
   }
+  if (previousGame !== g) {
+    previousGame = g
+    const saved = prefs.tables?.[g]
+    if (saved) {
+      ;[prefs.theme, prefs.surface] = saved
+      theme()
+    }
+  }
   let old = $('#answer input'),
     value = old?.value,
     focus = old && document.activeElement === old
   let done = v?.result
   // Shared-device multiplayer has no reliable link between a seat and the signed-in player.
-  if (v && !done && !tv && (!local || a.length === 1) && (!state.pair || state.pair.includes(i))) {
+  if (
+    v &&
+    local &&
+    local.game.moves > 0 &&
+    !tv &&
+    a.length === 1 &&
+    (!state.pair || state.pair.includes(i))
+  ) {
     const key = state.id + ':' + state.round
     if (read('lastProfileRound', '') !== key) {
       save('lastProfileRound', key)
@@ -766,6 +891,8 @@ function render() {
     left +
     '<aside class="panel">' +
     (report ? '<b>' + esc(report) + '</b>' : '') +
+    cue(g) +
+    (tv ? '' : row(btn('How to play','helper')+([28,29,42].includes(g)?btn('Flip board','flip'):'')+(g===28?btn('Coordinates','coords'):''))) +
     hostTools() +
     (!v || tv ? invites() : '') +
     (!done ? scores() : '') +
@@ -794,6 +921,23 @@ function render() {
     let el = $('.qr')
     QR.toDataURL(url(), { margin: 2, width: 250 }).then((x) => (el.src = x))
   }
+  if (v?.trail && !prefs.quiet && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const pits = document.querySelectorAll('.board .cell')
+    v.trail.forEach((j, k) =>
+      pits[j]?.animate(
+        [{ transform: 'scale(1.16)', background: '#ffd451' }, { transform: 'scale(1)' }],
+        { duration: 280, delay: Math.min(k * 90, 1200) },
+      ),
+    )
+  }
+  if([28,29,42].includes(g)&&v?.grid){
+    const board=$('.table .board')
+    if(board) {
+     if(prefs.flip)board.classList.add('flipped')
+     if(g===28&&prefs.coords)board.querySelectorAll('.cell').forEach((cell,j)=>cell.dataset.coord='abcdefgh'[j%8]+(8-(j>>3)))
+    }
+  }
+  if (v?.lastCell != null) document.querySelectorAll('.board .cell')[v.lastCell]?.classList.add('landed')
   if (v?.star)
     document.querySelectorAll('.board .cell').forEach((x, j) => {
       let [c, r] = v.star[j]
@@ -914,10 +1058,10 @@ function pad(v) {
     }
   }
 }
-function download(gallery) {
+async function download(gallery) {
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
-    items = state.game.gallery || []
+    items = state.game?.gallery || []
   c.width = 680
   c.height = gallery ? items.length * 560 : 200 + state.players.length * 46
   x.fillStyle = '#fff4da'
@@ -936,9 +1080,21 @@ function download(gallery) {
   else {
     x.fillText('SnackPack • Game Night', 40, 60)
     x.fillText(state.round + ' rounds', 40, 115)
-    state.players.forEach((p, j) =>
-      x.fillText(icons[p.avatar] + '   ' + p.total + ' points', 40, 173 + j * 46),
-    )
+    const ranked = [...state.players].sort((a, b) => b.total - a.total)
+    await Promise.all(ranked.map(async (p, j) => {
+      const y = 173 + j * 46
+      const img = new Image()
+      img.src = portrait(p.avatar)
+      try {
+        await img.decode()
+        x.drawImage(img, 40, y - 32, 42, 42)
+      } catch {
+        x.fillText(icons[p.avatar], 40, y)
+      }
+      x.fillStyle = p.total === ranked[0].total ? '#975300' : '#322141'
+      x.fillText(cast[p.avatar], 100, y, 320)
+      x.fillText(p.total + ' points', 440, y, 200)
+    }))
   }
   let link = document.createElement('a')
   link.download = gallery ? 'drawings.png' : 'game-night.png'
@@ -946,10 +1102,10 @@ function download(gallery) {
   link.click()
 }
 function options() {
-  let list = $('#playlist').value
+  let list = $('#playlist')?.value||state.playlist
   send('options', {
     list: list === 'Free play' ? '' : list,
-    seconds: parseInt($('#timer').value),
+    seconds: parseInt($('#timer')?.value)||state.seconds,
     format: $('#format')?.value,
     rules: $('#rules')?.value,
     teams: state.teams,
@@ -1003,6 +1159,85 @@ document.addEventListener('click', async (e) => {
     j = Number(x)
   if (prefs.sound) tone()
   switch (k) {
+    case 'remember':
+      prefs.tables ??= {}
+      prefs.tables[state.g] = [prefs.theme, prefs.surface]
+      save('prefs', prefs)
+      toast('Table saved')
+      break
+    case 'admit':
+    case 'deny':
+      send(k, { x })
+      break
+    case 'renew':
+    case 'resetTV':
+      if (
+        confirm(
+          k === 'renew'
+            ? 'Require a new link for future joins? Existing seats stay.'
+            : 'Disconnect all TVs and replace their link?',
+        )
+      )
+        send(k)
+      break
+    case 'generate': {
+      const n = Number($('#groupSize').value),
+        minutes = parseInt($('#duration').value),
+        style = $('#style').value
+      const options = ids
+        .map((_, g) => g)
+        .filter(
+          (g) =>
+            limits(g)[0] <= n &&
+            limits(g)[1] >= n &&
+            lengthOf(g) <= minutes &&
+            (style === 'Family'
+              ? !freeInput.includes(g) &&
+                [
+                  2, 15, 22, 23, 26, 27, 30, 31, 36, 39, 40, 46, 62, 63, 69, 71, 74, 76, 84, 88, 89, 90,
+                  92, 94, 95, 129,
+                ].includes(g)
+              : style === 'Co-op'
+                ? cooperative.includes(g)
+                : style === 'Talking'
+                  ? category(g) === 1
+                  : style === 'Tabletop'
+                    ? category(g) === 3
+                    : style === 'Drawing'
+                      ? [0, 1, 75].includes(g)
+                      : true),
+        )
+      let left = minutes,
+        plan = []
+      while (options.length && left > 0) {
+        const g = options.splice(Math.floor(Math.random() * options.length), 1)[0]
+        if (lengthOf(g) <= left) {
+          plan.push(g)
+          left -= lengthOf(g)
+        }
+      }
+      if (!plan.length) {
+        toast('Try another group size or style')
+        return
+      }
+      planned = plan
+      save('plan', plan)
+      $('[data-do=plan]').click()
+      break
+    }
+    case 'helper':
+      modal(
+        '<h2>How to play</h2><p>' +
+          esc(headline(state.g)) +
+          '</p><p>' +
+          esc(details(state.g)) +
+          '</p><p>' +
+          esc(state.game?.help || '') +
+          '</p>',
+      )
+      break
+    case 'flip':prefs.flip=!prefs.flip;save('prefs',prefs);render();break
+    case 'coords':prefs.coords=!prefs.coords;save('prefs',prefs);render();break
     case 'season':
       season()
       break
@@ -1076,18 +1311,43 @@ document.addEventListener('click', async (e) => {
       break
     case 'plan':
       modal(
-        '<h2>Plan a night</h2><p>' +
+        '<h2>Plan a night</h2>' +
+          row(
+            pick(
+              'groupSize',
+              Array.from({ length: 11 }, (_, j) => j + 2),
+              4,
+            ) +
+              pick('duration', ['15 min', '30 min', '60 min'], '30 min') +
+              pick(
+                'style',
+                ['Family', 'Co-op', 'Talking', 'Drawing', 'Tabletop', 'Anything'],
+                'Family',
+              ) +
+              btn('Suggest lineup', 'generate'),
+          ) +
+          '<p>' +
+          planned.reduce((n, g) => n + lengthOf(g), 0) +
+          ' min • ' +
           planned.map((g) => esc(names[g])).join(' → ') +
           '</p>' +
           pick('planGame', names, names[62]) +
           row(
             btn('Add game', 'planAdd') +
               btn('Clear', 'planReset') +
-              (planned.length ? btn('Host playlist', 'plannedHost') : ''),
+              (planned.length
+                ? btn('Rotate order', 'shufflePlan') + btn('Host playlist', 'plannedHost')
+                : ''),
           ),
       )
       break
+    case 'shufflePlan':
+      planned = planned.slice(1).concat(planned.slice(0, 1))
+      save('plan', planned)
+      $('[data-do=plan]').click()
+      break
     case 'planAdd':
+      if (planned.length >= 24) return toast('Playlist full')
       planned.push(names.indexOf($('#planGame').value))
       save('plan', planned)
       $('[data-do=plan]').click()
@@ -1220,13 +1480,23 @@ document.addEventListener('click', async (e) => {
       send('report')
       toast('Flag sent to the host')
       break
+    case 'repeatNight':
+      planned = [...new Set(state.history.slice().reverse().map((entry) => entry.g))].slice(0, 24)
+      save('plan', planned)
+      dialog.close()
+      send('options', { list: '' })
+      send('set', { x: planned[0] })
+      break
     case 'recap':
       modal(
         '<div class="podium"><h2>Game Night</h2>' +
+          awards() +
           scores() +
           '</div>' +
           row(
-            (v.replay?.length ? btn('Replay moves', 'replay', 0) : '') +
+            (state.host && state.history.length && (!state.game || state.game.done)
+              ? btn('Play lineup again', 'repeatNight') : '') +
+            (state.game?.replay?.length ? btn('Replay moves', 'replay', 0) : '') +
               (state.race ? btn('Challenge a friend • ' + seconds(state.elapsed), 'challenge') : '') +
               btn('Save scorecard', 'score') +
               btn('Share', 'share'),
@@ -1280,6 +1550,8 @@ document.addEventListener('click', async (e) => {
   }
 })
 setInterval(() => {
+  if (reconnect > Date.now())
+    toast('Reconnecting in ' + Math.ceil((reconnect - Date.now()) / 1000) + 's')
   const g = state?.game
   if (!g || g.result || state.paused) return
   if (state.race && $('#clock')) {
@@ -1303,6 +1575,8 @@ if (/^\d{6}$/.test(q.get('room'))) connect(q.get('room'))
 else if (daily(selected) && q.has('daily')) openLocal(1, q.get('daily') || today())
 else intro()
 function category(g) {
+  if (g === 129) return 1
+  if (g === 128) return 3
   if (g < 15 || (g >= 62 && g <= 76)) return 1
   if (g < 19 || (g >= 97 && g <= 111)) return 2
   if ((g >= 47 && g <= 61) || (g >= 77 && g <= 87) || g >= 122) return 4
@@ -1335,13 +1609,35 @@ function hostTools() {
     table += '<h3>🏆 ' + cast[players[state.champion].avatar] + ' wins the series</h3>'
   if (!host) return table
   let controls = enabled
-    ? pick('rules', ['Quick', 'Classic', 'Custom'], state.rules) +
+    ? (rulesText[state.g]
+        ? pick(
+            'rules',
+            state.g === 28
+              ? ['Quick', 'Custom']
+              : state.g === 46
+                ? ['Quick', 'Classic', 'Custom']
+                : ['Quick', 'Classic'],
+            state.rules,
+          )
+        : '') +
       pick('format', formats, state.format) +
       btn(state.locked ? 'Unlock room' : 'Lock room', 'locked') +
       btn(state.allowTV ? 'Disable spectators' : 'Allow spectators', 'allowTV') +
       btn(state.safe ? 'Open prompts' : 'Preset games only', 'safe') +
       (state.g >= 97 && state.g <= 111 ? btn(state.coop ? 'Co-op on' : 'Co-op off', 'coop') : '')
     : btn(state.paused ? 'Resume' : 'Pause', 'pause')
+  if (!local) {
+    controls +=
+      btn('Replace player link', 'renew') +
+      btn('Reset TV links (' + (state.viewers || 0) + ')', 'resetTV')
+    if (enabled)
+      controls +=
+        btn(state.approval ? 'Approval on' : 'Require approval', 'approval') +
+        btn(state.requireReady ? 'Ready required' : 'Require ready', 'requireReady')
+    table += (state.requests || [])
+      .map((x) => row(btn('Admit ' + x.slice(0, 5), 'admit', x) + btn('Decline', 'deny', x)))
+      .join('')
+  }
   if (!local)
     controls += players
       .map((p, j) =>
@@ -1467,5 +1763,33 @@ function season() {
             '</p>',
         )
         .join(''),
+  )
+}
+
+function awards() {
+  const ranked = state.players.map((p, j) => ({ ...p, j })).sort((a, b) => b.total - a.total)
+  return (
+    '<div class="awards">' +
+    ranked
+      .map(
+        (p, k) =>
+          '<div><img src="' +
+          portrait(p.avatar) +
+          '" alt=""><b>' +
+          cast[p.avatar] +
+          '</b><small>' +
+          (p.total === ranked[0].total
+            ? 'Night leader'
+            : state.history[0]?.win.includes(p.avatar)
+              ? 'Round winner'
+              : p.j === state.owner
+                ? 'Host extraordinaire'
+                : state.history.some((x) => x.win.includes(p.avatar))
+                  ? 'Game winner'
+                  : 'Team spirit') +
+          '</small></div>',
+      )
+      .join('') +
+    '</div>'
   )
 }

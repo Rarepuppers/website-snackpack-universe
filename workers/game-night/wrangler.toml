@@ -8,3 +8,14 @@ class_name = "Night"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Night"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "snackpack-arcade-profiles"
+database_id = "5b3d7c0a-18c0-49a5-b9a5-eddb5b5a48f1"
+
+
+[[ratelimits]]
+name = "JOINS"
+namespace_id = "8901"
+simple = { limit = 90, period = 60 }

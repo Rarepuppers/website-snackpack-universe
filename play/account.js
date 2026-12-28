@@ -23,8 +23,11 @@
   var AGE_BLOCK_KEY = "sp_arcade_age_block";
   var CACHE_KEY = "sp_arcade_profile";
 
-  function get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-  function set(key, value) { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) {} }
+  function get(key) { try { return sessionStorage.getItem(key)||localStorage.getItem(key); } catch (e) { return null; } }
+  function set(key, value) { try {
+    if(value==null){sessionStorage.removeItem(key);localStorage.removeItem(key)}
+    else if(sessionStorage.getItem('sp_tab_only')&&key!==AGE_BLOCK_KEY)sessionStorage.setItem(key,value)
+    else localStorage.setItem(key,value); } catch (e) {} }
 
   function request(path, options) {
     options = options || {};
@@ -70,6 +73,7 @@
         return api.remember(data);
       });
     },
+    arcade: body=>request("/me/arcade",{method:"POST",body}),
     rooms: function (body) { return request("/me/rooms", { method:"POST", body:body }); },
     thirteen: function (body) { return request("/me/thirteen", { method:"POST", body:body }); },
     bastion: function (body) { return request("/me/bastion", { method: "POST", body: body }); },
@@ -111,12 +115,12 @@
       name.className = "sp-account-chip-name";
       name.textContent = p.nickname + (p.badgeIcon ? " " + p.badgeIcon : "");
       chip.appendChild(icon); chip.appendChild(name);
-      chip.setAttribute("aria-label", "Your arcade profile: " + p.nickname);
+      chip.setAttribute("aria-label", "My Arcade Room · " + p.nickname);
       chip.hidden = false;
     } else {
       chip.classList.remove("is-signed-in");
       chip.textContent = "Sign in";
-      chip.setAttribute("aria-label", "Sign in to your arcade profile");
+      chip.setAttribute("aria-label", "Sign in to My Arcade Room");
       // The profile page is the sign-in page; a link to itself would be noise.
       chip.hidden = api.ageBlocked() || /^\/play\/profile\//.test(location.pathname);
     }
@@ -126,7 +130,7 @@
     if (!bar || bar.querySelector(".sp-account-chip")) return;
     chip = document.createElement("a");
     chip.className = "sp-account-chip";
-    chip.href = "/play/profile/";
+    chip.href = "/play/profile/"+(!api.signedIn()&&/^\/play\/[a-z0-9-]+\/(?:[a-z0-9-]+\/)?$/.test(location.pathname)&&!location.pathname.includes("/profile/")?'?return='+encodeURIComponent(location.pathname):'');
     bar.classList.add("has-account-chip");
     bar.appendChild(chip);
     renderChip();
@@ -162,7 +166,8 @@
   }
 
   // ── game pages: report the first start and each win while signed in ──
-  var match = /^\/play\/([a-z0-9-]+)\/$/.exec(location.pathname);
+  if(/^\/play\/(?:profile\/)?$/.test(location.pathname)&&api.signedIn()) import('/play/sync.js').then(x=>x.refresh()).catch(()=>{})
+  var match = /^\/play\/(?:brain-games\/|labs\/)?([a-z0-9-]+)\/$/.exec(location.pathname);
   // Last Bastion reports real deployments and victories from the simulation.
   // Game Night reports per seat and per game. Spectators never count.
   var NOT_GAMES = { together: 1, daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1, labs: 1 };
@@ -178,7 +183,7 @@
     if (event.type === "keydown") {
       if (event.ctrlKey || event.metaKey || event.altKey || event.key === "Tab") return;
       if (target && target.closest && target.closest("input, textarea, select, summary, a, nav, .site-header")) return;
-    } else if (!target || !target.closest || !target.closest(".game-stage") || target.closest("a")) {
+    } else if (!target || !target.closest || !target.closest(".game-stage, .game-shell, #game, .game-wrap, main") || target.closest("a,nav,summary,select,.game-favourite")) {
       return;
     }
     started = true;

@@ -121,6 +121,7 @@ export function boards(c) {
       act(
         'Drop',
         () => {
+          s.landed = k
           b[k] = me
           for (const [dx, dy] of [
             [1, 0],

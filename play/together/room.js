@@ -60,6 +60,7 @@ export function snapshot(r, i, host) {
     began: r.began,
     elapsed: r.elapsed,
     owner: r.owner || 0,
+    requireReady: r.requireReady,
     locked: r.locked,
     allowTV: r.allowTV !== false,
     safe: r.safe,
@@ -109,7 +110,7 @@ export function update(r, i, m, host = false, local = false) {
     r.rev++
     return true
   }
-  if (host && ['locked', 'allowTV', 'safe', 'coop'].includes(m.type) && open) {
+  if (host && ['locked', 'requireReady', 'allowTV', 'safe', 'coop'].includes(m.type) && open) {
     r[m.type] = !(r[m.type] ?? m.type === 'allowTV')
     r.rev++
     return true
@@ -194,6 +195,7 @@ export function update(r, i, m, host = false, local = false) {
     r.votes = {}
     delete r.game
   } else if (m.type === 'set' && valid(m.x)) {
+    r.rules = 'Quick'
     r.g = m.x
     r.matches = []
     delete r.game
@@ -208,6 +210,8 @@ export function update(r, i, m, host = false, local = false) {
     if (['Quick', 'Classic', 'Custom'].includes(m.rules)) r.rules = m.rules
     r.teams = !!m.teams || r.format === 'Team championship'
   } else if (m.type === 'start') {
+    if (!local && r.requireReady && a.some((p, j) => j !== (r.owner || 0) && !p.cpu && !p.ready))
+      return false
     let [min, max] = limits(g)
     if (r.safe && freeInput.includes(g)) return false
     r.race =
@@ -237,6 +241,7 @@ export function update(r, i, m, host = false, local = false) {
     r.started = r.rev + 1
     r.last = {}
     r.round++
+    a.forEach((p) => (p.ready = false))
     r.votes = {}
     delete r.report
     r.paused = 0

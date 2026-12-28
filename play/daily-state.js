@@ -34,7 +34,7 @@
 
   function read(key, fallback) {
     try {
-      var raw = localStorage.getItem(key);
+      var raw = (key.startsWith('arc-') && sessionStorage.getItem('sp_tab_only') ? sessionStorage : localStorage).getItem(key);
       return raw ? JSON.parse(raw) : fallback;
     } catch (e) {
       return fallback;
@@ -86,6 +86,14 @@
     }else if(!state().games[slug])book.resume[slug]={url,date:t,ms}
     write('sp.daily.journal.v1',book)
   }
+  function profileStamp(slug,t){
+    try{
+      const who=window.SPAccount?.cached()?.profile?.libraryKey
+      if(who&&window.SPAccount.signedIn()&&read('arc-daily-'+who,false)){
+       window.SPAccount.arcade({action:'daily',day:t,games:[slug]}).catch(()=>{})
+      }
+    }catch{}
+  }
   function record(slug, headline) {
     if (!slug) return;
     var t = today();
@@ -93,7 +101,7 @@
     if (!d || d.date !== t) d = { date: t, games: {} };
     if (d.games[slug]) return; // first completion of the day stands
     d.games[slug] = headline || "";
-    write(DONE, d);
+    write(DONE, d);profileStamp(slug,t);
     const book=log()
     book.days[t]=Object.keys(d.games)
     for(const day of Object.keys(book.days))if(dayNumber(t)-dayNumber(day)>365)delete book.days[day]

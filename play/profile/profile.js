@@ -38,8 +38,11 @@
   // ── signed out ──
   function showSignedOut() {
     show("pf-signed-in", false);
-    $("pf-avatar").textContent = "👤";
-    $("pf-title").textContent = "Your arcade profile";
+    window.arcadeProfile=null
+    $("pf-lead").textContent=location.hash.startsWith("#join=")?"Sign in to review a private Play Anytime invitation.":"Save favourites, collect badges and play a turn when you have time."
+    $("ar-inbox").replaceChildren();$("ar-tools").replaceChildren()
+    $("pf-avatar").hidden=true;
+    $("pf-title").textContent = "Play across devices";
     if (!cat.googleClientId) { show("pf-soon", true); return; }
     if (A.ageBlocked()) { show("pf-blocked", true); return; }
     show("pf-signin", true);
@@ -91,6 +94,8 @@
         client_id: cat.googleClientId,
         callback: function (response) {
           status("Signing in…", "pf-signin-status");
+          if($('tab-only').checked)sessionStorage.setItem('sp_tab_only','1')
+          else sessionStorage.removeItem('sp_tab_only')
           A.signInWithGoogle(response.credential).then(function (result) {
             status("", "pf-signin-status");
             data = result;
@@ -118,7 +123,10 @@
   // ── signed in ──
   function showSignedIn() {
     show("pf-signin", false); show("pf-soon", false); show("pf-blocked", false);
-    show("pf-signed-in", true);
+    $("pf-avatar").hidden=false;show("pf-signed-in", true);
+    window.arcadeProfile=data;window.dispatchEvent(new CustomEvent("room-profile",{detail:data}))
+    const dest=new URLSearchParams(location.search).get('return')
+    if(dest&&/^\/play\/[a-z0-9-]+\/(?:[a-z0-9-]+\/)?$/.test(dest)&&!dest.startsWith('/play/profile/')){location.replace(dest);return}
     renderAtlas(); renderHeader(); renderWelcome(); renderSeat(); renderRecent(); renderName(); renderItems("avatar"); renderItems("badge"); renderProgress();
   }
 
@@ -319,7 +327,8 @@
       var tr = document.createElement("tr");
       tr.innerHTML = "<td><a class=\"text-link\"></a></td><td></td><td></td>";
       var link = tr.querySelector("a");
-      link.href = "/play/" + row.game + "/";
+      link.href = "/play/"
+      import('../library-data.js').then(({library})=>{if(Object.hasOwn(library,row.game))link.href=library[row.game][1]})
       link.textContent = gameName(row.game);
       if (/^[a-z0-9-]+$/.test(row.game)) {
         var art = document.createElement("img");
@@ -377,7 +386,7 @@
     A.signOut().then(function () { data = null; status("Signed out."); showSignedOut(); });
   });
   $("pf-delete").addEventListener("click", function () {
-    if (!window.confirm("Delete your profile? Your nickname, avatar, badges, Atlas and Keeping Up cloud data and play counts are removed for good.")) return;
+    if (!window.confirm("Delete your profile? Your cloud library, matches, profile, linked game backups and play counts are removed for good. Separate newsletter settings will not change.")) return;
     A.deleteProfile().then(function () { welcomePending(false); data = null; status("Your profile has been deleted."); showSignedOut(); })
       .catch(function (error) { status(error.message); });
   });

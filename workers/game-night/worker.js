@@ -1,8 +1,8 @@
 import { active, room, update, snapshot, cpu } from '../../play/together/room.js'
-import { ids, bots } from '../../play/together/catalog.js'
+import { ids, bots, cooperative } from '../../play/together/catalog.js'
 const lifetime = 2 * 3600 * 1000
 export default {
-  fetch(req, env) {
+  async fetch(req, env) {
     const u = new URL(req.url)
     if (u.pathname === '/health') return Response.json({ games: ids.length })
     if (
@@ -13,11 +13,17 @@ export default {
       )
     )
       return new Response('Private rooms only', { status: 403 })
+    if (
+      env.JOINS &&
+      !(await env.JOINS.limit({ key: req.headers.get('CF-Connecting-IP') || 'local' })).success
+    )
+      return new Response('Try again shortly', { status: 429 })
     return env.NIGHT.get(env.NIGHT.idFromName(u.pathname)).fetch(req)
   },
 }
 export class Night {
-  constructor(ctx) {
+  constructor(ctx, env) {
+    this.db = env.DB
     this.ctx = ctx
     ctx.blockConcurrencyWhile(async () => {
       this.data = await ctx.storage.get('room')
@@ -36,6 +42,19 @@ export class Night {
     this.ctx.acceptWebSocket(server)
     return new Response(null, { status: 101, webSocket: client })
   }
+  count(event, n = 1) {
+    const g = this.data?.r.g
+    if (g == null || !this.db) return
+    this.ctx.waitUntil(
+      this.db
+        .prepare(
+          'INSERT INTO night_counts VALUES(?,?,?,?) ON CONFLICT(day,game,event) DO UPDATE SET total=total+excluded.total',
+        )
+        .bind(new Date().toISOString().slice(0, 10), g, event, n)
+        .run()
+        .catch(() => console.warn('aggregate unavailable')),
+    )
+  }
   async save() {
     const d = this.data
     if (!d) return
@@ -43,24 +62,73 @@ export class Night {
     // Split large drawing chains and overwrite any leftover chunks when cleared.
     const json = JSON.stringify(d),
       parts = Math.ceil(json.length / 24000)
-    const values = { room: { parts } }
-    for (let i = 0; i < Math.max(this.parts || 0, parts); i++)
-      values['p' + i] = json.slice(24000 * i, 24000 * (i + 1))
+    const values = {}
+    if (this.parts !== parts) values.room = { parts }
+    for (let i = 0; i < Math.max(this.parts || 0, parts); i++) {
+      let chunk = json.slice(24000 * i, 24000 * (i + 1))
+      if (chunk !== this.chunks?.[i]) values['p' + i] = chunk
+    }
+    d.writes = (d.writes || 0) + Object.keys(values).length
     this.parts = parts
-    await this.ctx.storage.put(values)
-    await this.ctx.storage.setAlarm(
-      Math.min(
-        d.until,
-        d.r.paused
-          ? Infinity
-          : s && !s.done && (d.r.players[active(d.r)]?.cpu || d.r.players[active(d.r)]?.sub)
-            ? Date.now() + 650
-            : s?.deadline || Infinity,
-      ),
+    if (Object.keys(values).length) await this.ctx.storage.put(values)
+    this.chunks = Array.from({ length: parts }, (_, i) => json.slice(24000 * i, 24000 * (i + 1)))
+    await this.schedule()
+    if (s?.done && d.lastSaved !== d.r.round) {
+      d.lastSaved = d.r.round
+      const r = d.r,
+        win = r.history[0]?.win || []
+      const results = r.players.flatMap((p, j) => {
+        const user = d.members?.[d.keys[j]]
+        if (!user || (r.pair && !r.pair.includes(j)) || !r.last?.[j]) return []
+        const outcome = !win.includes(p.avatar)
+          ? 'loss'
+          : cooperative.includes(r.g) || s.coop
+            ? 'team'
+            : win.length > 1 && win.length === r.players.length
+              ? 'draw'
+              : 'win'
+        return [
+          this.db
+            .prepare('INSERT OR IGNORE INTO arcade_results SELECT id,?,?,?,? FROM users WHERE id=?')
+            .bind(r.id + ':' + r.round, ids[r.g], outcome, Date.now(), user),
+        ]
+      })
+      if (results.length)
+        try {
+          await this.db.batch(results)
+        } catch {
+          delete d.lastSaved
+          console.warn('result delayed')
+        }
+      if (r.players.filter((p) => !p.cpu).length > 1) {
+        this.count('finish')
+        this.count('moves', s.moves)
+        this.count('stateWrites', d.writes || 0)
+      }
+      d.writes = 0
+    }
+  }
+  async schedule() {
+    const d = this.data,
+      s = d.r.game
+    const desired = Math.min(
+      d.transfer || Infinity,
+      d.subAt || Infinity,
+      d.until,
+      d.r.paused
+        ? Infinity
+        : s && !s.done && (d.r.players[active(d.r)]?.cpu || d.r.players[active(d.r)]?.sub)
+          ? Date.now() + 650
+          : s?.deadline || Infinity,
     )
+    if (this.alarmTime === desired) return
+    d.writes = (d.writes || 0) + 1
+    await this.ctx.storage.setAlarm(desired)
+    this.alarmTime = desired
   }
   async webSocketClose(ws) {
     if (!this.data) return
+    if (ws.deserializeAttachment()?.key && !ws.deserializeAttachment()?.tv) this.count('disconnect')
     this.broadcast(ws)
     await this.save()
   }
@@ -68,17 +136,29 @@ export class Night {
     const { r, keys } = this.data
     const live = this.ctx.getWebSockets().filter((x) => x !== skip && x.readyState === 1)
     const connected = new Set(live.map((x) => x.deserializeAttachment()?.key))
+    const now = Date.now()
+    delete this.data.subAt
     r.players.forEach((p, j) => {
       p.online = p.cpu || connected.has(keys[j])
-      p.sub = !p.online && !!r.game && !r.game.done && bots.includes(r.g)
+      if (p.online) delete p.away
+      else p.away ??= now
+      if (p.away && p.away + 10000 > now && r.game && !r.game.done && bots.includes(r.g))
+        this.data.subAt = Math.min(this.data.subAt || Infinity, p.away + 10000)
+      p.sub = !p.online && now - p.away >= 10000 && !!r.game && !r.game.done && bots.includes(r.g)
     })
     if (!r.players[r.owner || 0]?.online) {
       const j = r.players.findIndex((p) => p.online && !p.cpu)
-      if (j >= 0) r.owner = j
-    }
+      if (j >= 0) {
+        this.data.transfer ??= now + 4000
+        if (this.data.transfer <= now) {
+          r.owner = j
+          delete this.data.transfer
+        }
+      } else delete this.data.transfer
+    } else delete this.data.transfer
     for (const ws of live) {
       const a = ws.deserializeAttachment()
-      if (!a?.key) continue
+      if (!a?.key || a.waiting) continue
       let i = keys.indexOf(a.key)
       if (a.tv && r.allowTV === false) {
         ws.close(4001, 'Spectators disabled')
@@ -89,7 +169,19 @@ export class Night {
         continue
       }
       try {
-        ws.send(JSON.stringify(snapshot(r, i, i === (r.owner || 0))))
+        const host = i === (r.owner || 0)
+        const data = snapshot(r, i, host)
+        data.inviteKey = a.tv ? undefined : this.data.inviteKey
+        data.screen = this.data.screen
+        if (host) {
+          data.approval = !!r.approval
+          data.requests = live
+            .map((x) => x.deserializeAttachment())
+            .filter((x) => x?.waiting)
+            .map((x) => x.request)
+          data.viewers = live.filter((x) => x.deserializeAttachment()?.tv).length
+        }
+        ws.send(JSON.stringify(data))
       } catch {}
     }
   }
@@ -110,6 +202,7 @@ export class Night {
     }
     if (++a.count > 20) return
     ws.serializeAttachment(a)
+    if (a.waiting) return
     if (!a.key) {
       if (m.type !== 'hello') return
       let key = crypto.randomUUID()
@@ -119,11 +212,27 @@ export class Night {
       } else {
         if (!this.data) return ws.close(4001, 'Room unavailable')
         let { r, keys } = this.data
+        if (
+          (m.tv || !keys.includes(m.token)) &&
+          (m.tv ? this.data.screen : this.data.inviteKey) &&
+          m.invite !== (m.tv ? this.data.screen : this.data.inviteKey)
+        )
+          return ws.close(4001, 'Invitation replaced. Ask for a new link.')
         if (m.tv) {
           if (r.allowTV === false) return ws.close(4001, 'Spectators disabled')
           a.tv = true
         } else if (keys.includes(m.token)) key = m.token
         else {
+          if (r.approval && !r.locked && (!r.game || r.game.done)) {
+            a.waiting = true
+            a.key = key
+            a.request = crypto.randomUUID()
+            a.ticket = m.ticket
+            ws.serializeAttachment(a)
+            ws.send(JSON.stringify({ waiting: a.request.slice(0, 5) }))
+            this.broadcast()
+            return
+          }
           if (r.locked || !update(r, 0, { type: 'joinSeat' }, true))
             return ws.close(4001, 'Round active or room full. Try TV view.')
           keys.push(key)
@@ -131,6 +240,21 @@ export class Night {
       }
       a.key = key
       ws.serializeAttachment(a)
+      if (!a.tv) {
+        const p = this.data.r.players[this.data.keys.indexOf(key)]
+        if (
+          Number.isInteger(m.avatar) &&
+          m.avatar >= 0 &&
+          m.avatar < 24 &&
+          !this.data.r.players.some((x) => x.avatar === m.avatar) &&
+          !this.data.r.game
+        )
+          p.avatar = m.avatar
+        delete this.data.members?.[key]
+        if (m.ticket) await this.link(key, m.ticket)
+        if (m.create) this.count('host')
+        else if (m.token === key) this.count('reconnect')
+      }
       if (!a.tv) ws.send(JSON.stringify({ token: key }))
     } else {
       if (!this.data || a.tv || m.type === 'joinSeat' || m.type === 'timeout') return
@@ -138,16 +262,69 @@ export class Night {
         i = keys.indexOf(a.key)
       if (i < 0) return
       if (i === (r.owner || 0) && m.type === 'close') return this.clear()
-      if (!update(r, i, m, i === (r.owner || 0))) {
-        ws.send(JSON.stringify(snapshot(r, i, i === (r.owner || 0))))
+      if (i === (r.owner || 0) && ['approval', 'renew', 'resetTV', 'admit', 'deny'].includes(m.type)) {
+        if (m.type === 'approval') r.approval = !r.approval
+        if (m.type === 'renew' || m.type === 'resetTV') {
+          if (m.type === 'renew') this.data.inviteKey = crypto.randomUUID()
+          else this.data.screen = crypto.randomUUID()
+          for (const peer of this.ctx.getWebSockets()) {
+            const b = peer.deserializeAttachment()
+            if (m.type === 'renew' ? b?.waiting : b?.tv) peer.close(4001, 'Invitation replaced')
+          }
+        }
+        if (m.type === 'admit' || m.type === 'deny') {
+          const peer = this.ctx.getWebSockets().find((x) => x.deserializeAttachment()?.request === m.x)
+          const b = peer?.deserializeAttachment()
+          if (!b?.waiting) return
+          if (m.type === 'deny' || r.locked || !update(r, i, { type: 'joinSeat' }, true))
+            peer.close(4001, 'Seat unavailable')
+          else {
+            keys.push(b.key)
+            b.waiting = false
+            delete b.request
+            peer.serializeAttachment(b)
+            if (b.ticket) await this.link(b.key, b.ticket)
+            peer.send(JSON.stringify({ token: b.key }))
+          }
+        }
+        r.rev++
+      } else if (!update(r, i, m, i === (r.owner || 0))) {
+        this.broadcast()
         return
       }
-      if (m.type === 'remove') keys.splice(m.x, 1)
+      if (m.type === 'start' && r.players.filter((p) => !p.cpu).length > 1) {
+        this.count('start')
+        this.count(r.round === 1 ? 'firstRound' : 'anotherRound')
+      }
+      if (m.type === 'react') {
+        this.broadcast()
+        return
+      }
+      if (m.type === 'remove') {
+        delete this.data.members?.[keys[m.x]]
+        keys.splice(m.x, 1)
+      }
       if (m.type === 'bot') keys.push(crypto.randomUUID())
+    }
+    if (!this.data.joined && this.data.r.players.filter((p) => !p.cpu).length >= 2) {
+      this.data.joined = true
+      this.count('joined')
     }
     if (!a.tv) this.data.until = now + lifetime
     this.broadcast()
     await this.save()
+  }
+  async link(key, ticket) {
+    if (typeof ticket !== 'string' || ticket.length !== 36) return
+    try {
+      const row = await this.db
+        .prepare('DELETE FROM arcade_seats WHERE ticket=? AND expires>? RETURNING user_id')
+        .bind(ticket, Date.now())
+        .first()
+      if (row && this.data?.keys.includes(key)) (this.data.members ??= {})[key] = row.user_id
+    } catch {
+      console.warn('Seat stays guest')
+    }
   }
   async clear() {
     this.data = null
@@ -156,6 +333,7 @@ export class Night {
   }
   async alarm() {
     if (!this.data || Date.now() >= this.data.until) return this.clear()
+    this.alarmTime = 0
     const r = this.data.r
     if (!cpu(r)) update(r, -2, { type: 'timeout' })
     this.broadcast()

@@ -1,5 +1,5 @@
 const prompts =
-  'flying pizza|sleepy dragon|pirate cat|magic carpet|penguin on skates|ice cream truck|robot chef|banana phone|tiny castle|spider web|giant pancake|dancing fish|golden crown|racing snail|hot air balloon|rainbow unicorn|moon rocket|snowman|jellyfish|lighthouse|fire engine|volcano|popcorn|penguin'.split(
+  'paper kite|steam train|campfire|ferris wheel|windmill|rocking horse|jumping frog|sleepy owl|electric guitar|waterfall|roller skates|balloon dog|snow globe|red panda|moon landing|concert pianist|sleepy dragon|pirate cat|magic carpet|penguin on skates|ice cream truck|robot chef|banana phone|tiny castle|spider web|giant pancake|dancing fish|golden crown|racing snail|hot air balloon|rainbow unicorn|moon rocket|snowman|jellyfish|lighthouse|fire engine|volcano|popcorn|penguin'.split(
     '|',
   )
 const places =

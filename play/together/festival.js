@@ -31,6 +31,20 @@ const questions = [
   ['Arts', 'Who painted the Mona Lisa?', 'Leonardo', 'Monet', 'Picasso', 'Dalí'],
   ['Arts', 'A trio has how many performers?', '3', '2', '4', '5'],
 ]
+questions.push(
+  ['Kitchen', 'What is the main ingredient in hummus?', 'Chickpeas', 'Potatoes', 'Mango', 'Rice'],
+  ['Kitchen', 'Which tool drains pasta?', 'Colander', 'Whisk', 'Grater', 'Peeler'],
+  ['Nature', 'Which is a flightless bird?', 'Emu', 'Parrot', 'Swift', 'Eagle'],
+  ['Nature', 'Which insect makes honey?', 'Honeybee', 'Flea', 'Earwig', 'Dragonfly'],
+  ['Space', 'Which is the red planet?', 'Mars', 'Mercury', 'Jupiter', 'Venus'],
+  ['Space', 'What orbits Earth about once a month?', 'Moon', 'Sun', 'Venus', 'Pluto'],
+  ['Places', 'Which city has the Eiffel Tower?', 'Paris', 'London', 'Rome', 'Vienna'],
+  ['Places', 'Which continent contains Kenya?', 'Africa', 'Asia', 'Europe', 'Australia'],
+  ['Numbers', 'How many edges does a cube have?', '12', '8', '6', '16'],
+  ['Numbers', 'How many degrees make a right angle?', '90', '180', '45', '60'],
+  ['Arts', 'Which is a woodwind instrument?', 'Clarinet', 'Tuba', 'Harp', 'Banjo'],
+  ['Arts', 'Who wrote Romeo and Juliet?', 'Shakespeare', 'Dickens', 'Austen', 'Homer'],
+)
 const topics = [...new Set(questions.map((q) => q[0]))]
 const phrases =
   'A PIECE OF CAKE|UNDER THE WEATHER|A STORM IN A TEACUP|FULL OF BEANS|CATCH A FALLING STAR|THE EARLY BIRD|BREAK THE ICE|THE LAST STRAW|A SUNNY AFTERNOON|MOONLIGHT PICNIC|THE SECRET GARDEN|ON THE TIP OF MY TONGUE|RAINING CATS AND DOGS|MUSIC TO MY EARS|ONCE IN A BLUE MOON'.split(

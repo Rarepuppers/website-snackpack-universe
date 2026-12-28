@@ -159,6 +159,9 @@ export const themes =
   'lounge tatami garden library arcade beach cabin forest studio rooftop party podium'.split(' ')
 export const icons = Array.from('🍓🍋🍇🥝🍉🍑🍎🍒🥥🍊🍐🫐')
 export function limits(g) {
+  if (g === 127) return [4, 4]
+  if (g === 128) return [2, 2]
+  if (g === 129) return [1, 8]
   if (g === 121) return [4, 4]
   if (g === 44) return [2, 6]
   if ([77, 78, 82, 87, 123, 124, 125, 126].includes(g)) return [4, 4]
@@ -624,4 +627,15 @@ export const formats = [
   'Team championship',
 ]
 export const freeInput = [0, 1, 3, 4, 5, 7, 8, 10, 11, 13, 65, 66, 67, 68, 73, 75]
-export const newGame = (g) => g < 27 || (g >= 62 && g < 97)
+export const newGame = (g) => g >= 127 || g < 27 || (g >= 62 && g < 97)
+
+ids.push(...['hand-and-foot', 'oware', 'great-oak-timeline'])
+names.push(...['Hand and Foot', 'Oware', 'Great Oak Timeline'])
+art.push(...ids.slice(127).map((x) => '/play/together/art/' + x + '.webp'))
+descriptions[127] = 'Partner up to turn two hands into clean and mixed books.'
+descriptions[128] = 'Sow seeds and capture pairs and triples on a carved board.'
+descriptions[129] = 'Build a space exploration timeline together at Great Oak Meadow.'
+themes.push('oak-picnic', 'oak-hall', 'school-club', 'rainy-cabin', 'quiz-stage', 'trophy-hall')
+cooperative.push(129)
+bots.push(128)
+lists['Oak Meadow Social'] = [129, 62, 75, 71]

@@ -5,7 +5,7 @@ import { AVATARS, BADGES, COMPUTER, GUEST, nicknameText, randomNickname, unlocke
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 365;
-const MAX_GAMES = 120;
+import {library} from '../../../play/library-data.js'
 const START_GAP_MS = 5_000;
 const WIN_GAP_MS = 15_000;
 const GOOGLE_ISSUERS = new Set(["accounts.google.com", "https://accounts.google.com"]);
@@ -155,7 +155,7 @@ export async function profile(db, user, now = Date.now()) {
       adj: user.adj, noun: user.noun, num: user.num, avatar: user.avatar, badge: user.badge,
       avatarIcon: avatar ? avatar.icon : "👤", badgeIcon: badge ? badge.icon : "",
       nickname: nicknameText(user.adj, user.noun, user.num),
-      memberSince: user.created_at, daysPlayed: user.days_played || 0,
+      libraryKey: await sha256("library:"+user.id), memberSince: user.created_at, daysPlayed: user.days_played || 0,
     },
     progress, unlocked: [...have], newlyUnlocked: fresh, recent, stats,
   };
@@ -186,12 +186,10 @@ export async function updateProfile(db, user, body, now = Date.now()) {
 
 // A browser game reports a start or a win. Gaps stop a page from inflating counts.
 export async function recordEvent(db, user, game, action, now = Date.now()) {
-  if (!/^[a-z0-9-]{1,40}$/.test(game || "") || !["start", "win"].includes(action)) return { error: "bad event" };
+  if (typeof game!=="string" || !Object.hasOwn(library,game) || !["start", "win"].includes(action)) return { error: "bad event" };
   const row = await db.prepare("SELECT starts, wins, last_start, last_win FROM stats WHERE user_id = ? AND game = ?").bind(user.id, game).first();
   if (!row) {
-    const count = await db.prepare("SELECT COUNT(*) AS n FROM stats WHERE user_id = ?").bind(user.id).first();
-    if (count.n >= MAX_GAMES) return { ignored: true };
-    await db.prepare("INSERT INTO stats (user_id, game) VALUES (?, ?)").bind(user.id, game).run();
+    await db.prepare("INSERT OR IGNORE INTO stats (user_id, game) VALUES (?, ?)").bind(user.id, game).run();
   }
   if (action === "start") {
     if (row && now - row.last_start < START_GAP_MS) return { ignored: true };

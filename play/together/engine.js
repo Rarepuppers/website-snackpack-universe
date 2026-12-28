@@ -1,3 +1,4 @@
+import { eight } from './eight.js'
 import { track, rack, fleet, euchre } from './classic.js'
 import { festival } from './festival.js'
 import { adventures } from './adventures.js'
@@ -61,6 +62,7 @@ export function run(s, i, cmd = '', arg = '') {
     v.actions.push(a)
     if (cmd === id) {
       if (kind === 'text' && (typeof arg !== 'string' || !arg.trim() || arg.length > 65)) return
+      if (cell >= 0) s.lastCell = cell
       v.changed = true
       s.moves++
       fn(typeof arg === 'string' ? arg.trim() : arg)
@@ -91,31 +93,33 @@ export function run(s, i, cmd = '', arg = '') {
     arg,
   }
   if (!s.done)
-    (g === 34 && s.rules !== 'Quick'
-      ? rack
-      : g === 53
-        ? euchre
-        : g === 33 && s.rules !== 'Quick'
-          ? fleet
-          : [30, 31].includes(g)
-            ? track
-            : [44, 60].includes(g) || (g >= 112 && ![118, 123].includes(g))
-              ? tables
-              : g >= 97 && g <= 111
-                ? races
-                : g === 118 || (g >= 89 && g <= 96)
-                  ? adventures
-                  : g >= 77
-                    ? deals
-                    : g >= 62
-                      ? festival
-                      : g < 15
-                        ? party
-                        : g < 27
-                          ? studio
-                          : g < 47
-                            ? boards
-                            : cards)(ctx)
+    (g >= 127
+      ? eight
+      : g === 34 && s.rules !== 'Quick'
+        ? rack
+        : g === 53
+          ? euchre
+          : g === 33 && s.rules !== 'Quick'
+            ? fleet
+            : [30, 31].includes(g)
+              ? track
+              : [44, 60].includes(g) || (g >= 112 && ![118, 123].includes(g))
+                ? tables
+                : g >= 97 && g <= 111
+                  ? races
+                  : g === 118 || (g >= 89 && g <= 96)
+                    ? adventures
+                    : g >= 77
+                      ? deals
+                      : g >= 62
+                        ? festival
+                        : g < 15
+                          ? party
+                          : g < 27
+                            ? studio
+                            : g < 47
+                              ? boards
+                              : cards)(ctx)
   if (s.done) {
     v.result = s.done
     if (g === 28) v.replay = s.history
@@ -123,6 +127,7 @@ export function run(s, i, cmd = '', arg = '') {
     v.actions = []
     if (s.gallery) v.gallery = s.gallery
   }
+  v.lastCell = s.g === 27 ? s.landed : s.lastCell
   v.deadline = s.deadline
   return v
 }
