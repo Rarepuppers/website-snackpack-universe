@@ -495,13 +495,18 @@ function privateTurn(r) {
   )
 }
 // Keep analytics optional if a blocker or offline connection prevents loading it.
-const counts = Promise.all([import('./counts.js'), import('../game-events.js')])
+import('../brain-offer.js').catch(() => {})
+const counts = Promise.all([import('./counts.js'), import('../game-events.js').catch(() => {})])
   .then(([module]) => module.countRound, () => null)
 function acceptSnapshot(next) {
   const previous = state, preview = rehearsal || tv || demoTV || q.has('qa')
   state = next
   counts.then(count => {
-    if (window.gameNightEvent) count?.(previous, next, preview, window.gameNightEvent)
+    count?.(previous, next, preview, (id, action) => {
+      window.gameNightEvent?.(id, action)
+      if (action === 'complete' && state === next && main.querySelector('.podium'))
+        window.SnackPack?.askTip?.(main, id)
+    })
   })
 }
 function sync() {

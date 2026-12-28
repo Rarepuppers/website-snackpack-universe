@@ -1,0 +1,14 @@
+.game-directory{padding-block:2rem 3rem}
+.game-directory h3{margin-top:1.6rem}
+.game-directory div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.7rem}
+.game-directory a{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.9rem 1rem;border-radius:1rem;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);font-weight:700;text-decoration:none}
+.game-directory a:after{content:'→'}
+.game-directory a:hover,.game-directory a:focus-visible{background:var(--accent-soft);text-decoration:underline}
+#support-arcade{border:0;border-radius:1.4rem;padding:1.6rem;width:min(92vw,27rem);background:#fffaf1;color:#30203d}
+#support-arcade::backdrop{background:#170f28a6}
+#support-arcade form{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+#support-arcade button{font:inherit;color:inherit;border:0;background:none;padding:.75rem;cursor:pointer}
+#support-arcade p{line-height:1.55}
+#support-arcade a{background:#22584a;color:#fff}
+.arcade-notes{font-size:.94rem;margin:1rem auto}
+.arcade-notes summary{cursor:pointer}

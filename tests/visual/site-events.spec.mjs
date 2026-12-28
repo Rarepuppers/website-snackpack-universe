@@ -90,6 +90,7 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
 });
 
 test("Thirteen counts the store badge and reminder separately", { tag: "@game-thirteen" }, async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sp_arcade_visit','{"back":true}'));
   await debugPage(page);
   await page.goto("/play/thirteen/");
   await page.waitForFunction(() => window.__spGameEvents === true);

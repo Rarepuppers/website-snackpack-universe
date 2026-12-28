@@ -40,6 +40,7 @@ for(const [slug,device] of [['table-tennis','Android'],['connect-4','iPhone']]) 
     await page.clock.setFixedTime(new Date('2026-12-13T12:00:00'));
     await page.addInitScript(()=>{window.SP_EVENTS_DEBUG=[];});
     await page.goto('/play/'+slug+'/');
+    await page.evaluate(() => localStorage.setItem('sp_arcade_visit','{"back":true}'));
     await page.waitForFunction(()=>window.SnackPack?.roundComplete);
     const finish=()=>page.evaluate(async()=>{
       document.getElementById('after-game').hidden=false;

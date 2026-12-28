@@ -174,6 +174,7 @@
 </script>
 <script src="./game-ui-controls.js" defer></script>
 <script src="./game-ui-assets.js" defer></script>
+<link rel="stylesheet" href="/play/directory.css">
 <!-- breadcrumbs:generated -->
 <script type="application/ld+json">
 {
@@ -1891,7 +1892,7 @@
         <li><a href="/#pipeline">Roadmap</a></li>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
-        <li><a class="pill-link" href="mailto:support@snackpackuniverse.com">Support</a></li>
+        <li><a class="pill-link" data-support href="#arcade-tip">♡ Support the Arcade</a></li>
       </ul>
     </nav>
     <div class="season-controls" data-theme-slot></div>
@@ -3709,10 +3710,18 @@
     </div>
   </section>
   <!-- /newsletter:generated -->
-</main>
+<!-- game-guide --><nav class="shell game-directory" aria-label="Game collections"><h2>Find a game for your table</h2><div><a href="/guides/free-card-games/">Free online card games without ads</a><a href="/guides/board-games-with-friends/">Online board games to play with friends</a><a href="/guides/two-player-browser-games/">Two-player browser games</a><a href="/guides/family-game-night/">Family game night online</a><a href="/guides/online-party-games/">Online party games without downloads</a><a href="/guides/free-solitaire-games/">Free solitaire games online</a><a href="/guides/traditional-games/">Traditional games from around the world</a><a href="/guides/one-device-games/">Games to play on one device</a></div><h3>Rules and ideas</h3><div><a href="/guides/rummy-500-scoring/">Rummy 500 rules and scoring</a><a href="/guides/rummy-500-vs-gin-rummy/">Rummy 500 vs Gin Rummy</a><a href="/guides/how-to-play-oware/">How to play Oware</a><a href="/guides/card-games-with-friends/">Free card games to play with friends</a><a href="/guides/host-online-game-night/">How to host an online family game night</a><a href="/guides/browser-games-no-sign-up/">Free browser games without ads or registration</a></div></nav><!-- /game-guide --></main>
 
 <footer class="foot">
-  <div class="shell foot-support">
+  <details class="shell arcade-notes"><summary>How much has the Arcade been played?</summary>
+<p><strong>488 recorded game starts</strong> from 6 November to 27 December 2026. A first gameplay action counts as a start. Repeat visits can count again. Coverage has grown over time and excludes opted-out browsers. This is a count of starts, not people or completed games.</p></details>
+<dialog id="support-arcade" aria-labelledby="support-title">
+<h2 id="support-title">Keep the Arcade ad-free</h2>
+<p>Enjoyed a game? A one-time tip helps cover hosting, multiplayer servers and new games. Every game stays free, whether you tip or not.</p>
+<p>Grown-ups can choose an amount on Stripe, starting at US$3.</p>
+<form method="dialog"><a class="btn" target="_blank" rel="noopener" href="https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-hub-support">Choose a tip on Stripe</a><button autofocus>Maybe later</button></form>
+</dialog>
+<div id="arcade-tip" class="shell foot-support">
     <a class="donate-badge" href="https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-hub-badge" target="_blank" rel="noopener">
       <span class="foot-support-copy"><strong>Help keep SnackPack ad-free</strong>
         <span>Our browser games are free. Optional app unlocks and tips help us make more games without ads.</span>

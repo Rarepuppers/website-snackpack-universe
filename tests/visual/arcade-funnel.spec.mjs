@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 test.use({userAgent:"Android"});
+test.beforeEach(async ({context})=>{
+  await context.addInitScript(()=>localStorage.setItem('sp_arcade_visit','{"back":true}'));
+});
 const finish = page => page.evaluate(async () => {
   const api = window.SnackPack;
   document.querySelector("#after-game").hidden = false;

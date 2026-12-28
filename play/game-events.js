@@ -98,7 +98,7 @@
   if (location.pathname.startsWith("/play/together/")) {
     // The caller selects the fixed slug from the Game Night catalogue, never the URL.
     window.gameNightEvent = function (id, action) {
-      if (!/^[a-z0-9-]+$/.test(id) || !["start", "complete"].includes(action)) return;
+      if (!/^[a-z0-9-]+$/.test(id) || !["start", "complete", "tip-line-shown", "tip-line-click", "tip-line-dismiss", "tip-line-hide"].includes(action)) return;
       send(id + "/" + action, id + " " + action, true);
     };
     return;
@@ -158,7 +158,7 @@
     window.SnackPack = window.SnackPack || {};
     window.SnackPack.offerEvent = function (action) {
       if (!["offer-eligible", "offer-shown", "offer-dismiss", "offer-hide", "offer-replay",
-          "tip-footer-view", "tip-footer-click", "tip-return-click",
+          "tip-menu-open", "tip-menu-click", "tip-footer-view", "tip-footer-click", "tip-return-click",
           "tip-line-shown", "tip-line-click", "tip-line-dismiss", "tip-line-hide"].includes(action) || seen.has(action)) return;
       seen.add(action);
       send(placement + "/" + action, placement + " " + action, true);

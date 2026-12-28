@@ -115,6 +115,7 @@ test("Thirteen offers the Android app once, after two completed solo deals", asy
       },
     }));
   });
+  await page.addInitScript(() => localStorage.setItem('sp_arcade_visit','{"back":true}'));
   const reminder = page.locator(".sp-suggestion");
   await page.goto("/play/thirteen/?fresh");
   await page.getByRole("button", { name: "New game" }).click();

@@ -56,6 +56,7 @@ test("iOS game prompt and store badge have distinct click counts", { tag: "@game
     window.SP_EVENTS_DEBUG = [];
     document.addEventListener("click", e => e.preventDefault(), true);
   });
+  await page.addInitScript(()=>localStorage.setItem('sp_arcade_visit','{"back":true}'));
   await page.goto("/play/2048/");
   await page.waitForFunction(() => window.__spGameEvents);
   await page.evaluate(async () => {
@@ -111,6 +112,7 @@ for (const [device,store] of [["iPhone","apple"],["Android","play"]]) {
     const page = await browser.newPage({userAgent: device, viewport: {width: 375, height: 830}});
     await page.clock.setFixedTime(new Date("2026-12-13T18:00:00"));
     await page.addInitScript(() => document.addEventListener("click", e => e.preventDefault(), true));
+    await page.addInitScript(()=>localStorage.setItem("sp_arcade_visit",JSON.stringify({back:true})));
     await page.goto("/play/thirteen/");
     const card = page.locator(".brain-offer");
     await expect(card).toBeVisible();
@@ -137,6 +139,7 @@ test("suggestion counts require a visible tab and ignore non-play keys", { tag: 
     window.SP_EVENTS_DEBUG = [];
     document.addEventListener("click", e => e.preventDefault(), true);
   });
+  await page.addInitScript(()=>localStorage.setItem('sp_arcade_visit','{"back":true}'));
   await page.goto("/play/2048/");
   await page.waitForFunction(() => window.__spGameEvents);
   await page.keyboard.press("Control");

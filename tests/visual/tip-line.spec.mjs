@@ -12,6 +12,7 @@ async function open(page, game = "hearts", when = start) {
   // Let the last page finish saving before its clock moves.
   if (page.url().startsWith("http")) await saved(page);
   await page.clock.setFixedTime(when);
+  await page.addInitScript(() => localStorage.setItem('sp_arcade_visit','{"back":true}'));
   await page.goto("/play/" + game + "/");
   await page.waitForFunction(() => window.__spGameEvents);
   await page.keyboard.press("Shift"); // a finish only counts once someone has played
@@ -128,3 +129,58 @@ test("tip line: takes turns with the app suggestion", tag, async ({ browser }) =
   await expect(line).toHaveCount(0);
   await page.close();
 });
+
+test("a second Rummy 500 finish offers Vol 2 inline and a dismissal applies across games", tag, async ({browser})=>{
+  const page=await browser.newPage({userAgent:'iPhone',viewport:{width:390,height:844}})
+  await page.addInitScript(()=>{ window.SP_EVENTS_DEBUG=[] })
+  await open(page,'rummy-500')
+  await finish(page)
+  const row=page.locator('.sp-share .sp-suggestion')
+  await expect(row).toHaveCount(0)
+  await finish(page)
+  await expect(row.locator('a')).toHaveAttribute('href',/id6850524240.*ct=arcade-rummy-500-result/)
+  await row.getByText('Not now').click()
+  await saved(page)
+  await open(page,'solitaire',start+8*day)
+  await finish(page,3)
+  await expect(page.locator('.sp-tip-line')).toHaveCount(0)
+  await page.close()
+})
+test("support is voluntary and omitted from classroom navigation",tag,async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/play/')
+  const panel=page.locator('#support-arcade')
+  await expect(panel).not.toBeVisible()
+  await page.locator('[data-support]').click({timeout:4000})
+  await expect(panel).toBeVisible()
+  await expect(panel.locator('a')).toHaveAttribute('href',/client_reference_id=play-hub-support$/)
+  await panel.getByText('Maybe later').click()
+  await expect(panel).not.toBeVisible()
+  await page.goto('/play/?classroom=1')
+  await expect(page.locator('[data-support]')).not.toBeVisible()
+})
+
+test("a first visit stays quiet across games, then Game Night can suggest support",tag,async({page})=>{
+  await page.clock.setFixedTime(start)
+  await page.goto('/play/rummy-500/')
+  await page.keyboard.press('Shift')
+  await finish(page,4)
+  await expect(page.locator('.sp-tip-line')).toHaveCount(0)
+  const table = async () => {
+    await page.goto('/play/together/oware/')
+    await page.waitForFunction(()=>!!window.SnackPack?.askTip)
+    await page.keyboard.press("Shift")
+    await page.evaluate(()=>window.SnackPack.askTip(document.querySelector('main'),'oware'))
+    await saved(page)
+  }
+  await table()
+  await expect(page.locator('.sp-tip-line')).toHaveCount(0)
+  await page.clock.setFixedTime(start+day)
+  await table()
+  await expect(page.locator('.sp-tip-line a')).toHaveAttribute('href',/play-game-night-finish$/)
+  await page.locator('.sp-tip-line').getByText('Don’t ask again').click()
+  await saved(page)
+  await page.clock.setFixedTime(start+365*day)
+  await table()
+  await expect(page.locator('.sp-tip-line')).toHaveCount(0)
+})
