@@ -54,7 +54,7 @@ function restore(raw){
   }
   return s
 }
-function key(){return 'snackpack.private.v1.'+game}
+function key(){return 'snackpack.private.v1.'+game+(window.BoardDay?.suffix(game)||'')}
 function playCard(next){
   window.brainEvent?.('crazy-eights','start')
   commit(next)
@@ -75,7 +75,9 @@ function commit(next,keep=null,explanation='',restoring=false){
     }
     if(game==='bridges' && next.history.length>prior.history.length){
       const puzzle=Islands[next.index]
-      if(Bridges.isWin(puzzle,Bridges.candidateEdges(puzzle),next.counts)) window.brainEvent?.('hashi','complete')
+      const won=Bridges.isWin(puzzle,Bridges.candidateEdges(puzzle),next.counts)
+      window.BoardDay?.mark('bridges',next.index,Islands.length,won)
+      if(won) window.brainEvent?.('hashi','complete')
     }
   }
   if(game==='five'&&next.moves.length>0&&next.moves.length>prior?.moves?.length)TableArt.pop(board.querySelector('.last'))
@@ -105,7 +107,8 @@ function loadGame(){
   $('#new').textContent=game==='bridges'?'Choose puzzle':'New game'
   let saved
   try{saved=restore(localStorage.getItem(key()))}catch{}
-  commit(saved||fresh(),null,'',true)
+  const daily=game==='bridges'?window.BoardDay?.index(game,Islands.length):null
+  commit(daily!=null&&saved?.index!==daily?fresh(daily):saved||fresh(),null,'',true)
 }
 $('#new').onclick=()=>{
   clearTimeout(timer)

@@ -9,7 +9,7 @@ const help={
   tents:'Pair each tree with a separate tent directly above, below or beside it. Tents cannot touch, even diagonally. Match the row and column counts. Tap a tree to show open spots. Tap other squares to cycle tent, cross and blank.',
   shikaku:'Cover the grid with non-overlapping rectangles, each containing one number. The number gives the area. Select a number and tap its opposite corner. Hold to preview. Tap a 1 to fill it immediately.'
 }
-const colors=['#ffd7d4','#d7dafa','#cbefdd','#fff3b5','#e4d3f4','#ffdfb8','#c3e8f3','#f4d8ec']
+const colors=['#ffd7d4','#d7dafa','#cbefdd','#fff3b5','#e4d3f4','#ffdfb8','#c3e8f3','#f4d8ec','#c8d2fc']
 let slug,index,p,board,historyStack,selected,solved,completed
 const memory=new Map()
 function read(key){
@@ -21,7 +21,7 @@ function write(key,data){
   try{localStorage.setItem(key,JSON.stringify(data))}
   catch{$('#save').textContent='Storage unavailable. Progress lasts until you close this page.'}
 }
-function key(){return 'snackpack.logic.v1.'+slug}
+function key(){return 'snackpack.logic.v1.'+slug+(window.BoardDay?.suffix(slug)||'')}
 function empty(){if(slug==='binairo')return p.puzzle.slice();return slug==='shikaku'?{}:Array(p.n*p.n).fill(0)}
 function valid(value){
   const inside=i=>Number.isInteger(i)&&i>=0&&i<p.n*p.n
@@ -66,9 +66,11 @@ function load(){
   const saved=read(key()+'.solved')
   completed=new Set(Array.isArray(saved)?saved.filter(id=>packs[slug].some(b=>b.id===id)):[])
   const i=read(key()+'.current')
-  openPuzzle(Number.isInteger(i)&&packs[slug][i]?i:0)
+  const daily=window.BoardDay?.index(slug,packs[slug].length)
+  openPuzzle(daily??(Number.isInteger(i)&&packs[slug][i]?i:0))
 }
 function change(next,focus=null,playing=true){
+  if(playing)window.BoardDay?.mark(slug,index,packs[slug].length,false)
   if(playing && !solved && JSON.stringify(board)!==JSON.stringify(next)) window.brainEvent?.(slug,'start')
   historyStack=[...historyStack.slice(-79),{board,selected}]
   const wasSolved=solved
@@ -248,10 +250,11 @@ function draw(){
   actions.replaceChildren()
   field.style.setProperty('--cols',p.n+Number(slug==='tents'))
   field.setAttribute('aria-label',names[slug]+' puzzle '+(index+1))
-  $('#score b').textContent='Puzzle '+(index+1)+' / '+packs[slug].length
+  $('#score b').textContent=(slug==='star-battle'?p.mode+' · ':'')+'Puzzle '+(index+1)+' / '+packs[slug].length
   const screens={'star-battle':drawStars,shikaku:drawRects,tents:drawTents,binairo:drawBinary,akari:drawLights}
   const info=screens[slug]()
   if(solved){
+    window.BoardDay?.mark(slug,index,packs[slug].length,true)
     completed.add(p.id)
     write(key()+'.solved',[...completed])
     const bank=packs[slug]
@@ -275,6 +278,12 @@ function showPicker(){
   const picker=$('#picker')
   picker.replaceChildren()
   packs[slug].forEach((b,i)=>{
+    if(slug==='star-battle'&&packs[slug][i-1]?.mode!==b.mode){
+      const label=document.createElement('b')
+      label.textContent=b.mode.toUpperCase()+' · '+b.n+'×'+b.n
+      label.style.gridColumn='1 / -1'
+      picker.append(label)
+    }
     const done=completed.has(b.id)
     button(picker,(i+1)+(done?' ✓':''),()=>openPuzzle(i),(done?'done ':'')+(i===index?'here':''))
   })

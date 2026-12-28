@@ -1,11 +1,53 @@
-import {edition,range,near,pair,allowedTrack,swap,mix} from './engine.js'
+import {edition,range,near,pair,allowedTrack,swap,mix} from './engine.js?v=5'
+import {setup,modes,celebrate} from './club.js'
 const id=document.body.dataset.puzzle
 const $=s=>document.querySelector(s)
 const board=$('#board'),tools=$('#tools'),result=$('#result'),name=$('h1').textContent
-const data=(await import('./'+id+'.js')).default
+
 const date=()=>new Date().toISOString().slice(0,10)
 const params=new URLSearchParams(location.search)
 const wanted=params.get('daily')
+const variantIndex=Number(params.get('variant'))
+const mode=modes[id]?.[variantIndex]?variantIndex:0
+const level=['0','1','2'].includes(params.get('level'))?Number(params.get('level')):1
+const size=[6,5,7,8][mode]
+const variant=mode&&({'word-squares':'clues','domino-pairs':'patchwork','train-tracks':'rail-'+size})[id]
+const data=(await import('./'+(variant||id)+'.js')).default
+const challenge=/^\d{1,8}$/.test(params.get('challenge')||'')?Number(params.get('challenge')):null
+let elapsed=0,active=false,stamp=Date.now(),lost=false,onkey,dispose,playingChallenge=false
+function tick(){
+  const now=Date.now()
+  if(active&&!document.hidden&&!done&&!lost)elapsed+=Math.max(0,now-stamp)
+  stamp=now
+  $('#clock').textContent=Math.floor(elapsed/60000)+':'+String(Math.floor(elapsed/1000)%60).padStart(2,'0')
+}
+document.addEventListener('visibilitychange',()=>{tick();save()})
+window.addEventListener('pagehide',()=>{tick();save()})
+setInterval(tick,500)
+function boardURL(v=mode,l=level){
+  const url=new URL(location.pathname,location.origin)
+  if(day)url.searchParams.set('daily',day)
+  else url.searchParams.set('challenge',number)
+  if(v)url.searchParams.set('variant',v)
+  if(l!==1)url.searchParams.set('level',l)
+  return url.href
+}
+function switchEdition(v,l){
+  const url=new URL(boardURL(v,l))
+  if(!day&&!playingChallenge)url.searchParams.set('practice','1')
+  location.assign(url)
+}
+setup(id,mode,v=>switchEdition(v,level),()=>boardURL())
+$('#level').parentElement.hidden=!['word-grid','math-cages','memory-lights','dice-lanes','walls','target-numbers','carrom','tile-rummy','word-tiles','fives-and-threes'].includes(id)
+$('#level').value=level
+$('#level').onchange=e=>switchEdition(mode,+e.target.value)
+if(variant==='clues'||variant==='patchwork'){
+  $('.cover img').src='../puzzle-kit/art/'+variant+'.webp'
+  $('#goal').textContent=data.goal
+  $('#rules p').textContent=data.rules
+  $('#rules p:last-child').textContent=data.tip
+}
+
 const validDay=wanted&&/^\d{4}-\d{2}-\d{2}$/.test(wanted)&&Number.isFinite(Date.parse(wanted))&&
   new Date(wanted).toISOString().startsWith(wanted)&&wanted>='1970-01-01'
 const rand=n=>Math.floor(Math.random()*n)
@@ -21,8 +63,8 @@ function button(parent,text,act,cls='',label=''){
   const n=node(parent,'button',cls,text)
   n.type='button'
   if(label)n.setAttribute('aria-label',label)
-  n.onclick=()=>{if(!done)act()}
-  n.disabled=done
+  n.onclick=()=>{if(!done&&!lost)act()}
+  n.disabled=done||lost
   return n
 }
 function say(text){$('#message').textContent=text}
@@ -32,17 +74,27 @@ function score(n,total,what){
   return n===total
 }
 function save(){
-  try{localStorage.setItem(key,JSON.stringify({day,number,state,hints,done}))}
+  if(!state)return
+  try{
+    localStorage.setItem(key,JSON.stringify({day,number,state,hints,done,elapsed,active,lost}))
+    if(active&&day===date())window.SnackPackDaily?.progress?.(id,boardURL(),done||state.bonus,elapsed)
+  }
   catch{$('#save').textContent='Local storage is unavailable. Keep this tab open to continue.'}
 }
 function start(daily,fresh=false){
+  if(state){tick();save()}
   day=daily||null
-  key='sp.puzzle.v1.'+id+(day?(day===date()?'.daily':'.archive'):'.practice')
+  playingChallenge=!day&&!fresh&&challenge!==null&&!params.has('practice')
+  lost=false
+  key='sp.puzzle.v1.'+id+(day?(day===date()?'.daily':'.archive.'+day):playingChallenge?'.challenge.'+challenge:'.practice')+(mode?'.v'+mode:'')+(level!==1?'.l'+level:'')
   let old
   try{old=JSON.parse(localStorage.getItem(key))}catch{}
   if(fresh||old?.day!==day)old=null
-  number=day?Date.parse(day)/86400000:old?.number??rand(10000000)
-  puzzle=edition(id,data,number)
+  number=day?Date.parse(day)/86400000:playingChallenge?challenge:old?.number??rand(10000000)
+  puzzle=typeof data==='function'?data(number,level,mode):edition(id,data,number,size)
+  elapsed=old?.elapsed||0;active=old?.active||false;stamp=Date.now();lost=!!old?.lost
+  tick()
+  document.body.dataset.level=level
   history=[]
   hints=old?.hints||0
   done=!!old?.done
@@ -57,10 +109,12 @@ function start(daily,fresh=false){
     if(!old)throw e
     done=false;state=structuredClone(puzzle.initial);draw(true)
   }
+  if(active&&!done&&!lost)say('Resumed your saved board. '+defaultMessage)
   save()
 }
 function change(fn,feedback='',remember=true){
-  if(done)return
+  if(done||lost)return
+  if(!active){active=true;stamp=Date.now()}
   if(remember){
     history.push(structuredClone(state))
     if(history.length>80)history.shift()
@@ -71,37 +125,64 @@ function change(fn,feedback='',remember=true){
   save()
 }
 function draw(restoring=false,feedback=''){
+  dispose?.()
+  dispose=onkey=null
   const focus=document.activeElement
   const which=board.contains(focus)?board:tools.contains(focus)?tools:null
   const index=which?[...which.querySelectorAll('button')].indexOf(focus):-1
   board.replaceChildren()
   tools.replaceChildren()
   tap=null
-  const won=renderers[id]()
+  defaultMessage=$('#goal').textContent
+  hintAction=()=>say($('#rules p:last-child').textContent)
+  const ctx={board,tools,node,button,change,score,say,pressed,animate,draw,save,state,puzzle,level,mode,day,number,restoring,
+    begin(){if(!active){active=true;stamp=Date.now()}},
+    hint(fn){hintAction=fn},message(text){defaultMessage=text},keys(fn){onkey=fn},cleanup(fn){dispose=fn},
+    lose(msg){lost=true;state.defeat=msg},get finished(){return done||lost}}
+  const won=puzzle.render?puzzle.render(ctx):renderers[id]()
+  if(lost){
+    dispose?.();dispose=null
+    say(state.defeat||'Try again.')
+    $('.actions').hidden=true
+    tools.replaceChildren()
+    const retry=node(tools,'button','primary','Try again')
+    retry.onclick=()=>{lost=false;active=false;elapsed=0;history=[];state=structuredClone(puzzle.initial);draw();save()}
+    return
+  }
   if(won){
-    done=true
+    dispose?.();dispose=null
+    tick();done=true
     board.querySelectorAll('button').forEach(b=>b.disabled=true)
     tools.replaceChildren()
-    say('Solved! '+(hints?hints+' hint'+(hints===1?'':'s')+' used.':'No hints needed.'))
+    const outcome=['walls','word-tiles','tile-rummy','carrom','fives-and-threes'].includes(id)?'You won':'Solved'
+    say(outcome+'! '+(hints?hints+' hint'+(hints===1?'':'s')+' used.':'No hints needed.'))
     result.hidden=false
     if(day===date()){
       const store=window.SnackPackStore
-      const best=Math.min(hints,Number(store.get(id,'best')??hints))
-      store.set(id,'best',best)
-      node(result,'strong','best','Daily best · '+best+' hint'+(best===1?'':'s'))
+      const scope=!mode&&level===1?id:id+'_'+mode+'_'+level
+      const best=Math.min(hints,Number(store.get(scope,'best')??hints))
+      const fastest=Math.min(elapsed,Number(store.get(scope,'time')??elapsed))
+      store.set(scope,'time',fastest)
+      store.set(scope,'best',best)
+      node(result,'strong','best','Daily best · '+best+' hint'+(best===1?'':'s')+' · Fastest '+(fastest/1000).toFixed(1)+'s')
+    }
+    if(id==='honeycomb'&&state.found.length<puzzle.pool.length){
+      const more=node(result,'button','primary','Keep collecting')
+      more.onclick=()=>{state.bonus=true;done=false;result.replaceChildren();result.hidden=true;draw();save()}
     }
     const again=node(result,'button','primary','New practice puzzle')
     again.onclick=()=>start(null,true)
     const link=node(result,'a','','More daily puzzles →')
     link.href='../daily/'
     if(!restoring){
+      celebrate(board,id)
       window.SnackPack?.celebrate?.()
       window.SnackPackAudio?.play('win')
       board.classList.remove('win')
       void board.offsetWidth
       board.classList.add('win')
     }
-    window.SnackPackShare.result({mount:result,game:name,headline:'Solved · '+hints+' hint'+(hints===1?'':'s'),puzzle:day,dailyDate:restoring?null:day})
+    window.SnackPackShare.result({mount:result,game:name,headline:outcome+' · '+$('#clock').textContent+' · '+hints+' hint'+(hints===1?'':'s'),puzzle:day,dailyParams:{variant:mode,level},dailyDate:restoring?null:day})
   }else{
     board.classList.remove('win')
     say(feedback||defaultMessage)
@@ -111,9 +192,9 @@ function draw(restoring=false,feedback=''){
   $('.actions').hidden=done
 }
 $('#daily').onclick=()=>{if(day!==date())start(date())}
-$('#practice').onclick=()=>{if(day)start(null)}
+$('#practice').onclick=()=>{if(day||playingChallenge)start(null)}
 $('#undo').onclick=()=>{if(history.length&&!done){state=history.pop();draw();save()}}
-$('#hint').onclick=()=>{if(!done){hints++;hintAction();save()}}
+$('#hint').onclick=()=>{if(!done&&!lost){hints++;hintAction();save()}}
 $('#reset').onclick=()=>change(()=>{state=structuredClone(puzzle.initial);markMode=false},'Board reset. Undo restores your last position.')
 function shuffle(key){
   const tiles=()=>[...board.querySelectorAll('.rack button,.hive button')]
@@ -125,7 +206,7 @@ function shuffle(key){
   }
 }
 function railArt(n,cell,links){
-  const edge=j=>({1:[100,50],'-1':[0,50],6:[50,100],'-6':[50,0]})[j-cell]
+  const edge=j=>({1:[100,50],'-1':[0,50],[size]:[50,100],[-size]:[50,0]})[j-cell]
   const a=edge(links[0]),b=links.length>1?edge(links[1]):[50,50]
   const d='M'+a+' Q50 50 '+b
   n.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="'+d+'" stroke="#995027" stroke-width="48" stroke-dasharray="9 10"/><path d="'+d+'" stroke="#253748" stroke-width="31"/><path d="'+d+'" stroke="#fff2cc" stroke-width="19"/></svg>'
@@ -134,6 +215,8 @@ function train(){
   const {path,fixed,rows,cols}=puzzle,{route,marks}=state
   const end=path.at(-1),last=route.at(-1)
   const grid=node(board,'div','tracks')
+  grid.style.gridTemplateColumns='.6fr repeat('+size+',1fr)'
+  board.dataset.route=JSON.stringify(route)
   node(grid,'span','')
   function total(goal,fn){
     const count=route.filter(fn).length
@@ -141,7 +224,7 @@ function train(){
     tag.title=count+' of '+goal
     tag.setAttribute('aria-label',tag.title)
   }
-  cols.forEach((v,x)=>total(v,i=>i%6===x))
+  cols.forEach((v,x)=>total(v,i=>i%size===x))
   tap=i=>{
     const at=route.indexOf(i)
     if(markMode){
@@ -153,19 +236,19 @@ function train(){
       return
     }
     if(!allowedTrack(puzzle,route,i))return say('Continue beside the engine and follow the fixed rails.')
-    const exceeds=route.filter(v=>v%6===i%6).length>=cols[i%6]||
-      route.filter(v=>Math.floor(v/6)===Math.floor(i/6)).length>=rows[Math.floor(i/6)]
+    const exceeds=route.filter(v=>v%size===i%size).length>=cols[i%size]||
+      route.filter(v=>Math.floor(v/size)===Math.floor(i/size)).length>=rows[Math.floor(i/size)]
     if(exceeds)return say('That line is full. Try another direction or rewind.')
     if(i===end&&(route.length!==path.length-1||[...fixed.keys()].some(v=>!route.includes(v))))return say('Too early for B. Meet all the totals first.')
     change(()=>{route.push(i);state.marks=marks.filter(v=>v!==i)})
   }
-  for(const i of range(36)){
-    const y=Math.floor(i/6),x=i%6
-    if(!x)total(rows[y],v=>Math.floor(v/6)===y)
+  for(const i of range(size*size)){
+    const y=Math.floor(i/size),x=i%size
+    if(!x)total(rows[y],v=>Math.floor(v/size)===y)
     const j=route.indexOf(i),station=i===path[0]?'A':i===end?'B':''
     const links=fixed.get(i)||(j>=0?[route[j-1],route[j+1]].filter(v=>v!=null):[])
     const n=button(grid,'',()=>tap(i),'track'+(fixed.has(i)?' fixed':'')+(j>=0?' laid':'')+(i===last?' engine':''),
-      'Row '+(y+1)+', column '+(x+1)+' '+(station||'')+(i===last?' train':'')+(j>=0?' on route':'')+(fixed.has(i)?' fixed '+links.map(v=>({1:'right','-1':'left',6:'down','-6':'up'})[v-i]).join(' and '):'')+(marks.includes(i)?' excluded':''))
+      'Row '+(y+1)+', column '+(x+1)+' '+(station||'')+(i===last?' train':'')+(j>=0?' on route':'')+(fixed.has(i)?' fixed '+links.map(v=>({1:'right','-1':'left',[size]:'down',[-size]:'up'})[v-i]).join(' and '):'')+(marks.includes(i)?' excluded':''))
     n.dataset.cell=i
     if(links.length)railArt(n,i,links)
     if(station)node(n,'b','station',station)
@@ -173,8 +256,8 @@ function train(){
       const engine=node(n,'span','locomotive')
       engine.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 8h19v26H6zM24 19h17v15H24z" fill="#cd4023" stroke="#612917" stroke-width="2"/><path d="M9 12h11v10H9z" fill="#ffec9c"/><path d="M3 6h24m5 5h10m-5 0v8M4 34h40" stroke="#25364a" stroke-width="5" stroke-linecap="round"/><g fill="#ffdb70" stroke="#25364a" stroke-width="4"><circle cx="14" cy="37" r="6"/><circle cx="34" cy="37" r="5"/></g></svg>'
       const step=i-route[j-1]
-      engine.style.setProperty('--from-x',(-step%6*115)+'%')
-      engine.style.setProperty('--from-y',(-Math.trunc(step/6)*115)+'%')
+      engine.style.setProperty('--from-x',(-step%size*115)+'%')
+      engine.style.setProperty('--from-y',(-Math.trunc(step/size)*115)+'%')
       if(step===-1)engine.style.transform='scaleX(-1)'
     }
     if(marks.includes(i))n.textContent='×'
@@ -193,7 +276,7 @@ function train(){
 let drag
 board.addEventListener('pointerdown',e=>{
   const target=e.target.closest('.track')
-  if(!target||done||markMode)return
+  if(!target||done||lost||markMode)return
   drag={id:e.pointerId,cell:+target.dataset.cell,moved:false}
   board.setPointerCapture(e.pointerId)
 })
@@ -254,10 +337,14 @@ function domino(){
   return score(pairs.length,15,'dominoes')
 }
 function groups(){
+  if(mode&&state.errors>=4){lost=true;state.defeat='Four misses. Try this board again.'}
   const {found,picked,order}=state
+  const difficulty=g=>/before|after|rhymes/i.test(g.title)?3:/things|can |with |keys|draw|shades/i.test(g.title)?2:/parts|on |in |an? /i.test(g.title)?1:0
   const remaining=puzzle.groups.filter(g=>!found.includes(g.title))
   for(const title of found){
     const band=node(board,'div','band')
+    const rank=[...puzzle.groups].sort((a,b)=>difficulty(a)-difficulty(b)).findIndex(g=>g.title===title)
+    band.dataset.rank=rank
     node(band,'b','',title)
     node(band,'span','',puzzle.groups.find(g=>g.title===title).set.join(' · '))
   }
@@ -277,6 +364,10 @@ function groups(){
   button(tools,'Check group',()=>{
     const match=remaining.find(g=>count(g)===4)
     if(!match){
+      if(mode){
+        history=[]
+        return change(()=>{state.errors=(state.errors||0)+1;state.picked=[]},'Miss · '+(3-(state.errors||0))+' tries left.',false)
+      }
       animate(rack,[{translate:'-5px'},{translate:'5px'},{translate:'0'}])
       return say(remaining.some(g=>count(g)===3)?'One word away. Swap one and try again.':'Try a different combination.')
     }
@@ -288,7 +379,7 @@ function groups(){
     change(()=>state.picked=group.set.slice(0,Math.min(4,Math.max(2,count(group)+1))), 'Look for '+group.title.toLowerCase()+'.')
   }
   defaultMessage=picked.length?picked.length+' of 4 selected.':'Pick four related words, then check your group.'
-  return score(found.length,4,'groups')
+  return score(found.length,4,'groups'+(mode?' · '+(4-(state.errors||0))+' lives':''))
 }
 function animate(el,frames){
   if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate(frames,{duration:240,easing:'ease-out'})
@@ -334,6 +425,11 @@ function type(c){
 }
 function honey(){
   const {letters,found,entry}=state
+  puzzle.pool??=[...puzzle.valid].filter(w=>w.includes(puzzle.centre)&&[...w].every(c=>puzzle.root.includes(c)))
+  const points=found.reduce((n,w)=>n+(w.length===4?1:w.length)+(new Set(w).size===7?7:0),0)
+  const rank=['Scout','Gatherer','Forager','Keeper','Queen'][[2,5,10,20].filter(n=>found.length>=n).length]
+  node(board,'div','badge',rank+' · '+points+' pts · '+Math.floor(found.length*100/puzzle.pool.length)+'% of '+puzzle.pool.length)
+
   const line=node(board,'div','entry',entry||'Your word')
   line.setAttribute('aria-live','polite')
   const hive=node(board,'div','hive')
@@ -347,16 +443,24 @@ function honey(){
   button(tools,'Shuffle',()=>shuffle('letters'))
   button(tools,'Enter',()=>type('Enter'),'primary').disabled=!entry
   hintAction=()=>{
-    const next=puzzle.hints.find(w=>!found.includes(w))
+    const next=[...puzzle.hints,puzzle.root].find(w=>!found.includes(w))
+    if(!next)return say('Look for a new ending or double a letter.')
     change(()=>state.entry=next,'Try this word. Press Enter to collect it.')
     tools.lastElementChild.focus({preventScroll:true})
   }
   defaultMessage='Include '+puzzle.centre+' in every word. Letters can repeat.'
-  if(found.length===6)line.textContent=found.some(w=>new Set(w).size===7)?'Golden bee!':'Hive complete!'
-  return score(found.length,6,'words')
+  if(found.length===6&&!state.bonus)line.textContent=found.some(w=>new Set(w).size===7)?'Golden bee!':'Hive complete!'
+  if(state.bonus){
+    button(tools,'Finish',()=>change(()=>state.bonus=false))
+    if(found.length===puzzle.pool.length)state.bonus=false
+  }
+  score(found.length,state.bonus?puzzle.pool.length:Math.max(6,found.length),'words')
+  return found.length>=6&&!state.bonus
 }
 document.addEventListener('keydown',e=>{
-  if(done||e.altKey||e.ctrlKey||e.metaKey)return
+  if(done||lost||$('dialog[open]')||e.target.closest('select,input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.target.closest('button')&&!board.contains(e.target)&&!tools.contains(e.target)&&e.key.startsWith('Arrow'))return
+  if(onkey?.(e.key)){e.preventDefault();return}
   if(id==='honeycomb'){
     if(e.target.closest('input,textarea'))return
     if(e.key==='Enter'&&e.target.closest('button,a,summary')&&!e.target.closest('.hive'))return
@@ -367,7 +471,7 @@ document.addEventListener('keydown',e=>{
     }
     return
   }
-  const width=id==='train-tracks'?6:id==='domino-pairs'?5:4
+  const width=puzzle.width||(id==='train-tracks'?size:id==='domino-pairs'?5:4)
   const dir={ArrowLeft:-1,ArrowRight:1,ArrowUp:-width,ArrowDown:width}[e.key]
   if(!dir||!board.contains(e.target))return
   const buttons=[...board.querySelectorAll('button')]
@@ -375,4 +479,4 @@ document.addEventListener('keydown',e=>{
   buttons[buttons.indexOf(e.target)+dir]?.focus()
 })
 const renderers={'train-tracks':train,'word-groups':groups,'domino-pairs':domino,'word-squares':squares,honeycomb:honey}
-start(validDay?wanted:date())
+start(validDay?wanted:challenge!==null||params.has('practice')?null:date())

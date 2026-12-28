@@ -58,5 +58,5 @@ export function create({el,button,action,stats,table,status,play,draw,finish},r)
       draw()
     })
   }
-  return {start(mode){clear();return r.start(mode)},draw:render}
+  return {start(mode){clear();return r.start(mode,window.BoardDay?.date)},draw:render}
 }

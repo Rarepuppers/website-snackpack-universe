@@ -6,7 +6,7 @@ function load() {
   const id = only || location.hash.slice(1)
   key = Object.hasOwn(boards, id) ? id : 'peg-solitaire'
   pack = boards[key]
-  storage = 'snackpack.solo.' + key + '.v1'
+  storage = 'snackpack.solo.' + key + '.v1' + (window.BoardDay?.suffix(key)||'')
   let raw = null
   try {
     raw = localStorage.getItem(storage)
@@ -14,6 +14,8 @@ function load() {
     offline()
   }
   save = Solo.restore(key, pack, raw)
+  const daily=window.BoardDay?.index(key,pack.length)
+  if(daily!=null&&save.level!==daily)save={level:daily,plays:[],cleared:[]}
   hint = confirming = false
   for (const a of document.querySelectorAll('nav a')) {
     if (a.hash === '#' + key) a.setAttribute('aria-current', 'page')
@@ -98,7 +100,9 @@ function render() {
       if (next !== s.steps) {
         if (next.length > s.steps.length) window.brainEvent?.(key,'start')
         apply(s.change(next))
-        if (Solo.position(key,pack[save.level],next).done) window.brainEvent?.(key,'complete')
+        const won=Solo.position(key,pack[save.level],next).done
+        window.BoardDay?.mark(key,save.level,pack.length,won)
+        if (won) window.brainEvent?.(key,'complete')
       }
     }
     tile.className =

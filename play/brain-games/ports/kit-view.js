@@ -93,5 +93,5 @@ export function create(ui,r){
       ui.later(()=>r.think(s).then(move=>{if(state===s)ui.later(()=>go(move,false),20)}),200)
     }else ui.later(()=>go(r.choose(s),false),r.pace?.(s)??520)
   }
-  return {start(mode){picked=[];return r.start(mode)},draw}
+  return {start(mode){picked=[];return window.BoardDay?.suffix('cryptogram')?r.start(mode,window.BoardDay.number):r.start(mode)},draw}
 }

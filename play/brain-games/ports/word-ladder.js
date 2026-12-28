@@ -35,8 +35,8 @@ function explore(from,goal,limit){
   }
 }
 for(const word of words)explore(word,null,4)
-export function start(mode){
-  const date=mode==='daily'?new Date().toISOString().slice(0,10):null
+export function start(mode,edition){
+  const date=mode==='daily'?(edition||new Date().toISOString().slice(0,10)):null
   const n=date?Date.parse(date)/86400000:Math.floor(Math.random()*puzzles.length*2)
   const index=(n*137)%puzzles.length
   const route=puzzles[index]

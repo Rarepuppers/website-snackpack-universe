@@ -5,25 +5,26 @@ function random(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.flo
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=random(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 const range=n=>Array.from({length:n},(_,i)=>i)
 const neighbors=(i,w,n)=>[i+1,i-1,i-w,i+w].filter(j=>j>=0&&j<n&&(Math.abs(j-i)===w||Math.floor(i/w)===Math.floor(j/w)))
-const rails=range(36).map(i=>neighbors(i,6,36))
-function route(){
-  const path=[6*random(6)]
-  while(path.length<26){
+function railway(size){
+const rails=range(size*size).map(i=>neighbors(i,size,size*size))
+return function route(){
+  const path=[size*random(size)]
+  while(path.length<size*4+2){
     const here=path.at(-1)
-    if(here%6===5&&path.length>=16&&random(3))break
+    if(here%size===size-1&&path.length>=size*3-2&&random(3))break
     const choices=rails[here].filter(n=>!path.includes(n))
     if(!choices.length)return
     path.push(choices[random(choices.length)])
   }
-  if(path.at(-1)%6!==5)return
-  const count=f=>range(6).map(i=>path.filter(v=>f(v)===i).length)
-  const rows=count(v=>Math.floor(v/6)),cols=count(v=>v%6)
+  if(path.at(-1)%size!==size-1)return
+  const count=f=>range(size).map(i=>path.filter(v=>f(v)===i).length)
+  const rows=count(v=>Math.floor(v/size)),cols=count(v=>v%size)
   if([...rows,...cols].includes(0))return
   // Enumerate all simple A–B paths with these edge totals, then add
   // compulsory rail segments until exactly one path remains.
   const alternatives=[],seen=new Set()
   function search(i){
-    const y=Math.floor(i/6),x=i%6
+    const y=Math.floor(i/size),x=i%size
     if(!rows[y]||!cols[x]||seen.has(i))return
     seen.add(i);rows[y]--;cols[x]--
     if(i===path.at(-1)){
@@ -47,6 +48,8 @@ function route(){
   }
   if(!alternatives.length&&clues.length<=4)return [path,clues]
 }
+}
+const route=railway(6)
 const adj=range(30).map(i=>neighbors(i,5,30))
 function bed(){
   const open=new Set(range(30)),pairs=[],values=[]
@@ -92,4 +95,13 @@ for(const [game,build] of Object.entries({'train-tracks':route,'domino-pairs':be
   }
   fs.writeFileSync('play/puzzle-kit/'+game+'.js','export default '+JSON.stringify([...entries.values()])+'\n')
   console.log(game,entries.size)
+}
+
+for(const size of [5,7,8]){
+  const build=railway(size),entries=new Map()
+  while(entries.size<384){
+    const item=build()
+    if(item)entries.set(String(item[0]),item)
+  }
+  fs.writeFileSync('play/puzzle-kit/rail-'+size+'.js','export default '+JSON.stringify([...entries.values()])+'\n')
 }

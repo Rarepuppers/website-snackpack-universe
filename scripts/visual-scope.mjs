@@ -10,7 +10,7 @@ const site = /^(homepage-events|homepage-reflow|guide-stores|site-events|go-link
 const reads = /^(reads.*|character-board|arcade-typing|arcade-math-facts)$/;
 // Only individually hosted games. Hubs, shared libraries, new games and
 // generated Brain Games releases must continue to run the full suite.
-export const games = new Set(('2048 asteroid-destroyer backgammon big-two block-puzzle brick-breaker cascade checkers chess chess-puzzles connect-4 crossbar-challenge crossword domino-pairs honeycomb train-tracks word-groups word-squares ' +
+export const games = new Set(('word-grid math-cages target-numbers memory-lights dice-lanes tile-rummy word-tiles walls carrom fives-and-threes 2048 asteroid-destroyer backgammon big-two block-puzzle brick-breaker cascade checkers chess chess-puzzles connect-4 crossbar-challenge crossword domino-pairs honeycomb train-tracks word-groups word-squares ' +
   'dribble-rush five-dice flag-frenzy flappy-snacky free-kick-curl freecell goalkeeper-hero golf-solitaire header-hero hearts kakuro keepy-uppy killer-sudoku ' +
   'lilyhook-bay mahjong math-facts memory-match minesweeper penalty-shootout picross pinball pyramid reversi rummy-500 snackwords snacky-worm snakes-and-ladders ' +
   'soccer-trivia-sprint sokoban solitaire spades spider-solitaire sudoku table-tennis target-shooting-arena thirteen tripeaks typing water-sort word-search').split(' '));

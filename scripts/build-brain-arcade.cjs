@@ -15,8 +15,11 @@ require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'tests/arcade/
 const expansions=source.arcadeGames.filter(g=>g.expansion)
 for(const game of [...ports,...expansions,...web]){
   const file=path.join(root,'play/brain-games',game.id,'index.html')
-  const html=withBreadcrumbs(page(game,readText(path.join(root,'tests/arcade/return-link.js')),web),
-    'play/brain-games/'+game.id+'/index.html')
+  // Table styling follows the breadcrumb block in the published pages.
+  const table=require('./tabletop.cjs').assets(game.id)
+  const sourcePage=page(game,readText(path.join(root,'tests/arcade/return-link.js')),web)
+  const html=withBreadcrumbs(sourcePage.replace(table,''), 'play/brain-games/'+game.id+'/index.html')
+    .replace('</head>',table+'</head>')
   if(check){
     if(readText(file)!==html)throw Error('Stale '+game.id)
   }else{
@@ -51,7 +54,10 @@ function release(text, folder, file) {
     if (!home) text = text.replace('<script src="../arcade/return-link.js"></script>',
       () => '<script>\n'+readText(path.join(root,'tests/arcade/return-link.js'))+'</script>')
     const scripts = '<script src="'+(home?'':'../arcade/')+'catalog.js"></script>\n<script src="'+(home?'':'../arcade/')+'library.js"></script>\n<script src="../../game-events.js"></script>\n'
-    text = text.replace('<title>',scripts+'<title>')
+    const daily=['logic-pilots','solo-pilots','next-pilots'].includes(folder)
+    const includes=daily?scripts.replace('<script src="../../game-events.js">','<script src="../../daily-state.js"></script>\n<script src="../daily-board.js"></script>\n<script src="../../game-events.js">'):scripts
+    text = text.replace('<title>',includes+'<title>')
+    if(folder==='logic-pilots')text=text.replace('<script src="logic.js">','<script src="stars.js"></script>\n<script src="logic.js">')
     if (home) {
       text = withBreadcrumbs(text.replace('Brain Games Arcade · SnackPack', 'Brain Games Arcade | SnackPack'),
         'play/brain-games/arcade/index.html')
@@ -72,7 +78,8 @@ for (const [dir,out] of Object.entries(folders)) {
       // Dominoes has its folder to itself, so its page replaces the shared one below.
       for (const p of classic.pages.filter(p => p.folder === out && p.slug !== out)) {
         const own = path.join(root,'play/brain-games',p.slug,'index.html')
-        const html = classic.page(p,text,withBreadcrumbs)
+        const ownSource = out==='classics' ? text.replace('<script src="../../daily-state.js"></script>\n<script src="../daily-board.js"></script>\n','') : text
+        const html = classic.page(p,ownSource,withBreadcrumbs)
         if (check) {
           if (readText(own) !== html) throw Error('Stale '+p.slug)
         } else {

@@ -12,7 +12,8 @@
 <meta property="og:url" content="https://www.snackpackuniverse.com/play/honeycomb/">
 <meta property="og:image" content="https://www.snackpackuniverse.com/play/honeycomb/social.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="../puzzle-kit/puzzles.css">
+<link rel="stylesheet" href="../puzzle-kit/puzzles.css?v=5">
+<link rel="stylesheet" href="../puzzle-kit/club.css">
 <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "VideoGame",
@@ -88,7 +89,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
 <script defer src="../funnel.js"></script>
 <script defer src="../daily-state.js"></script>
 <script defer src="../share-result.js"></script>
-<script type="module" src="../puzzle-kit/play.js"></script>
+<script type="module" src="../puzzle-kit/play.js?v=5"></script>
 </head>
 <body data-no-keyboard-reason="Custom keyboard controls in puzzle-kit/play.js" data-own-save-reason="Separate practice and UTC editions with SnackPackStore best results" data-puzzle="honeycomb">
 <header><a href="../?back=1#games">‹ All games</a><a href="../daily/">Daily challenges</a><button type="button" data-sp-audio-toggle>Sound</button></header>
@@ -97,9 +98,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
   <div class="cover"><img src="social.jpg" alt="" width="1200" height="630"><div><small id="date">Daily puzzle</small><h1>Honeycomb Words</h1></div></div>
   <div class="intro">
     <div class="modes"><button id="daily">Daily</button><button id="practice">Practice</button></div>
-    <p>Make six words of four or more letters. Always use the centre letter.</p>
+    <p id="goal">Make six words of four or more letters. Always use the centre letter.</p>
     <div class="meter"><span id="bar"></span></div>
-    <strong id="score"></strong>
+    <strong id="score"></strong><span id="clock"></span>
   </div>
   <div class="mat game-board-wrap"><div id="board"><noscript>Enable JavaScript to play.</noscript></div></div>
   <div class="controls">
@@ -107,13 +108,13 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
     <div id="tools"></div>
     <div class="actions"><button id="undo">Undo</button><button id="hint">Hint</button><button id="reset">Reset</button></div>
     <div id="result" hidden></div>
-    <details><summary>How to play</summary><p>Tap the honeycomb or type, then press Enter. Reuse letters as often as needed. Every word must include the centre letter. A word using all seven letters earns a golden bee. The puzzle uses a limited English word list, so some names, plurals and uncommon spellings may be missing.</p><p>Build on a short word by doubling a letter or adding a familiar ending.</p></details>
+    <details id="rules"><summary>How to play</summary><p>Tap the honeycomb or type, then press Enter. Reuse letters as often as needed. Every word must include the centre letter. A word using all seven letters earns a golden bee. The puzzle uses a limited English word list, so some names, plurals and uncommon spellings may be missing.</p><p>Build on a short word by doubling a letter or adding a familiar ending.</p></details>
   </div>
 </section>
 <p id="save">Progress saves in this browser. The daily puzzle changes at midnight UTC.</p>
 <!-- related-games:generated -->
 <h2>More daily puzzles</h2>
-<nav><a href="../train-tracks/"><img src="../tiles/train-tracks.webp" width="52" height="52" alt="">Train Tracks</a><a href="../word-groups/"><img src="../tiles/word-groups.webp" width="52" height="52" alt="">Word Groups</a><a href="../domino-pairs/"><img src="../tiles/domino-pairs.webp" width="52" height="52" alt="">Domino Pairs</a><a href="../word-squares/"><img src="../tiles/word-squares.webp" width="52" height="52" alt="">Word Squares</a></nav>
+<nav><a href="../word-squares/"><img src="../tiles/word-squares.webp" width="52" height="52" alt="">Word Squares</a><a href="../word-grid/"><img src="../tiles/word-grid.webp" width="52" height="52" alt="">Word Grid</a><a href="../math-cages/"><img src="../tiles/math-cages.webp" width="52" height="52" alt="">Math Cages</a><a href="../target-numbers/"><img src="../tiles/target-numbers.webp" width="52" height="52" alt="">Target Numbers</a></nav>
 <!-- /related-games:generated -->
 <section class="questions">
 <h2>Honeycomb Words tips and questions</h2>

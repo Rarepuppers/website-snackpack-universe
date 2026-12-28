@@ -25,7 +25,7 @@
       <label>Motion<select><option value="normal">Normal</option><option value="fast">Fast</option><option value="off">Off</option></select></label>
       <button type="button" popovertarget="table-options" popovertargetaction="hide">Done</button>
     </div>`
-  const names={auto:'Game default',walnut:'Walnut',ash:'Ash boards',slate:'Slate',marble:'Rose marble',tiles:'Ceramic',terrazzo:'Terrazzo',picnic:'Picnic cloth',felt:'Emerald felt',sand:'Sandstone',sea:'Ocean'}
+  const names={auto:'Game default',walnut:'Walnut',ash:'Ash boards',slate:'Slate',marble:'Rose marble',tiles:'Ceramic',terrazzo:'Terrazzo',picnic:'Picnic cloth',felt:'Emerald felt',sand:'Sandstone',sea:'Ocean',...{"club-carrara": "Carrara", "club-onyx": "Black marble", "club-parquet": "Oak parquet", "club-herringbone": "Herringbone", "club-butcher": "Butcher block", "club-felt": "Billiard felt", "club-velvet": "Blue velvet", "club-graph": "Graph paper", "club-countryside": "Countryside", "club-lavender": "Lavender", "club-ceramic": "Painted tile", "club-granite": "Granite"}}
   function read(key,fallback){
     try{return localStorage.getItem('sp.table.'+key)||fallback}catch{return fallback}
   }

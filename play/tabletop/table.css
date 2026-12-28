@@ -230,3 +230,16 @@ body[data-parlor]{background:var(--table-room);background-attachment:fixed;color
  [data-edition=sea-battle] #table:has(.sb-grid.small) .sc-log{grid-area:3/1/4/3}
  [data-edition=sea-battle] #table:has(.sb-grid.small) .sb-grid.small{grid-area:2/2}
 }
+
+[data-surface=club-carrara]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/carrara.webp) center/cover}
+[data-surface=club-onyx]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/onyx.webp) center/cover}
+[data-surface=club-parquet]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/parquet.webp) center/cover}
+[data-surface=club-herringbone]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/herringbone.webp) center/cover}
+[data-surface=club-butcher]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/butcher.webp) center/cover}
+[data-surface=club-felt]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/felt.webp) center/cover}
+[data-surface=club-velvet]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/velvet.webp) center/cover}
+[data-surface=club-graph]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/graph.webp) center/cover}
+[data-surface=club-countryside]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/countryside.webp) center/cover}
+[data-surface=club-lavender]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/lavender.webp) center/cover}
+[data-surface=club-ceramic]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/ceramic.webp) center/cover}
+[data-surface=club-granite]{--table-room:linear-gradient(#28140620,#27110244),url(../puzzle-kit/art/granite.webp) center/cover}

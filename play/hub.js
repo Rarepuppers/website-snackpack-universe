@@ -12,13 +12,13 @@
 
   var categories = {
     cards: ["solitaire", "spider-solitaire", "freecell", "tripeaks", "pyramid", "golf-solitaire", "thirteen", "big-two", "hearts", "spades", "rummy-500"],
-    puzzles: ["train-tracks", "domino-pairs", "sokoban", "chess-puzzles", "math-facts", "atlas-quest", "sudoku", "killer-sudoku", "minesweeper", "kakuro", "picross", "water-sort", "2048", "cascade", "block-puzzle", "memory-match"],
-    word: ["word-groups", "honeycomb", "word-squares", "snackwords", "crossword", "word-search", "typing"],
-    board: ["mahjong", "checkers", "chess", "connect-4", "reversi", "snakes-and-ladders", "five-dice", "backgammon"],
+    puzzles: ["math-cages", "target-numbers", "memory-lights", "dice-lanes", "train-tracks", "domino-pairs", "sokoban", "chess-puzzles", "math-facts", "atlas-quest", "sudoku", "killer-sudoku", "minesweeper", "kakuro", "picross", "water-sort", "2048", "cascade", "block-puzzle", "memory-match"],
+    word: ["word-grid", "word-tiles", "word-groups", "honeycomb", "word-squares", "snackwords", "crossword", "word-search", "typing"],
+    board: ["tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "mahjong", "checkers", "chess", "connect-4", "reversi", "snakes-and-ladders", "five-dice", "backgammon"],
     arcade: ["peg-pop-pinball", "lilyhook-bay", "pinball", "table-tennis", "asteroid-destroyer", "brick-breaker", "flappy-snacky", "snacky-worm"],
     soccer: ["flag-frenzy", "soccer-trivia-sprint", "keepy-uppy", "target-shooting-arena", "free-kick-curl", "crossbar-challenge", "goalkeeper-hero", "penalty-shootout", "dribble-rush", "header-hero"],
     together: ["connect-4", "checkers", "reversi", "table-tennis", "backgammon", "snakes-and-ladders", "five-dice", "thirteen"],
-    daily: ["train-tracks", "word-groups", "domino-pairs", "honeycomb", "word-squares", "pinball", "snackwords", "sudoku", "killer-sudoku", "sokoban", "chess-puzzles", "typing", "math-facts", "word-search", "freecell", "mahjong", "pyramid", "tripeaks", "solitaire", "golf-solitaire", "memory-match", "thirteen", "five-dice", "hearts", "spades", "rummy-500", "big-two", "backgammon", "minesweeper", "water-sort", "block-puzzle", "flag-frenzy", "crossword", "kakuro", "picross"]
+    daily: ["word-grid", "math-cages", "target-numbers", "memory-lights", "dice-lanes", "tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "word-ladder", "cryptogram", "star-battle", "tents", "hashi", "akari", "binairo", "shikaku", "skyline", "magic-square", "fifteen-puzzle", "peg-solitaire", "train-tracks", "word-groups", "domino-pairs", "honeycomb", "word-squares", "pinball", "snackwords", "sudoku", "killer-sudoku", "sokoban", "chess-puzzles", "typing", "math-facts", "word-search", "freecell", "mahjong", "pyramid", "tripeaks", "solitaire", "golf-solitaire", "memory-match", "thirteen", "five-dice", "hearts", "spades", "rummy-500", "big-two", "backgammon", "minesweeper", "water-sort", "block-puzzle", "flag-frenzy", "crossword", "kakuro", "picross"]
   };
   // Featured leads with what people actually play. Thirteen and 2048 are the
   // two games found from search (Search Console 22 Oct – 19 Nov: 139 and 9
@@ -33,7 +33,7 @@
   var classicPatience = ["eight-off","seahaven-towers","bakers-dozen","beleaguered-castle","la-belle-lucie","crescent","black-hole","elevens","monte-carlo","addiction","clock-solitaire","poker-squares"];
   var classicBoards = ["xiangqi","hnefatafl","surakarta","bagh-chal","senet","tock","nim","liars-dice","bunco","ship-captain-crew","bingo"];
   var classics = classicCards.concat(classicPatience, classicBoards, ["hangman"]);
-  var recentAdded = ["train-tracks", "word-groups", "domino-pairs", "honeycomb", "word-squares"].concat(classics, ["peg-pop-pinball","briscola","fifteen-puzzle","fox-and-geese","word-ladder","aces-up","pig", "koi-koi", "canasta", "go", "cryptogram", "rummy", "pinochle", "oh-hell", "whist", "idiot", "scorpion-solitaire", "president", "lilyhook-bay", "sevens","durak","royal-game-of-ur","forty-thieves","scopa","bulls-and-cows","canfield","mexican-train","hex","shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"]);
+  var recentAdded = ["word-grid", "math-cages", "target-numbers", "memory-lights", "dice-lanes", "tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "train-tracks", "word-groups", "domino-pairs", "honeycomb", "word-squares"].concat(classics, ["peg-pop-pinball","briscola","fifteen-puzzle","fox-and-geese","word-ladder","aces-up","pig", "koi-koi", "canasta", "go", "cryptogram", "rummy", "pinochle", "oh-hell", "whist", "idiot", "scorpion-solitaire", "president", "lilyhook-bay", "sevens","durak","royal-game-of-ur","forty-thieves","scopa","bulls-and-cows","canfield","mexican-train","hex","shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"]);
   var library = window.arcadeLibrary;
   var extras = new Map();
   var aliases = { briscola:"italian trick taking trumps", "fifteen-puzzle":"15 puzzle sliding numbers tiles slider", "fox-and-geese":"fox geese hunt trap chase", "word-ladder":"doublets word chain letter puzzle", "aces-up":"patience solitaire four aces", pig:"dice race to 100 push your luck", "xiangqi":"chinese chess", "hong-kong-mahjong":"mahjong sichuan four player", "riichi-mahjong":"japanese mahjong", "king":"rifki barbu", "pishti":"pisti pishti", "thirty-one":"scat blitz 31", "cheat":"i doubt it bluff bs", "minibridge":"bridge", "getaway":"bhabhi thulla", "dou-dizhu":"fight the landlord", "egyptian-rat-slap":"ers slap", "slapjack":"snap", "war":"battle beggar my neighbour", "beleaguered-castle":"citadel patience", "addiction":"gaps montana patience", "elevens":"tens thirteens", "hnefatafl":"viking chess tafl tablut brandubh", "bagh-chal":"tigers and goats", "tock":"pachisi marbles", "liars-dice":"perudo dudo bluff", "hangman":"word guess balloons", "skat":"german cards", "sheepshead":"schafkopf", "pitch":"high low jack game", "forty-fives":"45 irish", "six-card-golf":"golf cards", "spite-and-malice":"cat and mouse", "monte-carlo":"weddings patience", "crescent":"patience", "la-belle-lucie":"patience fan", "whist":"trick partner trump german whist", "senet":"egypt egyptian", "bunco":"bunko", "koi-koi":"hanafuda flower cards japanese koi", canasta:"hand and foot samba meld", rummy:"rummi sets runs meld", pinochle:"penuchle bezique bid", cryptogram:"code cipher quote word decode cryptoquote", go:"baduk weiqi stones territory", "oh-hell":"nomination whist contract trick bidding blackout", idiot:"palace shed castle", "scorpion-solitaire":"scorpion patience", mancala:"oware awale hus", speed:"spit", cribbage:"count the hand practice", "ultimate-tic-tac-toe":"tic tac toe noughts and crosses", dominoes:"fives and threes all fives muggins", "yukon-solitaire":"russian solitaire", battleships:"sea battle", "crazy-eights":"switch dirty sevens two four jacks", president:"daifugo daihinmin scum capitalism climbing", sevens:"fan tan parliament seven domino cards", durak:"fool russian attack defend trump", "royal-game-of-ur":"ur ancient mesopotamia dice race rosette", "forty-thieves":"40 thieves patience napoleon", scopa:"escoba fifteen italian cards settebello primiera", "bulls-and-cows":"colour code color bulls cows codebreaker number logic digits", canfield:"demon patience solitaire", hex:"connection strategy board", "mexican-train":"mexican train dominoes dominos", thirteen:"tien len tiến lên", solitaire:"klondike patience", "connect-4":"connect four four in a row", reversi:"othello", "five-dice":"yahtzee", picross:"nonograms" };
@@ -49,7 +49,7 @@
   categories.puzzles.push("bulls-and-cows");
   categories.board.push("royal-game-of-ur","hex","mexican-train");
   categories.together.push("fox-and-geese","pig","hex","royal-game-of-ur","xiangqi","hnefatafl","surakarta","bagh-chal","senet","nim");
-  categories.strategy = ["fox-and-geese","briscola","pig","aces-up","xiangqi","hnefatafl","surakarta","bagh-chal","nim","riichi-mahjong","hong-kong-mahjong","skat","sheepshead","sueca","tarneeb","minibridge","dou-dizhu","spite-and-malice","go","canasta","pinochle","oh-hell","whist","president","sevens","durak","royal-game-of-ur","forty-thieves","scopa","hex","mexican-train","canfield","last-bastion","chess","chess-puzzles","checkers","reversi","backgammon","connect-4","thirteen","big-two","spades","hearts"];
+  categories.strategy = ["tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "fox-and-geese","briscola","pig","aces-up","xiangqi","hnefatafl","surakarta","bagh-chal","nim","riichi-mahjong","hong-kong-mahjong","skat","sheepshead","sueca","tarneeb","minibridge","dou-dizhu","spite-and-malice","go","canasta","pinochle","oh-hell","whist","president","sevens","durak","royal-game-of-ur","forty-thieves","scopa","hex","mexican-train","canfield","last-bastion","chess","chess-puzzles","checkers","reversi","backgammon","connect-4","thirteen","big-two","spades","hearts"];
   var localTables = ["fox-and-geese","pig","xiangqi","hnefatafl","surakarta","bagh-chal","senet","nim","go","mancala","dots-and-boxes","gomoku","morris","ludo","farkle","ultimate-tic-tac-toe","chinese-checkers"];
   var cpuTables = localTables.concat(classicCards, classicBoards, ["fox-and-geese","briscola","pig","koi-koi","canasta","rummy","pinochle","oh-hell","whist","idiot","president","sevens","durak","royal-game-of-ur","scopa","hex","mexican-train","crazy-eights","dominoes","gin-rummy","speed","euchre","cribbage"]);
   (window.arcadeGames || []).forEach(function (g) {
@@ -85,7 +85,7 @@
   categories.solo = Array.from(new Set([].concat(categories.cards, categories.puzzles,
     categories.board, categories.arcade, categories.word, categories.soccer)));
   categories.solo.push("last-bastion");
-  categories.cpu = cpuTables.concat(["thirteen","big-two","spades","hearts","rummy-500","connect-4","checkers","reversi","chess","backgammon","table-tennis","snakes-and-ladders"]);
+  categories.cpu = cpuTables.concat(["tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "thirteen","big-two","spades","hearts","rummy-500","connect-4","checkers","reversi","chess","backgammon","table-tennis","snakes-and-ladders"]);
   categories.solo = categories.solo.filter(id => id==="speed" || !categories.cpu.includes(id));
   // People at the game, not computer seats. The online table seats four.
   function people(slug) {
@@ -274,9 +274,13 @@
         activeCategory === "favourites" ? favs.includes(record.slug) : activeCategory === "all" || record.cats.indexOf(activeCategory) >= 0;
       var matchesText = library ? library.matches(record.text,query) : record.text.includes(query);
       var daily = activeCategory === "daily" && matchesCategory;
-      record.tile.setAttribute("href", record.href + (daily
-        ? "?daily=" + new Date().toISOString().slice(0, 10) + (record.slug === "thirteen" ? "&featured=1" : "")
-        : ""));
+      let target = record.href;
+      if (daily) {
+        const parts = target.split("#");
+        target = parts[0] + (parts[0].includes("?") ? "&" : "?") + "daily=" + new Date().toISOString().slice(0, 10) +
+          (record.slug === "thirteen" ? "&featured=1" : "") + (parts[1] ? "#" + parts[1] : "");
+      }
+      record.tile.setAttribute("href", target);
       record.wrap.hidden = !(matchesCategory && matchesText && (!seats || record.cats.includes(seats)));
       if (!record.wrap.hidden) visible++;
       var starred = favs.indexOf(record.slug) >= 0;

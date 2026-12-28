@@ -1,0 +1,28 @@
+#journal{display:grid;grid-template-columns:1fr minmax(305px,36%);gap:22px;margin:0 0 24px;color:#342c29}
+#journal h2{font-size:clamp(23px,3vw,32px);margin:0 0 12px;letter-spacing:-.025em}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:18px}
+.pick,.calendar,.quest,.archive{border-radius:16px;background:#fffaf0;border:1px solid #dabf985c;box-shadow:0 3px 8px #4626070a}
+.pick{display:flex;align-items:center;padding:9px;gap:9px;font-size:14px;line-height:1.2;color:#342c29;font-weight:750;min-height:64px}
+.pick img{width:42px;height:42px;border-radius:12px;flex:none}
+.pick:hover{outline:2px solid #ae7025}
+.calendar,.quest,.archive{padding:18px}
+.month{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:18px}
+.dates{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px;align-items:center}
+#journal button{cursor:pointer;border:none;border-radius:10px;background:#f0e6d6;min-height:34px;min-width:0;font:700 14px system-ui;padding:4px;color:#342c29}
+#journal button:disabled{opacity:.35;cursor:default}
+#journal .month button,.archive>button{min-width:36px;font-size:21px}
+#journal .stamped,.stamp{color:white;background:#176551;border-radius:50%}
+.stamp{padding:4px;margin-left:auto}
+#journal button[aria-current],#journal button:enabled:hover{outline:2px solid #ba702d}
+#journal p{font-size:14px;margin:10px 0 0;line-height:1.45}
+.quest{background:linear-gradient(105deg,#16453bed,#1537379e),url(../puzzle-kit/art/countryside.webp) center 60%/cover;color:white}
+.quest p{color:white}
+.quest progress{width:100%;accent-color:#f8c94b;margin-top:12px}
+.archive{width:min(94%,760px);max-height:83dvh;color:#342c29}
+.archive::backdrop{background:#1a1412bf}
+.archive>button{float:right}
+.archive .picks{margin-top:15px}
+.personal{font-weight:700;color:#176551}
+.dl-card img{border-radius:10px}
+@media(max-width:760px){#journal{grid-template-columns:1fr}.picks{grid-template-columns:1fr 1fr}.pick{font-size:13px;padding:6px}.pick img{width:33px;height:33px}}
+@media(prefers-reduced-motion:no-preference){.dl-card[data-done="1"] .dl-tick,.stamp,.stamped{animation:stamp .4s ease-out}@keyframes stamp{from{scale:1.3;rotate:-14deg;opacity:.4}}}

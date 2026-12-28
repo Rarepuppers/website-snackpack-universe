@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Math Cages Online Free | Daily Puzzle · SnackPack</title>
+<meta name="description" content="Fill the grid without repeating a number in a row or column. Play Math Cages free with daily and practice boards, hints and local saves. No ads or sign-in.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/math-cages/">
+<link rel="icon" href="/play/tiles/math-cages.webp">
+<meta property="og:title" content="Math Cages · SnackPack Arcade">
+<meta property="og:description" content="Fill the grid without repeating a number in a row or column.">
+<meta property="og:url" content="https://www.snackpackuniverse.com/play/math-cages/">
+<meta property="og:image" content="https://www.snackpackuniverse.com/play/math-cages/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../puzzle-kit/puzzles.css?v=5">
+<link rel="stylesheet" href="../puzzle-kit/club.css">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Math Cages",
+  "url": "https://www.snackpackuniverse.com/play/math-cages/",
+  "description": "Fill the grid without repeating a number in a row or column.",
+  "image": "https://www.snackpackuniverse.com/play/math-cages/social.jpg",
+  "gamePlatform": "Web browser",
+  "genre": "Puzzle",
+  "isAccessibleForFree": true,
+  "playMode": "SinglePlayer"
+}</script>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a good first move?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A pair marked 7+ needs two numbers that add to seven. On a four by four board these must be three and four."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When does the daily puzzle change?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Everyone gets the same Math Cages puzzle for each UTC date. The next one opens at midnight UTC. If you still have yesterday’s puzzle open, finish it at your own pace and choose Daily to load today’s board. Only a win on today’s puzzle counts towards today’s streak."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does my progress save?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "This browser remembers your daily board and your practice board separately. Switch between them whenever you like. Reloading clears the Undo history. Clearing site data or moving to another browser can also remove your saved boards and your best daily result."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do hints affect my result?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A hint helps with the next step. You can still finish the challenge and earn your daily tick. Reset takes you back to the starting position and keeps the hint count. Your best daily result is the fewest hints you have used to complete a daily board."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I play with a keyboard?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use Tab to reach the board and its controls. Space or Enter activates the selected button. Use Tab to reach Undo, Hint and Reset."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What can I share?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "After solving a board, choose Share result to copy your score or open the share menu on supported devices. Your friends can try the puzzle themselves without seeing the answer. You can also start another practice puzzle while you wait for the next daily challenge."
+      }
+    }
+  ]
+}</script>
+<script src="../audio.js" defer></script>
+<script src="../game-ui-assets.js" defer></script>
+<script src="../store.js" defer></script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{})
+</script>
+<script defer src="../funnel.js"></script>
+<script defer src="../daily-state.js"></script>
+<script defer src="../share-result.js"></script>
+<script type="module" src="../puzzle-kit/play.js?v=5"></script>
+</head>
+<body data-no-keyboard-reason="Custom keyboard controls in puzzle-kit/play.js" data-own-save-reason="Separate practice and UTC editions with SnackPackStore best results" data-puzzle="math-cages">
+<header><a href="../?back=1#games">‹ All games</a><a href="../daily/">Daily challenges</a><button type="button" data-sp-audio-toggle>Sound</button></header>
+<main>
+<section class="game-stage" aria-label="Math Cages">
+  <div class="cover"><img src="social.jpg" alt="" width="1200" height="630"><div><small id="date">Daily puzzle</small><h1>Math Cages</h1></div></div>
+  <div class="intro">
+    <div class="modes"><button id="daily">Daily</button><button id="practice">Practice</button></div>
+    <p id="goal">Fill the grid without repeating a number in a row or column.</p>
+    <div class="meter"><span id="bar"></span></div>
+    <strong id="score"></strong><span id="clock"></span>
+  </div>
+  <div class="mat game-board-wrap"><div id="board"><noscript>Enable JavaScript to play.</noscript></div></div>
+  <div class="controls">
+    <div id="message" role="status"></div>
+    <div id="tools"></div>
+    <div class="actions"><button id="undo">Undo</button><button id="hint">Hint</button><button id="reset">Reset</button></div>
+    <div id="result" hidden></div>
+    <details id="rules"><summary>How to play</summary><p>Tap a cell and choose a number. The small clue at the top of each outlined cage describes the result. Subtract smaller from larger and divide larger by smaller. A lone number is a given.</p><p>Look at multiplication cages first. A product of twelve in a two cell cage on a four by four board requires three and four.</p></details>
+  </div>
+</section>
+<p id="save">Progress saves in this browser. The daily puzzle changes at midnight UTC.</p>
+<!-- related-games:generated -->
+<h2>More daily puzzles</h2>
+<nav><a href="../target-numbers/"><img src="../tiles/target-numbers.webp" width="52" height="52" alt="">Target Numbers</a><a href="../memory-lights/"><img src="../tiles/memory-lights.webp" width="52" height="52" alt="">Memory Lights</a><a href="../dice-lanes/"><img src="../tiles/dice-lanes.webp" width="52" height="52" alt="">Dice Lanes</a><a href="../tile-rummy/"><img src="../tiles/tile-rummy.webp" width="52" height="52" alt="">Tile Rummy</a></nav>
+<!-- /related-games:generated -->
+<section class="questions">
+<h2>Math Cages tips and questions</h2>
+<details><summary>What is a good first move?</summary><p>A pair marked 7+ needs two numbers that add to seven. On a four by four board these must be three and four.</p></details>
+<details><summary>When does the daily puzzle change?</summary><p>Everyone gets the same Math Cages puzzle for each UTC date. The next one opens at midnight UTC. If you still have yesterday’s puzzle open, finish it at your own pace and choose Daily to load today’s board. Only a win on today’s puzzle counts towards today’s streak.</p></details>
+<details><summary>Does my progress save?</summary><p>This browser remembers your daily board and your practice board separately. Switch between them whenever you like. Reloading clears the Undo history. Clearing site data or moving to another browser can also remove your saved boards and your best daily result.</p></details>
+<details><summary>How do hints affect my result?</summary><p>A hint helps with the next step. You can still finish the challenge and earn your daily tick. Reset takes you back to the starting position and keeps the hint count. Your best daily result is the fewest hints you have used to complete a daily board.</p></details>
+<details><summary>Can I play with a keyboard?</summary><p>Use Tab to reach the board and its controls. Space or Enter activates the selected button. Use Tab to reach Undo, Hint and Reset.</p></details>
+<details><summary>What can I share?</summary><p>After solving a board, choose Share result to copy your score or open the share menu on supported devices. Your friends can try the puzzle themselves without seeing the answer. You can also start another practice puzzle while you wait for the next daily challenge.</p></details>
+<p class="funnel-card">For more puzzles on your phone, explore the <a href="/apps/snackpack-brain-games/">SnackPack Brain Games app</a>. Math Cages is a browser exclusive.</p>
+</section>
+</main>
+<footer class="foot"><a href="../">SnackPack Arcade</a><a href="/privacy/arcade/">Privacy</a></footer>
+<script defer src="/cloudflareinsights.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body>
+</html>

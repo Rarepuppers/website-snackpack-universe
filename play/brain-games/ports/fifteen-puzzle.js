@@ -11,6 +11,9 @@ function slide(board,i){
   return next
 }
 export function start(mode){
+  const daily=globalThis.BoardDay?.index('fifteen-puzzle',1000000)
+  let seed=(daily||0)+997
+  const roll=daily==null?Math.random:()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let board=Array.from({length:16},(_,i)=>(i+1)%16)
   const seen=new Set([board.join()]),route=[]
   // Keep a reversible path and reject loops, including immediate backtracks.
@@ -22,7 +25,7 @@ export function start(mode){
       board=slide(board,board.indexOf(route.pop()))
       continue
     }
-    const i=choices[Math.floor(Math.random()*choices.length)]
+    const i=choices[Math.floor(roll()*choices.length)]
     route.push(board[i])
     board=slide(board,i)
     seen.add(board.join())

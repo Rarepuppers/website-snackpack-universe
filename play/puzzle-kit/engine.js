@@ -19,7 +19,7 @@ export function mix(source,roll){
 export const range=n=>Array.from({length:n},(_,i)=>i)
 export const near=(a,b,w)=>Math.abs(a-b)===w||Math.abs(a-b)===1&&Math.floor(a/w)===Math.floor(b/w)
 export const pair=(digits,a,b)=>[digits[a],digits[b]].sort().join('')
-export function edition(id,data,day){
+export function edition(id,data,day,size=6){
   const roll=random(day)
   if(id==='word-groups'){
     const groups=[]
@@ -53,12 +53,12 @@ export function edition(id,data,day){
   }
   const [path,clues]=entry
   const fixed=new Map(clues.map(i=>[path[i],[path[i-1],path[i+1]]]))
-  const counts=f=>range(6).map(i=>path.filter(v=>f(v)===i).length)
-  return {path,fixed,rows:counts(v=>Math.floor(v/6)),cols:counts(v=>v%6),initial:{route:[path[0]],marks:[]}}
+  const counts=f=>range(size).map(i=>path.filter(v=>f(v)===i).length)
+  return {size,path,fixed,rows:counts(v=>Math.floor(v/size)),cols:counts(v=>v%size),initial:{route:[path[0]],marks:[]}}
 }
 export function allowedTrack(puzzle,route,i){
   const last=route.at(-1)
-  if(!near(last,i,6)||route.includes(i)||last===puzzle.path.at(-1))return false
+  if(!near(last,i,puzzle.size)||route.includes(i)||last===puzzle.path.at(-1))return false
   return (!puzzle.fixed.has(last)||puzzle.fixed.get(last).includes(i))&&
     (!puzzle.fixed.has(i)||puzzle.fixed.get(i).includes(last))
 }

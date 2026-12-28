@@ -13,8 +13,7 @@
  *   sp_daily_done   {"date":"2026-08-14","games":{"sudoku":"Easy in 4:31"}}
  *   sp_daily_streak {"last":"2026-08-14","count":5,"best":9}
  *
- * Only today's completions are kept. A full history would grow without bound
- * for a feature that only ever displays today.
+ * Keep a rolling year of local stamps plus per-game streaks and best times.
  */
 (function () {
   "use strict";
@@ -75,6 +74,18 @@
     };
   }
 
+  function log(){return read('sp.daily.journal.v1',null)||{days:{},stats:{},resume:{}}}
+  function progress(slug,url,finished,ms){
+    const book=log(),t=today()
+    if(finished){
+      delete book.resume[slug]
+      if(ms>0){
+        const stats=book.stats[slug]||={}
+        stats.time=Math.min(stats.time||Infinity,ms)
+      }
+    }else if(!state().games[slug])book.resume[slug]={url,date:t,ms}
+    write('sp.daily.journal.v1',book)
+  }
   function record(slug, headline) {
     if (!slug) return;
     var t = today();
@@ -83,6 +94,16 @@
     if (d.games[slug]) return; // first completion of the day stands
     d.games[slug] = headline || "";
     write(DONE, d);
+    const book=log()
+    book.days[t]=Object.keys(d.games)
+    for(const day of Object.keys(book.days))if(dayNumber(t)-dayNumber(day)>365)delete book.days[day]
+    const stats=book.stats[slug]||={}
+    stats.run=dayNumber(t)-dayNumber(stats.last)===1?stats.run+1:1
+    stats.best=Math.max(stats.best||0,stats.run)
+    stats.last=t
+    delete book.resume[slug]
+    write('sp.daily.journal.v1',book)
+
     if (window.SnackPack && window.SnackPack.countDaily) window.SnackPack.countDaily();
 
     var s = read(STREAK, { last: null, count: 0, best: 0 });
@@ -109,7 +130,7 @@
   }
 
   window.SnackPackDaily = {
-    state: state,
+    log, progress, state: state,
     record: record,
     recordIfDaily: recordIfDaily,
     today: today

@@ -1,6 +1,6 @@
 import { waitForPaint } from "./helpers/paint.mjs";
 import { focusedGames, gameTags } from "./helpers/focused-games.mjs";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
 // The daily hub is a retention surface, and a card that 404s or opens a game
@@ -12,7 +12,7 @@ const grids = { crossword: "#cw-grid", kakuro: "#k-grid", picross: "#pc-grid, #p
 const dailyGames = [...readFileSync("play/daily/index.html", "utf8").matchAll(/data-game="([^"]+)"/g)]
   .map(match => match[1]);
 
-test("daily hub: every card reaches a working daily puzzle", { tag: gameTags([...new Set([...dailyGames, ...Object.keys(grids)])]) }, async ({ page }) => {
+test("daily hub: every card reaches a working daily puzzle", { tag: gameTags([...new Set([...dailyGames, ...Object.keys(grids)])].filter(id => existsSync("play/" + id + "/index.html"))) }, async ({ page }) => {
   await page.goto("/play/daily/", { waitUntil: "load" });
   const hub = page.url();
   const cards = await page.evaluate(() =>

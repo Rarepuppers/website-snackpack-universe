@@ -2,7 +2,7 @@
 const id=document.body.dataset.game
 const $=selector=>document.querySelector(selector)
 const table=$('#table'), moves=$('#moves'), stats=$('#stats'), status=$('#status')
-const modal=$('dialog'), mode=$('#mode'), key='sp.port.'+id+'.v1'
+const modal=$('dialog'), mode=$('#mode'), key='sp.port.'+id+'.v1'+(window.BoardDay?.suffix(id)||'')
 const expansion=window.arcadeGames.find(g=>g.id===id)?.expansion
 const versus={cpu:'Play computer',local:'Two on one device'}
 const variants={
@@ -57,12 +57,14 @@ function save(){
 }
 function play(next,human=true){
   if(paused||finished)return
+  if(human&&mode.value===(id==='fifteen-puzzle'?'classic':'daily'))window.BoardDay?.mark(id,0,1,false)
   if(human)window.brainEvent?.(id,'start')
   state=next
   draw()
   save()
 }
 function finish(message){
+  if(!finished&&mode.value===(id==='fifteen-puzzle'?'classic':'daily'))window.BoardDay?.mark(id,0,1,true)
   if(!finished)window.brainEvent?.(id,'complete')
   finished=true
   status.textContent=message
@@ -141,6 +143,7 @@ async function init(){
       draw()
     })
   }
+  if(window.BoardDay?.suffix(id))mode.value=id==='fifteen-puzzle'?'classic':'daily'
   let saved
   try{ saved=JSON.parse(localStorage.getItem(key)) }catch{}
   if(saved?.state && Object.hasOwn(variants,saved.mode)){
