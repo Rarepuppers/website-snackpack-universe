@@ -2271,6 +2271,18 @@
       ],
       "bio": "Pita-Pan’s grandmother wears a purple scarf over her white coat. She ate the orchard sign, so nobody knows what the orchard is called.",
       "kind": "animal"
+    },
+    {
+      "id": "useful-hetty",
+      "name": "Hetty the hen",
+      "role": "Leader of the mill flock",
+      "place": "bakery-hills",
+      "appearances": [
+        "useful-rubble"
+      ],
+      "bio": "Hetty takes the first step onto every new bridge. Look for her tall red comb and white tail. She always saves the last oat for the smallest hen.",
+      "kind": "animal",
+      "look": "A carved white hen with a red comb, one yellow foot in the air and four hens in tow."
     }
   ],
   "places": [
@@ -2365,7 +2377,9 @@
         "Bakery back window",
         "Bakery Hills Café",
         "Lampwick Lane",
-        "Finch’s Clock Shop"
+        "Finch’s Clock Shop",
+        "Mill Stream",
+        "Orchard Hill"
       ],
       "appearances": [
         "snack-karts",
@@ -2381,7 +2395,8 @@
         "crumble-tumble",
         "wobbly-forklift",
         "lampwick-lane",
-        "tilted-brass"
+        "tilted-brass",
+        "useful-rubble"
       ],
       "world": "delivery-towns"
     },
@@ -2424,7 +2439,8 @@
         "Greenlock River",
         "Ironkeel Yard",
         "Beacon Coast",
-        "Harbour refuge"
+        "Harbour refuge",
+        "Old Harbour"
       ],
       "appearances": [
         "scribble-parade",
@@ -2438,7 +2454,8 @@
         "tiny-tracks",
         "peg-pop-pinball",
         "brasshawk",
-        "four-seats-left"
+        "four-seats-left",
+        "useful-rubble"
       ],
       "world": "delivery-towns"
     },
@@ -3401,6 +3418,9 @@
     },
     "dash-dalloway": {
       "good-luck-parking": "Dash"
+    },
+    "useful-hetty": {
+      "useful-rubble": "Hetty"
     }
   },
   "gamePaths": {
@@ -3420,7 +3440,8 @@
     "teeter-racers",
     "four-seats-left",
     "wonky-windups",
-    "tiptoe-topple"
+    "tiptoe-topple",
+    "useful-rubble"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -3454,7 +3475,8 @@
     "teeter-racers": "Teeter Racers",
     "four-seats-left": "Four Seats Left",
     "wonky-windups": "Wonky Windups",
-    "tiptoe-topple": "Tiptoe Topple"
+    "tiptoe-topple": "Tiptoe Topple",
+    "useful-rubble": "Useful Rubble"
   },
   "parkingTour": [
     {

@@ -535,5 +535,19 @@
     "pitch": "Can you turn out the lamp without waking a tiny owl?",
     "free": "Play 12 Kitchen puzzles and draw trails with 40 felt and wood dominoes in the Toy Box.",
     "extra": "One Full Game purchase adds 24 Attic and Toy Shop puzzles, ceramic and brass tiles, a 120-piece limit and six saved layouts."
+  },
+  {
+    "slug": "useful-rubble",
+    "caption": "Physics puzzle",
+    "name": "Useful Rubble",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/feature.webp",
+    "searchDescription": "Tip a chimney across a brook and lead five hens home. Try 12 free physics puzzles and three Playground layouts. Coming to Android, iPhone and iPad.",
+    "pitch": "Can a fallen chimney get five hens across a stream?",
+    "free": "Play all 12 Mill Stream puzzles and try three Playground layouts for free.",
+    "extra": "One Full Game purchase adds 24 puzzles on Orchard Hill and at Old Harbour, plus access to all 36 Playground layouts."
   }
 ]
