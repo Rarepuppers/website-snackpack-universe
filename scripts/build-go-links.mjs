@@ -373,7 +373,7 @@ if (fs.existsSync(goRoot)) {
 let written = 0;
 for (const [relPath, contents] of wanted) {
   const full = path.join(root, relPath);
-  const current = fs.existsSync(full) ? fs.readFileSync(full, "utf8") : null;
+  const current = fs.existsSync(full) ? fs.readFileSync(full, "utf8").replaceAll("\r\n", "\n") : null;
   if (current === contents) continue;
   if (checkOnly) problems.push(`${relPath}: ${current === null ? "missing" : "out of date"}`);
   else {

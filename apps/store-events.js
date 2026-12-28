@@ -16,6 +16,13 @@
   const page = document.querySelector('.shop-offer')?.dataset.app;
   if (page || document.querySelector('.shop-grid')) count('view/' + (page || 'directory'));
   const campaign = (() => {
+    if (page === 'snackpack-brain-games-vol-3') {
+      const via = new URLSearchParams(location.search).get('via');
+      if (['home','arcade','directory','vol1','vol2','chess','sudoku','killer-sudoku',
+        'backgammon','chess-puzzles','block-puzzle','sokoban','pyramid'].includes(via)) {
+        return 'vol3/' + via + '/';
+      }
+    }
     if (page !== 'snack-haul') return;
     const q = new URLSearchParams(location.search);
     const source = q.get('utm_source');
@@ -39,10 +46,21 @@
   const guide = document.querySelector('.guide-choice')?.dataset.guide;
   function click(event) {
     if (event.type === 'auxclick' && event.button !== 1) return;
+    if (page === 'snackpack-brain-games-vol-3' && event.type === 'click') {
+      const sample = event.target.closest('.trio-sample');
+      if (sample && ['chess','sudoku','backgammon'].includes(sample.id)) {
+        if (event.target.closest('button') && !sample.dataset.counted) {
+          sample.dataset.counted = 'yes';
+          count('vol3/sample/' + sample.id);
+        }
+        if (event.target.closest('a')) count('vol3/play/' + sample.id);
+      }
+    }
     const link = event.target.closest('a[data-platform][data-app]');
     if (!link) return;
     if (campaign && link.dataset.app === page && ['apple', 'play'].includes(link.dataset.platform)) {
-      count(campaign + link.dataset.platform);
+      // Keep attributed taps separate from the overall storefront total.
+      count(campaign + link.dataset.platform + (campaign.startsWith('vol3/') ? '-tap' : ''));
     }
     if (pdf && link.dataset.app === page && ['apple','play'].includes(link.dataset.platform)) {
       // The ordinary storefront click below remains the only overall tap.

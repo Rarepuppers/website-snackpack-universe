@@ -286,3 +286,34 @@ test.describe("Rummy 500 mobile rules", () => {
     }
   }
 });
+
+test("Vol 3 warm-ups explain each move and count attempts only once", async ({page}) => {
+  await debugPage(page);
+  await page.setViewportSize({width:320,height:800});
+  await page.goto("/apps/snackpack-brain-games-vol-3/?via=vol1#sudoku");
+  for (const [id,answer,feedback] of [["sudoku","6","Exactly"],["chess","a8","Mate!"],["backgammon","Both","You win!"]]) {
+    const card = page.locator("#"+id);
+    await card.locator("button").filter({hasNotText:answer}).first().click();
+    await card.getByRole("button",{name:answer,exact:true}).press("Enter");
+    await expect(card.getByRole("status")).toContainText(feedback);
+    await expect(card.locator('[aria-pressed="true"]')).toHaveText(answer);
+    expect((await events(page)).filter(x=>x==="/storefront/vol3/sample/"+id)).toHaveLength(1);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.evaluate(()=>document.addEventListener("click",e=>e.preventDefault(),true));
+  await page.locator(".shop-offer [data-platform=apple]").click();
+  expect((await events(page)).filter(x=>x.startsWith("/storefront/vol3/vol1/"))).toEqual([
+    "/storefront/vol3/vol1/view","/storefront/vol3/vol1/apple-tap"
+  ]);
+});
+
+test("Vol 3 ignores arbitrary campaign values and honours privacy controls", async ({page}) => {
+  await debugPage(page);
+  await page.goto("/apps/snackpack-brain-games-vol-3/?via=unknown");
+  expect(await events(page)).not.toContain("/storefront/vol3/unknown/view");
+  await page.evaluate(()=>localStorage.setItem("sp.analytics.off","1"));
+  await page.goto("/apps/snackpack-brain-games-vol-3/?via=home");
+  await page.locator("#chess button").first().click();
+  await expect(page.locator("#chess [role=status]")).not.toBeEmpty();
+  expect(await events(page)).toEqual([]);
+});

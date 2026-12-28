@@ -20,6 +20,8 @@ function arcadeExtras(slug, volume) {
 }
 counts.vol1Arcade = arcadeExtras('snackpack-brain-games', 1).length;
 counts.vol1Total = counts.vol1 + counts.vol1Arcade;
+counts.vol3Arcade = arcadeExtras('snackpack-brain-games-vol-3', 3).length;
+counts.vol3Total = counts.vol3 + counts.vol3Arcade;
 const catalog = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g, (_, key) => {
   if (!counts[key]) throw Error(key);
   return counts[key];
@@ -103,6 +105,7 @@ const directory = `<div class="shell shop">
   <div class="shop-intro">
     <h1>Great games. Curious minds. <em>Zero ads.</em></h1>
     <p>Start free in all ${apps.length} apps. Unlock extras with one optional purchase per app. No subscriptions.</p>
+    <p><a class="text-link" href="/apps/snackpack-brain-games-vol-3/?via=directory#samples">Try three Brain Games Vol 3 puzzles · Chess, Killer Sudoku and Backgammon →</a></p>
     <a class="text-link" href="/guides/#picks">Compare apps by activity · Staff picks →</a>
   </div>
   <form class="shop-filters" hidden>
@@ -204,6 +207,9 @@ for (const a of apps) {
 </div>`;
   if (a.play === 'braingames') {
     html = insert(html,'collection-size',`<span class="pick-badge">${counts.vol1Total} offline games · No ads</span>`);
+  }
+  if (a.play === 'braingames3') {
+    html = insert(html,'collection-size',`<span class="pick-badge">${counts.vol3Total} offline games · No ads</span>`);
   }
   if (brain) html = insert(html,'arcade',arcadeSection(a));
   html = insert(html,'more-apps',more.replace(/ +$/gm,''));

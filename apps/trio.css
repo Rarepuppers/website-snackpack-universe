@@ -1,0 +1,70 @@
+.trio-pick { margin-block:20px; }
+.trio-pick a {
+  display:flex; align-items:center; gap:20px; padding:16px 24px;
+  color:#fff9e8; background:linear-gradient(100deg,#133e38,#226456);
+  border-radius:22px; text-decoration:none;
+}
+.trio-pick strong { display:block; font:700 1.45rem/1.25 Fraunces,serif; margin-bottom:4px }
+.trio-pick img { border-radius:16px }
+.trio-pick b { background:#ffe193; color:#342210; padding:10px 18px; border-radius:28px; margin-left:auto; white-space:nowrap }
+.trio-pick a:hover b { text-decoration:underline }
+.trio-intro { padding:clamp(16px,3vw,38px) 0 0 }
+.trio-intro .app-hero-card { display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:center }
+.trio-intro h1 { margin:14px 0; font-size:clamp(2.3rem,4.6vw,4.4rem); line-height:1.06; text-wrap:balance }
+.trio-intro .shop-offer { margin:0 }
+.trio-intro .lead { font-size:clamp(1.13rem,1.6vw,1.36rem); line-height:1.5 }
+.trio-intro .shop-buttons { justify-content:start; margin:14px 0 }
+.trio-cover { width:100%; height:auto; aspect-ratio:1.55; object-fit:cover; border-radius:22px }
+.trio-lab { padding-block:36px 0 }
+.trio-lab,.trio-sample { scroll-margin-top:96px }
+.trio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:20px }
+.trio-sample { display:flex; flex-direction:column; text-align:center; align-items:center; padding:22px 16px }
+.trio-sample h3 { font-size:1.5rem; margin:0 0 14px }
+.trio-sample p { line-height:1.45; max-width:32ch }
+.trio-diagram { height:208px; width:100%; display:grid; place-items:center; background:#194b41; border-radius:15px; color:#fff4d8 }
+.trio-answers:not([hidden]) { display:flex; gap:6px; width:100%; margin-top:auto }
+.trio-answers button { flex:1; background:#ffe8b3; color:#342210; font:inherit; font-weight:bold; padding:10px 3px; min-height:44px; border:2px solid transparent; border-radius:14px; cursor:pointer }
+.trio-answers button:hover { border-color:#98602a }
+.trio-answers button[aria-pressed=true] { background:#16483f; color:white; border-color:#d2aa57 }
+.trio-answers button:focus-visible { outline:3px solid #c48412; outline-offset:2px }
+.trio-result:not(:empty) { margin:12px 0; padding:12px; background:#fff1d4; color:#3b2615; border-radius:12px }
+.trio-result:empty { margin:8px 0 }
+.trio-note { text-align:center; margin:20px auto 0 }
+.mini-chess { display:grid; grid-template-columns:repeat(8,23px); grid-auto-rows:23px; color:#172b27; font:21px/23px 'Segoe UI Symbol','Apple Symbols',serif; background:conic-gradient(#af8055 25%,#fce5b4 0 50%,#af8055 0 75%,#fce5b4 0) 0 0/46px 46px; border:3px solid #54321a }
+.mini-chess .ivory { color:white; -webkit-text-stroke:1px #322111 }
+.mini-sum { display:flex; outline:2px dashed #9e4c17; outline-offset:-6px; border-radius:9px; overflow:hidden; color:#482d1d; background:#fff7df }
+.mini-sum span { position:relative; width:84px; line-height:84px; font-size:38px; font-weight:700 }
+.mini-sum small { font-size:15px; line-height:1; position:absolute; top:9px; left:10px }
+.mini-sum span+span { background:#ffd581; border-left:1px solid #94683d }
+.mini-race { display:grid; grid-template-columns:repeat(6,30px); text-align:center }
+.mini-race div { grid-column:1/-1; font:48px/1.3 'Segoe UI Symbol',serif }
+.mini-race span { position:relative; color:#342210; font-weight:bold; height:108px; background:#ffe1a6 }
+.mini-race span::before { content:""; position:absolute; inset:26px 0 0; background:#ba5033; clip-path:polygon(50% 0,100% 100%,0 100%) }
+.mini-race span:nth-child(even)::before { background:#283c43 }
+.mini-race b { position:absolute; bottom:2px; left:1px; width:28px; height:28px; border-radius:50%; background:#fff9e0; border:3px double #6a412b }
+@media(max-width:900px) {
+ .trio-grid,.trio-intro .app-hero-card { grid-template-columns:1fr }
+ .trio-intro .app-hero-card { padding:20px; gap:20px }
+ .trio-intro .shop-buttons { gap:5px }
+ .trio-intro h1 { font-size:clamp(1.8rem,9vw,3rem) }
+ .trio-cover { aspect-ratio:2.05 }
+ .trio-sample { width:min(100%,500px); justify-self:center }
+}
+@media(max-width:680px) {
+ .trio-pick a { display:grid; grid-template-columns:54px 1fr; gap:8px 14px; padding:16px }
+ .trio-pick img { width:54px; height:54px }
+ .trio-pick strong { font-size:1.13rem }
+ .trio-pick b { grid-column:2; justify-self:start; margin-left:0; padding:7px 14px }
+}
+
+.mini-chess { position:relative; transform:translate(5px,-5px) scale(.94) }
+.mini-chess::before,.mini-chess::after { position:absolute; font:600 12px/23px monospace; color:#fff4d8; white-space:pre }
+.mini-chess::before { content:"8\A 7\A 6\A 5\A 4\A 3\A 2\A 1"; left:-14px; top:0 }
+.mini-chess::after { content:"a b c d e f g h"; left:7px; top:183px; letter-spacing:4.3px }
+.trio-pick { container-type:inline-size; overflow-wrap:anywhere }
+.trio-pick b { white-space:normal; max-width:100% }
+.trio-pick span { min-width:0 }
+@container (max-width: 22rem) {
+  .trio-pick a { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:14px }
+  .trio-pick b { margin:0; padding:6px 10px }
+}

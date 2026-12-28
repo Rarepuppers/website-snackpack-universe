@@ -165,8 +165,8 @@
     "play": "braingames3",
     "apple": "https://apps.apple.com/us/app/brain-games-3-chess-sudoku/id6851230003",
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Play a full game of Chess or settle in with Sudoku.",
-    "free": "Try all {vol3} games offline, including Backgammon.",
+    "pitch": "Play {vol3Total} offline games including Chess, Sudoku and Backgammon.",
+    "free": "Try free modes in {vol3} library games and {vol3Arcade} more in the Arcade.",
     "extra": "Add 540 puzzle boards and Sokoban rooms, plus tougher opponents.",
     "previews": [
       "screenshots/games1.webp",

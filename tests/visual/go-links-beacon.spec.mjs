@@ -140,6 +140,6 @@ test("iPhone players only see compatible badges", { tag: ["@game-typing", "@game
   await page.goto("/play/flappy-snacky/");
   await expect(page.locator(".brain-offer [data-store]:visible")).toHaveAttribute("href", /id6850524240/);
   await page.goto("/play/sokoban/");
-  await expect(page.locator(".brain-offer")).toBeHidden();
+  await expect(page.locator(".brain-offer [data-store]:visible")).toHaveAttribute("href", /id6851230003\?.*ct=arcade-sokoban&/);
   await context.close();
 });
