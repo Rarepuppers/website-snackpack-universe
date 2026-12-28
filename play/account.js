@@ -164,7 +164,8 @@
   // ── game pages: report the first start and each win while signed in ──
   var match = /^\/play\/([a-z0-9-]+)\/$/.exec(location.pathname);
   // Last Bastion reports real deployments and victories from the simulation.
-  var NOT_GAMES = { daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1, labs: 1 };
+  // Game Night reports per seat and per game. Spectators never count.
+  var NOT_GAMES = { together: 1, daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1, labs: 1 };
   if (!match || NOT_GAMES[match[1]] || !api.signedIn()) return;
   var game = match[1];
   // Online Thirteen tables record their own wins on the server.

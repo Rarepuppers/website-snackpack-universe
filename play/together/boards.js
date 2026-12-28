@@ -4,7 +4,8 @@ import { moves, fence, path } from './fences.js'
 const chips = ['', '🔴', '🔵', '🟢', '🟡']
 const dice = (x) => '⚀⚁⚂⚃⚄⚅'[x - 1]
 export function boards(c) {
-  const { s, g, i, t, n, v, init, grid, act, range, icons, all, shuffle, rand, next, end } = c
+  const { s, g, i, t, n, v, init, cmd, timer, grid, act, range, icons, all, shuffle, rand, next, end } =
+    c
   if (g === 35) return letters(c)
   const roll = () => 1 + rand(6),
     other = 1 - t,
@@ -18,6 +19,7 @@ export function boards(c) {
     s.pos = all.map(() => 0)
     s.walls = []
     s.stock = [5, 5]
+    if (g === 28 && s.rules === 'Custom') timer()
     switch (g) {
       case 27:
         s.b.length = 42
@@ -145,8 +147,18 @@ export function boards(c) {
     return
   }
   if (g === 28) {
+    if (s.rules === 'Custom' && cmd === 'timeout' && Date.now() >= s.deadline) {
+      v.changed = true
+      return end('Time expired', 1 - t)
+    }
     let chess = new Chess()
     for (const move of s.history || []) chess.move(move)
+    v.note = (s.history || []).join(' ') + ' • Captured ' + (s.captured || []).join(' ')
+    if (s.offer === 1 - t) act('Accept draw', () => end('Draw agreed'), -1, 0)
+    else if (s.offer == null) act('Offer draw', () => (s.offer = t), -1, 0)
+    if (chess.moves({ verbose: true }).some((m) => m.promotion && m.from === sel))
+      for (let x of ['q', 'r', 'b', 'n'])
+        act('Promote ' + x.toUpperCase(), () => (s.promotion = x), -1, 0)
     let list = chess.moves({ verbose: true }),
       square = (j) => 'abcdefgh'[j % 8] + (8 - Math.floor(j / 8))
     v.help =
@@ -162,13 +174,19 @@ export function boards(c) {
     )
     indices.forEach((j) => {
       let a = square(j),
-        move = list.find((x) => x.from === sel && x.to === a && (!x.promotion || x.promotion === 'q'))
+        move = list.find(
+          (x) => x.from === sel && x.to === a && (!x.promotion || x.promotion === (s.promotion || 'q')),
+        )
       if (move)
         act(
           move.san,
           () => {
             ;(s.history ??= []).push(move.san)
             chess.move(move.san)
+            if (move.captured) (s.captured ??= []).push(move.captured)
+            if (s.offer === 1 - t) s.offer = null
+            s.promotion = null
+            if (s.rules === 'Custom') timer()
             s.log = move.san
             if (chess.isCheckmate()) end('Checkmate', t)
             else if (chess.isDraw()) end('Draw')
@@ -253,66 +271,6 @@ export function boards(c) {
     }
     return
   }
-  if (g === 30 || g === 31) {
-    const ludo = g === 30,
-      L = ludo ? 24 : 36,
-      jumps = { 3: 14, 8: 17, 12: 26, 19: 5, 23: 16, 27: 34, 32: 18, 35: 20 },
-      at = (j, p) => (j + 6 * p) % 24
-    v.help = ludo
-      ? 'Roll six to enter. Race both tokens home. Land on a rival to send them back.'
-      : 'Reach 36. Follow ladders up and snakes down.'
-    grid(
-      6,
-      range(L).map(
-        (j) =>
-          (all
-            .map((p) =>
-              ludo
-                ? h[p].map((x) => (x >= 0 && x < 24 && at(x, p) === j ? icons[p] : '')).join('')
-                : pos[p] === j + 1
-                  ? icons[p]
-                  : '',
-            )
-            .join('') || String(j + 1)) +
-          (!ludo && jumps[j + 1] ? (jumps[j + 1] > j ? '↗' : '↘') + jumps[j + 1] : ''),
-      ),
-    )
-    const legal = (x) => (x < 0 ? s.roll === 6 : x + s.roll <= 24)
-    if (!s.roll)
-      act('Roll dice', () => {
-        let a = roll()
-        s.log = icons[t] + ' ' + dice(a)
-        if (!ludo) {
-          pos[t] = Math.min(36, pos[t] + a)
-          pos[t] = jumps[pos[t]] || pos[t]
-          if (pos[t] === 36) end('Finished!', t)
-          next()
-        } else {
-          s.roll = a
-          if (!h[t].some(legal)) {
-            s.roll = 0
-            next()
-          }
-        }
-      })
-    else
-      h[t].forEach((x, j) => {
-        if (legal(x))
-          act(dice(s.roll) + ' Move ' + (j + 1) + ' • ' + (x < 0 ? 'base' : x), () => {
-            let y = (h[t][j] = x < 0 ? 0 : x + s.roll)
-            if (y < 24)
-              all
-                .filter((p) => p !== t)
-                .forEach(
-                  (p) => (h[p] = h[p].map((z) => (z >= 0 && z < 24 && at(z, p) === at(y, t) ? -1 : z))),
-                )
-            if (h[t].every((z) => z === 24)) end('Both home', t)
-            if (s.roll !== 6) next()
-            s.roll = 0
-          })
-      })
-    return
-  }
   if (g === 32 || g === 38) {
     let train = g === 38,
       count = 0
@@ -327,7 +285,9 @@ export function boards(c) {
     )
     h[t].forEach(([a, b], j) => {
       ;(s.ends.length ? s.ends : [a]).forEach((x, k) => {
-        if ((a !== x && b !== x) || (train && k !== n && k !== t && !s.open[k])) return
+        if (train && s.cover != null && s.cover !== k) return
+        if ((a !== x && b !== x) || (train && s.cover == null && k !== n && k !== t && !s.open[k]))
+          return
         count++
         act(a + '│' + b + ' → ' + (train ? icons.slice(0, n)[k] || '🚂' : k ? 'Right' : 'Left'), () => {
           let y = a === x ? b : a
@@ -338,6 +298,10 @@ export function boards(c) {
           h[t].splice(j, 1)
           s.pass = 0
           if (!h[t].length) end('Last domino', t)
+          if (train) {
+            s.cover = a === b ? k : null
+            if (a === b) return
+          }
           next()
         })
       })
@@ -411,6 +375,27 @@ export function boards(c) {
   if (g === 36 || g === 39 || g === 40) return scoring(c, roll)
   if (g === 37) {
     let sign = t ? -1 : 1
+    if (s.double) {
+      v.help = 'Double to ' + (s.cube || 1) * 2 + '?'
+      act('Accept', () => {
+        s.double = false
+        s.cube = (s.cube || 1) * 2
+        s.owner = t
+        next()
+      })
+      act('Decline', () => end('Double declined', 1 - t))
+      return
+    }
+    if (!d.length && ((!s.owner && s.owner !== 0) || s.owner === t) && (s.cube || 1) < 64)
+      act(
+        'Double ×' + (s.cube || 1),
+        () => {
+          s.double = true
+          next()
+        },
+        -1,
+        0,
+      )
     v.help =
       (t ? 'Blue' : 'Red') +
       ' • ' +
@@ -420,8 +405,10 @@ export function boards(c) {
       ' • ' +
       d.map(dice).join(' ')
     grid(
-      6,
-      b.map((x, j) => (x ? (x > 0 ? '🔴' : '🔵') + Math.abs(x) : j + 1)),
+      12,
+      [...b.slice(0, 12).reverse(), ...b.slice(12)].map((x, j) =>
+        x ? (x > 0 ? '🔴' : '🔵') + Math.abs(x) : j < 12 ? 12 - j : j + 1,
+      ),
     )
     if (!d.length)
       act('Roll', () => {
@@ -629,7 +616,15 @@ export function boards(c) {
       })
     return
   }
-  v.help = 'Complete a row, column or diagonal. Called • ' + s.hit.join(' ')
+  v.ball = s.hit.at(-1)
+  v.help =
+    (s.rules === 'Classic'
+      ? 'Fill the whole card'
+      : s.rules === 'Custom'
+        ? 'Mark all four corners'
+        : 'Complete a row, column or diagonal') +
+    '. Called • ' +
+    s.hit.join(' ')
   grid(
     4,
     (h[i] || []).map((x) => (s.hit.includes(x) ? '⭐' : x)),
@@ -640,14 +635,18 @@ export function boards(c) {
     s.log = 'Ball ' + a
     all.forEach((p) => {
       if (
-        [
-          [0, 5],
-          [3, 3],
-          ...range(4).flatMap((x) => [
-            [x, 4],
-            [4 * x, 1],
-          ]),
-        ].some(([k, d]) => range(4).every((l) => s.hit.includes(h[p][k + l * d])))
+        s.rules === 'Classic'
+          ? h[p].every((k) => s.hit.includes(k))
+          : s.rules === 'Custom'
+            ? [0, 3, 12, 15].every((j) => s.hit.includes(h[p][j]))
+            : [
+                [0, 5],
+                [3, 3],
+                ...range(4).flatMap((x) => [
+                  [x, 4],
+                  [4 * x, 1],
+                ]),
+              ].some(([k, d]) => range(4).every((l) => s.hit.includes(h[p][k + l * d])))
       )
         s.points[p] = 1
     })
@@ -722,10 +721,56 @@ function scoring({ s, g, t, n, v, act, grid, next, end, range }, roll) {
       )
     let a = range(6).map((j) => count(j + 1) * (j + 1)),
       max = Math.max(...d.map(count))
-    ;[...a, max >= 3 ? sum(d) : 0, max === 5 ? 50 : 0, sum(d)].forEach((x, j) => {
+    const seq = [...new Set(d)].sort().join('')
+    v.note = Object.entries(h[t])
+      .map(
+        ([k, x]) =>
+          [
+            'Ones',
+            'Twos',
+            'Threes',
+            'Fours',
+            'Fives',
+            'Sixes',
+            'Triple',
+            'Five alike',
+            'Chance',
+            'Four alike',
+            'Full house',
+            'Short run',
+            'Long run',
+          ][k] +
+          ' ' +
+          x,
+      )
+      .join(' • ')
+    ;[
+      ...a,
+      max >= 3 ? sum(d) : 0,
+      max === 5 ? 50 : 0,
+      sum(d),
+      max >= 4 ? sum(d) : 0,
+      max === 3 && seq.length === 2 ? 25 : 0,
+      /1234|2345|3456/.test(seq) ? 30 : 0,
+      /12345|23456/.test(seq) ? 40 : 0,
+    ].forEach((x, j) => {
       if (!(j in h[t]))
         act(
-          ['Ones', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Triple', 'Five alike', 'Chance'][j] +
+          [
+            'Ones',
+            'Twos',
+            'Threes',
+            'Fours',
+            'Fives',
+            'Sixes',
+            'Triple',
+            'Five alike',
+            'Chance',
+            'Four alike',
+            'Full house',
+            'Short run',
+            'Long run',
+          ][j] +
             ' +' +
             x,
           () => {
@@ -734,7 +779,12 @@ function scoring({ s, g, t, n, v, act, grid, next, end, range }, roll) {
             s.phase = 0
             s.keep = []
             s.d = []
-            if (!next() && ++s.round === 9) end('Scorecards complete')
+            if (!next() && ++s.round === 13) {
+              h.forEach((a, p) => {
+                if (sum(range(6).map((j) => a[j])) >= 63) s.points[p] += 35
+              })
+              end('Scorecards complete')
+            }
           },
           -1,
           s.phase < 3 ? 1 : x + 1,

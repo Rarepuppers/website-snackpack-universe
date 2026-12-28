@@ -72,7 +72,8 @@
         "peg-pop-pinball",
         "crumble-tumble",
         "wobbly-forklift",
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "website-play"
       ],
       "bio": "White chef’s hat, brown curls and a teal apron dusted with flour. Mabel bakes for the road crews, the lunchboxes and her own front counter.",
       "kind": "human"
@@ -233,7 +234,8 @@
       "appearances": [
         "snack-haul",
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "website-play"
       ],
       "bio": "Duncan drove the first Snack Haul truck. On his first run he set off for Mabel Crumb’s bakery with forty eggs and arrived with one. Mabel baked a very small cake and they shared it. After twenty-two years on the road he gave his keys to Corgi-on-the-Cob and took over the depot. The empty egg box is still on his shelf. “Bring the snacks back in one piece and I’ll keep the kettle on.”",
       "kind": "human",
@@ -416,7 +418,8 @@
       "role": "Kite maker",
       "place": "great-oak-meadow",
       "appearances": [
-        "scribble-parade"
+        "scribble-parade",
+        "website-play"
       ],
       "bio": "Nori folds paper kites after school in Great Oak Meadow. A pocket holds a spare ribbon and a rice cracker for the ride home. Choose a pattern for the tail.",
       "look": "Child with two looped braids, a wheelchair and a heart kite.",
@@ -428,7 +431,8 @@
       "role": "Schoolyard artist",
       "place": "great-oak-meadow",
       "appearances": [
-        "scribble-parade"
+        "scribble-parade",
+        "website-play"
       ],
       "bio": "Roo waves from the school gate with a pencil case full of colours. After an apple snack, Roo draws a new sign for the classroom.",
       "look": "Child with round glasses, short curls and a pencil case with a heart.",
@@ -452,11 +456,45 @@
       "role": "Airfield mechanic",
       "place": "snackville",
       "appearances": [
-        "brasshawk"
+        "brasshawk",
+        "website-play"
       ],
       "bio": "Wren keeps the planes flying at Snackville Airfield. There’s a spanner in one hand and a little brass bird on her shoulder. Both are welcome in the hangar.",
       "kind": "human",
       "look": "Teal cap and overalls, brass goggles, a spanner and a golden wind-up bird."
+    },
+    {
+      "id": "silas-hook",
+      "name": "Silas Hook",
+      "role": "Jackdaw pilot",
+      "place": "honey-harbour",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Silas has never paid for a bolt in his life. He keeps a list of everyone he owes.",
+      "kind": "human"
+    },
+    {
+      "id": "maud-thorne",
+      "name": "Maud Thorne",
+      "role": "Shrike pilot",
+      "place": "chilli-ridge",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Maud tidies her hangar with a ruler. She hates a crooked line.",
+      "kind": "human"
+    },
+    {
+      "id": "ottoline-dusk",
+      "name": "Ottoline Dusk",
+      "role": "Nightjar pilot",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Ottoline flies only after sunset. She says the lamps are for company.",
+      "kind": "human"
     },
     {
       "id": "road-jo",
@@ -890,6 +928,54 @@
       "bio": "A crew photograph shows him in the same reflective jacket, raising a mug of tea. Now one eye has clouded. He still taps the old shift change rhythm.",
       "kind": "human",
       "look": "A clouded eye and a reflective yellow jacket with a high collar."
+    },
+    {
+      "id": "jun-park",
+      "name": "Jun Park",
+      "role": "Picture clue artist",
+      "place": "great-oak-meadow",
+      "appearances": [
+        "website-play"
+      ],
+      "bio": "After school, Jun paints clues for the drawing table. Her friends can usually spot a tiny yellow star hidden in one corner.",
+      "kind": "human",
+      "look": "A yellow headband and a pair of paintbrushes."
+    },
+    {
+      "id": "minh-tran",
+      "name": "Minh Tran",
+      "role": "Puzzle club teacher",
+      "place": "great-oak-meadow",
+      "appearances": [
+        "website-play"
+      ],
+      "bio": "Minh brings a new puzzle to the meadow every Saturday. He lets the children try it first, then asks them to teach him their favourite shortcut.",
+      "kind": "human",
+      "look": "Round glasses and a blue cardigan."
+    },
+    {
+      "id": "grace-bell",
+      "name": "Grace Bell",
+      "role": "Story circle host",
+      "place": "great-oak-meadow",
+      "appearances": [
+        "website-play"
+      ],
+      "bio": "Grace keeps a notebook of funny things her grandchildren say. She reads one aloud at the story table and lets the family guess who said it.",
+      "kind": "human",
+      "look": "Silver braids and an emerald scarf."
+    },
+    {
+      "id": "tess-arden",
+      "name": "Tess Arden",
+      "role": "Quiz night presenter",
+      "place": "great-oak-meadow",
+      "appearances": [
+        "website-play"
+      ],
+      "bio": "Tess tests the quiz buzzer twice before the first question. When two teams tie, she lets the youngest player choose the final topic.",
+      "kind": "human",
+      "look": "Red curls and purple overalls."
     },
     {
       "id": "tilly-malt",
@@ -1458,7 +1544,8 @@
       "role": "Knight of the Round Cheese",
       "place": "hamelot",
       "appearances": [
-        "hamelot"
+        "hamelot",
+        "website-play"
       ],
       "bio": "A golden hamster in sunflower armour with a purple plume. Sir Rowan was late for supper because he was looking for cheese. For once, being late helped.",
       "kind": "animal"
@@ -1469,7 +1556,8 @@
       "role": "Courier",
       "place": "hamelot",
       "appearances": [
-        "hamelot"
+        "hamelot",
+        "website-play"
       ],
       "bio": "A silver hamster with a teal bow and a tiny satchel. Bryn knows every shortcut to Briar Hollow, but takes the long way past the cheese.",
       "kind": "animal"
@@ -1480,7 +1568,8 @@
       "role": "Spider seamstress",
       "place": "hamelot",
       "appearances": [
-        "hamelot"
+        "hamelot",
+        "website-play"
       ],
       "bio": "A lilac spider with a red bow and turquoise yarn. She knits warm pockets for the supper spoons in Spider’s Den.",
       "kind": "animal"
@@ -1491,7 +1580,8 @@
       "role": "Hive host",
       "place": "hamelot",
       "appearances": [
-        "hamelot"
+        "hamelot",
+        "website-play"
       ],
       "bio": "A bee in a white baker’s hat with a little honey pot. Every tea guest at Belfry Hive gets ticket number one.",
       "kind": "animal"
@@ -1502,7 +1592,8 @@
       "role": "Archer",
       "place": "hamelot",
       "appearances": [
-        "hamelot"
+        "hamelot",
+        "website-play"
       ],
       "bio": "A squirrel in a green cap with a red feather. Maeve can send an arrow past a whole row of spoons to hit the first foe in her path.",
       "kind": "animal"
@@ -2005,7 +2096,8 @@
       "role": "Friendly racer",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "website-play"
       ],
       "bio": "Once a clothes peg, Poppy wears a little painted poppy on her hat. She gives the others room and waves at everyone, including the walls.",
       "kind": "fantasy"
@@ -2016,7 +2108,8 @@
       "role": "Cautious racer",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "website-play"
       ],
       "bio": "A felt mouse in a striped jumper. Trudy only came to see what was under the lid. Her bubble car keeps well back from the edge.",
       "kind": "fantasy"
@@ -2027,7 +2120,8 @@
       "role": "Pick-up driver",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "website-play"
       ],
       "bio": "This cast-iron bulldog held a door open for eleven years. He drives a pick-up and would like both halves of the road.",
       "kind": "fantasy"
@@ -2038,7 +2132,8 @@
       "role": "Stunt driver",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "website-play"
       ],
       "bio": "Melody is a music-box dancer in a pink skirt. She counts the turns her ice-cream van makes in the air.",
       "kind": "machine"
@@ -2049,7 +2144,8 @@
       "role": "Taxi driver",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "website-play"
       ],
       "bio": "A tin driver with a flat cap and a running meter. Fergus knows a shortcut to every room in the house.",
       "kind": "machine"
@@ -2061,7 +2157,8 @@
       "place": "pepperpot-house",
       "appearances": [
         "teeter-racers",
-        "wobbly-forklift"
+        "wobbly-forklift",
+        "website-play"
       ],
       "bio": "A yellow rubber duck in a striped swim ring. Bill left the bath to see the world. He still takes every bend as if he were floating.",
       "kind": "fantasy"
@@ -2072,7 +2169,8 @@
       "role": "Drift racer",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "website-play"
       ],
       "bio": "A knitted doll with one loose thread. Olivia came undone on a bend once and enjoyed it. She has gone sideways ever since.",
       "kind": "fantasy"
@@ -2083,7 +2181,8 @@
       "role": "Vintage racer",
       "place": "pepperpot-house",
       "appearances": [
-        "teeter-racers"
+        "teeter-racers",
+        "website-play"
       ],
       "bio": "Percy wears goggles and irons his scarf. He won a race in 1931 and has brought it up every day since.",
       "kind": "machine"
@@ -2106,7 +2205,8 @@
       "place": "pepperpot-house",
       "appearances": [
         "teeter-racers",
-        "wonky-windups"
+        "wonky-windups",
+        "website-play"
       ],
       "bio": "A green tin frog with a brass key. Pippa fixed his spring. Mostly. Watch for the moment it winds down, then slip past.",
       "kind": "machine"
@@ -2155,6 +2255,18 @@
         "brasshawk"
       ],
       "bio": "Over Hollowgate Dam, Shrike follows your every turn. When the purple plane holds still, move sideways. The Drill Beam fires straight down.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "kestrel",
+      "name": "Kestrel",
+      "role": "Brass Challenger",
+      "place": "midnight-market",
+      "appearances": [
+        "brasshawk"
+      ],
+      "bio": "Gold arrows over Spindle Pier announce a diagonal dive. Break the ember-orange fighter’s right wing on the turn to stop the next pass.",
       "kind": "machine",
       "villain": true
     },
@@ -2212,7 +2324,8 @@
       "role": "Sideways sprinter",
       "place": "pippas-workshop",
       "appearances": [
-        "wonky-windups"
+        "wonky-windups",
+        "website-play"
       ],
       "bio": "Clack is a red tin crab with two shiny claws and a brass key. Point him at the teacup and he scuttles right past it. He travels sideways.",
       "kind": "machine"
@@ -2359,7 +2472,8 @@
         "Meadow School"
       ],
       "appearances": [
-        "scribble-parade"
+        "scribble-parade",
+        "website-play"
       ],
       "world": "storybook"
     },
@@ -3465,7 +3579,8 @@
     }
   },
   "gamePaths": {
-    "pawsitivedose": "/apps/pawsitive-dose/"
+    "pawsitivedose": "/apps/pawsitive-dose/",
+    "website-play": "/play/together/"
   },
   "inDevelopment": [
     "scribble-parade",
@@ -3483,7 +3598,8 @@
     "wonky-windups",
     "tiptoe-topple",
     "useful-rubble",
-    "yeti-set-snow"
+    "yeti-set-snow",
+    "website-play"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -3518,6 +3634,7 @@
     "four-seats-left": "Four Seats Left",
     "wonky-windups": "Wonky Windups",
     "tiptoe-topple": "Tiptoe Topple",
+    "website-play": "Game Night",
     "useful-rubble": "Useful Rubble",
     "yeti-set-snow": "Yeti Set Snow"
   },

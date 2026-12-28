@@ -62,3 +62,44 @@ assert.equal(r.history.length, 3)
 console.log(
   ids.length + ' games, private views, daily seeds, stale actions and three-pair rotation passed',
 )
+
+import { cast, portrait, daily, newGame } from '../play/together/catalog.js'
+assert.equal(new Set(ids).size, 127)
+assert.equal(cast.length, 24)
+cast.forEach((_, j) => assert(existsSync('.' + portrait(j))))
+ids.forEach((id, g) => {
+  if (newGame(g)) assert(html.includes('./together/' + id + '/'), id)
+  if (!daily(g)) return
+  const local = room(g)
+  assert(update(local, 0, { type: 'start', daily: '2026-12-28' }, true, true), id)
+  assert.equal(local.day, '2026-12-28')
+  assert(snapshot(local, 0, true).game.actions.length, id)
+})
+const locked = room(62, 2)
+assert(update(locked, 0, { type: 'locked' }, true))
+assert(!update(locked, 0, { type: 'joinSeat' }, true))
+assert(update(locked, 1, { type: 'ready' }))
+assert(update(locked, 0, { type: 'start' }, true))
+assert(update(locked, 0, { type: 'pause' }, true))
+assert(!update(locked, 0, { type: 'play', action: '0', rev: locked.rev }))
+assert(update(locked, 0, { type: 'pause' }, true))
+for (let round = 0; round < 6; round++) {
+  assert(update(locked, active(locked), { type: 'play', action: '0', rev: locked.rev }))
+  const rev = locked.rev
+  for (const i of [1, 0])
+    assert(update(locked, i, { type: 'play', action: '0', rev, round: locked.round }))
+}
+assert(locked.game.done)
+for (let g = 97; g <= 111; g++) {
+  const trial = room(g)
+  assert(update(trial, 0, { type: 'start', race: '1234' }, true, true))
+  assert.deepEqual(trial.game, start(g, 1, '1234'))
+}
+const tiles = start(34, 2, 123, 60, 'Classic')
+tiles.racks[0] = [9, 10, 104]
+for (const name of ['🔴10', '🔴11', '🃏', 'Lay meld', 'Finish turn']) {
+  const action = run(tiles, 0).actions.find((x) => x.label === name)
+  assert(action, name)
+  run(tiles, 0, action.id)
+}
+assert(tiles.done)

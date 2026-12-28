@@ -1,5 +1,5 @@
 import { active, room, update, snapshot, cpu } from '../../play/together/room.js'
-import { ids } from '../../play/together/catalog.js'
+import { ids, bots } from '../../play/together/catalog.js'
 const lifetime = 2 * 3600 * 1000
 export default {
   fetch(req, env) {
@@ -51,22 +51,45 @@ export class Night {
     await this.ctx.storage.setAlarm(
       Math.min(
         d.until,
-        s && !s.done && d.r.players[active(d.r)].cpu ? Date.now() + 520 : s?.deadline || Infinity,
+        d.r.paused
+          ? Infinity
+          : s && !s.done && (d.r.players[active(d.r)]?.cpu || d.r.players[active(d.r)]?.sub)
+            ? Date.now() + 650
+            : s?.deadline || Infinity,
       ),
     )
   }
-  broadcast() {
+  async webSocketClose(ws) {
+    if (!this.data) return
+    this.broadcast(ws)
+    await this.save()
+  }
+  broadcast(skip) {
     const { r, keys } = this.data
-    for (const ws of this.ctx.getWebSockets()) {
+    const live = this.ctx.getWebSockets().filter((x) => x !== skip && x.readyState === 1)
+    const connected = new Set(live.map((x) => x.deserializeAttachment()?.key))
+    r.players.forEach((p, j) => {
+      p.online = p.cpu || connected.has(keys[j])
+      p.sub = !p.online && !!r.game && !r.game.done && bots.includes(r.g)
+    })
+    if (!r.players[r.owner || 0]?.online) {
+      const j = r.players.findIndex((p) => p.online && !p.cpu)
+      if (j >= 0) r.owner = j
+    }
+    for (const ws of live) {
       const a = ws.deserializeAttachment()
       if (!a?.key) continue
       let i = keys.indexOf(a.key)
+      if (a.tv && r.allowTV === false) {
+        ws.close(4001, 'Spectators disabled')
+        continue
+      }
       if (i < 0 && !a.tv) {
         ws.close(4001, 'Seat removed')
         continue
       }
       try {
-        ws.send(JSON.stringify(snapshot(r, i, i === 0)))
+        ws.send(JSON.stringify(snapshot(r, i, i === (r.owner || 0))))
       } catch {}
     }
   }
@@ -96,10 +119,12 @@ export class Night {
       } else {
         if (!this.data) return ws.close(4001, 'Room unavailable')
         let { r, keys } = this.data
-        if (m.tv) a.tv = true
-        else if (keys.includes(m.token)) key = m.token
+        if (m.tv) {
+          if (r.allowTV === false) return ws.close(4001, 'Spectators disabled')
+          a.tv = true
+        } else if (keys.includes(m.token)) key = m.token
         else {
-          if (!update(r, 0, { type: 'joinSeat' }, true))
+          if (r.locked || !update(r, 0, { type: 'joinSeat' }, true))
             return ws.close(4001, 'Round active or room full. Try TV view.')
           keys.push(key)
         }
@@ -108,13 +133,13 @@ export class Night {
       ws.serializeAttachment(a)
       if (!a.tv) ws.send(JSON.stringify({ token: key }))
     } else {
-      if (!this.data || a.tv || m.type === 'joinSeat') return
+      if (!this.data || a.tv || m.type === 'joinSeat' || m.type === 'timeout') return
       let { r, keys } = this.data,
         i = keys.indexOf(a.key)
       if (i < 0) return
-      if (i === 0 && m.type === 'close') return this.clear()
-      if (!update(r, i, m, i === 0)) {
-        ws.send(JSON.stringify(snapshot(r, i, i === 0)))
+      if (i === (r.owner || 0) && m.type === 'close') return this.clear()
+      if (!update(r, i, m, i === (r.owner || 0))) {
+        ws.send(JSON.stringify(snapshot(r, i, i === (r.owner || 0))))
         return
       }
       if (m.type === 'remove') keys.splice(m.x, 1)

@@ -1,4 +1,13 @@
+import '/play/account.js'
 import {
+  daily,
+  freeInput,
+  newGame,
+  portrait,
+  cast,
+  surfaces,
+  formats,
+  cooperative,
   editions,
   ids,
   names,
@@ -11,7 +20,7 @@ import {
   art,
 } from './catalog.js'
 import { active, room, update, snapshot, cpu, presets, today } from './room.js'
-import { QR } from './vendor.js'
+import { Chess, QR } from './vendor.js'
 const $ = (x) => document.querySelector(x),
   main = $('main'),
   dialog = $('dialog'),
@@ -60,7 +69,10 @@ let selected = ids.indexOf(q.get('game') || location.pathname.split('/').filter(
   beat = 0,
   retry,
   previous
-const daily = (g) => g >= 15 && g <= 18
+let lastBall,
+  seatFilter = 0,
+  modeFilter = 'Any mode',
+  planned = read('plan', [])
 const url = () => location.origin + '/play/together/?room=' + code
 const panels = ['All games', 'Party', 'Puzzles', 'Tabletop', 'Cards']
 const headline = (g) => descriptions[g] || editions[g - 27] || 'Play a quick house edition with friends.'
@@ -91,6 +103,11 @@ function theme() {
     '--bg',
     'url("/play/together/art/' + prefs.theme + '.webp")',
   )
+  document.body.classList.toggle('material', !!prefs.surface && prefs.surface !== 'automatic')
+  document.documentElement.style.setProperty(
+    '--material',
+    'url("/play/together/art/' + (prefs.surface || 'oak') + '.webp")',
+  )
   clearInterval(music)
   if (prefs.music)
     music = setInterval(() => tone([220, 330, 440, 494, 392, 330, 294, 247][beat++ % 8], 1.15), 740)
@@ -102,7 +119,9 @@ function modal(content) {
 function settings() {
   modal(
     '<h2>Make it yours</h2>' +
-      row(pick('theme', themes, prefs.theme)) +
+      '<p>Room and playing surface</p>' +
+      row(pick('theme', themes, prefs.theme) + pick('surface', surfaces, prefs.surface || 'automatic')) +
+      row(['vibrate', 'caller'].map((k) => btn(k + (prefs[k] ? ' on' : ' off'), 'toggle', k)).join('')) +
       row(
         ['sound', 'music', 'quiet']
           .map((k, j) =>
@@ -141,6 +160,31 @@ function library() {
     (state && !state.host ? 'Vote for the next game' : 'Pick a game') +
     '</h2><input type="search" id="search" placeholder="Find a game" aria-label="Find a game"></div>' +
     row(panels.map((p, j) => btn(p, 'filter', j, filter === j ? 'mint' : '')).join('')) +
+    row(
+      pick(
+        'seats',
+        ['Any group', ...Array.from({ length: 12 }, (_, j) => j + 1 + ' players')],
+        seatFilter ? seatFilter + ' players' : 'Any group',
+      ) +
+        pick(
+          'mode',
+          [
+            'Any mode',
+            'New arrivals',
+            'Cooperative',
+            'Computer',
+            'Daily',
+            'Drawing',
+            'Talking',
+            'Quick games',
+            'Strategy',
+            'Teams',
+            'Younger players',
+            'Advanced',
+          ],
+          modeFilter,
+        ),
+    ) +
     '<div class="shelf"></div></section>'
   )
 }
@@ -152,12 +196,28 @@ function shelf() {
       .map((id, g) => {
         if (
           !names[g].toLowerCase().includes(query) ||
-          (filter && filter !== (g < 15 ? 1 : g < 19 ? 2 : g < 47 ? 3 : 4))
+          (seatFilter && (limits(g)[0] > seatFilter || limits(g)[1] < seatFilter)) ||
+          (state?.safe && freeInput.includes(g)) ||
+          !{
+            'Any mode': true,
+            'New arrivals': g >= 62 && g < 97,
+            Cooperative: cooperative.includes(g),
+            Computer: bots.includes(g),
+            Daily: daily(g),
+            Drawing: [0, 1, 75].includes(g),
+            Talking: category(g) === 1,
+            'Quick games': [2, 9, 13, 14, 27, 41, 62, 64, 71, 74, 76, 88, 119].includes(g),
+            Strategy: category(g) === 3,
+            Teams: [8, 48, 53, 64, 77, 78, 82, 87, 125, 126].includes(g),
+            'Younger players': [0, 2, 3, 26, 27, 30, 31, 46, 74, 75, 76, 84, 88, 90, 94, 95].includes(g),
+            Advanced: [28, 37, 55, 77, 78, 82, 112, 113, 126].includes(g),
+          }[modeFilter] ||
+          (filter && filter !== category(g))
         )
           return ''
         return (
           '<button class="cover ' +
-          (g >= 27 ? 'classic' : '') +
+          (!newGame(g) ? 'classic' : '') +
           '" data-do="choose" data-x="' +
           g +
           '"><img loading="lazy" src="' +
@@ -176,10 +236,10 @@ function intro() {
   const g = selected,
     has = g >= 0
   main.innerHTML =
-    '<section class="hero"><img src="' +
-    (has ? art[g] : '/play/together/art/party.webp') +
+    '<section class="hero"><img class="portrait" src="' +
+    (has ? art[g] : portrait(5)) +
     '" alt=""><div class="stack"><small>' +
-    (has ? size(g) + ' • Game Night' : 'Private tables • 62 games') +
+    (has ? size(g) + ' • Game Night' : 'Private tables • 127 games') +
     '</small><h1>' +
     esc(has ? names[g] : 'Game Night') +
     '</h1><p>' +
@@ -188,10 +248,19 @@ function intro() {
     row(
       btn('Create a room', 'host', '', 'primary') +
         btn('One device', 'local', '', 'mint') +
+        (g >= 97 && g <= 111 ? btn('Time trial', 'trial') : '') +
         (has && limits(g)[0] === 1 ? btn('Play solo', 'solo') : '') +
         (daily(g) ? btn('Daily challenge', 'daily') : ''),
     ) +
     '<form id="join"><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" aria-label="Room code"><button>Join</button><button name="tv">TV view</button></form>' +
+    row(
+      btn('Party mode', 'partyMode') +
+        btn('Daily showdown', 'dailySolo') +
+        btn('Plan a night', 'plan') +
+        btn('Season & records', 'season') +
+        '<a class="btn" href="/play/thirteen/">Thirteen ↗</a>',
+    ) +
+    '<a href="/snackverse/#website-play">Meet the hosts at Great Oak Meadow →</a>' +
     (read('local', null) ? btn('Resume shared table', 'resume') : '') +
     (read('last', '') ? btn('Rejoin ' + read('last', ''), 'rejoin') : '') +
     '</div></section>' +
@@ -224,12 +293,15 @@ function connect(id, create = false) {
       return
     }
     let redraw =
+      state?.owner !== data.owner ||
+      JSON.stringify(state?.players) !== JSON.stringify(data.players) ||
       state?.rev !== data.rev ||
       state?.round !== data.round ||
       state?.players.length !== data.players.length ||
       !$('.play') ||
       data.report !== state?.report ||
       JSON.stringify(data.votes) !== JSON.stringify(state?.votes)
+    if (data.game?.active && !state?.game?.active && prefs.vibrate) navigator.vibrate?.(45)
     state = data
     history.replaceState(null, '', url() + (tv ? '&tv=1' : ''))
     if (redraw) render()
@@ -261,7 +333,7 @@ function host() {
 function openLocal(n, day = '') {
   local = room(Math.max(0, selected), n)
   sync()
-  if (day || n === 1) send('start', { daily: day })
+  if (day || n === 1) send('start', { daily: day, race: q.get('challenge') })
 }
 function privateTurn(r) {
   return (
@@ -303,9 +375,18 @@ function seatbar() {
         (p, j) =>
           '<div class="seat ' +
           (g && !g.result && g.t === j ? 'active' : '') +
+          '"><img src="' +
+          portrait(p.avatar) +
+          '" alt="' +
+          cast[p.avatar] +
+          '" title="' +
+          cast[p.avatar] +
           '"><span>' +
           icons[p.avatar] +
           '</span>' +
+          (state.owner === j ? '♛ ' : '') +
+          (p.ready ? '✓ ' : '') +
+          (p.online === false ? (p.sub ? 'CPU • ' : 'Away • ') : '') +
           (p.cpu
             ? 'CPU'
             : !local && i === j
@@ -342,13 +423,17 @@ function lobby() {
   let { g, players: a, host: h, seconds, playlist, teams } = state,
     [min, max] = limits(g),
     rotate = max === 2 && state.tournament,
-    valid = a.length >= min && (rotate || a.length <= max) && (bots.includes(g) || !a.some((p) => p.cpu))
+    valid =
+      !(state.safe && freeInput.includes(g)) &&
+      a.length >= min &&
+      (rotate || a.length <= max) &&
+      (bots.includes(g) || !a.some((p) => p.cpu))
   return (
     '<section class="panel table"><img src="' +
     art[g] +
     '" width="135" style="border-radius:26px" alt=""><small>' +
     size(g) +
-    (g >= 27 ? ' • House edition' : '') +
+    (!newGame(g) ? ' • ' + state.rules + ' table' : '') +
     '</small><h2>' +
     esc(names[g]) +
     '</h2><p>' +
@@ -357,7 +442,8 @@ function lobby() {
     seatbar() +
     (!tv
       ? row(
-          btn('Choose fruit', 'fruit') +
+          btn('Character', 'fruit') +
+            (local ? '' : btn(state.players[state.i]?.ready ? 'Ready ✓' : 'Ready up', 'readySeat')) +
             (h && max === 2
               ? btn(rotate ? 'Round robin on' : 'Round robin', 'rotate', '', rotate ? 'mint' : '')
               : ''),
@@ -369,8 +455,7 @@ function lobby() {
           (local && a.length < (rotate ? 12 : max) ? btn('+ Player', 'add') : '') +
             (bots.includes(g) && a.length < max ? btn('+ CPU', 'bot') : '') +
             a
-              .slice(1)
-              .map((p, j) => btn('Remove ' + icons[p.avatar], 'remove', j + 1))
+              .map((p, j) => (j === state.owner ? '' : btn('Remove ' + cast[p.avatar], 'remove', j)))
               .join(''),
         ) +
         row(
@@ -401,7 +486,7 @@ function board(v) {
   if (v.secret)
     html +=
       '<div class="secret">' +
-      (g >= 47
+      (category(g) === 4
         ? v.secret
             .split(' ')
             .map((x) => '<span class="card ' + (/[♦♥]/.test(x) ? 'red' : '') + '">' + esc(x) + '</span>')
@@ -454,7 +539,10 @@ function board(v) {
         .join('') +
       '</svg>'
   }
-  if (v.lines || v.golf)
+  if (v.scene)
+    html += '<img src="/play/together/art/' + v.scene + '.webp" width="220" alt="Caption prompt">'
+  if (v.sound != null) html += btn('▶ Listen', 'soundEffect', v.sound, 'mint')
+  if (v.arena || v.lines || v.golf)
     html +=
       '<canvas width="600" height="450" id="pad" aria-label="' +
       (v.golf ? 'Aim putt' : 'Drawing') +
@@ -547,12 +635,25 @@ function scores() {
 function finish(v) {
   const { host: h, history, playlist, g, players, round, id, day, i } = state
   const win = history[0]?.win || [],
-    list = lists[playlist] || [],
+    list = planned.includes(g) && !playlist ? planned : lists[playlist] || [],
     next = list[(list.indexOf(g) + 1) % list.length]
   if (!tv && (!state.pair || state.pair.includes(i)) && !stats.seen.includes(id + round)) {
+    if ((!local || players.length === 1) && win.includes(players[i]?.avatar) && read('lastProfileRound', '') === id + ':' + round)
+      window.SPAccount?.report(ids[g], 'win')
     stats.seen.unshift(id + round)
     stats.seen.length = Math.min(100, stats.seen.length)
     stats.played++
+    const records = read('records', [])
+    records.unshift({
+      g,
+      at: Date.now(),
+      win: win.includes(players[i]?.avatar),
+      day,
+      time: state.elapsed,
+      score: v.points[i],
+      race: state.race,
+    })
+    save('records', records.slice(0, 500))
     if (win.includes(players[i]?.avatar)) stats.wins++
     if (!stats.types.includes(g)) stats.types.push(g)
     save('stats', stats)
@@ -563,14 +664,16 @@ function finish(v) {
     '<div class="podium"><small>Round ' +
     round +
     '</small><h2>' +
-    win.map((j) => icons[j]).join(' ') +
+    win.map((j) => cast[j]).join(' ') +
     (!win.length ? 'Try again' : win.length > 1 ? ' • Tie' : ' wins!') +
     '</h2><p>' +
     esc(v.result) +
     '</p></div>' +
     scores() +
     row(
-      btn('Save scorecard', 'score') +
+      (v.replay?.length ? btn('Replay moves', 'replay', 0) : '') +
+        (state.race ? btn('Challenge a friend • ' + seconds(state.elapsed), 'challenge') : '') +
+        btn('Save scorecard', 'score') +
         btn('Share', 'share') +
         (v.gallery?.length ? btn('Save gallery', 'gallery') : '') +
         (h
@@ -586,7 +689,7 @@ function render() {
   if (cover) {
     main.innerHTML =
       '<section class="panel table"><small>Pass the device</small><h1>' +
-      icons[a[i].avatar] +
+      cast[a[i].avatar] +
       '</h1><p>Only player ' +
       (i + 1) +
       ' should look now.</p>' +
@@ -598,11 +701,28 @@ function render() {
     value = old?.value,
     focus = old && document.activeElement === old
   let done = v?.result
+  // Shared-device multiplayer has no reliable link between a seat and the signed-in player.
+  if (v && !done && !tv && (!local || a.length === 1) && (!state.pair || state.pair.includes(i))) {
+    const key = state.id + ':' + state.round
+    if (read('lastProfileRound', '') !== key) {
+      save('lastProfileRound', key)
+      window.SPAccount?.report(ids[g], 'start')
+    }
+  }
+  if (
+    v?.ball &&
+    lastBall !== state.id + ':' + state.round + ':' + v.ball &&
+    prefs.caller &&
+    window.speechSynthesis
+  ) {
+    lastBall = state.id + ':' + state.round + ':' + v.ball
+    speechSynthesis.speak(new SpeechSynthesisUtterance('Number ' + v.ball))
+  }
   let left = !v
     ? lobby()
     : '<section class="panel table g' +
       g +
-      (g >= 47 ? ' cards' : '') +
+      (category(g) === 4 ? ' cards' : '') +
       '" style="--surface:url(/play/table-art/' +
       (g < 15
         ? 'burgundy-baize'
@@ -614,30 +734,39 @@ function render() {
               ? 'walnut-wood'
               : 'classic-felt') +
       '-wide.webp)"><small>' +
-      (state.day ? esc(state.day) : 'Round ' + state.round + (g >= 27 ? ' • House edition' : '')) +
+      (state.day
+        ? esc(state.day)
+        : 'Round ' + state.round + (!newGame(g) ? ' • ' + state.rules + ' table' : '')) +
       '</small><h2><img class="medal" src="' +
       art[g] +
       '" alt="">' +
       esc(names[g]) +
       '</h2>' +
       seatbar() +
-      (done
-        ? finish(v)
-        : '<strong>' +
-          (v.active ? 'Your turn' : icons[a[v.t].avatar] + ' playing') +
-          ' <span id="clock"></span></strong><p>' +
-          esc(v.help) +
-          '</p>' +
-          board(v) +
-          '<p>' +
-          esc(v.note) +
-          '</p>') +
+      (state.paused
+        ? '<h2>Paused</h2>'
+        : done
+          ? finish(v)
+          : '<strong>' +
+            (v.active ? 'Your turn' : cast[a[v.t].avatar] + ' playing') +
+            ' <span id="clock"></span></strong><p>' +
+            esc(v.help) +
+            '</p>' +
+            (v.spin != null
+              ? '<div class="wheel" style="--turn:' + -45 * v.spin + 'deg">' + (v.spin || '★') + '</div>'
+              : '') +
+            (v.ball ? '<div class="called">' + v.ball + '</div>' : '') +
+            board(v) +
+            '<p>' +
+            esc(v.note) +
+            '</p>') +
       '</section>'
   main.innerHTML =
     '<div class="play">' +
     left +
     '<aside class="panel">' +
     (report ? '<b>' + esc(report) + '</b>' : '') +
+    hostTools() +
     (!v || tv ? invites() : '') +
     (!done ? scores() : '') +
     (Object.keys(votes).length
@@ -665,7 +794,13 @@ function render() {
     let el = $('.qr')
     QR.toDataURL(url(), { margin: 2, width: 250 }).then((x) => (el.src = x))
   }
-  if (v?.gallery && done) showGallery(v.gallery)
+  if (v?.star)
+    document.querySelectorAll('.board .cell').forEach((x, j) => {
+      let [c, r] = v.star[j]
+      x.style.gridColumn = 1 + Math.round(2 * c) + ' / span 2'
+      x.style.gridRow = r + 1
+    })
+  if (v?.gallery) showGallery(v.gallery)
   if (reaction && reaction.at > lastReaction) {
     lastReaction = reaction.at
     toast(icons[a[reaction.i].avatar] + ' ' + presets[reaction.x])
@@ -715,18 +850,19 @@ function pad(v) {
     a = v.actions.find((a) => ['draw', 'golf'].includes(a.kind))
   const xy = (e) => {
     let b = canvas.getBoundingClientRect(),
-      w = v.golf ? 400 : 600
+      w = v.golf || v.arena ? 400 : 600
     return [
       Math.round(Math.max(0, Math.min(w, ((e.clientX - b.left) * w) / b.width))),
       Math.round(Math.max(0, Math.min(0.75 * w, ((e.clientY - b.top) * w) / b.width))),
     ]
   }
+  if (v.arena) return arena(canvas, ctx, v, xy, a)
   if (v.golf) {
     const { hole, pos, stage, path } = v.golf
     ctx.scale(1.5, 1.5)
     function frame(k) {
       ctx.clearRect(0, 0, 400, 300)
-      ctx.fillStyle = ['#2a8563', '#a86f41', '#397997'][stage]
+      ctx.fillStyle = ['#2a8563', '#a86f41', '#397997'][stage % 3]
       ctx.globalAlpha = 0.72
       ctx.fillRect(0, 0, 400, 300)
       ctx.globalAlpha = 1
@@ -739,7 +875,7 @@ function pad(v) {
       ctx.fillStyle = '#e44a39'
       ctx.fill()
       ctx.fillStyle = '#ffcf8b'
-      ctx.fillRect(180, 65 + stage * 28, 40, 165 - stage * 28)
+      ctx.fillRect(180, 65 + (stage % 3) * 28, 40, 165 - (stage % 3) * 28)
       function ball(x, y, r, c) {
         ctx.fillStyle = c
         ctx.beginPath()
@@ -814,10 +950,23 @@ function options() {
   send('options', {
     list: list === 'Free play' ? '' : list,
     seconds: parseInt($('#timer').value),
+    format: $('#format')?.value,
+    rules: $('#rules')?.value,
     teams: state.teams,
   })
 }
 document.onchange = (e) => {
+  if (e.target.id === 'seats' || e.target.id === 'mode') {
+    seatFilter = parseInt($('#seats').value) || 0
+    modeFilter = $('#mode').value
+    shelf()
+  }
+  if (['rules', 'format'].includes(e.target.id)) options()
+  if (e.target.id === 'surface') {
+    prefs.surface = e.target.value
+    theme()
+    save('prefs', prefs)
+  }
   if (e.target.id === 'theme') {
     prefs.theme = e.target.value
     theme()
@@ -854,6 +1003,105 @@ document.addEventListener('click', async (e) => {
     j = Number(x)
   if (prefs.sound) tone()
   switch (k) {
+    case 'season':
+      season()
+      break
+    case 'trial':
+      openLocal(1)
+      break
+    case 'challenge': {
+      const u = new URL('/play/together/', location.origin)
+      u.search = new URLSearchParams({ game: ids[state.g], challenge: state.race, time: state.elapsed })
+      try {
+        await navigator.clipboard.writeText(u.href)
+        toast('Challenge link copied')
+      } catch {
+        modal('<p>' + esc(u.href) + '</p>')
+      }
+      break
+    }
+    case 'replay': {
+      let moves = state.game.replay,
+        c = new Chess()
+      moves.slice(0, j).forEach((m) => c.move(m))
+      modal(
+        '<h2>Move ' +
+          j +
+          ' / ' +
+          moves.length +
+          '</h2><div class="board" style="--n:8">' +
+          c
+            .board()
+            .flat()
+            .map(
+              (a, k) =>
+                '<span class="cell ' +
+                ((k + (k >> 3)) % 2 ? 'alt' : '') +
+                '">' +
+                (a
+                  ? String.fromCodePoint((a.color === 'w' ? 9812 : 9818) + 'kqrbnp'.indexOf(a.type))
+                  : '') +
+                '</span>',
+            )
+            .join('') +
+          '</div>' +
+          row(
+            (j ? btn('Previous', 'replay', j - 1) : '') +
+              (j < moves.length ? btn(moves[j] + ' →', 'replay', j + 1) : ''),
+          ),
+      )
+      break
+    }
+    case 'archive':
+      dialog.close()
+      selected = Number(x.split('/')[0])
+      openLocal(1, x.split('/')[1])
+      break
+    case 'hostSeat':
+      send('host', { x: j })
+      break
+    case 'readySeat':
+      send('ready')
+      break
+    case 'soundEffect':
+      mysterySound(j)
+      break
+    case 'partyMode':
+      selected = 62
+      host()
+      break
+    case 'dailySolo':
+      selected = daily(selected) ? selected : 62
+      openLocal(1, today())
+      break
+    case 'plan':
+      modal(
+        '<h2>Plan a night</h2><p>' +
+          planned.map((g) => esc(names[g])).join(' → ') +
+          '</p>' +
+          pick('planGame', names, names[62]) +
+          row(
+            btn('Add game', 'planAdd') +
+              btn('Clear', 'planReset') +
+              (planned.length ? btn('Host playlist', 'plannedHost') : ''),
+          ),
+      )
+      break
+    case 'planAdd':
+      planned.push(names.indexOf($('#planGame').value))
+      save('plan', planned)
+      $('[data-do=plan]').click()
+      break
+    case 'planReset':
+      planned = []
+      save('plan', planned)
+      $('[data-do=plan]').click()
+      break
+    case 'plannedHost':
+      dialog.close()
+      selected = planned[0]
+      host()
+      break
     case 'host':
       host()
       break
@@ -880,10 +1128,20 @@ document.addEventListener('click', async (e) => {
       break
     case 'fruit':
       modal(
-        '<h2>Choose your fruit</h2>' +
+        '<h2>Choose a character</h2>' +
           row(
             icons
-              .map((x, j) => (state.players.some((p) => p.avatar === j) ? '' : btn(x, 'avatar', j)))
+              .map((x, j) =>
+                state.players.some((p) => p.avatar === j)
+                  ? ''
+                  : '<button data-do="avatar" data-x="' +
+                    j +
+                    '"><img width="48" height="48" src="' +
+                    portrait(j) +
+                    '" alt=""><br>' +
+                    cast[j] +
+                    '</button>',
+              )
               .join(''),
           ),
       )
@@ -918,7 +1176,7 @@ document.addEventListener('click', async (e) => {
         history.replaceState(
           null,
           '',
-          j < 27 ? '/play/together/' + ids[j] + '/' : '/play/together/?game=' + ids[j],
+          newGame(j) ? '/play/together/' + ids[j] + '/' : '/play/together/?game=' + ids[j],
         )
         intro()
       } else send(state.host && (!state.game || state.game.result) ? 'set' : 'vote', { x: j })
@@ -967,7 +1225,12 @@ document.addEventListener('click', async (e) => {
         '<div class="podium"><h2>Game Night</h2>' +
           scores() +
           '</div>' +
-          row(btn('Save scorecard', 'score') + btn('Share', 'share')) +
+          row(
+            (v.replay?.length ? btn('Replay moves', 'replay', 0) : '') +
+              (state.race ? btn('Challenge a friend • ' + seconds(state.elapsed), 'challenge') : '') +
+              btn('Save scorecard', 'score') +
+              btn('Share', 'share'),
+          ) +
           state.history
             .map(
               (entry, k) =>
@@ -1018,7 +1281,13 @@ document.addEventListener('click', async (e) => {
 })
 setInterval(() => {
   const g = state?.game
-  if (!g || g.result) return
+  if (!g || g.result || state.paused) return
+  if (state.race && $('#clock')) {
+    let goal = Number(q.get('time')),
+      ms = Date.now() - state.began
+    $('#clock').textContent =
+      ' • ' + seconds(ms) + (goal > 0 && Number.isFinite(goal) ? ' • Beat ' + seconds(goal) : '')
+  }
   if (g.deadline) {
     let left = Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000))
     if ($('#clock')) $('#clock').textContent = ' • ' + left + 's'
@@ -1033,3 +1302,170 @@ theme()
 if (/^\d{6}$/.test(q.get('room'))) connect(q.get('room'))
 else if (daily(selected) && q.has('daily')) openLocal(1, q.get('daily') || today())
 else intro()
+function category(g) {
+  if (g < 15 || (g >= 62 && g <= 76)) return 1
+  if (g < 19 || (g >= 97 && g <= 111)) return 2
+  if ((g >= 47 && g <= 61) || (g >= 77 && g <= 87) || g >= 122) return 4
+  return 3
+}
+function hostTools() {
+  const { host, players, owner, game, format, matches } = state
+  let enabled = !game || game.result
+  let table = matches.length
+    ? '<details><summary>' +
+      esc(format) +
+      ' • ' +
+      matches.length +
+      ' games</summary>' +
+      matches
+        .map(
+          ([a, b, w]) =>
+            '<p>' +
+            icons[players[a]?.avatar] +
+            ' vs ' +
+            icons[players[b]?.avatar] +
+            ' • ' +
+            (w < 0 ? 'Tie' : icons[players[w]?.avatar] + ' won') +
+            '</p>',
+        )
+        .join('') +
+      '</details>'
+    : ''
+  if (state.champion != null)
+    table += '<h3>🏆 ' + cast[players[state.champion].avatar] + ' wins the series</h3>'
+  if (!host) return table
+  let controls = enabled
+    ? pick('rules', ['Quick', 'Classic', 'Custom'], state.rules) +
+      pick('format', formats, state.format) +
+      btn(state.locked ? 'Unlock room' : 'Lock room', 'locked') +
+      btn(state.allowTV ? 'Disable spectators' : 'Allow spectators', 'allowTV') +
+      btn(state.safe ? 'Open prompts' : 'Preset games only', 'safe') +
+      (state.g >= 97 && state.g <= 111 ? btn(state.coop ? 'Co-op on' : 'Co-op off', 'coop') : '')
+    : btn(state.paused ? 'Resume' : 'Pause', 'pause')
+  if (!local)
+    controls += players
+      .map((p, j) =>
+        j !== owner && p.online && !p.cpu ? btn('Host → ' + cast[p.avatar], 'hostSeat', j) : '',
+      )
+      .join('')
+  return (
+    table + '<details class="controls"><summary>Host controls</summary>' + row(controls) + '</details>'
+  )
+}
+function arena(canvas, ctx, v, xy, action) {
+  const { tank, balls, start, path, hp } = v.arena
+  ctx.scale(1.5, 1.5)
+  function draw(j) {
+    ctx.fillStyle = tank ? '#b99160' : '#ebcc93'
+    ctx.fillRect(0, 0, 400, 300)
+    function disc(x, y, r, c) {
+      ctx.fillStyle = c
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    for (let x of [14, 386]) for (let y of [14, 286]) disc(x, y, 14, '#452532')
+    balls.forEach(([x, y], k) => {
+      if (tank && !hp[k]) return
+      disc(x, y, tank ? 16 : 10, tank ? '#263d43' : k % 2 ? '#a42821' : '#fff2d2')
+      if (tank) {
+        ctx.fillStyle = '#fff'
+        ctx.font = '13px sans-serif'
+        ctx.fillText(k + 1 + ' • ' + hp[k], x - 13, y + 4)
+      }
+    })
+    disc(...start, 7, '#ffbf35')
+    if (path && j < path.length && canvas.isConnected) {
+      disc(...path[j], 6, '#e93521')
+      requestAnimationFrame(() => draw(j + 3))
+    }
+  }
+  draw(prefs.quiet || matchMedia('(prefers-reduced-motion: reduce)').matches ? 999 : 0)
+  if (action) canvas.onpointerdown = (e) => send('play', { action: action.id, arg: xy(e) })
+}
+function mysterySound(k) {
+  audio ??= new AudioContext()
+  audio.resume()
+  const notes = [
+    [1200, 1600, 1200, 1600],
+    [84, 90, 95, 95, 90, 80, 85, 90],
+    [350, 1100],
+    [900, 600, 900, 600],
+    [42, 51, 45, 36],
+    [660, 523],
+    [390, 590, 860, 1150],
+    [390, 390, 390],
+  ][k]
+  notes.forEach((f, j) => {
+    let o = audio.createOscillator(),
+      a = audio.createGain(),
+      at = audio.currentTime + j * [0.16, 0.06, 0.36, 0.5, 0.11, 0.42, 0.14, 0.3][k],
+      d = [0.8, 0.06, 0.4, 0.04, 0.5, 1, 0.12, 0.45][k]
+    o.type = k === 4 ? 'sawtooth' : k === 7 ? 'triangle' : 'sine'
+    o.frequency.value = f
+    if ([2, 6].includes(k))
+      o.frequency.exponentialRampToValueAtTime(k === 6 ? f * 1.6 : j ? 340 : 1100, at + d)
+    o.connect(a)
+    a.connect(audio.destination)
+    a.gain.setValueAtTime(0.1, at)
+    a.gain.exponentialRampToValueAtTime(0.001, at + d)
+    o.start(at)
+    o.stop(at + d)
+  })
+}
+
+function seconds(ms) {
+  return (Math.max(0, ms || 0) / 1000).toFixed(1) + 's'
+}
+function season() {
+  const records = read('records', []),
+    now = new Date(),
+    mid = Date.parse(today()),
+    d = 86400000,
+    monday = mid - ((now.getUTCDay() + 6) % 7) * d
+  const tally = (label, since) => {
+    const games = records.filter((x) => x.at >= since)
+    return (
+      '<p>' +
+      label +
+      ' • ' +
+      games.length +
+      ' played • ' +
+      games.filter((x) => x.win).length +
+      ' wins</p>'
+    )
+  }
+  const schedule = ids.map((_, g) => g).filter(daily)
+  modal(
+    '<h2>Season & records</h2><small>Last 500 rounds on this device</small>' +
+      tally('Month', Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) +
+      tally('Week', monday) +
+      tally('Weekend', monday + 5 * d) +
+      '<h3>Seven days of challenges</h3>' +
+      Array.from({ length: 7 }, (_, j) => {
+        const day = new Date(mid - j * d).toISOString().slice(0, 10)
+        const g = schedule[(mid / d - j) % schedule.length]
+        return btn(
+          day +
+            ' • ' +
+            names[g] +
+            (records.some((x) => x.g === g && x.day === day && x.win) ? ' ✓' : ''),
+          'archive',
+          g + '/' + day,
+        )
+      }).join('') +
+      '<h3>Fastest finishes</h3>' +
+      Array.from(new Set(records.filter((x) => x.race && x.win).map((x) => x.g)))
+        .map(
+          (g) =>
+            '<p>' +
+            esc(names[g]) +
+            ' • ' +
+            seconds(
+              Math.min(...records.filter((x) => x.g === g && x.race && x.win).map((x) => x.time)),
+            ) +
+            '</p>',
+        )
+        .join(''),
+  )
+}

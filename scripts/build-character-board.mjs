@@ -393,7 +393,7 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <input type="search" id="find-visit" placeholder="Try Captain Gull or Beacon Coast" autocomplete="off">
 <p role="status"></p><ul hidden></ul></div>
 <script type="application/json" id="codex-directory">${JSON.stringify(directory).replaceAll("<", "\u003c")}</script>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Worlds and places")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animals")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#website-play","Website Play")}${button("#places", "Worlds and places")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animals")}</div></section>
 <section class="cast-section" id="connections"><h2>A walk through Bakery Hills</h2>
 <p>Start at the ovens, cross the square or follow the road up to the windmill.</p>
 <div class="hill-map"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, from the ovens on the left to the windmill on the right" fetchpriority="high">
@@ -409,6 +409,9 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <figure><img src="/apps/tiny-tracks/assets/honey-harbour.jpg" alt="Honey Harbour in Tiny Tracks" loading="lazy"><figcaption>${link("#visit-tiny-tracks","Tiny Tracks")}<br>Build a route across the harbour for a train carrying jars.</figcaption></figure>
 <figure><img src="/apps/brasshawk/assets/harbour.jpg" alt="A red plane flying past a lighthouse" loading="lazy"><figcaption>${link("#visit-brasshawk","Brasshawk Skies")}<br>Fly over Beacon Docks on Beacon Coast, part of the same harbour.</figcaption></figure>
 </div></section>
+<section class="cast-section" id="website-play"><h2>Website Play Characters</h2>
+<p>Meet the hosts of <a href="/play/together/">Game Night</a> in Great Oak Meadow. Pick a portrait at the table to play alongside your friends.</p>
+<div class="snackverse-places">${residents.filter(p=>p.appearances.includes('website-play')&&p.place==='great-oak-meadow').map(p=>`<article class="cast-detail">${personPortrait(p)}<h3>${link('#'+p.id,p.name)}</h3><p>${escape(p.bio)}</p></article>`).join('')}</div></section>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Open a game to meet its cast and explore its landmarks. Follow a name to find their other adventures.</p>
 <p>Guides · ${["parking","pinball","tracks","lilyhook","teeter","hamelot"].map((key,i) => link("#"+key+"-guide", ["Good Luck Parking","Peg Pop Pinball","Tiny Tracks","Lilyhook Bay","Teeter Racers","Hamelot"][i])).join(" · ")}</p>

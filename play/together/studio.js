@@ -301,6 +301,7 @@ export function studio(c) {
       'Test a suspect, room and object. First perfect match wins. ' +
       s.picks.map((x, j) => rooms[j][x]).join(' • ')
     v.note = s.notes[i]?.join(' / ')
+    grid(2, ['🍳 Kitchen', '📦 Loft', '🕯 Hall', '📚 Study'])
     rooms[s.picks.length].forEach((x, j) =>
       act(x, () => {
         s.picks.push(j)
@@ -318,7 +319,10 @@ export function studio(c) {
   }
   if (g === 26) {
     v.golf = { pos: s.pos, hole: s.hole, path: s.path, stage: s.stage }
-    v.help = 'Tap where you want to aim. Longer shots have more power. Six strokes per hole.'
+    v.help =
+      'Hole ' +
+      (s.stage + 1) +
+      ' • Tap where you want to aim. Longer shots have more power. Six strokes per hole.'
     act(
       'Putt',
       (xy) => {
@@ -335,8 +339,10 @@ export function studio(c) {
         for (let j = 0; j < 130; j++) {
           let a = x + dx,
             d = y + dy
-          if (a < 9 || a > 391 || (a >= 180 && a <= 220 && y > 65 + s.stage * 28 && y < 230)) dx *= -0.84
-          if (d < 9 || d > 291 || (x >= 180 && x <= 220 && d > 65 + s.stage * 28 && d < 230)) dy *= -0.84
+          if (a < 9 || a > 391 || (a >= 180 && a <= 220 && y > 65 + (s.stage % 3) * 28 && y < 230))
+            dx *= -0.84
+          if (d < 9 || d > 291 || (x >= 180 && x <= 220 && d > 65 + (s.stage % 3) * 28 && d < 230))
+            dy *= -0.84
           x += dx
           y += dy
           dx *= 0.955
@@ -353,11 +359,11 @@ export function studio(c) {
           if (!next()) s.round++
         } while (s.pos[s.t][0] < 0 && s.round < 6)
         if (s.round === 6) {
-          if (++s.stage === 3) return end('Three holes complete')
+          if (++s.stage === (s.rules === 'Quick' ? 3 : 18)) return end(s.stage + ' holes complete')
           s.round = 0
           s.t = 0
           s.pos = all.map(() => [45, 250])
-          s.hole = [350, 45 + 90 * s.stage]
+          s.hole = [350 - 15 * Math.floor(s.stage / 3), 45 + 90 * (s.stage % 3)]
         }
       },
       -1,
@@ -451,7 +457,19 @@ export function letters({ s, init, all, rand, t, v, grid, act, range, next, end 
   v.help = 'Choose a start cell, direction and letters. Cross a word or cover ★. Three to five letters.'
   grid(
     9,
-    b.map((x, j) => x || (j === s.sel ? '◎' : j === 40 ? '★' : '')),
+    b.map(
+      (x, j) =>
+        x ||
+        (j === s.sel
+          ? '◎'
+          : j === 40
+            ? '★'
+            : [0, 8, 72, 80].includes(j)
+              ? '3×'
+              : j % 10 === 0
+                ? '2×'
+                : ''),
+    ),
   )
   range(81).forEach((j) => act('Start', () => (s.sel = j), j))
   act(s.dir === 1 ? 'Across →' : 'Down ↓', () => (s.dir = s.dir === 1 ? 9 : 1))
@@ -485,8 +503,12 @@ export function letters({ s, init, all, rand, t, v, grid, act, range, next, end 
           s.log = 'Try a different word, rack or position.'
           return
         }
+        const premium = cells.reduce(
+          (m, j) => Math.max(m, b[j] ? 1 : [0, 8, 72, 80].includes(j) ? 3 : j % 10 === 0 ? 2 : 1),
+          1,
+        )
         cells.forEach((j, k) => (b[j] = w[k]))
-        s.points[t] += w.length
+        s.points[t] += w.length * premium
         s.log = w
         advance()
       },

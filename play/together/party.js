@@ -435,6 +435,7 @@ export function party({
       if (!next()) {
         let d = s.answers.map((a) => Math.abs(a - s.fact[1]))
         all.filter((p) => d[p] === Math.min(...d)).forEach((p) => award(p))
+        if (n === 1) s.points[0] = Math.max(0, 100 - Math.round((100 * d[0]) / s.fact[1]))
         end('Answer ' + s.fact[1] + ' • ' + s.answers.map((a, j) => icons[j] + a).join(' '))
       }
     })

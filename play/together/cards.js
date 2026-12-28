@@ -105,7 +105,35 @@ export function cards({
   }
   v.note = (s.log || '') + ' • ' + all.map((p) => icons[p] + ' ×' + h[p].length).join(' ')
   if (i >= 0 && g !== 61) v.secret = h[i].map(label).join(' ')
+  const full = s.rules !== 'Quick'
   if (trick) {
+    if (g === 47 && full && (s.deal || 0) % 4 !== 3 && !s.passed) {
+      if (init) s.offers = []
+      v.help = 'Choose three cards to pass ' + ['left', 'right', 'across'][(s.deal || 0) % 4]
+      a.forEach((x) =>
+        act(
+          (sel.includes(x) ? '✓ ' : '') + label(x),
+          () => (s.sel = sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x]),
+        ),
+      )
+      if (sel.length === 3)
+        act('Pass cards', () => {
+          ;(s.offers ??= [])[t] = sel
+          s.sel = []
+          if (!next()) {
+            s.h = h.map((hand, p) =>
+              hand
+                .filter((x) => !s.offers[p].includes(x))
+                .concat(s.offers[(p + [3, 1, 2][(s.deal || 0) % 4]) % 4]),
+            )
+            s.passed = true
+            s.t = s.h.findIndex((hand) => hand.includes(0))
+          }
+        })
+      return
+    }
+    if (full) v.note += ' • Match ' + (s.match || all.map(() => 0)).join(' / ')
+
     let euchre = g === 53,
       spades = g === 48
     if (spades && s.bid.length < n) {
@@ -130,8 +158,17 @@ export function cards({
       s.trick.map((o) => icons[o.p] + ' ' + label(o.x)),
     )
     for (let x of a)
-      if (lead < 0 || kind(x) === lead || !a.some((y) => kind(y) === lead))
+      if (
+        (!full ||
+          lead >= 0 ||
+          kind(x) !== (g === 47 ? 2 : 3) ||
+          s.broken ||
+          a.every((y) => kind(y) === kind(x))) &&
+        (!full || g !== 47 || !a.includes(0) || x === 0) &&
+        (lead < 0 || kind(x) === lead || !a.some((y) => kind(y) === lead))
+      )
         play(x, () => {
+          if (kind(x) === (g === 47 ? 2 : 3)) s.broken = true
           s.trick.push({ x, p: t })
           if (s.trick.length < n) {
             next()
@@ -147,17 +184,39 @@ export function cards({
           s.log = icons[winner] + ' took ' + s.trick.map((o) => label(o.x)).join(' ')
           s.trick = []
           if (!a.length) {
-            if (g === 47 && s.points.includes(-26)) s.points = s.points.map((x) => (x ? 26 : 0))
-            if (g !== 47)
+            if (g === 47 && s.points.includes(-26)) s.points = s.points.map((x) => (x ? 0 : -26))
+            if (spades) {
+              s.bags ??= [0, 0]
               for (let p of [0, 1]) {
                 let tricks = s.points[p] + s.points[p + 2],
                   bid = s.bid[p] + s.bid[p + 2]
-                s.points[p] = s.points[p + 2] = spades
-                  ? tricks >= bid
-                    ? 10 * bid + tricks - bid
-                    : -10 * bid
-                  : tricks
+                let nil = [p, p + 2].reduce(
+                  (a, j) => a + (s.bid[j] === 0 ? (s.points[j] === 0 ? 100 : -100) : 0),
+                  0,
+                )
+                s.bags[p] += Math.max(0, tricks - bid)
+                s.points[p] = s.points[p + 2] =
+                  (tricks >= bid ? 10 * bid + tricks - bid : -10 * bid) +
+                  nil -
+                  (s.bags[p] >= 10 ? 100 : 0)
+                s.bags[p] %= 10
               }
+            }
+            if (full) {
+              s.match = all.map((j) => (s.match?.[j] || 0) + s.points[j])
+              if (spades ? Math.max(...s.match) < 500 : Math.min(...s.match) > -100) {
+                let deck = shuffle(range(52))
+                s.h = all.map(() => deck.splice(0, 13))
+                s.points = all.map(() => 0)
+                s.deal = (s.deal || 0) + 1
+                s.t = !spades && s.deal % 4 === 3 ? s.h.findIndex((a) => a.includes(0)) : s.deal % 4
+                s.bid = []
+                s.passed = false
+                s.broken = false
+                return
+              }
+              s.points = s.match
+            }
             end('Last trick • ' + s.log)
           }
         })
@@ -169,6 +228,57 @@ export function cards({
     v.help =
       'Singles, pairs, triples or fours. Match group size and beat the top. 3 low, 2 high. ' +
       (top != null ? pile.slice(-count).map(label).join(' ') : 'Open')
+    if (g === 49 && (!count || count === 5)) {
+      v.help += ' Select five for a straight, flush, full house, four plus kicker or straight flush.'
+      a.forEach((x) =>
+        act(
+          (sel.includes(x) ? '✓ ' : '') + label(x),
+          () => (s.sel = sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x]),
+          -1,
+          0,
+        ),
+      )
+      const worth = (xs) => {
+        let r = xs.map((x) => Math.floor(strength(x) / 4)).sort((a, b) => a - b),
+          counts = r.map((x) => r.filter((y) => x === y).length),
+          run = r.every((x, j) => x === r[0] + j),
+          flush = xs.every((x) => suit(x) === suit(xs[0]))
+        let kind =
+          run && flush
+            ? 5
+            : counts.includes(4)
+              ? 4
+              : counts.includes(3) && counts.includes(2)
+                ? 3
+                : flush
+                  ? 2
+                  : run
+                    ? 1
+                    : 0
+        return kind
+          ? kind * 100 +
+              (kind === 3 || kind === 4 ? r[counts.indexOf(kind)] * 4 : Math.max(...xs.map(strength)))
+          : 0
+      }
+      if (
+        sel.length === 5 &&
+        (h.flat().length !== 52 || sel.includes(1)) &&
+        worth(sel) > (count ? worth(pile.slice(-5)) : 0)
+      )
+        act(
+          'Play five',
+          () => {
+            sel.forEach(remove)
+            pile.push(...sel)
+            s.group = 5
+            s.sel = []
+            s.pass = 0
+            if (!empty()) next()
+          },
+          -1,
+          255,
+        )
+    }
     for (let r of new Set(a.map(rank))) {
       const set = a.filter((x) => rank(x) === r).sort((a, b) => strength(a) - strength(b))
       for (let x of set)
@@ -181,6 +291,7 @@ export function cards({
             () => {
               group.forEach(remove)
               pile.push(...group)
+              s.sel = []
               s.group = k
               s.pass = 0
               s.log = icons[t] + ' • ' + group.map(label).join(' ')
@@ -195,6 +306,7 @@ export function cards({
       act(
         'Pass',
         () => {
+          s.sel = []
           if (++s.pass === n - 1) {
             s.pile = []
             s.group = 0
@@ -247,7 +359,7 @@ export function cards({
   if (meld) {
     v.help =
       (s.phase ? 'Select a set or run of three or more. Discard one to finish.' : 'Draw a card.') +
-      (g === 55 ? ' Sets only • seven earns a bonus.' : '')
+      (g === 55 ? ' Twos wild • seven earns a bonus.' : '')
     grid(3, s.books)
     if (!s.phase) {
       if (deck.length)
@@ -255,6 +367,13 @@ export function cards({
           take()
           s.phase = 1
         })
+      if (g === 52)
+        pile.slice(0, -1).forEach((x, j) =>
+          act('Take stack from ' + label(x), () => {
+            a.push(...pile.splice(j))
+            s.phase = 1
+          }),
+        )
       act('Take ' + label(top), () => {
         a.push(pile.pop())
         s.phase = 1
@@ -266,6 +385,17 @@ export function cards({
         (sel.includes(x) ? '✓ ' : '') + label(x),
         () => (s.sel = sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x].sort((a, b) => a - b)),
       )
+    if (g === 51 && sel.length === 1 && valueLeft(a, sel) <= 10)
+      act(valueLeft(a, sel) ? 'Knock' : 'Gin', () => {
+        let rest = valueLeft(a, sel),
+          them = sum(h[other].map(val)),
+          win = rest === 0 || rest < them ? t : other
+        s.points[win] += Math.abs(them - rest) + (rest === 0 || win !== t ? 25 : 0)
+        end('Deadwood ' + rest + ' / ' + them)
+      })
+    function valueLeft(hand, drop) {
+      return sum(hand.filter((x) => !drop.includes(x)).map(val))
+    }
     if (sel.length === 1)
       act('Discard', () => {
         pile.push(sel[0])
@@ -280,21 +410,28 @@ export function cards({
       })
     if (
       sel.length >= 3 &&
-      (sel.every((x) => rank(x) === rank(sel[0])) ||
+      ((g === 55 &&
+        sel.filter((x) => rank(x) !== 0).length >= 2 &&
+        sel.filter((x) => rank(x) === 0).length <= 3 &&
+        new Set(sel.filter((x) => rank(x) !== 0).map(rank)).size === 1) ||
+        sel.every((x) => rank(x) === rank(sel[0])) ||
         (g !== 55 && sel.every((x, j) => suit(x) === suit(sel[0]) && x === sel[0] + j)))
     )
       act('Meld', () => {
         sel.forEach(remove)
         s.books.push(sel.map(label).join(' '))
-        s.points[t] += sum(sel.map(val)) + (sel.length >= 7 ? 100 : 0)
+        let gain = sum(sel.map(val)) + (sel.length >= 7 ? 100 : 0)
+        s.points[t] += gain
+        if (g === 55 && n === 4) s.points[(t + 2) % 4] += gain
         s.sel = []
         empty()
       })
     return
   }
   if (g === 54) {
+    v.note = 'Pegboard • ' + s.points.join(' / ') + (full ? ' • first to 121' : '')
     if (s.crib.length < 4) {
-      v.help = 'Choose two discards for the second player’s crib.'
+      v.help = 'Choose two discards for ' + icons[s.dealer ?? 1] + '’s crib.'
       for (let x of a)
         act(label(x), () => {
           remove(x)
@@ -331,7 +468,19 @@ export function cards({
           if (s.total) s.points[t]++
           let totals = s.saved.map((cards, j) => countHand(cards, s.cut, j === 2))
           s.points[0] += totals[0]
-          s.points[1] += totals[1] + totals[2]
+          s.points[1] += totals[1]
+          s.points[s.dealer ?? 1] += totals[2]
+          if (full && Math.max(...s.points) < 121) {
+            s.deck = shuffle(range(52))
+            s.h = all.map(() => s.deck.splice(0, 6))
+            s.cut = s.deck.pop()
+            s.crib = []
+            s.pile = []
+            s.total = 0
+            s.dealer = 1 - (s.dealer ?? 1)
+            s.t = s.dealer
+            return
+          }
           end('Hands ' + totals.slice(0, 2).join(' / ') + ' • Crib ' + totals[2])
         }
         next()

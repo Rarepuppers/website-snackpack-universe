@@ -1,13 +1,31 @@
+import { track, rack, fleet, euchre } from './classic.js'
+import { festival } from './festival.js'
+import { adventures } from './adventures.js'
+import { tables } from './tables.js'
+import { deals } from './deals.js'
+import { races } from './races.js'
 import { ids, names, icons } from './catalog.js'
 import { party } from './party.js'
 import { boards } from './boards.js'
 import { cards } from './cards.js'
 import { studio } from './studio.js'
 export const range = (n) => Array.from({ length: n }, (_, i) => i)
-export function start(g, n, seed = Date.now(), seconds = 60) {
+export function start(g, n, seed = Date.now(), seconds = 60, rules = 'Quick', coop = false) {
   let r = 0
   for (let c of String(seed)) r = (Math.imul(31, r) + c.charCodeAt(0)) >>> 0
-  const s = { g, n, r, t: 0, points: range(n).fill(0), seconds, phase: 0, log: '', moves: 0 }
+  const s = {
+    g,
+    n,
+    r,
+    rules,
+    coop,
+    t: 0,
+    points: range(n).fill(0),
+    seconds,
+    phase: 0,
+    log: '',
+    moves: 0,
+  }
   run(s, 0, 'init')
   return s
 }
@@ -72,9 +90,35 @@ export function run(s, i, cmd = '', arg = '') {
     cmd,
     arg,
   }
-  if (!s.done) (g < 15 ? party : g < 27 ? studio : g < 47 ? boards : cards)(ctx)
+  if (!s.done)
+    (g === 34 && s.rules !== 'Quick'
+      ? rack
+      : g === 53
+        ? euchre
+        : g === 33 && s.rules !== 'Quick'
+          ? fleet
+          : [30, 31].includes(g)
+            ? track
+            : [44, 60].includes(g) || (g >= 112 && ![118, 123].includes(g))
+              ? tables
+              : g >= 97 && g <= 111
+                ? races
+                : g === 118 || (g >= 89 && g <= 96)
+                  ? adventures
+                  : g >= 77
+                    ? deals
+                    : g >= 62
+                      ? festival
+                      : g < 15
+                        ? party
+                        : g < 27
+                          ? studio
+                          : g < 47
+                            ? boards
+                            : cards)(ctx)
   if (s.done) {
     v.result = s.done
+    if (g === 28) v.replay = s.history
     v.active = false
     v.actions = []
     if (s.gallery) v.gallery = s.gallery
