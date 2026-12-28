@@ -475,11 +475,10 @@
     "caption": "Toy car racing",
     "name": "Teeter Racers",
     "category": "Games",
-    "comingSoon": true,
     "play": null,
-    "apple": null,
+    "apple": "https://apps.apple.com/us/app/teeter-racers/id6852283981",
     "image": "assets/teeter.webp",
-    "searchDescription": "Drift toy cars around a cereal bowl, race along a sink and unlock eight cars. Coming to iPhone, iPad and Android.",
+    "searchDescription": "Drift toy cars around a cereal bowl, race along a sink and unlock eight cars in Teeter Racers for iPhone and iPad.",
     "pitch": "Two wheels over the edge. A full tank of Turbo. Can you make the next bend?",
     "free": "Three maps, five ways to play and eight of the twelve cars.",
     "extra": "One Full Game purchase adds four cars, six maps, 60 more bottle tops to find and the Arrows stripe design."
