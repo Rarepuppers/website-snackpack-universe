@@ -5,9 +5,10 @@
   note.style.cssText = 'text-align:center;margin:24px auto;padding:0 12px 24px'
   function selectedGame() {
     const game = window.arcadeGames?.find(g => g.id === document.body.dataset.game)
+    note.remove()
     if (!game || !window.arcadeLibrary) return
     window.arcadeLibrary.remember(game.id)
-    if (new URLSearchParams(location.search).has('classroom')) return
+    if (![1,2,3].includes(game.volume) || new URLSearchParams(location.search).has('classroom')) return
     const app = document.createElement('a')
     app.href = '/apps/snackpack-brain-games'+(game.volume===1?'':'-vol-'+game.volume)+'/'
     app.textContent = 'Play offline · Brain Games Vol '+game.volume+' →'
@@ -23,7 +24,7 @@
       note.append(link)
     }
     store('Google Play','https://play.google.com/store/apps/details?id=com.snackpackuniverse.braingames'+(game.volume===1?'':game.volume),'store-play')
-    const apple = {1:'snackpack-brain-games/id6837927540', 2:'thirteen-ludo-brain-games/id6850524240'}[game.volume]
+    const apple = {1:'snackpack-brain-games/id6837927540', 2:'thirteen-ludo-brain-games/id6850524240', 3:'brain-games-3-chess-sudoku/id6851230003'}[game.volume]
     if (apple) store('App Store','https://apps.apple.com/us/app/'+apple,'store-apple')
     document.body.append(note)
   }
