@@ -129,3 +129,51 @@ for (const [device,store] of [["iPhone","apple"],["Android","play"]]) {
     await page.close();
   });
 }
+
+test("suggestion counts require a visible tab and ignore non-play keys", { tag: "@game-2048" }, async ({browser}) => {
+  const page = await browser.newPage({userAgent:"Android", viewport:{width:390,height:844}});
+  await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
+  await page.addInitScript(() => {
+    window.SP_EVENTS_DEBUG = [];
+    document.addEventListener("click", e => e.preventDefault(), true);
+  });
+  await page.goto("/play/2048/");
+  await page.waitForFunction(() => window.__spGameEvents);
+  await page.keyboard.press("Control");
+  await page.keyboard.press("Shift");
+  await page.keyboard.press("PageDown");
+  const events = () => page.evaluate(() => window.SP_EVENTS_DEBUG.filter(x => /\/(start|offer-.+|store-.+)$/.test(x)));
+  expect(await events()).toEqual([]);
+  await page.keyboard.press("ArrowUp");
+  await page.evaluate(async () => {
+    document.querySelector("#after-game").hidden = false;
+    await window.SnackPack.roundComplete();
+    window.SnackPack.resetOffer();
+    await window.SnackPack.roundComplete();
+    Object.defineProperty(document, "hidden", {value:true, configurable:true});
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const prompt = page.locator(".sp-suggestion");
+  await prompt.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await events()).toEqual(["/arcade/2048/start","/arcade/2048/offer-eligible"]);
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(events).toContain("/arcade/2048/offer-shown");
+  await prompt.locator("[data-store=play]").evaluate(a => {a.click();a.click();});
+  await prompt.locator("[data-hide]").click();
+  expect(await events()).toEqual(["start","offer-eligible","offer-shown","store-result-play","offer-hide"].map(s=>"/arcade/2048/"+s));
+  await page.close();
+});
+
+test("privacy signals suppress arcade counts", { tag: "@game-2048" }, async ({page}) => {
+  await page.addInitScript(() => {
+    window.SP_EVENTS_DEBUG = [];
+    Object.defineProperty(navigator,"doNotTrack",{value:"yes"});
+  });
+  await page.goto("/play/2048/");
+  await page.keyboard.press("ArrowLeft");
+  expect(await page.evaluate(()=>window.SP_EVENTS_DEBUG)).toEqual([]);
+});
