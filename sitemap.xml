@@ -1252,7 +1252,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/tabletop-hole/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
@@ -2420,7 +2420,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/neat-pack/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/privacy/neat-pack/</loc>
@@ -2794,7 +2794,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/guides/hole-and-physics-games/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -2954,7 +2954,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/tilted-brass/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -3382,6 +3382,26 @@
   <url>
     <loc>https://www.snackpackuniverse.com/support/teeter-racers/</loc>
     <lastmod>2026-12-26</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/crumble-tumble/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/privacy/crumble-tumble/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/privacy/crumble-tumble/data-deletion/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/support/crumble-tumble/</loc>
+    <lastmod>2026-12-27</lastmod>
     <priority>0.4</priority>
   </url>
 </urlset>
