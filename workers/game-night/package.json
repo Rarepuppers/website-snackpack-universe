@@ -1,0 +1,25 @@
+{
+  "name": "game-night",
+  "version": "1.0.0",
+  "description": "",
+  "main": "worker.js",
+  "scripts": {
+    "test": "node ../../tests/game-night.mjs",
+    "build": "node map.cjs && esbuild vendor.js --bundle --minify --format=esm --outfile=../../play/together/vendor.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "esbuild": "^0.28.2",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "private": true
+}

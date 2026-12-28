@@ -33,7 +33,7 @@
   var classicPatience = ["eight-off","seahaven-towers","bakers-dozen","beleaguered-castle","la-belle-lucie","crescent","black-hole","elevens","monte-carlo","addiction","clock-solitaire","poker-squares"];
   var classicBoards = ["xiangqi","hnefatafl","surakarta","bagh-chal","senet","tock","nim","liars-dice","bunco","ship-captain-crew","bingo"];
   var classics = classicCards.concat(classicPatience, classicBoards, ["hangman"]);
-  var recentAdded = ["word-grid", "math-cages", "target-numbers", "memory-lights", "dice-lanes", "tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "train-tracks", "word-groups", "domino-pairs", "honeycomb", "word-squares"].concat(classics, ["peg-pop-pinball","briscola","fifteen-puzzle","fox-and-geese","word-ladder","aces-up","pig", "koi-koi", "canasta", "go", "cryptogram", "rummy", "pinochle", "oh-hell", "whist", "idiot", "scorpion-solitaire", "president", "lilyhook-bay", "sevens","durak","royal-game-of-ur","forty-thieves","scopa","bulls-and-cows","canfield","mexican-train","hex","shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"]);
+  var recentAdded = ["doodle-dash", "scribble-relay", "whats-on-my-head", "mystery-faces", "snack-impostor", "undercover-tourist", "moonlight-village", "bluff-dictionary", "secret-signals", "perfect-guess", "spectrum-social", "survey-showdown", "fishbowl", "alphabet-panic", "pass-the-potato", "colour-code", "word-chain", "hot-or-cold-words", "globe-detective", "tile-scramble", "hidden-armies", "rotating-marbles", "stained-glass", "mosaic-workshop", "four-seasons", "secret-mansion", "tabletop-mini-golf"].concat(["word-grid", "math-cages", "target-numbers", "memory-lights", "dice-lanes", "tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "train-tracks", "word-groups", "domino-pairs", "honeycomb", "word-squares"].concat(classics, ["peg-pop-pinball","briscola","fifteen-puzzle","fox-and-geese","word-ladder","aces-up","pig", "koi-koi", "canasta", "go", "cryptogram", "rummy", "pinochle", "oh-hell", "whist", "idiot", "scorpion-solitaire", "president", "lilyhook-bay", "sevens","durak","royal-game-of-ur","forty-thieves","scopa","bulls-and-cows","canfield","mexican-train","hex","shut-the-box","farkle","yukon-solitaire","cribbage","ultimate-tic-tac-toe","chinese-checkers","ludo","speed","euchre","battleships","bubble-shooter","math-facts", "typing", "big-two", "chess", "killer-sudoku", "brick-breaker", "block-puzzle", "rummy-500", "backgammon", "hearts", "spades", "five-dice", "water-sort", "spider-solitaire", "tripeaks", "pyramid", "snackwords", "flag-frenzy", "dribble-rush", "header-hero"]));
   var library = window.arcadeLibrary;
   var extras = new Map();
   var aliases = { briscola:"italian trick taking trumps", "fifteen-puzzle":"15 puzzle sliding numbers tiles slider", "fox-and-geese":"fox geese hunt trap chase", "word-ladder":"doublets word chain letter puzzle", "aces-up":"patience solitaire four aces", pig:"dice race to 100 push your luck", "xiangqi":"chinese chess", "hong-kong-mahjong":"mahjong sichuan four player", "riichi-mahjong":"japanese mahjong", "king":"rifki barbu", "pishti":"pisti pishti", "thirty-one":"scat blitz 31", "cheat":"i doubt it bluff bs", "minibridge":"bridge", "getaway":"bhabhi thulla", "dou-dizhu":"fight the landlord", "egyptian-rat-slap":"ers slap", "slapjack":"snap", "war":"battle beggar my neighbour", "beleaguered-castle":"citadel patience", "addiction":"gaps montana patience", "elevens":"tens thirteens", "hnefatafl":"viking chess tafl tablut brandubh", "bagh-chal":"tigers and goats", "tock":"pachisi marbles", "liars-dice":"perudo dudo bluff", "hangman":"word guess balloons", "skat":"german cards", "sheepshead":"schafkopf", "pitch":"high low jack game", "forty-fives":"45 irish", "six-card-golf":"golf cards", "spite-and-malice":"cat and mouse", "monte-carlo":"weddings patience", "crescent":"patience", "la-belle-lucie":"patience fan", "whist":"trick partner trump german whist", "senet":"egypt egyptian", "bunco":"bunko", "koi-koi":"hanafuda flower cards japanese koi", canasta:"hand and foot samba meld", rummy:"rummi sets runs meld", pinochle:"penuchle bezique bid", cryptogram:"code cipher quote word decode cryptoquote", go:"baduk weiqi stones territory", "oh-hell":"nomination whist contract trick bidding blackout", idiot:"palace shed castle", "scorpion-solitaire":"scorpion patience", mancala:"oware awale hus", speed:"spit", cribbage:"count the hand practice", "ultimate-tic-tac-toe":"tic tac toe noughts and crosses", dominoes:"fives and threes all fives muggins", "yukon-solitaire":"russian solitaire", battleships:"sea battle", "crazy-eights":"switch dirty sevens two four jacks", president:"daifugo daihinmin scum capitalism climbing", sevens:"fan tan parliament seven domino cards", durak:"fool russian attack defend trump", "royal-game-of-ur":"ur ancient mesopotamia dice race rosette", "forty-thieves":"40 thieves patience napoleon", scopa:"escoba fifteen italian cards settebello primiera", "bulls-and-cows":"colour code color bulls cows codebreaker number logic digits", canfield:"demon patience solitaire", hex:"connection strategy board", "mexican-train":"mexican train dominoes dominos", thirteen:"tien len tiến lên", solitaire:"klondike patience", "connect-4":"connect four four in a row", reversi:"othello", "five-dice":"yahtzee", picross:"nonograms" };
@@ -70,6 +70,7 @@
     var url = new URL(tile.href, location.href);
     if (url.origin === "https://atlas.snackpackuniverse.com" || url.pathname === "/atlas-quest/") return "atlas-quest";
     if (url.pathname === "/play/labs/peg-pop-pinball/") return "peg-pop-pinball";
+    if(url.pathname.startsWith("/play/together/"))return url.pathname.split("/")[3];
     var match = url.pathname.match(/\/play\/([^/]+)\/?$/);
     return match ? match[1] : "";
   }
@@ -80,15 +81,27 @@
   function writeJSON(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) {} }
 
   // Count people, not CPU seats. Snakes & Ladders' four-seat mode has three bots.
-  categories.local = categories.together.filter(function (slug) { return slug !== "thirteen"; });
-  categories.online = ["thirteen"];
+  categories.party=["doodle-dash", "scribble-relay", "whats-on-my-head", "mystery-faces", "snack-impostor", "undercover-tourist", "moonlight-village", "bluff-dictionary", "secret-signals", "perfect-guess", "spectrum-social", "survey-showdown", "fishbowl", "alphabet-panic", "pass-the-potato"];
+  categories.puzzles.push(...["colour-code", "word-chain", "hot-or-cold-words", "globe-detective"]);
+  categories.board.push(...["tile-scramble", "hidden-armies", "rotating-marbles", "stained-glass", "mosaic-workshop", "four-seasons", "secret-mansion", "tabletop-mini-golf"]);
+  categories.word.push(...["word-chain", "hot-or-cold-words", "tile-scramble"]);
+  categories.daily.push(...["colour-code", "word-chain", "hot-or-cold-words", "globe-detective"]);
+  categories.together=Array.from(new Set(categories.together.concat(["doodle-dash", "scribble-relay", "whats-on-my-head", "mystery-faces", "snack-impostor", "undercover-tourist", "moonlight-village", "bluff-dictionary", "secret-signals", "perfect-guess", "spectrum-social", "survey-showdown", "fishbowl", "alphabet-panic", "pass-the-potato", "colour-code", "word-chain", "hot-or-cold-words", "globe-detective", "tile-scramble", "hidden-armies", "rotating-marbles", "stained-glass", "mosaic-workshop", "four-seasons", "secret-mansion", "tabletop-mini-golf", "connect-4", "chess", "checkers", "ludo", "snakes-and-ladders", "dominoes", "battleships", "tile-rummy", "word-tiles", "five-dice", "backgammon", "mexican-train", "farkle", "shut-the-box", "dots-and-boxes", "reversi", "mancala", "chinese-checkers", "walls", "bingo", "hearts", "spades", "big-two", "crazy-eights", "gin-rummy", "rummy-500", "euchre", "cribbage", "canasta", "president", "go-fish", "old-maid", "sevens", "durak", "six-card-golf"])));
+  categories.local = categories.together.filter(function (slug) { return !["thirteen","moonlight-village","secret-signals","scribble-relay","snack-impostor","undercover-tourist","bluff-dictionary","survey-showdown","hearts","spades","euchre"].includes(slug); });
+  categories.online = ["thirteen", "doodle-dash", "scribble-relay", "whats-on-my-head", "mystery-faces", "snack-impostor", "undercover-tourist", "moonlight-village", "bluff-dictionary", "secret-signals", "perfect-guess", "spectrum-social", "survey-showdown", "fishbowl", "alphabet-panic", "pass-the-potato", "colour-code", "word-chain", "hot-or-cold-words", "globe-detective", "tile-scramble", "hidden-armies", "rotating-marbles", "stained-glass", "mosaic-workshop", "four-seasons", "secret-mansion", "tabletop-mini-golf", "connect-4", "chess", "checkers", "ludo", "snakes-and-ladders", "dominoes", "battleships", "tile-rummy", "word-tiles", "five-dice", "backgammon", "mexican-train", "farkle", "shut-the-box", "dots-and-boxes", "reversi", "mancala", "chinese-checkers", "walls", "bingo", "hearts", "spades", "big-two", "crazy-eights", "gin-rummy", "rummy-500", "euchre", "cribbage", "canasta", "president", "go-fish", "old-maid", "sevens", "durak", "six-card-golf"];
   categories.solo = Array.from(new Set([].concat(categories.cards, categories.puzzles,
     categories.board, categories.arcade, categories.word, categories.soccer)));
   categories.solo.push("last-bastion");
   categories.cpu = cpuTables.concat(["tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "thirteen","big-two","spades","hearts","rummy-500","connect-4","checkers","reversi","chess","backgammon","table-tennis","snakes-and-ladders"]);
-  categories.solo = categories.solo.filter(id => id==="speed" || !categories.cpu.includes(id));
+  categories.cpu.push("rotating-marbles","stained-glass","mosaic-workshop","four-seasons","tabletop-mini-golf");
+  categories.solo = categories.solo.filter(id => !["hidden-armies","secret-mansion","tile-scramble"].includes(id) && ( id==="speed" || !categories.cpu.includes(id)));
   // People at the game, not computer seats. The online table seats four.
   function people(slug) {
+    if (categories.party.includes(slug)) return [slug==="mystery-faces"?"2":slug==="moonlight-village"?"5–12":slug==="secret-signals"?"4–12":["scribble-relay","snack-impostor","undercover-tourist","bluff-dictionary","survey-showdown"].includes(slug)?"3–12":"2–12", "Private party game"];
+    if (["colour-code","word-chain","hot-or-cold-words","globe-detective","tabletop-mini-golf","bingo"].includes(slug)) return ["1–12", "Solo or private table"];
+    if (["hidden-armies","secret-mansion"].includes(slug)) return ["2", "Two players"];
+    if (["tile-scramble"].includes(slug)) return ["2–4", "Private table"];
+    if (["rotating-marbles","chess","checkers","connect-4","backgammon","battleships","dots-and-boxes","reversi","mancala","chinese-checkers","walls","gin-rummy","durak","cribbage"].includes(slug)) return ["1–2", "Solo or two players"];
     if (categories.online.includes(slug)) return ["1–4", "1 to 4 players, online with friends"];
     if (categories.local.includes(slug)) return ["1–2", "1 player, or 2 on one device"];
     return ["1", categories.cpu.includes(slug) ? "1 player against the computer" : "1 player"];
@@ -145,7 +158,7 @@
     '</div>' +
     '<div id="hub-options">' +
     '<div class="arcade-categories hub-genres" role="group" aria-label="Game categories">' +
-      ['cards', 'puzzles', 'word', 'board', 'strategy', 'arcade', 'together', 'soccer', 'daily', 'brain'].map(categoryButton).join('') +
+      ['cards', 'puzzles', 'word', 'board', 'strategy', 'arcade', 'party', 'together', 'soccer', 'daily', 'brain'].map(categoryButton).join('') +
     '</div>' +
     '<div class="arcade-categories arcade-seats" role="group" aria-label="Players"><strong>Players</strong>' +
       '<button type="button" data-seats="solo" aria-pressed="false">Solo</button>' +
@@ -275,6 +288,7 @@
       var matchesText = library ? library.matches(record.text,query) : record.text.includes(query);
       var daily = activeCategory === "daily" && matchesCategory;
       let target = record.href;
+      if ((seats === "online" || activeCategory === "together" || seats === "local") && record.slug !== "thirteen" && categories.online.includes(record.slug) && !daily) target = "./together/?game=" + record.slug;
       if (daily) {
         const parts = target.split("#");
         target = parts[0] + (parts[0].includes("?") ? "&" : "?") + "daily=" + new Date().toISOString().slice(0, 10) +
@@ -304,7 +318,7 @@
     });
     count.textContent = visible + (visible === 1 ? " game" : " games") + " shown" +
       (seats === "local" ? " · 2 people sharing one screen" :
-       seats === "online" ? " · 2–4 people by invitation" :
+       seats === "online" ? " · private rooms by invitation" :
        seats === "solo" ? " · 1 person, no computer opponent" : "");
     empty.hidden = visible !== 0;
     panel.querySelector(".hub-pick").hidden = visible === 0;

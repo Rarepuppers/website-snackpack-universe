@@ -145,7 +145,7 @@
         <h1>Today's puzzles.<br>Same boards for everyone.</h1>
         <p class="lead">One set a day, drawn from the same seed for every player — so a time or a streak actually means something. Free, no ads, no sign-in, nothing to install.</p>
         <div class="dl-hero-stats">
-          <span class="dl-stat">Done today <b id="dl-done">0/<span data-game-count="daily">57</span></b></span>
+          <span class="dl-stat">Done today <b id="dl-done">0/<span data-game-count="daily">61</span></b></span>
           <span class="dl-stat">Streak <b id="dl-streak">0</b></span>
           <span class="dl-stat">Best streak <b id="dl-best">0</b></span>
         </div>
@@ -163,13 +163,33 @@
             <!-- Number kept mid-sentence on purpose: build-game-counts.mjs
                  renders word-format markers lowercase, so a sentence-initial
                  one would read "twelve boards". -->
-            <h2>One day, <span data-game-count="daily" data-game-count-format="word">57</span> boards.</h2>
+            <h2>One day, <span data-game-count="daily" data-game-count-format="word">61</span> boards.</h2>
           </div>
           <span class="daily-challenge-date" id="dl-seed">Seed loading</span>
         </div>
 
         <p class="section-copy">Bonus challenge for keyboard or gamepad · <a class="text-link" href="../last-bastion/?flow=character-select&amp;mode=daily">Play today’s Last Bastion Daily Drop</a>. Tracked separately from your puzzle streak.</p>
         <div class="dl-grid" id="dl-grid">
+          <a class="dl-card" data-game="colour-code" data-replayable href="../together/colour-code/">
+            <img src="../tiles/colour-code.webp" alt="" width="52" height="52" loading="lazy">
+            <div><h3>Colour Code</h3><p>Crack a hidden sequence of coloured pegs.</p></div>
+            <span class="dl-tick" hidden>Done</span>
+          </a>
+          <a class="dl-card" data-game="word-chain" data-replayable href="../together/word-chain/">
+            <img src="../tiles/word-chain.webp" alt="" width="52" height="52" loading="lazy">
+            <div><h3>Word Chain</h3><p>Link words to complete familiar phrases.</p></div>
+            <span class="dl-tick" hidden>Done</span>
+          </a>
+          <a class="dl-card" data-game="hot-or-cold-words" data-replayable href="../together/hot-or-cold-words/">
+            <img src="../tiles/hot-or-cold-words.webp" alt="" width="52" height="52" loading="lazy">
+            <div><h3>Hot or Cold Words</h3><p>Follow meaning clues to a secret word.</p></div>
+            <span class="dl-tick" hidden>Done</span>
+          </a>
+          <a class="dl-card" data-game="globe-detective" data-replayable href="../together/globe-detective/">
+            <img src="../tiles/globe-detective.webp" alt="" width="52" height="52" loading="lazy">
+            <div><h3>Globe Detective</h3><p>Locate a city from a trail of clues.</p></div>
+            <span class="dl-tick" hidden>Done</span>
+          </a>
           <a class="dl-card" data-game="word-grid" data-replayable href="../word-grid/">
             <img src="../tiles/word-grid.webp" alt="" width="52" height="52" loading="lazy">
             <div><h3>Word Grid</h3><p>Trace eight words through neighbouring letters.</p></div>
@@ -473,7 +493,7 @@
       <h2>Why a daily puzzle at all?</h2>
       <p>Because a score only means something if the board is the same. Every puzzle here is generated from the date, so the Sudoku you solve is the Sudoku everyone else solved today — and the FreeCell deal is drawn from a pool a solver has already proven winnable, which most daily card games can't promise.</p>
       <p>Your calendar, streaks and personal bests are saved in this browser. You can play without an account. Come back tomorrow and the set refreshes.</p>
-      <p><a href="../">Browse all <span data-game-count="arcade">207</span> free games</a> if you'd rather just play something.</p>
+      <p><a href="../">Browse all <span data-game-count="arcade">234</span> free games</a> if you'd rather just play something.</p>
     </div>
   </section>
 </main>
@@ -489,7 +509,7 @@
   var seed = D.today();
 
   var LABELS = {
-    "word-grid": "Word Grid", "math-cages": "Math Cages", "target-numbers": "Target Numbers", "memory-lights": "Memory Lights", "dice-lanes": "Dice Lanes", "tile-rummy": "Tile Rummy", "word-tiles": "Word Tiles", "walls": "Walls", "carrom": "Carrom", "fives-and-threes": "Fives and Threes", "word-ladder": "Word Ladder", "cryptogram": "Cryptogram", "star-battle": "Star Battle", "tents": "Tents & Trees", "hashi": "Bridges", "akari": "Akari", "binairo": "Binairo", "shikaku": "Shikaku", "skyline": "Skyline", "magic-square": "Magic Square", "fifteen-puzzle": "15 Puzzle", "peg-solitaire": "Peg Solitaire",
+    "colour-code": "Colour Code", "word-chain": "Word Chain", "hot-or-cold-words": "Hot or Cold Words", "globe-detective": "Globe Detective", "word-grid": "Word Grid", "math-cages": "Math Cages", "target-numbers": "Target Numbers", "memory-lights": "Memory Lights", "dice-lanes": "Dice Lanes", "tile-rummy": "Tile Rummy", "word-tiles": "Word Tiles", "walls": "Walls", "carrom": "Carrom", "fives-and-threes": "Fives and Threes", "word-ladder": "Word Ladder", "cryptogram": "Cryptogram", "star-battle": "Star Battle", "tents": "Tents & Trees", "hashi": "Bridges", "akari": "Akari", "binairo": "Binairo", "shikaku": "Shikaku", "skyline": "Skyline", "magic-square": "Magic Square", "fifteen-puzzle": "15 Puzzle", "peg-solitaire": "Peg Solitaire",
     "train-tracks": "Train Tracks", "word-groups": "Word Groups", "domino-pairs": "Domino Pairs", "honeycomb": "Honeycomb Words", "word-squares": "Word Squares",
     snackwords: "SnackWords", sudoku: "Sudoku", "killer-sudoku": "Killer Sudoku", "word-search": "Word Search", freecell: "FreeCell",
     solitaire: "Klondike Solitaire", mahjong: "Mahjong", "golf-solitaire": "Golf Solitaire", "memory-match": "Memory Match",
