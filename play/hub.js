@@ -306,7 +306,8 @@
       if (daily) {
         const parts = target.split("#");
         target = parts[0] + (parts[0].includes("?") ? "&" : "?") + "daily=" + new Date().toISOString().slice(0, 10) +
-          (record.slug === "thirteen" ? "&featured=1" : "") + (parts[1] ? "#" + parts[1] : "");
+          (record.slug === "thirteen" ? "&featured=1" : "") +
+          (parts[1] ? "&board=" + encodeURIComponent(record.slug) + "#" + parts[1] : "");
       }
       if(discovery?.mode()==='4')target='./profile/?anytime='+record.slug
       if(discovery?.mode()==='3'&&categories.online.includes(record.slug)&&record.slug!=='thirteen')target='./together/?game='+record.slug

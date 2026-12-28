@@ -135,12 +135,23 @@ for (const [scenario, kicks, result] of [
 
 test("Daily filter opens the same challenges as the daily hub and All restores regular play", { tag: "@game-solitaire" }, async ({page})=>{
   await page.goto("/play/daily/");
-  const daily=await page.locator(".dl-card").evaluateAll(links=>links.map(a=>a.href).sort());
+  const daily=await page.locator(".dl-card").evaluateAll(links=>links.map(a=>{
+    const url = new URL(a.href);
+    // Brain Games launched from the arcade must return to that hub.
+    if (url.pathname.startsWith('/play/brain-games/')) url.searchParams.set('browse','hub=1');
+    url.searchParams.sort();
+    return url.href;
+  }).sort());
   await page.goto("/play/");
   if (await page.isVisible('.hub-filter-toggle')) await page.click('.hub-filter-toggle');
   await page.locator('[data-category="daily"]').click();
   const shown=page.locator(".game-tile-wrap:not([hidden]) a.game-tile");
-  expect(await shown.evaluateAll(links=>links.map(a=>a.href).sort())).toEqual(daily);
+  const actual=await shown.evaluateAll(links=>links.map(a=>{
+    const url = new URL(a.href);
+    url.searchParams.sort();
+    return url.href;
+  }).sort());
+  expect(actual).toEqual(daily);
   await page.locator('[data-category="all"]').click();
   await expect(page.locator('.game-tile[data-slug="solitaire"]')).toHaveAttribute("href","./solitaire/");
 });

@@ -4,6 +4,7 @@
 .shop-intro em,.shop-more,.shop-links a,.shop-terms { color:#126756; }
 [data-theme=dark] :is(.shop-intro em,.shop-more,.shop-links a,.shop-terms) { color:#8ce0ca; }
 .shop-intro p { max-width:64ch; font-size:1.1rem; margin:14px 0; }
+.shop-shortcuts { display:flex; flex-wrap:wrap; gap:6px 18px; }
 .shop-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:22px 0; }
 .shop-filters label { display:grid; gap:5px; font-size:.88rem; font-weight:bold; flex:1 1 140px; min-width:0; }
 .shop-filters :is(select,input,button) { min-width:0; width:100%; min-height:46px; padding:9px; background:var(--surface-strong); border:1px solid var(--line-strong); border-radius:12px; font:normal 1rem var(--sans); color:var(--ink); }
@@ -45,6 +46,11 @@
   .shop-filters label { flex-basis:40%; }
   .shop-filters label:last-of-type { flex-basis:55%; }
   .shop-intro p { font-size:1rem; }
+  .shop .shop-intro p { margin:8px 0; }
+  .shop-shortcuts { font-size:.94rem; }
+  .shop .shop-filters { margin:10px 0; }
+  .shop-card .shop-detail p { margin-bottom:5px; }
+  .shop-card > .shop-terms { margin-block:4px; }
   .shop-detail h2 { margin-top:12px; }
 }
 @media(max-width:370px) {

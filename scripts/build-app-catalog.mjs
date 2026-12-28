@@ -107,8 +107,10 @@ const directory = `<div class="shell shop">
   <div class="shop-intro">
     <h1>Great games. Curious minds. <em>Zero ads.</em></h1>
     <p>Start free in all ${apps.length} apps. Unlock extras with one optional purchase per app. No subscriptions.</p>
-    <p><a class="text-link" href="/apps/snackpack-brain-games-vol-3/?via=directory#samples">Try three Brain Games Vol 3 puzzles · Chess, Killer Sudoku and Backgammon →</a></p>
-    <a class="text-link" href="/guides/#picks">Compare apps by activity · Staff picks →</a>
+    <div class="shop-shortcuts">
+      <a class="text-link" href="/apps/snackpack-brain-games-vol-3/?via=directory#samples">Try 3 Brain Games puzzles →</a>
+      <a class="text-link" href="/guides/#picks">Staff picks →</a>
+    </div>
   </div>
   <form class="shop-filters" hidden>
     <label>Device<select name="platform"><option value="">All devices</option><option value="play">Android</option><option value="apple">iPhone &amp; iPad</option></select></label>
