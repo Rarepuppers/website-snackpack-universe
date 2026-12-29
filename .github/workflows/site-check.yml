@@ -439,7 +439,9 @@ jobs:
             /*
             !/play/last-bastion/art/
             !/play/last-bastion/playtest-evidence/
-            !/read/
+            !/read/**
+            /read/offline-manifest.json
+            /read/printables/editor/vendor/pdf-lib-1.17.1.min.js
             !/play/last-bastion/game-assets/
       - name: Set up Node
         uses: actions/setup-node@v4

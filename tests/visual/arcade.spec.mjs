@@ -26,13 +26,15 @@ for (const surface of surfaces) for (const theme of themes) for (const [viewport
     await page.goto(surface.path, { waitUntil: "load" });
     await waitForPaint(page);
     await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}.topbar{position:static!important}" });
-    // Chromium only paints fixed backgrounds inside the viewport during a
-    // tall element capture. Scroll the wash for hub captures so offscreen
-    // cards retain their actual themed background instead of screenshot white.
+    // Snapshot the controls and first screen of tiles. unified.cjs checks
+    // every destination and decodes the entire catalogue once per hub run.
     if (surface.slug === "hub") {
-      await page.addStyleTag({ content: "body{background-attachment:scroll!important}" });
-      await page.locator("#games .game-grid img").evaluateAll(images =>
-        Promise.all(images.map(img => { img.loading = "eager"; return img.decode(); })));
+      await page.locator("#games").evaluate(el => el.scrollIntoView({block: "start", behavior: "instant"}));
+      await page.locator("#games img").evaluateAll(images =>
+        Promise.all(images.filter(img => img.getBoundingClientRect().top < innerHeight)
+          .map(img => img.decode())));
+      await expect(page).toHaveScreenshot(`hub-${theme}-${viewportName}.png`);
+      return;
     }
     await expect(page.locator(surface.target).first()).toBeVisible();
     await expect(page.locator(surface.target).first()).toHaveScreenshot(`${surface.slug}-${theme}-${viewportName}.png`, {
