@@ -79,26 +79,6 @@ for(const id of ['word-squares','domino-pairs'])test('alternate board '+id,{tag:
  }
  await expect(page.locator('#result')).toBeVisible()
 })
-test('calendar, weekly progress, resume and replay',async({page})=>{
- await page.goto('/play/math-cages/')
- await page.click('#hint')
- await page.goto('/play/daily/')
- await expect(page.locator('#journal a[href*="math-cages"]').first()).toBeVisible()
- await expect(page.locator('.quest progress')).toBeVisible()
- await page.getByLabel('Previous month').click()
- await page.locator('.dates button').first().click()
- const date=await page.locator('.archive h2').innerText()
- const expected=await page.locator('.dl-card[data-replayable]').evaluateAll((cards,date)=>cards.map(card=>{
-  const url=new URL(card.href)
-  url.searchParams.set('daily',date)
-  return url.href
- }),date)
- const picks=page.locator('.archive .pick')
- expect(await picks.evaluateAll(links=>links.map(link=>link.href))).toEqual(expected)
- await page.locator('.archive .pick[href*="/math-cages/"]').click()
- await expect(page.locator('#score')).not.toBeEmpty()
-})
-
 test('shared expert board and alternate train sizes',{tag:['@game-word-grid','@game-train-tracks']},async({page,context})=>{
  await context.grantPermissions(['clipboard-read','clipboard-write'])
  await page.goto('/play/word-grid/')

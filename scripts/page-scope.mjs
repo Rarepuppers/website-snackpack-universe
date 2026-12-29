@@ -64,7 +64,8 @@ export function pageChecks(path) {
   if (/^(read\/collections\/|data\/read-collections\.json)/.test(path))
     return matching(source => source.includes('collections'));
   if (path === 'read/index.html') return matching(source => /['"`]\/read\/[?#'"`]/.test(source));
-  if (/^read\/events\/(new-year|thanksgiving)\//.test(path)) return ['reads-events', 'reads-monthly-printables'];
+  if (path.startsWith('read/events/new-year/')) return ['reads-events', 'reads-monthly-printables', 'reads-new-year-shorts'];
+  if (/^read\/events\/thanksgiving\//.test(path)) return ['reads-events', 'reads-monthly-printables'];
   const story = path.match(/^read\/([a-z0-9-]+)\/(?:index\.html|pages\/.*|print-models\/.*|[^/]+\.pdf|social-card\.jpg)$/);
   if (story && !/^(events|activities|assets)$/.test(story[1])) {
     // Several readers choose books from a manifest at run time.
@@ -75,9 +76,10 @@ export function pageChecks(path) {
     return matching((source, name) => name !== 'arcade' && (/['"`]\/play\/(?:[?#]|['"`](?!\s*\+))/.test(source) ||
       source.includes('play/index.html')));
   if (/^play\/(?:tiles|social)\//.test(path)) return ['discovery', 'arcade-webp'];
-  if (path.startsWith('play/daily/')) return ['arcade-daily', 'arcade-repeat-play', 'klondike-controls'];
+  if (path.startsWith('play/daily/')) return ['arcade-daily', 'arcade-repeat-play', 'klondike-controls', 'daily-five'];
   if (path.startsWith('play/stats/')) return ['arcade-copy'];
   if (path.startsWith('play/card-friends/')) return ['card-friends', 'card-win', 'arcade-thirteen'];
+  if (/^snackverse\/(?:index\.html|guide\.(?:js|css))$/.test(path) || path === 'data/snackverse.json') return ['snackverse'];
   if (/^(?:snackverse|daily-pawtrait|rarepuppers|make-a-certificate|sponsor-store|terms|winter|world-cup|assets\/qrcodes)\//.test(path) ||
-      /^(?:404\.html|data\/(?:snackverse|rarepuppers|world-cup-2026)\.json)$/.test(path)) return [];
+      /^(?:404\.html|data\/(?:rarepuppers|world-cup-2026)\.json)$/.test(path)) return [];
 }

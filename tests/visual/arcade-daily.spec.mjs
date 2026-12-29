@@ -57,3 +57,23 @@ test("daily hub: every card reaches a working daily puzzle", { tag: gameTags([..
   }
   expect(bad).toEqual([]);
 });
+
+test('calendar, weekly progress, resume and replay',{tag:'@game-math-cages'},async({page})=>{
+ await page.goto('/play/math-cages/')
+ await page.click('#hint')
+ await page.goto('/play/daily/')
+ await expect(page.locator('#journal a[href*="math-cages"]').first()).toBeVisible()
+ await expect(page.locator('.quest progress')).toBeVisible()
+ await page.getByLabel('Previous month').click()
+ await page.locator('.dates button').first().click()
+ const date=await page.locator('.archive h2').innerText()
+ const expected=await page.locator('.dl-card[data-replayable]').evaluateAll((cards,date)=>cards.map(card=>{
+  const url=new URL(card.href)
+  url.searchParams.set('daily',date)
+  return url.href
+ }),date)
+ const picks=page.locator('.archive .pick')
+ expect(await picks.evaluateAll(links=>links.map(link=>link.href))).toEqual(expected)
+ await page.locator('.archive .pick[href*="/math-cages/"]').click()
+ await expect(page.locator('#score')).not.toBeEmpty()
+})

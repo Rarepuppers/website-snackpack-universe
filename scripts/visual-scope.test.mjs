@@ -4,7 +4,7 @@ import { integrityChecks, metadataOnly, scope, selection } from './visual-scope.
 const launch = ['apps/index.html', 'apps/lilyhook-bay/index.html', 'assets/qrcodes/lilyhook-bay-apple.svg',
   'data/app-catalog.json', 'guides/short-break-games/index.html', 'index.html', 'llms.txt', 'sitemap.xml'];
 const standalone = ['support/scribble-parade/index.html', 'privacy/hamelot/index.html',
-  'privacy/hamelot/data-deletion/index.html', 'snackverse/index.html', 'data/snackverse.json'];
+  'privacy/hamelot/data-deletion/index.html'];
 assert.equal(scope([]), 'none');
 assert.equal(scope(standalone), 'none');
 assert.equal(scope([...standalone, 'theme.js']), 'all');
@@ -51,7 +51,11 @@ checkPages(['read/index.html', ...launch], ['reads', 'homepage-events']);
 checkPages(['guides/thirteen-tien-len-rules/index.html'], ['site-events', 'guide-stores', 'reads-pdf-events'], ['homepage-events']);
 checkPages(['discovery.css'], ['homepage-reflow', 'reads', 'arcade-tile-spacing']);
 checkPages(['play/index.html'], ['arcade', 'discovery', 'arcade-tile-spacing'], ['reads-advent', 'arcade-minesweeper-art']);
-checkPages(['play/daily/index.html'], ['arcade-daily'], ['reads']);
+checkPages(['play/daily/index.html'], ['arcade-daily', 'daily-five'], ['club', 'reads']);
+checkPages(['read/events/new-year/index.html'], ['reads-new-year-shorts'], ['arcade']);
+for (const input of ['snackverse/index.html', 'snackverse/guide.js', 'snackverse/guide.css', 'data/snackverse.json']) {
+  checkPages([input], ['snackverse'], ['arcade', 'reads']);
+}
 checkPages(['tests/visual/reads.spec.mjs', 'play/thirteen/index.html'], ['reads', 'arcade-thirteen']);
 assert.equal(scope(['play/shared-assets/game-ui/sokoban/png/player.webp']), 'game-sokoban');
 assert.equal(scope(['tests/visual/__screenshots__/hub-dark-mobile.png']), 'shot-hub');

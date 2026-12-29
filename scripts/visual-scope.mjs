@@ -127,7 +127,7 @@ export function scope(files, base, head) {
     if (!path || /^(privacy\/last-bastion\/|play\/(last-bastion|labs)\/|tests\/visual\/last-bastion-)/.test(path)) continue;
     // No general browser journey visits these standalone pages. The privacy
     // hub has a real opt-out journey, and arcade privacy accompanies analytics.
-    if (/^(?:support\/.+\.html|snackverse\/index\.html|data\/snackverse\.json|privacy\/(?!arcade\/)[a-z0-9-]+\/(?:data-deletion\/)?index\.html)$/.test(path)) continue;
+    if (/^(?:support\/.+\.html|privacy\/(?!arcade\/)[a-z0-9-]+\/(?:data-deletion\/)?index\.html)$/.test(path)) continue;
     if (path === 'discovery.css') {
       for (const home of ['index.html', 'play/index.html', 'read/index.html']) {
         for (const name of pageChecks(home)) selected.add('spec-' + name);
