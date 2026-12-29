@@ -235,7 +235,8 @@
         "snack-haul",
         "good-luck-parking",
         "oven-to-order",
-        "website-play"
+        "website-play",
+        "the-lost-property-office"
       ],
       "bio": "Duncan drove the first Snack Haul truck. On his first run he set off for Mabel Crumb’s bakery with forty eggs and arrived with one. Mabel baked a very small cake and they shared it. After twenty-two years on the road he gave his keys to Corgi-on-the-Cob and took over the depot. The empty egg box is still on his shelf. “Bring the snacks back in one piece and I’ll keep the kettle on.”",
       "kind": "human",
@@ -1173,6 +1174,105 @@
         "yeti-set-snow"
       ],
       "bio": "Keira races in flame orange. Give her room when she draws alongside or she’ll try to shoulder you off your line.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-neville",
+      "name": "Neville",
+      "role": "Pier musician",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Neville keeps a spare square nut in the band of his tweed cap. He learnt his first tune from the ferry whistle and still waits for its last note before the band comes in. On wet days he plays for tea at the bus bay.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-iona",
+      "name": "Iona",
+      "role": "Sign painter",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Two pencils in her curls, Iona paints the times on the board at Pier Bakery. Her father taught her to letter a name without lifting the brush. She practises on the paper bags that hold the end slices.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-faris",
+      "name": "Faris",
+      "role": "Market runner",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Look for the rust-red scarf between the market stalls. Faris can carry three trays of pears down the quay without bruising one. He dreams of a stall of his own and rehearses his sales pitch on the last train.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-ruth",
+      "name": "Ruth",
+      "role": "Evening art student",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Ruth wears a blue hat trimmed with flowers to every family occasion. She and her sister Gwen once shared a darkroom in the pantry. These days Ruth takes her sketchbook to the station to draw reflections in the tea urn.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-gwen",
+      "name": "Gwen",
+      "role": "Pier stage manager",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Gwen keeps a spare pair of round spectacles in the piano stool. As children she and Ruth turned their pantry into a darkroom and developed pictures beside the jam jars. Now she stages a matinee at the pier every Saturday.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-clive",
+      "name": "Clive",
+      "role": "Cinema usher",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "In his burgundy cap, Clive rides the early train to put up the new bill at the harbour cinema. He saves two seats by the aisle for the pair who sold him his first ticket and shared their bag of toffees.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-ailsa",
+      "name": "Ailsa",
+      "role": "School gardener",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Ailsa knots a green scarf over her braid before the first school bell. She brings the children’s bean seedlings to the sheltered platform on cold mornings. The station drawing class began with a sketch of their first shoot.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-mavis",
+      "name": "Mavis",
+      "role": "Lost property supervisor",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Mavis has worn the same winged cap through eleven years at the counter. She keeps a tin of ginger biscuits for people waiting on the last ferry. She can tell which clerk filed a parcel by the way they tie the string.",
+      "kind": "human"
+    },
+    {
+      "id": "harbour-ewan",
+      "name": "Ewan",
+      "role": "Drawing teacher and repairer",
+      "place": "honey-harbour",
+      "appearances": [
+        "the-lost-property-office"
+      ],
+      "bio": "Ewan forgets the goggles on his forehead when he goes upstairs to teach. His first evening class drew the station lift from memory. He still trades repairs for a seat at the window and a cheese sandwich.",
       "kind": "human"
     }
   ],
@@ -2746,7 +2846,24 @@
         "Ironkeel Yard",
         "Beacon Coast",
         "Harbour refuge",
-        "Old Harbour"
+        "Old Harbour",
+        "Honey Harbour Station",
+        "Lost Property Office",
+        "Ferry bench",
+        "Station photo booth",
+        "Umbrella drying rack",
+        "Bus bay",
+        "Dispatch hatch",
+        "Pier bandstand",
+        "Station exhibition",
+        "Sorting room lift",
+        "Index room",
+        "High shelf",
+        "Pier Bakery",
+        "Pier stage door",
+        "Harbour cinema",
+        "Upstairs drawing room",
+        "Station archive"
       ],
       "appearances": [
         "scribble-parade",
@@ -2761,7 +2878,8 @@
         "peg-pop-pinball",
         "brasshawk",
         "four-seats-left",
-        "useful-rubble"
+        "useful-rubble",
+        "the-lost-property-office"
       ],
       "world": "delivery-towns"
     },
@@ -3775,7 +3893,8 @@
     "useful-rubble",
     "yeti-set-snow",
     "website-play",
-    "sprout-graft"
+    "sprout-graft",
+    "the-lost-property-office"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -3813,7 +3932,8 @@
     "website-play": "Game Night",
     "useful-rubble": "Useful Rubble",
     "yeti-set-snow": "Yeti Set Snow",
-    "sprout-graft": "Sprout & Graft"
+    "sprout-graft": "Sprout & Graft",
+    "the-lost-property-office": "The Lost Property Office"
   },
   "parkingTour": [
     {
@@ -4084,6 +4204,41 @@
         "Last Lift",
         "Race to the Lift",
         "Frosty Pass"
+      ]
+    },
+    "the-lost-property-office": {
+      "title": "A shift at Honey Harbour Station",
+      "text": "The lighthouse is just visible over the ledgers at Mavis’s counter. People come straight from the ferry with a story about what they left behind. Test a repair, fit the edge of a wedding print or retrace the sorting lift’s last journey. Duncan Rusk drops in from the depot with a card full of measurements. A case on the high shelf has waited thirty years for its turn. This game is in private testing.",
+      "topics": [
+        "Honey Harbour Station",
+        "Lost Property Office",
+        "Ferry bench",
+        "Station photo booth",
+        "Umbrella drying rack",
+        "Bus bay",
+        "Dispatch hatch",
+        "Pier bandstand",
+        "Station exhibition",
+        "Sorting room lift",
+        "Index room",
+        "High shelf",
+        "Pier Bakery",
+        "Pier stage door",
+        "Harbour cinema",
+        "Upstairs drawing room",
+        "Station archive"
+      ],
+      "cases": [
+        "The lighthouse suitcase",
+        "Leave room on the left",
+        "The last dry umbrella",
+        "Two bags for the same bus",
+        "The parcel that waited",
+        "The key that opened a tune",
+        "A tide on the wall",
+        "A bell between floors",
+        "The book with two middles",
+        "The one nobody lost"
       ]
     }
   }
