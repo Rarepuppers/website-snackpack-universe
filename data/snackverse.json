@@ -4573,7 +4573,7 @@
           "request": "Where the path ends. That’s all it says under the keeper’s name.",
           "tale": "The trail climbs out of the Mouldwood to a lamp on the ridge. Keep a spare pocket dry for the last letter before the storm.",
           "guest": "corin",
-          "advice": "Watch the kite fold its wings. Hit on odd beats to stop a dive. Guard the fourth beat.",
+          "advice": "Watch the kite fold its wings. Only weapon damage on odd beats stops a dive. Guard every fourth beat.",
           "elite": "ridge-harrier",
           "boss": "storm-kite"
         },
