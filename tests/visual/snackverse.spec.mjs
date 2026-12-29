@@ -70,6 +70,8 @@ test("Codex destinations exist and every game has a way back", async ({ page }) 
 // Check both ways into the guide, including searches by job or landmark.
 test("Hamelot roads, neighbours and camp travellers", async ({ page }) => {
   await page.setViewportSize({width: 320, height: 568});
+  // Check each destination without racing the previous long, animated scroll.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/snackverse/#hamelot-guide");
   const guide = page.locator("#backpack-guide");
   await page.locator('#hamelot-guide a[href="#backpack-guide"]').click();
@@ -102,9 +104,11 @@ test("Hamelot roads, neighbours and camp travellers", async ({ page }) => {
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     for (const id of [neighbour, guest]) {
       await card.locator('.road-scene a[href="#' + id + '"]').click();
+      await expect(page).toHaveURL(new RegExp("#" + id + "$"));
       const profile = page.locator("#" + id);
       await expect(profile).toBeInViewport();
       await profile.getByRole("link", { name: "Backpack Side Quests" }).click();
+      await expect(page).toHaveURL(/#backpack-guide$/);
       await expect(guide).toBeInViewport();
     }
     await search.fill(role);
