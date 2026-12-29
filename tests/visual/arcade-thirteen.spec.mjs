@@ -45,7 +45,7 @@ test("a game on Easy plays to a result, lands in Easy's record, and the level is
 test("solo players can select cards by keyboard and preview a legal opening", async ({ page }) => {
   // An unshuffled deck deals the 3 of spades to the human player.
   await page.addInitScript(() => { Math.random = () => 0.999; window.SP_EVENTS_DEBUG = []; });
-  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setViewportSize({ width: 320, height: 650 });
   await page.goto("/guides/thirteen-tien-len-rules/");
   await page.getByRole("link", {name: "Practice solo", exact:true}).first().click();
   await expect(page.locator("#t-hand")).toBeInViewport();
@@ -53,6 +53,7 @@ test("solo players can select cards by keyboard and preview a legal opening", as
   const opener = page.getByRole("button", { name: "3 of spades", exact: true });
   const suggest = page.getByRole("button", { name: "Hint" });
   await expect(opener).toHaveAttribute("aria-pressed", "false");
+  await expect(suggest).toBeInViewport({ratio:1});
   await opener.focus();
   await page.keyboard.press("Enter");
   await expect(opener).toBeFocused();
