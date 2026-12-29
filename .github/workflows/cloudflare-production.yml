@@ -8,6 +8,7 @@ on:
     paths:
       - '**'
       - '!.github/**'
+      - '.github/workflows/cloudflare-production.yml'
       - '!tests/**'
       - '!workers/**'
       - '!tools/**'
@@ -26,6 +27,9 @@ permissions:
   contents: read
 jobs:
   publish:
+    # Rollback: set repository variable CLOUDFLARE_DIRECT=false, wait for any
+    # upload to finish, then re-enable production Git builds in Pages.
+    # The secret belongs in the main-only cloudflare-production environment.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CLOUDFLARE_DIRECT == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
