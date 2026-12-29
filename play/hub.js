@@ -16,7 +16,7 @@
     word: ["word-grid", "word-tiles", "word-groups", "honeycomb", "word-squares", "snackwords", "crossword", "word-search", "typing"],
     board: ["tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "mahjong", "checkers", "chess", "connect-4", "reversi", "snakes-and-ladders", "five-dice", "backgammon"],
     arcade: ["peg-pop-pinball", "lilyhook-bay", "pinball", "table-tennis", "asteroid-destroyer", "brick-breaker", "flappy-snacky", "snacky-worm"],
-    soccer: ["flag-frenzy", "soccer-trivia-sprint", "keepy-uppy", "target-shooting-arena", "free-kick-curl", "crossbar-challenge", "goalkeeper-hero", "penalty-shootout", "dribble-rush", "header-hero"],
+    soccer: ["kickabout", "flag-frenzy", "soccer-trivia-sprint", "keepy-uppy", "target-shooting-arena", "free-kick-curl", "crossbar-challenge", "goalkeeper-hero", "penalty-shootout", "dribble-rush", "header-hero"],
     together: ["connect-4", "checkers", "reversi", "table-tennis", "backgammon", "snakes-and-ladders", "five-dice", "thirteen"],
     daily: ["word-grid", "math-cages", "target-numbers", "memory-lights", "dice-lanes", "tile-rummy", "word-tiles", "walls", "carrom", "fives-and-threes", "word-ladder", "cryptogram", "star-battle", "tents", "hashi", "akari", "binairo", "shikaku", "skyline", "magic-square", "fifteen-puzzle", "peg-solitaire", "train-tracks", "word-groups", "domino-pairs", "honeycomb", "word-squares", "pinball", "snackwords", "sudoku", "killer-sudoku", "sokoban", "chess-puzzles", "typing", "math-facts", "word-search", "freecell", "mahjong", "pyramid", "tripeaks", "solitaire", "golf-solitaire", "memory-match", "thirteen", "five-dice", "hearts", "spades", "rummy-500", "big-two", "backgammon", "minesweeper", "water-sort", "block-puzzle", "flag-frenzy", "crossword", "kakuro", "picross"]
   };
@@ -106,7 +106,13 @@
   categories.party.push('great-oak-timeline')
   categories.cpu.push('oware')
   categories.solo.push('oware','great-oak-timeline')
+  const footballOnline=['kickabout','penalty-shootout','free-kick-curl','target-shooting-arena','keepy-uppy','dribble-rush','crossbar-challenge','soccer-trivia-sprint']
+  categories.local.push('kickabout','penalty-shootout','crossbar-challenge','target-shooting-arena')
+  categories.online.push(...footballOnline)
+  categories.together.push(...footballOnline)
+  categories.cpu.push('kickabout','penalty-shootout')
   function people(slug) {
+    if(footballOnline.includes(slug))return ["1–2",categories.local.includes(slug)?"Solo, local or online friendly":"Solo or online friendly"];
     const additions={"hand-and-foot":"4","oware":"1–2","great-oak-timeline":"1–8","snack-quiz-live": "1\u201312", "spin-and-solve": "1\u201312", "forbidden-words": "2\u201312", "who-said-that": "3\u201312", "caption-chaos": "3\u201312", "secret-celebrity": "3\u201312", "double-trouble": "3\u201312", "trivia-treasure-trail": "1\u201312", "midnight-missions": "5\u201312", "would-you-rather": "2\u201312", "most-likely-to": "2\u201312", "two-truths-and-a-fib": "3\u201312", "snack-charades": "2\u201312", "quick-draw-duel": "2\u201312", "sound-detective": "1\u201312", "contract-bridge": "4", "five-hundred": "4", "shanghai-rummy": "2\u20134", "double-solitaire": "2", "spoons": "3\u20138", "guandan": "4", "pusoy": "2\u20134", "trash": "2\u20134", "yaniv": "2\u20134", "casino": "2\u20134", "four-hundred": "4", "left-right-centre-dice": "2\u201312", "snackpack-road-trip": "1\u20136", "kitchen-rush": "2\u20136", "pantry-heist": "2\u20136", "island-rescue": "1\u20136", "tabletop-tanks": "2\u20136", "marble-mayhem": "2\u20138", "ice-cream-empire": "2\u20136", "snackpack-escape-room": "1\u20138"};
     if(additions[slug])return [additions[slug],additions[slug]+" players"];
     if (categories.party.includes(slug)) return [slug==="mystery-faces"?"2":slug==="moonlight-village"?"5–12":slug==="secret-signals"?"4–12":["scribble-relay","snack-impostor","undercover-tourist","bluff-dictionary","survey-showdown"].includes(slug)?"3–12":"2–12", "Private party game"];
@@ -142,7 +148,7 @@
     badge.title = seated[1];
     badge.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 15c0-4 3-6 6-6s6 2 6 6z"/></svg><span aria-hidden="true">' + seated[0] + '</span><span class="sr-only">' + seated[1] + '</span>';
     tile.appendChild(badge);
-    records.push({ href: tile.getAttribute("href"), tile: tile, wrap: wrap, fav: fav, slug: slug, index: index, title: tile.querySelector("h3").textContent.trim(), text: [tile.querySelector("h3").textContent,slug,tile.querySelector("p")?.textContent,aliases[slug],extra && extra.aliases,extra && extra.category,extra && "Vol "+extra.volume].join(" ").toLowerCase(), cats: cats });
+    records.push({ href: tile.getAttribute("href"), tile: tile, wrap: wrap, fav: fav, slug: slug, index: index, title: tile.querySelector("h3").textContent.trim(), text: [tile.querySelector("h3").textContent,slug,tile.querySelector("p")?.textContent,categories.soccer.includes(slug) ? "soccer football" : "",aliases[slug],extra && extra.aliases,extra && extra.category,extra && "Vol "+extra.volume].join(" ").toLowerCase(), cats: cats });
     fav.addEventListener("click", function () {
       if (favs.indexOf(slug) >= 0) favs = favs.filter(function (item) { return item !== slug; });
       else favs.push(slug);

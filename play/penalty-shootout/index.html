@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Play Penalty Shootout Online Free | Soccer Penalty Kicks, No Ads — SnackPack</title>
-<meta name="description" content="Play Penalty Shootout free in your browser — take penalty kicks and dive to save in a best-of-five soccer shootout vs the computer. Three difficulties, no ads, no sign-in, no download. Perfect for the big football summer. From SnackPack Studios.">
+<meta name="description" content="Play Penalty Shootout free in your browser — take penalty kicks and dive to save in a best-of-five soccer shootout vs the computer. Three difficulties, no ads, no sign-in, no download. From SnackPack Studios.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/penalty-shootout/">
 <meta name="theme-color" content="#de6a38">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
@@ -182,6 +182,8 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
   <script defer src="/play/brain-offer.js"></script>
+<link rel="stylesheet" href="../football/football.css">
+<script src="../football/club.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -215,7 +217,7 @@
       <div class="page-hero-card" style="text-align:center;">
         <span class="eyebrow">Free · No download</span>
         <h1>Penalty Shootout</h1>
-        <p class="lead" style="max-width:580px;margin-left:auto;margin-right:auto;">Step up to the spot. Pick your corner, beat the keeper, then dive the right way to save theirs — a best-of-five shootout against the computer. Perfect for football's big summer. No ads, no sign-in.</p>
+        <p class="lead" style="max-width:580px;margin-left:auto;margin-right:auto;">Step up to the spot. Pick your corner, beat the keeper, then dive the right way to save theirs — a best-of-five shootout against the computer. No ads, no sign-in.</p>
       </div>
     </div>
   </section>
@@ -429,7 +431,7 @@
   function bumpRecord(won) {
     var r = loadRecord();
     if (won) r.won++; else r.lost++;
-    try { localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
+    try { if(!FC.practice) localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
     showRecord();
   }
   var you, cpu, round, phase, busy;
@@ -457,6 +459,8 @@
   var fxFlash = null;
 
   function reset() {
+    secret=null;precision=null;
+    FC.reset();
     if (beat) { clearTimeout(beat.id); beat = null; }
     if (flight) { cancelAnimationFrame(flight.raf); flight = null; }
     showRecord();
@@ -505,28 +509,46 @@
 
   function randDir(exclude) {
     var opts = DIRS.filter(function (d) { return d !== exclude; });
-    return opts[Math.floor(Math.random() * opts.length)];
+    return opts[Math.floor(FC.random() * opts.length)];
   }
   // Commit before the shooting controls open. Only completed kicks are visible.
   function aiKeeper() {
-    if (!shotHistory.length || Math.random() >= smart) return randDir();
+    if (!shotHistory.length || FC.random() >= smart) return randDir();
     var counts = { L: 0, C: 0, R: 0 };
     shotHistory.forEach(function (dir) { counts[dir]++; });
     var most = Math.max(counts.L, counts.C, counts.R);
     var choices = DIRS.filter(function (dir) { return counts[dir] === most; });
-    return choices[Math.floor(Math.random() * choices.length)];
+    return choices[Math.floor(FC.random() * choices.length)];
   }
   function aiShooter() {
     // Mostly random, sometimes avoid repeating the previous shot.
-    var d = DIRS[Math.floor(Math.random() * 3)];
-    if (d === lastCpuShot && Math.random() < 0.5) d = randDir(lastCpuShot);
+    var d = DIRS[Math.floor(FC.random() * 3)];
+    if (d === lastCpuShot && FC.random() < 0.5) d = randDir(lastCpuShot);
     lastCpuShot = d;
     return d;
   }
 
   // ── Flow ─────────────────────────────────────────
+  var precision=null, secret=null;
+  FC.swipe(canvas,function(g){
+    if(phase==="save") onChoose(Math.abs(g.dx)<.12?"C":g.dx<0?"L":"R");
+  });
   function onChoose(dir) {
     if (busy || DIRS.indexOf(dir) === -1) return;
+    if(FC.room){
+      if(!FC.send)return;
+      FC.send({pick:dir}); setPad(false); statusEl.textContent="Locked in. Waiting for the other player."; return;
+    }
+    if(FC.duel){
+      if(!secret){
+        secret=dir;precision=null;
+        statusEl.textContent=phase==="shoot"?"Pass to player two to dive.":"Pass to player two to shoot.";
+        return;
+      }
+      if(phase==="shoot"){cpuKeeperDir=dir;dir=secret;}
+      else{cpuShotDir=dir;dir=secret;}
+      secret=null;
+    }
     if (phase === "shoot") doShoot(dir);
     else if (phase === "save") doSave(dir);
   }
@@ -535,18 +557,19 @@
     busy = true; setPad(false);
     var keeperDir = cpuKeeperDir;
     cpuKeeperDir = null;
-    var scored = keeperDir !== dir;
-    var woodwork = scored && Math.random() < 0.1 ? (dir === "C" ? "crossbar" : "post") : null;
+    var spot=precision;precision=null;
+    var scored = keeperDir !== dir || !!(spot && Math.abs(spot.x-dirX(keeperDir))>GW*.135);
+    var woodwork = spot ? (spot.y<GY+8?"crossbar":spot.x<GX+7||spot.x>GX+GW-7?"post":null) : null;
     statusEl.textContent = "You shoot " + label(dir) + "…";
-    animate({ kind: "shoot", ballTo: dir, keeperTo: keeperDir, woodwork: woodwork }, function () {
+    animate({ kind: "shoot", spot:spot, ballTo: dir, keeperTo: keeperDir, woodwork: woodwork }, function () {
       shotHistory.push(dir);
       if (shotHistory.length > 8) shotHistory.shift();
-      if (woodwork) {
+      if (woodwork) { FC.sound("post");
         youResults.push("woodwork");
         statusEl.textContent = "Off the " + woodwork + "! The frame saves the keeper.";
         fxFlash = { name: "missPuff", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 36 };
       } else if (scored) {
-        you++;
+        you++; FC.sound("goal");
         youEl.textContent = you;
         youResults.push("goal");
         statusEl.textContent = "GOAL! 🥅";
@@ -568,7 +591,7 @@
     cpuShotDir = aiShooter();
     keeperX = dirX("C"); ballPos = { x: BALL_START.x, y: BALL_START.y };
     keeperPose = "C"; ballTrail = [];
-    statusEl.textContent = "Which way will the computer shoot?";
+    statusEl.textContent = FC.duel?"Player one, choose your dive.":"Which way will the striker shoot?";
     statusEl.className = "game-status";
     setPad(true);
     draw();
@@ -577,7 +600,7 @@
   function doSave(diveDir) {
     busy = true; setPad(false);
     var saved = diveDir === cpuShotDir;
-    var woodwork = !saved && Math.random() < 0.1 ? (cpuShotDir === "C" ? "crossbar" : "post") : null;
+    var woodwork = !FC.duel && !saved && FC.random() < 0.1 ? (cpuShotDir === "C" ? "crossbar" : "post") : null;
     statusEl.textContent = "You dive " + label(diveDir) + "…";
     animate({ kind: "save", ballTo: cpuShotDir, keeperTo: diveDir, woodwork: woodwork }, function () {
       if (saved) {
@@ -585,7 +608,7 @@
         statusEl.textContent = "Great save! 🧤";
         fxFlash = { name: "saveBurst", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 42 };
       }
-      else if (woodwork) {
+      else if (woodwork) { FC.sound("post");
         cpuResults.push("woodwork");
         statusEl.textContent = "Off the " + woodwork + "! You survive the shot.";
         fxFlash = { name: "missPuff", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 36 };
@@ -594,7 +617,7 @@
         cpu++;
         cpuEl.textContent = cpu;
         cpuResults.push("goal");
-        statusEl.textContent = "The computer scores.";
+        statusEl.textContent = "The opponent scores.";
         fxFlash = { name: "missPuff", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 36 };
       }
       renderTracks();
@@ -627,7 +650,8 @@
   function finish() {
     if (phase === "over") return;
     phase = "over"; busy = false; setPad(false);
-    bumpRecord(you > cpu);
+    if(!FC.duel && !FC.room && !FC.practice)bumpRecord(you > cpu);
+    if(!FC.room)FC.result(Number(you > cpu));
     if (you > cpu) {
       statusEl.textContent = "You win the shootout " + you + "–" + cpu + "! 🏆";
       statusEl.className = "game-status";
@@ -641,7 +665,7 @@
         headline: "Won the shootout " + you + "–" + cpu
       });
     } else {
-      statusEl.textContent = "The computer wins " + cpu + "–" + you + ". Hit New game for a rematch.";
+      statusEl.textContent = (FC.duel?"Player two wins ":"The computer wins ") + cpu + "–" + you + ". Hit New game for a rematch.";
       statusEl.className = "game-status game-status--lose";
     }
     draw();
@@ -668,12 +692,13 @@
   }
 
   function animate(spec, done) {
+    FC.sound(); FC.film(canvas);
     var fromBall = { x: BALL_START.x, y: BALL_START.y };
     var toBall = spec.woodwork === "crossbar"
       ? { x: dirX(spec.ballTo), y: GY }
       : spec.woodwork === "post"
         ? { x: spec.ballTo === "L" ? GX : spec.ballTo === "R" ? GX + GW : GX + GW / 2, y: GY + GH * 0.44 }
-        : { x: dirX(spec.ballTo), y: GY + GH * 0.5 };
+        : spec.spot || { x: dirX(spec.ballTo), y: GY + GH * 0.5 };
     var fromKeeper = dirX("C"), toKeeper = dirX(spec.keeperTo);
     ballTrail = [];
     keeperPose = spec.keeperTo;
@@ -736,7 +761,9 @@
     }
 
     // Keeper
-    var ky = GY + GH - 46;
+    var progress=flight?Math.min(1,(performance.now()-flight.startTime)/600):0;
+    var ky = GY + GH - 46 - Math.sin(progress*Math.PI)*28;
+    if(phase==="shoot"&&flight&&progress<.4)window.SnackSoccerAssets.drawActor(ctx,"striker",BALL_START.x-94+progress*130,H-88,82,92);
     var keeperAsset = keeperPose === "L" ? "keeperL" : keeperPose === "R" ? "keeperR" : "keeperC";
     if (!(window.SnackSoccerAssets && window.SnackSoccerAssets.drawActor(ctx, keeperAsset, keeperX - 46, ky - 64, 92, 108))) {
     ctx.save();
@@ -786,8 +813,25 @@
     if (busy || (phase !== "shoot" && phase !== "save")) return;
     var rect = canvas.getBoundingClientRect();
     var x = (e.clientX - rect.left) / rect.width * W;
+    var y=(e.clientY-rect.top)/rect.height*H;
+    if(!FC.duel && phase==="shoot" && x>=GX && x<=GX+GW && y>=GY && y<=GY+GH)precision={x:x,y:y};
     onChoose(x < GX + GW / 3 ? "L" : x > GX + GW * 2 / 3 ? "R" : "C");
   });
+  if(FC.room){
+    document.addEventListener("friendly",function(e){
+      var m=e.detail;
+      if(!m.pk)return;
+      var me=m.seat;
+      you=m.goals[me];cpu=m.goals[1-me];youEl.textContent=you;cpuEl.textContent=cpu;
+      phase=m.turn===me?"shoot":"save";roundEl.textContent=1+Math.floor(m.kicks/2);
+      function ready(){
+        busy=!!m.done;setPad(!busy);
+        statusEl.textContent=m.done?(you>cpu?"You win!":"Opponent wins."):(phase==="shoot"?"Pick your shot":"Choose your dive");
+      }
+      if(m.last){busy=true;animate({ballTo:m.last[0],keeperTo:m.last[1]},ready)}else ready();
+    });
+    newBtn.disabled=true;
+  }
   newBtn.addEventListener("click", reset);
   document.querySelectorAll(".seg [data-smart]").forEach(function (btn) {
     btn.addEventListener("click", function () {

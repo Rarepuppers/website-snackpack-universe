@@ -175,7 +175,16 @@
   }
 
   function drawBall(ctx, x, y, radius) {
-    return sprite(ctx, 0, 0, 256, 256, x - radius, y - radius, radius * 2, radius * 2);
+    ctx.save();
+    ctx.translate(x,y);
+    if(window.FC && !FC.still()) ctx.rotate((x+y)/radius);
+    var ok=sprite(ctx,0,0,256,256,-radius,-radius,radius*2,radius*2);
+    if(ok && window.FC && FC.prefs.ball){
+      ctx.fillStyle=FC.prefs.ball===1?"#ffab0070":"#009bf270";
+      ctx.beginPath();ctx.arc(0,0,radius*.92,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+    return ok;
   }
 
   function drawStar(ctx, x, y, radius) {
@@ -194,6 +203,7 @@
     var img = pitchImage(variant);
     if (!ready || !img.complete || img.naturalWidth === 0) return false;
     ctx.drawImage(img, 0, 0, width, height);
+    if(window.FC) FC.decorate(ctx,width,height);
     return true;
   }
 

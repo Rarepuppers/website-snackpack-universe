@@ -263,6 +263,8 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
   <script defer src="/play/brain-offer.js"></script>
+<link rel="stylesheet" href="../football/football.css">
+<script src="../football/club.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -353,14 +355,14 @@
         <div>
           <span class="eyebrow">More soccer games</span>
           <h2>Keep your save streak going.</h2>
-          <p>Goalkeeper Hero joins Free Kick Curl and Penalty Shootout in the SnackPack soccer arcade: quick free games from the 2026 World Cup, made for replay any time.</p>
+          <p>Goalkeeper Hero joins Free Kick Curl and Penalty Shootout in the SnackPack soccer arcade: quick free games for a quick match any time.</p>
           <ul class="funnel-points">
             <li>Instant browser play on phone or desktop</li>
             <li>No ads, no sign-in, no download</li>
             <li>High score and streaks saved locally on your device</li>
           </ul>
           <div class="stack-inline">
-            <a class="btn btn-primary" href="../../world-cup/">World Cup games hub</a>
+            <a class="btn btn-primary" href="../football/">Football games hub</a>
             <a class="btn btn-secondary" href="../header-hero/">Play Header Hero</a>
           </div>
         </div>
@@ -451,13 +453,13 @@
     <p class="foot-note">Play Goalkeeper Hero free. SnackPack Arcade.</p>
     <div class="footer-links">
       <a class="text-link" href="../">Arcade</a>
-      <a class="text-link" href="../../world-cup/">World Cup games</a>
+      <a class="text-link" href="../football/">Football games</a>
       <a class="text-link" href="../../privacy/">Privacy</a>
     </div>
   </div>
 </footer>
 
-<script>window.SP_PLAY_URL = "../../world-cup/"; window.SP_PLAY_LABEL = "Open the World Cup hub";</script>
+<script>window.SP_PLAY_URL = "../football/"; window.SP_PLAY_LABEL = "Open SnackPack Football";</script>
 <script src="../funnel.js"></script>
 <script src="../pause.js"></script>
 <script src="../after-game.js" defer></script>
@@ -546,6 +548,7 @@
   }
 
   function reset(waitForStart) {
+    FC.reset();
     var today = new Date();
     today.setUTCDate(today.getUTCDate() - (today.getUTCDay() + 6) % 7);
     week = today.toISOString().slice(0, 10);
@@ -621,8 +624,8 @@
       return { shotDir: dir, clueDir: dir, time: 1450, clue: 84 };
     }
     var cfg = configs[difficulty];
-    var shotDir = dirs[Math.floor(Math.random() * dirs.length)];
-    var clueDir = Math.random() < cfg.fake ? dirs.filter(function (d) { return d !== shotDir; })[Math.floor(Math.random() * 2)] : shotDir;
+    var shotDir = dirs[Math.floor(FC.random() * dirs.length)];
+    var clueDir = FC.random() < cfg.fake ? dirs.filter(function (d) { return d !== shotDir; })[Math.floor(FC.random() * 2)] : shotDir;
     return {
       shotDir: shotDir,
       clueDir: clueDir,
@@ -631,19 +634,22 @@
     };
   }
 
-  function startShot() {
+  function startShot(rebound) {
     if (shot > total) {
       finish();
       return;
     }
     current = pickShot();
+    current.rebound=!!rebound;
+    if(rebound){current.time=1250;current.clueDir=current.shotDir;}
+    keeperY=goal.y+goal.h-22;current.high=shot%2===0;
     busy = false;
     keeperX = dirX("C");
     keeperPose = "C";
     ball = { x: W / 2, y: 334 };
     roundStart = performance.now();
     statusEl.className = "game-status";
-    statusEl.textContent = "Shot " + shot + " · Lean " + label(current.clueDir) + (weekly ? " · Weekly five" : " · Watch for a fake!");
+    statusEl.textContent = (rebound?"Rebound! ":"Shot ") + shot + (current.high?" · High · Lean ":" · Low · Lean ") + label(current.clueDir) + (weekly ? " · Weekly five" : " · Watch for a fake!");
     setPad(true);
     draw();
     tickMeter();
@@ -660,7 +666,8 @@
     if (ratio > 0 && !busy) raf = requestAnimationFrame(tickMeter);
   }
 
-  function choose(dir) {
+  FC.swipe(canvas,function(g){choose(Math.abs(g.dx)<.1?"C":g.dx<0?"L":"R",g.dy<0)});
+  function choose(dir,high) {
     if (busy || !current) return;
     busy = true;
     setPad(false);
@@ -673,9 +680,9 @@
       attempted = true;
       if (window.SnackPack && window.SnackPack.countKeeper) window.SnackPack.countKeeper(weekly, false);
     }
-    var saved = dir === current.shotDir;
+    var saved = dir === current.shotDir && (high===undefined||high===current.high);current.diveHigh=high===undefined?current.high:high;
     var quick = saved && elapsed < current.time * 0.48;
-    current.woodwork = !weekly && !saved && Math.random() < 0.1 ? (current.shotDir === "C" ? "crossbar" : "post") : null;
+    current.woodwork = !weekly && !saved && FC.random() < 0.1 ? (current.shotDir === "C" ? "crossbar" : "post") : null;
     statusEl.textContent = dir === "none" ? "Too late. The striker scores." : "You dive " + label(dir) + ".";
     animateDive(dir, function () {
       resolveShot(saved, quick);
@@ -683,9 +690,15 @@
   }
 
   function resolveShot(saved, quick) {
+    if(saved && !weekly && shot%4===0 && !current.rebound){
+      statusEl.textContent="Parried! Watch for the rebound.";
+      FC.sound("net");
+      timer=setTimeout(function(){startShot(true)},520);
+      return;
+    }
     if (saved) {
       streak++;
-      var gained = quick ? 170 : 110;
+      var gained = (quick ? 170 : 110) + (current.rebound ? 100 : 0);FC.sound("net");
       gained += Math.max(0, streak - 1) * 18;
       score += gained;
       results.push(quick ? "quick" : "save");
@@ -693,7 +706,7 @@
       statusEl.textContent = quick ? "Quick save! +" + gained : "Saved. +" + gained;
       if (streak > bestStreak) {
         bestStreak = streak;
-        localStorage.setItem(streakKey, String(bestStreak));
+        if(!FC.practice) localStorage.setItem(streakKey, String(bestStreak));
       }
     } else if (current.woodwork) {
       streak = 0;
@@ -708,7 +721,7 @@
     }
     if (score > best) {
       best = score;
-      localStorage.setItem(bestKey, String(best));
+      if(!FC.practice) localStorage.setItem(bestKey, String(best));
     }
     updateReadout();
     renderHistory();
@@ -719,6 +732,7 @@
   }
 
   function animateDive(dir, done) {
+    FC.sound(); FC.film(canvas);
     var start = performance.now();
     var fromKeeper = dirX("C");
     var toKeeper = dir === "none" ? fromKeeper : dirX(dir);
@@ -728,10 +742,11 @@
       ? { x: dirX(current.shotDir), y: goal.y }
       : current.woodwork === "post"
         ? { x: current.shotDir === "L" ? goal.x : current.shotDir === "R" ? goal.x + goal.w : goal.x + goal.w / 2, y: goal.y + goal.h * 0.44 }
-        : { x: dirX(current.shotDir), y: goal.y + goal.h * 0.5 };
+        : { x: dirX(current.shotDir), y: goal.y + goal.h * (current.high?.26:.72) };
     function step(now) {
       var t = clamp((now - start) / 540, 0, 1);
       var ease = 1 - Math.pow(1 - t, 3);
+      keeperY=goal.y+goal.h-22-(current.diveHigh?50:8)*Math.sin(t*2.2);
       keeperX = fromKeeper + (toKeeper - fromKeeper) * ease;
       ball = {
         x: fromBall.x + (toBall.x - fromBall.x) * ease,
@@ -745,6 +760,7 @@
   }
 
   function finish() {
+    FC.result(score);
     busy = true;
     setPad(false);
     current = null;
@@ -758,7 +774,7 @@
     if (window.SnackPack && (weekly ? saves === 5 : score >= 950)) {
       window.SnackPack.celebrate({
         title: "Goalkeeper Hero",
-        body: "You scored " + score + " points and owned the box. Try the World Cup games hub for more free soccer games."
+        body: "You scored " + score + " points and owned the box. Visit SnackPack Football for more free soccer games."
       });
     }
     // Outside the celebrate gate on purpose: celebrate only fires on a high score,
@@ -941,6 +957,7 @@
     window.history.replaceState(window.history.state, "", url);
     reset();
   }
+  if(FC.daily||FC.cup){weekButton.disabled=true;weekly=false;}
   weekButton.addEventListener("click", function () { switchMode(!weekly); });
   newBtn.addEventListener("click", reset);
   document.querySelectorAll("[data-difficulty]").forEach(function (button) {

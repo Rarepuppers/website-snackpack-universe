@@ -150,6 +150,8 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
   <script defer src="/play/brain-offer.js"></script>
+<link rel="stylesheet" href="../football/football.css">
+<script src="../football/club.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -236,7 +238,7 @@
             <li>Best distance and score saved locally on your device</li>
           </ul>
           <div class="stack-inline">
-            <a class="btn btn-primary" href="../../world-cup/">World Cup games hub</a>
+            <a class="btn btn-primary" href="../football/">Football games hub</a>
             <a class="btn btn-secondary" href="../keepy-uppy/">Play Keepy-Uppy</a>
           </div>
         </div>
@@ -263,7 +265,7 @@
       </ul>
 
       <h3>About Dribble Rush</h3>
-      <p>Dribble Rush is an original SnackPack Studios arcade game built for the 2026 football summer. Like everything we make, it's calm and ad-free: no interruptions, no tracking, just you and your best distance. Find more free soccer games at the <a class="text-link" href="../../world-cup/" style="color:var(--accent);">World Cup games hub</a>.</p>
+      <p>Dribble Rush is an original SnackPack Studios arcade game built for any season. Like everything we make, it's calm and ad-free: no interruptions, no tracking, just you and your best distance. Find more free soccer games at the <a class="text-link" href="../../world-cup/" style="color:var(--accent);">World Cup games hub</a>.</p>
 
       <h3>Frequently asked questions</h3>
       <div class="faq-list" style="margin-top:14px;">
@@ -331,13 +333,13 @@
     <p class="foot-note">Play Dribble Rush free · SnackPack Arcade.</p>
     <div class="footer-links">
       <a class="text-link" href="../">Arcade</a>
-      <a class="text-link" href="../../world-cup/">World Cup games</a>
+      <a class="text-link" href="../football/">Football games</a>
       <a class="text-link" href="../../privacy/">Privacy</a>
     </div>
   </div>
 </footer>
 
-<script>window.SP_PLAY_URL = "../../world-cup/"; window.SP_PLAY_LABEL = "Open the World Cup hub";</script>
+<script>window.SP_PLAY_URL = "../football/"; window.SP_PLAY_LABEL = "Open SnackPack Football";</script>
 <script src="../funnel.js"></script>
 <script src="../pause.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
@@ -429,22 +431,22 @@
 
   function spawnWave() {
     var lanes = [0, 1, 2];
-    var hazardLane = lanes[Math.floor(Math.random() * lanes.length)];
-    var roll = Math.random();
+    var hazardLane = lanes[Math.floor(FC.random() * lanes.length)];
+    var roll = FC.random();
     var type = roll < 0.52 ? "defender" : (roll < 0.86 ? "tackle" : null);
     if (type) {
-      st.obstacles.push({ type: type, lane: hazardLane, y: -60, cleared: false });
+      st.obstacles.push({ type:type,lane:hazardLane,y:-60,cleared:false,cut:type==="defender"&&st.frame>450&&roll<.14 });
     }
     var safeLanes = lanes.filter(function (l) { return l !== hazardLane || !type; });
     // Occasionally drop a star in a lane that's safe this wave.
-    if (Math.random() < 0.55) {
-      var starLane = safeLanes[Math.floor(Math.random() * safeLanes.length)];
+    if (FC.random() < 0.55) {
+      var starLane = safeLanes[Math.floor(FC.random() * safeLanes.length)];
       st.obstacles.push({ type: "star", lane: starLane, y: type ? -110 : -60, cleared: false });
     }
     // Power-ups are intentionally uncommon. Life is rarer than speed.
-    if (Math.random() < 0.075) {
-      var powerLane = safeLanes[Math.floor(Math.random() * safeLanes.length)];
-      st.obstacles.push({ type: Math.random() < 0.22 ? "life" : "speed", lane: powerLane, y: -150, cleared: false });
+    if (FC.random() < 0.075) {
+      var powerLane = safeLanes[Math.floor(FC.random() * safeLanes.length)];
+      st.obstacles.push({ type: FC.random() < 0.22 ? "life" : "speed", lane: powerLane, y: -150, cleared: false });
     }
   }
 
@@ -474,13 +476,26 @@
 
   function tickStep() {
     var cfg = MODE_CONFIG[mode];
-    var speed = currentSpeed(cfg);
+    var speed = currentSpeed(cfg); if(st.frame%24===0)FC.sound("grass");
     st.frame += 1;
     st.runTime += 1;
     if (st.speedBoostFrames > 0) st.speedBoostFrames -= 1;
     consumeBufferedInput();
     st.distance += speed;
+    if(Math.floor(st.distance/1200)>(st.breakaways||0)){
+      st.breakaways=(st.breakaways||0)+1;
+      st.phase="finishing";stopLoop();
+      var keeper=Math.floor(FC.random()*3);
+      var d=FC.modal('<h2>Breakaway!</h2><p>Beat the keeper for 100 points</p><div class="row"><button>Left</button><button>Centre</button><button>Right</button></div>');
+      d.querySelectorAll(".row button").forEach(function(b,i){b.onclick=function(){
+        if(i!==keeper){st.score+=100;FC.sound("goal");statusEl.textContent="Goal! +100"}else statusEl.textContent="Saved!";
+        d.close();
+      }});
+      d.addEventListener("close",function(){if(st.phase==="finishing"){st.phase="playing";startLoop();}});
+      return;
+    }
     var metres = Math.floor(st.distance / 8);
+    if(st.frame%15===0 && record.length<900)record.push(st.lane);
     if (metres > st.scoredMetres) {
       st.score += metres - st.scoredMetres;
       st.scoredMetres = metres;
@@ -512,6 +527,10 @@
     var tackleBand = 28;
     for (var i = 0; i < st.obstacles.length; i++) {
       var o = st.obstacles[i];
+      if(o.cut && o.y>50){
+        o.lane=o.lane===1?2:1;o.cut=false;
+        statusEl.textContent="A defender switched lanes!";
+      }
       if (o.cleared || o.lane !== st.lane) continue;
       var dy = o.y - PLAYER_Y;
       if (o.type === "star") {
@@ -564,10 +583,11 @@
     st.phase = "dead";
     stopLoop();
     var metres = Math.floor(st.distance / 8);
+    FC.ghost=record.join("");FC.result(metres,race?(metres>Number(params.get("beat"))?"Race won!":"Race target · "+Number(params.get("beat"))+"m"):"");
     var prevBest = best;
     var prevBestScore = bestScore;
-    if (metres > best) { best = metres; localStorage.setItem(BEST_KEY, String(best)); }
-    if (st.score > bestScore) { bestScore = st.score; localStorage.setItem(BEST_SCORE_KEY, String(bestScore)); }
+    if (metres > best) { best = metres; if(!FC.practice) localStorage.setItem(BEST_KEY, String(best)); }
+    if (st.score > bestScore) { bestScore = st.score; if(!FC.practice) localStorage.setItem(BEST_SCORE_KEY, String(bestScore)); }
     bestEl.textContent = best + "m";
     scoreEl.textContent = st.score;
     livesEl.textContent = st.lives;
@@ -577,7 +597,7 @@
       if (window.SnackPack && metres >= 300) {
         window.SnackPack.celebrate({
           title: "New best run! 🎉",
-          body: "You ran " + metres + "m in Dribble Rush. Try the World Cup games hub for more free soccer games."
+          body: "You ran " + metres + "m in Dribble Rush. Visit SnackPack Football for more free soccer games."
         });
       }
       // Outside the celebrate gate on purpose: celebrate needs 300m, but this
@@ -602,7 +622,10 @@
     queueMove(delta);
   }
 
+  var record=[],params=new URLSearchParams(location.search),race=params.get("ghost")||"";
   function beginOrRestart() {
+    record=[];
+    FC.reset();
     if (st.phase === "menu" || st.phase === "dead") {
       st = initialState();
       st.phase = "playing";
@@ -822,7 +845,15 @@
     ctx.fillRect(7, 0, 3, GAME_HEIGHT); ctx.fillRect(GAME_WIDTH - 10, 0, 3, GAME_HEIGHT);
     if (st) {
       st.obstacles.forEach(drawObstacle);
-      drawPlayer();
+      if(st.phase==="playing"&&race){
+      var rival=race[Math.floor(st.frame/15)];
+      if(rival && /[012]/.test(rival)){
+        ctx.save();ctx.globalAlpha=.46;
+        window.SnackSoccerAssets.drawActor(ctx,"runner0",laneX(Number(rival))-39,PLAYER_Y-113,78,80);
+        ctx.restore();
+      }
+    }
+    drawPlayer();
       drawParticles();
     }
 
@@ -878,6 +909,7 @@
     else hop();
   });
 
+  FC.swipe(canvas,function(g){if(st.phase==="playing" && g.dy<-.12)hop()});
   leftBtn.addEventListener("click", function () { if (!st || st.phase !== "playing") { beginOrRestart(); } else moveLane(-1); });
   rightBtn.addEventListener("click", function () { if (!st || st.phase !== "playing") { beginOrRestart(); } else moveLane(1); });
   hopBtn.addEventListener("click", function () { if (!st || st.phase !== "playing") { beginOrRestart(); } else hop(); });
@@ -895,7 +927,7 @@
   document.querySelectorAll(".seg [data-mode]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       mode = btn.dataset.mode;
-      try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
+      try { if(!FC.practice) localStorage.setItem(MODE_KEY, mode); } catch (e) {}
       document.querySelectorAll(".seg [data-mode]").forEach(function (x) {
         x.setAttribute("aria-pressed", String(x === btn));
       });

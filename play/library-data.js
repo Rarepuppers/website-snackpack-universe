@@ -504,6 +504,10 @@ export const library = {
   "Snacky Worm",
   "/play/snacky-worm/"
  ],
+ "kickabout": [
+  "SnackPack Kickabout",
+  "/play/kickabout/"
+ ],
  "flag-frenzy": [
   "Flag Frenzy",
   "/play/flag-frenzy/"

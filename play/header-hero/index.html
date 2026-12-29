@@ -210,6 +210,8 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
   <script defer src="/play/brain-offer.js"></script>
+<link rel="stylesheet" href="../football/football.css">
+<script src="../football/club.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -293,14 +295,14 @@
         <div>
           <span class="eyebrow">More soccer games</span>
           <h2>From the box to the six-yard line.</h2>
-          <p>Header Hero joins Goalkeeper Hero in the SnackPack soccer arcade: quick free games from the 2026 World Cup, made for replay any time.</p>
+          <p>Header Hero joins Goalkeeper Hero in the SnackPack soccer arcade: quick free games for a quick match any time.</p>
           <ul class="funnel-points">
             <li>Instant browser play on phone or desktop</li>
             <li>No ads, no sign-in, no download</li>
             <li>High score and streaks saved locally on your device</li>
           </ul>
           <div class="stack-inline">
-            <a class="btn btn-primary" href="../../world-cup/">World Cup games hub</a>
+            <a class="btn btn-primary" href="../football/">Football games hub</a>
             <a class="btn btn-secondary" href="../goalkeeper-hero/">Play Goalkeeper Hero</a>
           </div>
         </div>
@@ -388,13 +390,13 @@
     <p class="foot-note">Play Header Hero free · SnackPack Arcade.</p>
     <div class="footer-links">
       <a class="text-link" href="../">Arcade</a>
-      <a class="text-link" href="../../world-cup/">World Cup games</a>
+      <a class="text-link" href="../football/">Football games</a>
       <a class="text-link" href="../../privacy/">Privacy</a>
     </div>
   </div>
 </footer>
 
-<script>window.SP_PLAY_URL = "../../world-cup/"; window.SP_PLAY_LABEL = "Open the World Cup hub";</script>
+<script>window.SP_PLAY_URL = "../football/"; window.SP_PLAY_LABEL = "Open SnackPack Football";</script>
 <script src="../funnel.js"></script>
 <script src="../pause.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
@@ -443,7 +445,7 @@
   var aim = "C";
   var aimHistory = [];
   var current = null;
-  var raf = null;
+  var raf = null, nextCross;
   var startTime = 0;
   var ball = { x: 0, y: 0 };
   var keeper = { x: 0, y: 0 };
@@ -461,6 +463,7 @@
   function label(dir) { return dir === "L" ? "left" : dir === "R" ? "right" : "centre"; }
 
   function reset() {
+    FC.reset();clearTimeout(nextCross);
     if (raf) cancelAnimationFrame(raf);
     score = 0;
     cross = 1;
@@ -495,22 +498,22 @@
   }
 
   function pickKeeperDir(cfg) {
-    if (aimHistory.length >= 2 && Math.random() < cfg.bias) {
+    if (aimHistory.length >= 2 && FC.random() < cfg.bias) {
       var counts = { L: 0, C: 0, R: 0 };
       aimHistory.forEach(function (d) { counts[d] += 1; });
       return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
     }
-    return dirs[Math.floor(Math.random() * dirs.length)];
+    return dirs[Math.floor(FC.random() * dirs.length)];
   }
 
   function startCross() {
     if (cross > TOTAL) { finish(); return; }
     var cfg = configs[difficulty];
     cfg.bias = difficulty === "rookie" ? 0.18 : difficulty === "pro" ? 0.34 : 0.5;
-    var fromLeft = Math.random() < 0.5;
+    var fromLeft = FC.random() < 0.5;
     current = {
-      crossTime: cfg.crossTime,
-      window: cfg.window,
+      crossTime: cfg.crossTime * (cross%3===0?.84:cross%3===1?1.1:1),
+      window: cfg.window * (cross%4===0?.82:1),
       start: { x: fromLeft ? 54 : W - 54, y: 402 },
       control: { x: W / 2 + (fromLeft ? -60 : 60), y: 150 },
       resolved: false
@@ -520,7 +523,7 @@
     keeper = { x: dirX("C"), y: goal.y + goal.h - 22 };
     crossEl.textContent = Math.min(cross, TOTAL) + "/" + TOTAL;
     statusEl.className = "game-status";
-    statusEl.textContent = "Cross " + cross + ": time your jump.";
+    statusEl.textContent = "Cross " + cross + (cross%4===0?" · Contested! Get there first.":": time your jump.");
     raf = requestAnimationFrame(flightLoop);
   }
 
@@ -554,6 +557,7 @@
     if (raf) cancelAnimationFrame(raf);
     var elapsed = performance.now() - startTime;
     var t = elapsed / current.crossTime;
+    current.timing=missedEntirely?"No jump":Math.round(Math.abs(t-1)*current.crossTime)+" ms "+(t<1?"early":"late");
     var quality = missedEntirely ? 0 : clamp(1 - Math.abs(t - 1) / current.window, 0, 1);
     keeperDiveDir = pickKeeperDir(configs[difficulty]);
     aimHistory.push(aim);
@@ -564,12 +568,13 @@
     else if (quality >= 0.82) outcome = "perfect";
     else if (quality >= 0.42) outcome = keeperDiveDir === aim ? "save" : "goal";
     else outcome = "miss";
-    if (outcome === "goal" && Math.random() < 0.09) outcome = aim === "C" ? "crossbar" : "post";
+    if (outcome === "goal" && FC.random() < 0.09) outcome = aim === "C" ? "crossbar" : "post";
 
     animateResult(outcome, function () { resolveCross(outcome); });
   }
 
   function animateResult(outcome, done) {
+    FC.sound(); FC.film(canvas);
     var start = performance.now();
     var fromBall = { x: headerPoint.x, y: headerPoint.y };
     var toBall;
@@ -583,7 +588,7 @@
     } else if (outcome === "save") {
       toBall = { x: dirX(aim), y: goal.y + goal.h * 0.55 };
     } else {
-      toBall = { x: headerPoint.x + (Math.random() < 0.5 ? -90 : 90), y: headerPoint.y - 120 };
+      toBall = { x: headerPoint.x + (FC.random() < 0.5 ? -90 : 90), y: headerPoint.y - 120 };
     }
     function step(now) {
       var t = clamp((now - start) / 480, 0, 1);
@@ -591,10 +596,10 @@
       ball = { x: fromBall.x + (toBall.x - fromBall.x) * ease, y: fromBall.y + (toBall.y - fromBall.y) * ease };
       keeper = { x: toKeeper.x, y: keeper.y };
       draw();
-      if (t < 1) requestAnimationFrame(step);
+      if (t < 1) raf=requestAnimationFrame(step);
       else done();
     }
-    requestAnimationFrame(step);
+    raf=requestAnimationFrame(step);
   }
 
   function resolveCross(outcome) {
@@ -634,17 +639,18 @@
       streak = 0;
       results.push("miss");
       statusEl.className = "game-status game-status--lose";
-      statusEl.textContent = "Header drifted wide. Time it tighter next cross.";
+      statusEl.textContent = current.timing+". Jump as the ring closes.";
     }
-    if (streak > bestStreak) { bestStreak = streak; localStorage.setItem(streakKey, String(bestStreak)); }
-    if (score > best) { best = score; localStorage.setItem(bestKey, String(best)); }
+    if (streak > bestStreak) { bestStreak = streak; if(!FC.practice) localStorage.setItem(streakKey, String(bestStreak)); }
+    if (score > best) { best = score; if(!FC.practice) localStorage.setItem(bestKey, String(best)); }
     updateReadout();
     renderHistory();
     draw();
-    setTimeout(function () { cross++; startCross(); }, 900);
+    nextCross=setTimeout(function () { cross++; startCross(); }, 900);
   }
 
   function finish() {
+    FC.result(score);
     busy = true;
     current = null;
     statusEl.className = "game-status";
@@ -652,7 +658,7 @@
     if (window.SnackPack && score >= 1400) {
       window.SnackPack.celebrate({
         title: "Header Hero",
-        body: "You scored " + score + " points in Header Hero. Try the World Cup games hub for more free soccer games."
+        body: "You scored " + score + " points in Header Hero. Visit SnackPack Football for more free soccer games."
       });
     }
     // Outside the celebrate gate on purpose: celebrate only fires on a high score,
@@ -732,7 +738,7 @@
   function drawStriker() {
     var bounce = current && !current.resolved ? Math.sin(performance.now() / 140) * 3 : 0;
     var actor = current && current.resolved ? "strikerHeader" : "striker";
-    if (window.SnackSoccerAssets && window.SnackSoccerAssets.drawActor(ctx, actor, headerPoint.x - 54, headerPoint.y - 63 + bounce, 108, 108)) return;
+    if (window.SnackSoccerAssets && window.SnackSoccerAssets.drawActor(ctx, actor, headerPoint.x - 54, headerPoint.y - 63 + bounce, 108, 108,current && current.resolved ? (aim==="L"?-.85:aim==="R"?.85:0):0)) return;
     ctx.save();
     ctx.translate(headerPoint.x, headerPoint.y + 6 + bounce);
     ctx.fillStyle = "#de6a38";
@@ -776,6 +782,7 @@
     drawAimZones();
     drawFxFlash();
     drawKeeper();
+    if(cross%4===0 && current)window.SnackSoccerAssets.drawActor(ctx,"defender",headerPoint.x+12,headerPoint.y-44,86,88);
     drawStriker();
     if (current && !current.resolved) {
       var t = (performance.now() - startTime) / current.crossTime;

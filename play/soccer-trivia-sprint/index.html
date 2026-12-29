@@ -357,6 +357,8 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
   <script defer src="/play/brain-offer.js"></script>
+<link rel="stylesheet" href="../football/football.css">
+<script src="../football/club.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -421,6 +423,7 @@
           <button type="button" data-category="players" aria-pressed="false">Players</button>
           <button type="button" data-category="teams2026" aria-pressed="false">2026 Teams</button>
           <button type="button" data-category="history" aria-pressed="false">World Cup History</button>
+          <button type="button" data-category="kits" aria-pressed="false">Picture round</button>
           <button type="button" data-category="rules" aria-pressed="false">Rules</button>
         </div>
         <div class="trivia-card">
@@ -470,7 +473,7 @@
             <li>Best score saved locally on your device</li>
           </ul>
           <div class="stack-inline">
-            <a class="btn btn-primary" href="../../world-cup/">World Cup games hub</a>
+            <a class="btn btn-primary" href="../football/">Football games hub</a>
             <a class="btn btn-secondary" href="../flag-frenzy/">Play Flag Frenzy</a>
           </div>
         </div>
@@ -561,13 +564,13 @@
     <p class="foot-note">Play Soccer Trivia Sprint free. SnackPack Arcade.</p>
     <div class="footer-links">
       <a class="text-link" href="../">Arcade</a>
-      <a class="text-link" href="../../world-cup/">World Cup games</a>
+      <a class="text-link" href="../football/">Football games</a>
       <a class="text-link" href="../../privacy/">Privacy</a>
     </div>
   </div>
 </footer>
 
-<script>window.SP_PLAY_URL = "../../world-cup/"; window.SP_PLAY_LABEL = "Open the World Cup hub";</script>
+<script>window.SP_PLAY_URL = "../football/"; window.SP_PLAY_LABEL = "Open SnackPack Football";</script>
 <script src="../funnel.js"></script>
 <script src="../pause.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
@@ -605,6 +608,7 @@
     legend: { time: 8500, count: 12, minLevel: 3 }
   };
   var categorySettings = {
+    kits:{label:"Picture round",topics:["Kits"]},
     mixed: { label: "Mixed", topics: null },
     players: { label: "Players", topics: ["Players"] },
     teams2026: { label: "2026 Teams", topics: ["World Cup 2026 Teams"] },
@@ -797,6 +801,32 @@
     { topic: "World Cup History", level: 3, q: "Which 2006 final is remembered for Zinedine Zidane's red card?", a: ["Italy vs France", "France vs Brazil", "Germany vs Italy", "Argentina vs Germany"], correct: 0 }
   ];
 
+// A separate practice deck leaves the 2026 daily sequence and streak untouched.
+const kits=[
+ ['Italy','#1264db','#fff','Four men’s world titles through 2022','Rome'],
+ ['Hungary','#ba1235','#18874d','Finalists in 1938 and 1954','Budapest'],
+ ['Chile','#e92940','#1647b5','Hosted the 1962 finals','Santiago'],
+ ['Wales','#cc1433','#fff','Reached the quarter-finals in 1958','Cardiff'],
+ ['Greece','#fff','#147adc','European champions in 2004','Athens'],
+ ['Denmark','#d91a35','#fff','European champions in 1992','Copenhagen'],
+ ['Cameroon','#01854a','#fae04b','Reached the quarter-finals in 1990','Yaoundé'],
+ ['Nigeria','#6bbb38','#fff','Won men’s Olympic football gold in 1996','Abuja'],
+ ['Peru','#fff','#e72542','Reached the quarter-finals in 1970','Lima'],
+ ['China','#ce1d19','#ffcf44','Played in the 2002 finals','Beijing'],
+ ['Costa Rica','#e42041','#113083','Quarter-finalists in 2014','San José'],
+ ['Jamaica','#ffdc21','#087b4a','Made their men’s finals debut in 1998','Kingston'],
+ ['Brazil','#ffdc22','#07944a','Won their fifth title in 2002','Brasília'],
+ ['Japan','#1532a1','#fff','Co-hosted the 2002 finals','Tokyo'],
+ ['France','#143299','#ed2134','Lifted the trophy in 1998 and 2018','Paris'],
+ ['Spain','#d32b28','#ffdc21','Won their first men’s title in 2010','Madrid']
+]
+function shirt([,body,trim]){
+ return '<svg width="106" height="94" viewBox="0 0 106 94" role="img" aria-label="Shirt colours"><path d="M34 8L6 24L15 45L28 40V85H78V40L91 45L100 24L72 8Q53 30 34 8Z" fill="'+body+'" stroke="'+trim+'" stroke-width="5"/><path d="M34 15L74 70" stroke="'+trim+'" stroke-width="7"/></svg>'
+}
+
+  kits.forEach(function(k,i){
+    questions.push({topic:"Kits",level:i%3+1,q:"Which team plays in these colours? "+k[3]+".",picture:shirt(k),why:k[0]+" · Capital: "+k[4]+". "+k[3]+".",a:[0,3,7,11].map(n=>kits[(i+n)%kits.length][0]),correct:0});
+  });
   var deck = [];
   var index = 0;
   var score = 0;
@@ -812,7 +842,7 @@
   function shuffle(items) {
     var copy = items.slice();
     for (var i = copy.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
+      var j = Math.floor(FC.random() * (i + 1));
       var tmp = copy[i];
       copy[i] = copy[j];
       copy[j] = tmp;
@@ -828,7 +858,7 @@
     return {
       topic: item.topic,
       level: item.level,
-      q: item.q,
+      q: item.q, picture:item.picture, why:item.why,
       options: options,
       correctIndex: options.findIndex(function (option) { return option.correct; })
     };
@@ -844,6 +874,7 @@
   }
 
   function reset() {
+    FC.reset();
     if (timer) clearTimeout(timer);
     if (raf) cancelAnimationFrame(raf);
     var cfg = settings[difficulty];
@@ -902,7 +933,7 @@
     hintTextEl.textContent = "";
     nextBtn.disabled = true;
     topicEl.textContent = current.topic;
-    questionEl.textContent = current.q;
+    questionEl.textContent = current.q; if(current.picture)questionEl.insertAdjacentHTML("afterbegin",current.picture);
     optionsEl.innerHTML = "";
     current.options.forEach(function (option, optionIndex) {
       var button = document.createElement("button");
@@ -954,6 +985,8 @@
   }
 
   function answer(choice) {
+    if(current && !answered && current.why){questionEl.insertAdjacentText("beforeend"," "+current.why);}
+    FC.sound("net");
     if (answered || !current) return;
     var elapsed = performance.now() - roundStart;
     if (elapsed >= settings[difficulty].time) choice = -1;
@@ -979,7 +1012,7 @@
       else if (fast) showBadge("bullseye", "Fast answer");
       if (score > best) {
         best = score;
-        localStorage.setItem(bestKey, String(best));
+        if(!FC.practice) localStorage.setItem(bestKey, String(best));
       }
     } else {
       streak = 0;
@@ -1001,6 +1034,7 @@
   }
 
   function finish() {
+    FC.result(score);
     current = null;
     questionEl.textContent = "Full time: " + score + " points";
     var correct = history.filter(function (value) { return value !== "wrong"; }).length;
@@ -1023,7 +1057,7 @@
     if (window.SnackPack && score >= 1450) {
       window.SnackPack.celebrate({
         title: "Trivia sprint won",
-        body: "You scored " + score + " in Soccer Trivia Sprint. Try the World Cup games hub for more free soccer games."
+        body: "You scored " + score + " in Soccer Trivia Sprint. Visit SnackPack Football for more free soccer games."
       });
     }
     // Outside the celebrate gate on purpose: celebrate only fires on a high score,

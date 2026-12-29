@@ -272,6 +272,8 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
   <script defer src="/play/brain-offer.js"></script>
+<link rel="stylesheet" href="../football/football.css">
+<script src="../football/club.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -360,15 +362,15 @@
       <div class="funnel-card">
         <div>
           <span class="eyebrow">More soccer games</span>
-          <h2>Built for football's biggest summer.</h2>
-          <p>Free Kick Curl is part of the SnackPack soccer arcade: quick browser games from the 2026 World Cup, built to keep playing long after the final whistle.</p>
+          <h2>Step onto the pitch.</h2>
+          <p>Free Kick Curl is part of the SnackPack soccer arcade: quick browser games for any season.</p>
           <ul class="funnel-points">
             <li>Play instantly on phone or desktop</li>
             <li>No ads, no sign-in, no download</li>
-            <li>More soccer games planned for the tournament run-up</li>
+            <li>Eight events in the SnackPack Cup</li>
           </ul>
           <div class="stack-inline">
-            <a class="btn btn-primary" href="../../world-cup/">World Cup games hub</a>
+            <a class="btn btn-primary" href="../football/">Football games hub</a>
             <a class="btn btn-secondary" href="../penalty-shootout/">Play Penalty Shootout</a>
           </div>
         </div>
@@ -459,13 +461,13 @@
     <p class="foot-note">Play Free Kick Curl free. SnackPack Arcade.</p>
     <div class="footer-links">
       <a class="text-link" href="../">Arcade</a>
-      <a class="text-link" href="../../world-cup/">World Cup games</a>
+      <a class="text-link" href="../football/">Football games</a>
       <a class="text-link" href="../../privacy/">Privacy</a>
     </div>
   </div>
 </footer>
 
-<script>window.SP_PLAY_URL = "../../world-cup/"; window.SP_PLAY_LABEL = "Open the World Cup hub";</script>
+<script>window.SP_PLAY_URL = "../football/"; window.SP_PLAY_LABEL = "Open SnackPack Football";</script>
 <script src="../funnel.js"></script>
 <script src="../pause.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
@@ -522,23 +524,24 @@
   function makeState() {
     var cfg = configs[difficulty];
     var phase = (kick - 1) / 9;
-    var targetSide = Math.random() < 0.5 ? -1 : 1;
+    var targetSide = FC.random() < 0.5 ? -1 : 1;
     var bonus = {
       x: targetSide < 0 ? goal.x + 42 : goal.x + goal.w - 42,
-      y: goal.y + 34 + Math.random() * 34,
+      y: goal.y + 34 + FC.random() * 34,
       r: difficulty === "legend" ? 18 : 22
     };
-    var keeperX = goal.x + goal.w * (0.5 + (Math.random() - 0.5) * (0.32 + phase * 0.22));
-    var wallCenter = goal.x + goal.w * (0.5 - targetSide * (0.12 + Math.random() * 0.12));
+    var keeperX = goal.x + goal.w * (0.5 + (FC.random() - 0.5) * (0.32 + phase * 0.22));
+    var wallCenter = goal.x + goal.w * (0.5 - targetSide * (0.12 + FC.random() * 0.12));
     return {
       bonus: bonus,
       keeper: { x: clamp(keeperX, goal.x + 45, goal.x + goal.w - 45), y: goal.y + goal.h - 35, reach: cfg.keeper },
       wall: { x: wallCenter, y: 238, count: cfg.wall },
-      wind: cfg.wind ? (Math.random() * cfg.wind - cfg.wind / 2) : 0
+      wind: cfg.wind ? (FC.random() * cfg.wind - cfg.wind / 2) : 0
     };
   }
 
   function reset() {
+    FC.reset();
     if (flight) cancelAnimationFrame(flight.raf);
     flight = null;
     clearTimeout(nextTimer);
@@ -634,7 +637,7 @@
     var keeperDist = Math.hypot(end.x - state.keeper.x, end.y - state.keeper.y);
     var saved = keeperDist < state.keeper.reach;
     var bonusHit = Math.hypot(end.x - state.bonus.x, end.y - state.bonus.y) < state.bonus.r;
-    if (!insideGoal) return { kind: "miss", text: "Wide or high. Adjust power and placement." };
+    if (!insideGoal) return { kind: "miss", text: end.y<goal.y?"Too high. Ease off the power.":end.y>goal.y+goal.h?"Too low. Add power.":"Wide. Reduce curl." };
     if (wallHit) return { kind: "miss", text: "Blocked by the wall. Add curl or pick another lane." };
     if (saved) return { kind: "miss", text: "Saved by the keeper. Aim away from the gloves." };
     return { kind: bonusHit ? "bonus" : "hit", text: bonusHit ? "Golden corner! Bonus goal." : "Goal. Keep the streak alive." };
@@ -647,7 +650,7 @@
     var lo = 0, hi = 1;
     for (var i = 0; i < 12; i++) {
       var mid = (lo + hi) / 2;
-      if (shotPoint(end, mid).y > wallY) lo = mid;
+      if (shotPoint(end, mid).y > wallY-18*Math.sin(Math.PI*mid)) lo = mid;
       else hi = mid;
     }
     var midX = shotPoint(end, hi).x;
@@ -656,6 +659,7 @@
   }
 
   function applyOutcome(outcome) {
+    FC.sound(outcome.kind==="woodwork"?"post":outcome.kind==="miss"?"grass":"goal");
     if (outcome.kind === "miss") {
       streak = 0;
       results.push("miss");
@@ -681,7 +685,7 @@
       };
       if (streak > bestStreak) {
         bestStreak = streak;
-        localStorage.setItem(streakKey, String(bestStreak));
+        if(!FC.practice) localStorage.setItem(streakKey, String(bestStreak));
       }
     }
     if (outcome.kind === "miss") {
@@ -690,7 +694,7 @@
     }
     if (score > best) {
       best = score;
-      localStorage.setItem(bestKey, String(best));
+      if(!FC.practice) localStorage.setItem(bestKey, String(best));
     }
     updateReadout();
     renderHistory();
@@ -726,6 +730,7 @@
   }
 
   function finish() {
+    FC.result(score);
     setControls(false);
     ball = { x: ballStart.x, y: ballStart.y };
     trail = [];
@@ -735,7 +740,7 @@
     if (window.SnackPack && score >= 900) {
       window.SnackPack.celebrate({
         title: "Free kick master",
-        body: "You scored " + score + " points in Free Kick Curl. Try the World Cup games hub or support the studio if you want more free games."
+        body: "You scored " + score + " points in Free Kick Curl. Visit SnackPack Football or support the studio if you want more free games."
       });
     }
     // Outside the celebrate gate on purpose: celebrate only fires on a high score,
@@ -762,11 +767,14 @@
   }
 
   function animateShot(end, done) {
-    var dur = 760;
+    FC.sound(); FC.film(canvas);
+    var dur = 760, keeperStart=state.keeper.x, baseY=state.wall.y;
     function step(now) {
       if (!flight) return;
       var t = clamp((now - flight.startTime) / dur, 0, 1);
       ball = shotPoint(end, t);
+      state.keeper.x=keeperStart+clamp(end.x-keeperStart,-34,34)*t*t;
+      state.wall.y=baseY-18*Math.sin(Math.PI*t);
       // Sample the whole flight at fixed intervals, independent of frame rate.
       while (trail.length <= Math.floor(t * 20)) {
         trail.push(shotPoint(end, trail.length / 20));
@@ -975,6 +983,12 @@
     drawKeeper();
     drawWall();
     drawAim();
+    if(FC.practice&&!busy){
+      var power=Number(powerEl.value);
+      var end={x:aim.x+curve*(58+(power-72)*.35)+state.wind,y:aim.y+(power-92)*-.95};
+      ctx.fillStyle="white";
+      for(var i=1;i<=16;i++){var pt=shotPoint(end,i/16);ctx.fillRect(pt.x-2,pt.y-2,4,4);}
+    }
     drawBall();
     drawBadgeFlash();
     if (!busy && kick <= 10) {
@@ -985,6 +999,13 @@
     }
   }
 
+  FC.swipe(canvas,function(g){
+    if(busy||g.dy>-.23)return;
+    powerEl.value=String(Math.round(65+Math.abs(g.dy)*47));
+    document.querySelector('[data-curve="'+(Math.abs(g.bend)<.05?0:g.bend>0?-1:1)+'"]').click();
+    powerEl.dispatchEvent(new Event("input"));
+    shoot();
+  });
   shootBtn.addEventListener("click", shoot);
   newBtn.addEventListener("click", reset);
   canvas.addEventListener("pointerdown", function (e) {

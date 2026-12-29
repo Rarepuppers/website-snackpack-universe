@@ -1,0 +1,206 @@
+.fc,
+.fc * {
+  box-sizing: border-box;
+}
+.fc {
+  --mint: #a5f3cf;
+  --sun: #ffda69;
+  --navy: #092d36;
+  color: #f5fff8;
+  background: var(--navy);
+  border-radius: 20px;
+  font:
+    500 16px/1.45 system-ui,
+    sans-serif;
+  max-width: 980px;
+  margin: 12px auto;
+  padding: 18px;
+  text-align: left;
+}
+.fc a,
+.fc button,
+.fc select,
+.fc input {
+  font: inherit;
+  color: inherit;
+}
+.fc a {
+  color: var(--mint);
+  text-decoration: none;
+  font-weight: 750;
+}
+.fc button,
+.fc .action,
+.fc select,
+.fc input {
+  display: inline-block;
+  width: auto;
+  min-height: 42px;
+  border: 1px solid #ffffff40;
+  padding: 9px 14px;
+  border-radius: 13px;
+  background: #164751;
+  cursor: pointer;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.fc .action,
+.fc button:hover {
+  background: var(--sun);
+  color: #10262b;
+}
+.fc :focus-visible {
+  outline: 3px solid #ffb54a;
+  outline-offset: 2px;
+}
+.fc h1,
+.fc h2,
+.fc h3,
+.fc p {
+  color: inherit;
+  line-height: 1.25;
+  margin: 10px 0;
+}
+.fc h1 {
+  font-size: clamp(32px, 6vw, 62px);
+  letter-spacing: -0.05em;
+}
+.fc .row,
+.fc.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fc.strip {
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  max-width: 680px;
+}
+.fc summary {
+  cursor: pointer;
+  min-height: 36px;
+  padding: 8px;
+  font-weight: 700;
+}
+.fc details[open] {
+  width: 100%;
+}
+.fc[hidden],
+.fc [hidden] {
+  display: none !important;
+}
+.fc.grid,
+.fc .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+.fc .card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 16px;
+  background: #ffffff0e;
+  border: 1px solid #ffffff1f;
+  padding: 14px;
+  color: white;
+}
+.fc .card:hover {
+  background: #ffffff20;
+}
+.fc small {
+  display: block;
+  font-size: 14px;
+  color: #b4dbd5;
+  font-weight: 500;
+}
+.fc img {
+  border-radius: 14px;
+  object-fit: cover;
+}
+.fc .hero {
+  background:
+    linear-gradient(95deg, #062937 5%, #062937b0 60%, #06293726),
+    url(../sprites/pitch-wide.webp) center/cover;
+  padding: clamp(16px, 4vw, 42px);
+  border-radius: 18px;
+}
+.fc .hero p {
+  max-width: 430px;
+}
+.fc .label {
+  color: var(--sun);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.fc .stage {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #ffffff26;
+  padding: 10px 4px;
+}
+.fc .stage.active {
+  background: #186053;
+  border-radius: 14px;
+  padding: 12px;
+}
+.fc .stage strong {
+  flex: 1;
+}
+.fc dialog,
+dialog.fc {
+  max-width: min(520px, 94vw);
+  margin: auto;
+  border: 1px solid #ffffff52;
+}
+dialog.fc::backdrop {
+  background: #031b23bf;
+}
+.fc canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  border-radius: 14px;
+}
+body.club {
+  background: #061f29;
+  margin: 0;
+  padding: clamp(4px, 2vw, 20px);
+}
+.fc .card img {
+  width: 64px;
+  height: 64px;
+}
+.fc progress {
+  accent-color: var(--sun);
+  width: 100%;
+}
+.fc button:disabled {
+  opacity: 0.55;
+}
+.fc .trophy {
+  font-size: 36px;
+}
+@media (max-width: 560px) {
+  .fc {
+    padding: 10px;
+  }
+  .fc.strip {
+    gap: 6px;
+  }
+  .fc .stage {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .fc button,
+  .fc .action,
+  .fc select {
+    padding: 8px 10px;
+  }
+}

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SnackPack Kickabout · Play five-a-side football</title>
+<meta name="description" content="Play a fast five-a-side soccer match against the computer or a friend. Pass, sprint, tackle and score in free 90-second matches.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/kickabout/">
+<meta property="og:image" content="https://www.snackpackuniverse.com/play/social/kickabout.png">
+<link rel="stylesheet" href="../football/football.css">
+<style>
+#kick{max-width:920px;margin:0 auto}
+#kick h1{font-size:clamp(24px,4vw,38px);margin:0;line-height:1.2}
+#kick header,#hud,#touch{justify-content:space-between}
+#hud{padding:12px 0;font-size:clamp(12px,2.3vw,18px);font-weight:800;flex-wrap:nowrap;text-align:center}
+#hud span{flex:1}
+#score{font-size:1.4em;color:var(--sun)}
+#clock{background:#001a26;padding:6px 10px;border-radius:12px}
+#touch{user-select:none;touch-action:none;margin:8px 0}
+#stick{width:94px;height:94px;border-radius:50%;background:radial-gradient(circle,#a5f3cf 20%,#437c75 22%,#114648 64%,#65b9a8 65%);display:grid;place-items:center;touch-action:none;cursor:move}
+#touch button{touch-action:none;min-width:64px;min-height:46px}
+#touch .row{max-width:218px;justify-content:end}
+#touch button.down{background:#a5f3cf;color:#071f27}
+#event{font-size:15px;font-weight:650;color:var(--mint)}
+#menu{margin-top:12px}
+#kick small{line-height:1.45}
+#kick canvas{border:1px solid #49777a}
+@media(max-width:480px){#touch .row{max-width:176px}#touch button{font-size:13px;min-width:62px}#stick{width:78px;height:78px}#kick{padding:6px}}
+@media(orientation:landscape) and (max-height:540px){#kick.playing canvas{max-height:70vh;object-fit:contain}#kick.playing #touch{position:fixed;bottom:4px;left:10px;right:10px;opacity:.85}#kick.playing header{display:none}}
+.related-games,.foot{color:white;font:16px system-ui;max-width:920px;margin:22px auto}
+.game-grid{display:flex;gap:16px;flex-wrap:wrap}
+.game-tile{flex:1;text-decoration:none;font-size:13px;text-align:center}
+.game-tile img{border-radius:16px}
+.related-games a,.foot a{color:#a5f3cf}
+</style>
+<script src="../football/club.js"></script><script type="module" src="game.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@type": "VideoGame","name":"SnackPack Kickabout","url":"https://www.snackpackuniverse.com/play/kickabout/","gamePlatform":"Web browser","genre":"Sports","isAccessibleForFree":true}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I play with a friend?", "acceptedAnswer": {"@type": "Answer", "text": "Choose Two players for a shared keyboard, or open Club & modes and select Online friendly. Send the private invitation to your friend. Keep the tab open while they join. The first two browsers take the seats."}}, {"@type": "Question", "name": "Does my progress save?", "acceptedAnswer": {"@type": "Answer", "text": "Championship wins, your best winning margin and your club preferences stay in this browser. A match in progress ends when you leave the page. You can pause a local game with P while the tab stays open."}}, {"@type": "Question", "name": "How does the daily match work?", "acceptedAnswer": {"@type": "Answer", "text": "Everyone starts the daily match with the same teams, length and initial random seed. A fresh fixture starts at midnight UTC. Replay to improve your result and use Share at full time to compare with friends."}}, {"@type": "Question", "name": "What happens after a draw?", "acceptedAnswer": {"@type": "Answer", "text": "Play fifteen extra seconds. If the scores are still level, take three penalties each. After that, each side gets one kick per round until only one side scores."}}, {"@type": "Question", "name": "How do I learn to pass?", "acceptedAnswer": {"@type": "Answer", "text": "Select Training ground for a session without a clock. Move towards a teammate and press Pass. A through ball travels ahead of the receiver. Sprint to collect it before the keeper can reach it."}}]}</script>
+<script src="../game-ui-assets.js"></script>
+<script src="../pause.js"></script>
+<script src="../share-result.js"></script>
+<script src="../store.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})</script>
+</head>
+<body class="club"><main data-no-keyboard-reason="Free movement on the pitch uses WASD and arrow keys, with separate action keys for both players." data-own-save-reason="SnackPackStore saves the best winning margin. The championship saves completed rounds locally." id="kick" class="fc">
+<header class="row"><h1>SnackPack Kickabout</h1><a href="../">Arcade ↗</a></header>
+<div id="menu" class="row">
+<select id="mode" aria-label="Match type"><option value="solo">Quick match</option><option value="local">Two players</option><option value="cup">Championship</option><option value="training">Training ground</option><option value="daily">Daily match</option></select>
+<select id="length" aria-label="Match duration"><option value="90">90 seconds</option><option value="180">3 minutes</option></select>
+<button id="start" class="action">Kick off</button><span id="round"></span>
+</div>
+<div class="row" id="hud"><span id="home"></span><b id="score">0 – 0</b><span id="away"></span><b id="clock">1:30</b></div>
+<canvas id="field" width="1000" height="620" aria-label="Football pitch. The gold triangle marks your player."></canvas>
+<div class="row" style="margin-top:8px"><span id="event" role="status">Attack to the right. Follow the gold marker.</span><span id="pauseMount"></span><button id="quit" hidden>End match</button></div>
+<div class="row" id="touch">
+<div id="stick" aria-label="Drag to move"></div>
+<div class="row"><button data-btn="pass">Pass</button><button data-btn="through">Through</button><button data-btn="sprint">Sprint</button><button class="action" data-btn="shoot">Shoot</button></div>
+</div>
+<small>Drag the pad or use WASD. J passes, K shoots or tackles, L plays a through ball. Hold Shift to sprint. Aim up or down as you shoot to curl. Meet a high pass for an automatic header.</small>
+<details><summary>Two players, controllers & penalties</summary>
+<p>Player two uses arrows, 1 to pass, 2 to shoot, 3 for through balls and 0 to sprint. On a controller use the left stick, A to pass, B to shoot, X for a through ball and the right trigger to sprint.</p>
+<p>A tie adds 15 seconds, then three penalties each and sudden death. Hold up, neutral or down and press Shoot to choose where to kick or dive. Both players lock in before the reveal.</p>
+<p>Win three matches in Championship to lift the trophy. Your next round is saved on this device.</p></details>
+<a href="../football/">More football games</a><p id="record"></p><h2>Match guide</h2>
+<p>The triangle follows the teammate you control. When the other team takes possession, you switch to the nearest defender. Close the gap, press Shoot to tackle and look for a teammate in space. Your keeper moves automatically. The short bar under your player shows how much sprint energy remains. Release Sprint to recover.</p>
+<details><summary>How do I play with a friend?</summary><p>Choose Two players for a shared keyboard, or open Club & modes and select Online friendly. Send the private invitation to your friend. Keep the tab open while they join. The first two browsers take the seats.</p></details><details><summary>Does my progress save?</summary><p>Championship wins, your best winning margin and your club preferences stay in this browser. A match in progress ends when you leave the page. You can pause a local game with P while the tab stays open.</p></details><details><summary>How does the daily match work?</summary><p>Everyone starts the daily match with the same teams, length and initial random seed. A fresh fixture starts at midnight UTC. Replay to improve your result and use Share at full time to compare with friends.</p></details><details><summary>What happens after a draw?</summary><p>Play fifteen extra seconds. If the scores are still level, take three penalties each. After that, each side gets one kick per round until only one side scores.</p></details><details><summary>How do I learn to pass?</summary><p>Select Training ground for a session without a clock. Move towards a teammate and press Pass. A through ball travels ahead of the receiver. Sprint to collect it before the keeper can reach it.</p></details>
+<p class="funnel-card">Looking for games to download? <a href="/apps/snackpack-brain-games/">Explore Brain Games</a>. Kickabout is a browser exclusive.</p>
+</main>
+<!-- related-games:generated -->
+<section class="related-games" aria-label="More free browser games">
+  <div class="shell">
+    <h2 class="related-games-title">More free games</h2>
+    <div class="game-grid game-grid--compact">
+      <a class="game-tile" href="/atlas-quest/">
+        <img class="game-icon" src="../tiles/atlas-quest.svg" alt="" aria-hidden="true" loading="lazy" width="72" height="72">
+        <h3>Atlas Quest</h3>
+      </a>
+      <a class="game-tile" href="../flag-frenzy/">
+        <picture><source srcset="../tiles/flag-frenzy.webp" type="image/webp"><img class="game-icon" src="../tiles/flag-frenzy.png" alt="" aria-hidden="true" loading="lazy" width="72" height="72"></picture>
+        <h3>Flag Frenzy</h3>
+      </a>
+      <a class="game-tile" href="../soccer-trivia-sprint/">
+        <picture><source srcset="../tiles/soccer-trivia-sprint.webp" type="image/webp"><img class="game-icon" src="../tiles/soccer-trivia-sprint.png" alt="" aria-hidden="true" loading="lazy" width="72" height="72"></picture>
+        <h3>Soccer Trivia Sprint</h3>
+      </a>
+      <a class="game-tile" href="../keepy-uppy/">
+        <picture><source srcset="../tiles/keepy-uppy.webp" type="image/webp"><img class="game-icon" src="../tiles/keepy-uppy.png" alt="" aria-hidden="true" loading="lazy" width="72" height="72"></picture>
+        <h3>Keepy-Uppy</h3>
+      </a>
+      <a class="game-tile" href="../target-shooting-arena/">
+        <picture><source srcset="../tiles/target-shooting-arena.webp" type="image/webp"><img class="game-icon" src="../tiles/target-shooting-arena.png" alt="" aria-hidden="true" loading="lazy" width="72" height="72"></picture>
+        <h3>Target Shooting Arena</h3>
+      </a>
+      <a class="game-tile" href="../free-kick-curl/">
+        <picture><source srcset="../tiles/free-kick-curl.webp" type="image/webp"><img class="game-icon" src="../tiles/free-kick-curl.png" alt="" aria-hidden="true" loading="lazy" width="72" height="72"></picture>
+        <h3>Free Kick Curl</h3>
+      </a>
+      <a class="game-tile" href="../crossbar-challenge/">
+        <picture><source srcset="../tiles/crossbar-challenge.webp" type="image/webp"><img class="game-icon" src="../tiles/crossbar-challenge.png" alt="" aria-hidden="true" loading="lazy" width="72" height="72"></picture>
+        <h3>Crossbar Challenge</h3>
+      </a>
+    </div>
+    <p class="related-games-more"><a class="text-link" href="../">See all games in the arcade →</a></p>
+  </div>
+</section>
+<!-- /related-games:generated -->
+
+<footer class="foot"><a href="../">Arcade</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
+<script defer src="/cloudflareinsights.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body></html>
