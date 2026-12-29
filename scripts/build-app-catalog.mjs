@@ -130,10 +130,19 @@ save('apps/index.html',insert(read('apps/index.html'),'directory',directory.repl
 let home = insert(read('index.html'),'promise',promise);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on the App Store)/, apps.filter(a=>a.apple).length);
-for (const [tag,store,slugs] of [['ios','apple',['four-seats-left','wonky-windups','tiptoe-topple','crumble-tumble','teeter-racers','hamelot','tilted-brass','lampwick-lane','brasshawk','snackpack-brain-games-vol-3','snackpack-brain-games-vol-2','tiny-tracks','lilyhook-bay','little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['four-seats-left','peg-pop-pinball','tiny-tracks','lilyhook-bay','atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole']]]) {
+// Keep the hand-written cards below the generated section. Include every
+// other live Apple listing, even before it has an editorial position.
+const fixedIos = home.split('<!-- /latest-ios -->')[1].split('</ul>')[0];
+const fixedSlugs = new Set([...fixedIos.matchAll(/data-app="([^"]+)"/g)].map(m=>m[1]));
+const iosOrder = ['wobbly-forklift','four-seats-left','wonky-windups','tiptoe-topple','crumble-tumble','teeter-racers','hamelot','tilted-brass','lampwick-lane','brasshawk','snackpack-brain-games-vol-3','snackpack-brain-games-vol-2','tiny-tracks','lilyhook-bay','little-jar-worlds','atlas-quest','good-luck-parking','whos-hiding','oven-to-order','pantry-ramparts'];
+const iosSlugs = apps.filter(a=>a.apple && !fixedSlugs.has(a.slug))
+  .map(a=>a.slug).sort((a,b)=>iosOrder.indexOf(a)-iosOrder.indexOf(b));
+const androidSlugs = ['four-seats-left','peg-pop-pinball','tiny-tracks','lilyhook-bay','atlas-quest','little-jar-worlds','good-luck-parking','oven-to-order','pantry-ramparts','tabletop-hole'];
+for (const [tag,store,slugs] of [['ios','apple',iosSlugs],['android','play',androidSlugs]]) {
   home = insert(home,'latest-'+tag,slugs.map(slug=>{
     const a=bySlug(slug);
-    const icon=slug==='peg-pop-pinball'?'icon.webp':['tiny-tracks','lilyhook-bay','whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
+    const preferred=slug==='peg-pop-pinball'?'icon.webp':['tiny-tracks','lilyhook-bay','whos-hiding','little-jar-worlds','atlas-quest','good-luck-parking'].includes(slug)?'icon.png':'assets/app-icon-192.webp';
+    const icon=fs.existsSync('apps/'+slug+'/'+preferred) ? preferred : a.image;
     return `<li class="home-ios-card">
   <img class="home-ios-icon" src="/apps/${slug}/${icon}" alt="" width="72" height="72" loading="lazy">
   <h3><a class="home-ios-link" href="/apps/${slug}/">${esc(a.name)}</a></h3>
