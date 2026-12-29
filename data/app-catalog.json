@@ -1,6 +1,7 @@
 [
   {
     "slug": "atlas-quest",
+    "art": {"note": "We rendered 17 pieces of expedition gear and passport artwork in Blender for the geography quizzes.", "blender": true, "game3d": false},
     "caption": "Geography quiz",
     "name": "Atlas Quest Offline",
     "category": "Games",
@@ -13,6 +14,7 @@
   },
   {
     "slug": "little-jar-worlds",
+    "art": {"note": "We used Blender to study the light inside the glass and build the miniature woodland.", "blender": true, "game3d": true},
     "caption": "Terrarium decorating",
     "name": "Little Jar Worlds",
     "category": "Games",
@@ -55,6 +57,7 @@
   },
   {
     "slug": "good-luck-parking",
+    "art": {"note": "The cars on Maple Street use bodies modelled in Blender. Watch how much space the nose needs when you turn.", "blender": true, "game3d": true},
     "caption": "3D parking puzzles",
     "searchDescription": "Dodge traffic and solve 3D parking puzzles in this ad-free game for iPhone, iPad and Android. Play 12 jobs on each route free, even offline.",
     "name": "Good Luck Parking",
@@ -68,6 +71,7 @@
   },
   {
     "slug": "tabletop-hole",
+    "art": {"note": "We modelled miniature objects in Blender for the worlds you swallow.", "blender": true, "game3d": true},
     "caption": "Black hole arcade",
     "searchDescription": "Grow a black hole from crumbs to galaxies. Play 12 Bakery Hills tables and three Cosmic Journey areas free. No ads or subscriptions.",
     "name": "Tabletop Hole",
@@ -81,6 +85,7 @@
   },
   {
     "slug": "pantry-ramparts",
+    "art": {"note": "We rendered character portraits and built the flour mill scene in Blender.", "blender": true, "game3d": false},
     "caption": "Tower defense",
     "searchDescription": "Switch gates, build towers and stop the Rat King in this offline 3D tower defense game. Play six battles free with no ads or subscriptions.",
     "name": "Pantry Ramparts",
@@ -133,6 +138,7 @@
   },
   {
     "slug": "snack-karts",
+    "art": {"note": "We used Blender to study kart shapes and build landmarks along the tracks.", "blender": true, "game3d": true},
     "caption": "Mini drift racing",
     "searchDescription": "Race up to 100 karts in Quick Race. Climb Spaghetti Junction for free or drift through the Kitchen Counter Cup on Android, iPhone and iPad.",
     "name": "Snack Karts",
@@ -146,6 +152,7 @@
   },
   {
     "slug": "neat-pack",
+    "art": {"note": "We tested materials in Blender to give the pieces distinct finishes as you turn them.", "blender": true, "game3d": true},
     "caption": "3D packing puzzle",
     "searchDescription": "Fit snacks into a bento box in this cozy 3D packing puzzle. Try 20 Morning Bento levels and the Daily Puzzle free. No ads or subscriptions.",
     "name": "Neat Pack",
@@ -207,6 +214,7 @@
   },
   {
     "slug": "tilt-survivors",
+    "art": {"note": "We used Blender to build models and preview how they would look on the battlefield.", "blender": true, "game3d": false},
     "caption": "Arcade survival",
     "searchDescription": "Tilt or drag to dodge crumbs and smash snack trays. Play Classic and 10 Bistro Counter stages free in this offline arcade game. No ads or subscriptions.",
     "name": "Tilt Survivors",
@@ -353,6 +361,7 @@
   },
   {
     "slug": "lilyhook-bay",
+    "art": {"note": "We use Blender to shape the fish and work out their markings.", "blender": true, "game3d": false},
     "caption": "Cozy fishing",
     "name": "Lilyhook Bay: Cozy Fishing",
     "category": "Games",
@@ -365,6 +374,7 @@
   },
   {
     "slug": "tiny-tracks",
+    "art": {"note": "Blender builds each island from the same level data that determines where you can lay track.", "blender": true, "game3d": true},
     "caption": "3D train puzzle",
     "searchDescription": "Build a wooden railway across islands, bridge gaps and deliver apples in Tiny Tracks. Play 12 offline 3D train puzzles free with no ads or subscriptions.",
     "name": "Tiny Tracks",
@@ -378,6 +388,7 @@
   },
   {
     "slug": "peg-pop-pinball",
+    "art": {"note": "We built the pinball cabinet in Blender, down to the rails around the playfield.", "blender": true, "game3d": true},
     "caption": "Peg pinball",
     "name": "Peg Pop Pinball",
     "category": "Games",
@@ -404,6 +415,7 @@
   },
   {
     "slug": "brasshawk",
+    "art": {"note": "Our Blender work includes aircraft models for the aerial battles.", "blender": true, "game3d": true},
     "caption": "Plane shooter",
     "name": "Brasshawk Skies",
     "category": "Games",
@@ -417,6 +429,7 @@
   },
   {
     "slug": "crumble-tumble",
+    "art": {"note": "We use Blender to prepare the 3D treats that slide around the tray.", "blender": true, "game3d": true},
     "caption": "3D matching",
     "name": "Crumble Tumble",
     "category": "Games",
@@ -457,6 +470,7 @@
   },
   {
     "slug": "lampwick-lane",
+    "art": {"note": "We sculpt props in Blender and bake surface detail into textures before the game casts their shadows.", "blender": true, "game3d": true},
     "caption": "Shadow puzzles",
     "name": "Lampwick Lane",
     "category": "Games",
@@ -470,6 +484,7 @@
   },
   {
     "slug": "teeter-racers",
+    "art": {"note": "We built the toy cars in Blender and baked the light into miniature racetracks, including a kitchen sink.", "blender": true, "game3d": true},
     "caption": "Toy car racing",
     "name": "Teeter Racers",
     "category": "Games",
@@ -483,6 +498,7 @@
   },
   {
     "slug": "tilted-brass",
+    "art": {"note": "Three.js draws the maze and its moving parts in real time as you tilt the board.", "blender": false, "game3d": true},
     "caption": "Marble labyrinth",
     "name": "Tilted Brass",
     "category": "Games",
@@ -496,6 +512,7 @@
   },
   {
     "slug": "hamelot",
+    "art": {"note": "We tried different character styles in Blender before settling on the look of the hamster knights.", "blender": true, "game3d": false},
     "caption": "Turn-based roguelike",
     "name": "Hamelot",
     "category": "Games",
@@ -551,6 +568,7 @@
   },
   {
     "slug": "yeti-set-snow",
+    "art": {"note": "We used Blender to build the models that line the downhill run through Frosty Pass.", "blender": true, "game3d": true},
     "caption": "Downhill ski chase",
     "name": "Yeti Set Snow",
     "category": "Games",

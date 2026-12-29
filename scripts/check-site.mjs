@@ -23,7 +23,7 @@ const ROOT = path.resolve(".");
 const WARN_ONLY = process.argv.includes("--warn");
 
 // Build output and vendored copies are not part of the published site.
-const SKIP_DIRS = new Set(["node_modules", ".git", "dev", "desktop", "release", "stage", "steampipe"]);
+const SKIP_DIRS = new Set(["node_modules", "playwright-report", "test-results", ".git", "dev", "desktop", "release", "stage", "steampipe"]);
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -37,14 +37,7 @@ const checkOnly = process.argv.includes("--check");
 // Derive what we can, declare what we cannot
 // ---------------------------------------------------------------------------
 
-/** Playable arcade games = unique tiles in the public arcade. */
-function countArcadeGames() {
-  // Include games hosted outside /play/ and exclude non-game directories.
-  const hub = fs.readFileSync(path.join(root, "play/index.html"), "utf8");
-  const links = Array.from(hub.matchAll(/<a class="game-tile" href="([^"]+)"/g), m => m[1]);
-  if (!links.length || new Set(links).size !== links.length) throw Error("Check arcade tiles");
-  return links.length;
-}
+import { countArcadeGames } from './lib/arcade-count.mjs';
 
 /** Games on the daily hub = one card per game, each tagged with data-game. */
 function countDailyGames() {
@@ -202,10 +195,11 @@ for (const file of walkHtml(root)) {
 // failure, so "matched zero times" is reported as an error rather than ignored.
 const phraseFiles = {
   "llms.txt": [
+    { key: "arcade", re: /(Google Play\. )(\d+)( free browser games\.)/ },
     { key: "vol1", re: /(Every game has a free mode. Try )(\d+)( library games)/ },
     { key: "vol2", re: /(Explore )(\d+)( library games and)/ },
     { key: "vol3", re: /(Try free modes in )(\d+)( library games and)/ },
-    { key: "arcade", re: /(\n)(\d+)( classic games playable instantly)/ },
+    { key: "arcade", re: /(\n)(\d+)( browser games playable instantly)/ },
     // Opens a paragraph, so it reads as a word rather than a digit.
     { key: "daily", re: /(\n)(\w+|\d+)( games have a shared daily puzzle)/, asWord: true }
   ],

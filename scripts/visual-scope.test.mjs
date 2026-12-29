@@ -12,6 +12,8 @@ assert.equal(scope([...standalone, 'play/thirteen/index.html']), 'game-thirteen'
 assert.ok(selection(scope([...launch, ...standalone, 'privacy/index.html'])).files.includes('discovery.spec.mjs'));
 assert.equal(scope(['privacy/arcade/index.html']), 'spec-site-events');
 assert.ok(selection('site').files.includes('discovery.spec.mjs'));
+assert.ok(selection('site').files.includes('studio.spec.mjs'));
+assert.equal(scope(['making-of/paint.webp','games/3d/index.html','about/studio.css']), 'spec-studio');
 const skipped = { accounts: false, arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, publication: false };
 assert.deepEqual(integrityChecks([]), skipped);
 assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), { ...skipped, characters: true });

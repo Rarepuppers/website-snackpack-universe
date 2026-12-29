@@ -27,7 +27,7 @@ const SOURCE_ONLY_TREES = new RegExp("^play/last-bastion/(?:dev|desktop)(?:/|$)"
 
 async function* pages(dir) {
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    if (["node_modules", "playwright-report", "test-results"].includes(entry.name) || entry.name.startsWith(".")) continue;
     const full = path.join(dir, entry.name);
     const rel = path.relative(root, full).split(path.sep).join("/");
     if (SOURCE_ONLY_TREES.test(rel)) continue;
@@ -54,6 +54,7 @@ async function main() {
 
     // Some About pages describe an event before it has a story shelf.
     let omittedPath;
+    if (dir === "games/3d") omittedPath = "/games";
     if (/^read\/events\/[^/]+\/about$/.test(dir)) {
       const event = path.posix.dirname(dir);
       try {

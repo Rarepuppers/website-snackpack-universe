@@ -1,6 +1,7 @@
 // Run before build-go-links.mjs. Keep working store links in the HTML without JS.
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { buildStudio } from './build-studio.mjs';
 import { buildPicks } from './build-app-picks.mjs';
 const read = path => fs.readFileSync(path, 'utf8').replaceAll('\r\n','\n');
 const groups = JSON.parse(read('data/app-picks.json'));
@@ -97,7 +98,7 @@ const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.c
   <a class="shop-detail" href="/apps/${a.slug}/">
     <img src="${img(a)}" alt="" ${i<3?'':'loading="lazy" '}decoding="async">
     ${a.comingSoon?'':pickBadge(a)}<h2 id="title-${a.slug}">${esc(a.name)}</h2>
-    <p class="shop-terms" data-search="${esc(genres[a.slug]?.slice(0,2).join(' ') || '')}">${esc(a.caption)}</p>
+    <p class="shop-terms" data-search="${esc([...(genres[a.slug]?.slice(0,2) || []),a.art?.blender && 'Blender',a.art?.game3d && '3D'].filter(Boolean).join(' '))}">${esc(a.caption)}</p>
     <p>${esc(a.pitch)}</p>
   </a>
   <div class="shop-terms">${a.comingSoon?'Coming soon':'Free to start · No ads'}</div>
@@ -108,6 +109,8 @@ const directory = `<div class="shell shop">
     <h1>Great games. Curious minds. <em>Zero ads.</em></h1>
     <p>Start free in all ${apps.length} apps. Unlock extras with one optional purchase per app. No subscriptions.</p>
     <div class="shop-shortcuts">
+      <a class="text-link" href="/games/3d/">3D games →</a>
+      <a class="text-link" href="/making-of/">Blender workshop →</a>
       <a class="text-link" href="/apps/snackpack-brain-games-vol-3/?via=directory#samples">Try 3 Brain Games puzzles →</a>
       <a class="text-link" href="/guides/#picks">Staff picks →</a>
     </div>
@@ -117,7 +120,7 @@ const directory = `<div class="shell shop">
     <label>Category<select name="category"><option value="">All apps</option>${categories.map(c=>'<option>'+c+'</option>').join('')}</select></label>
     <label>Find an app<input name="q" type="search" placeholder="Name or genre"></label>
     <button type="reset">Show all</button>
-    <output aria-live="polite">${apps.length + upcoming.length} apps</output>
+    <output aria-live="polite">${apps.length} apps${upcoming.length ? ` · ${upcoming.length} coming soon` : ''}</output>
   </form>
   <div class="shop-grid">${cards}</div>
   <div id="featured-storybooks" class="shop-links"><a href="/read/">Read free storybooks →</a><a href="/play/">Play in your browser →</a></div>
@@ -139,7 +142,8 @@ for (const [tag,store,slugs] of [['ios','apple',['crumble-tumble','teeter-racers
 </li>`;
   }).join('\n'));
 }
-save('index.html',home);
+const studio = buildStudio({apps,origin,esc,img,save,home});
+save('index.html',insert(home,'studio-schema',studio.markup));
 for (const a of upcoming) {
   if (a.play || a.apple || !fs.existsSync('.'+img(a)) || !fs.existsSync('apps/'+a.slug+'/index.html')) throw Error(a.slug);
 }
@@ -199,7 +203,8 @@ for (const a of apps) {
   const related=[...new Set([...peers,...apps.filter(b=>b!==a && b.category===a.category && ((b.play&&a.play)||(b.apple&&a.apple)))])];
   const links=[...related,...apps.filter(b=>b!==a && !related.includes(b) && (a.apple?b.apple:b.play))].slice(0,2);
   const also = Object.entries(activities).filter(([,g])=>g.picks[a.slug]);
-  const more = `<div class="shell shop-end">
+  const more = `<div class="shell shop-end">${a.art ? `
+  <p>${esc(a.art.note)} <a class="text-link" href="/making-of/">Behind the scenes →</a></p>` : ''}
   <h2>${esc(question)}</h2>
   <p>${esc(answer)}</p>
   <p><a class="text-link" href="/guides/${guide}/">Staff picks · ${esc(title)} →</a></p>
@@ -230,7 +235,14 @@ for (const a of apps) {
   // Extend the existing application entity without introducing a second listing.
   html=html.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,(tag,json)=>{
     if (!/^\s*\{\s*"@context"[^,]+,\s*"@type":\s*"(SoftwareApplication|MobileApplication|VideoGame)"/.test(json)) return tag;
-    return tag.replace(/("@type":\s*"(?:SoftwareApplication|MobileApplication|VideoGame)",)(?:\s*"genre":\s*\[[^\]]*\],)?/,(_,type)=>type+'\n  "genre": '+JSON.stringify([genre,subgenre])+',');
+    const data = JSON.parse(json);
+    data.publisher = {'@type':'Organization','@id':origin+'/#studio',name:'SnackPack Studios',url:origin+'/'};
+    data.url = origin+'/apps/'+a.slug+'/';
+    data.operatingSystem = [a.play && 'Android',a.apple && 'iOS'].filter(Boolean);
+    data.installUrl = [a.play && playUrl(a),a.apple].filter(Boolean);
+    data.description = [a.searchDescription || (a.pitch+' '+a.free), a.art?.note].filter(Boolean).join(' ');
+    data.genre = [genre,subgenre];
+    return '<script type="application/ld+json">\n'+JSON.stringify(data,null,2).replaceAll('<','\\u003c')+'\n</script>';
   });
   save(file,html);
 }
@@ -243,7 +255,7 @@ const directoryNotes = catalog.map(a => {
   return `- [${a.name}](${origin}/apps/${a.slug}/) (${availability}). ${summary}`;
 });
 const picks = buildPicks({apps, groups, activities, badge:pickBadge, recommend, genres, read, save, esc, img, origin, insert});
-const notes = read('llms.txt');
+const notes = read('llms.txt').replace(/^> [\s\S]*?(?=## App directory)/m, () => studio.intro);
 const section = /## App directory\n[\s\S]*?(?=## Read free in your browser)/;
 if (!section.test(notes)) throw Error('Missing llms.txt app directory');
 save('llms.txt', notes.replace(section, () => '## App directory\n\n' + directoryNotes.join('\n') + '\n\n## SnackPack staff picks\n\n' + picks.join('\n') + '\n\n'));

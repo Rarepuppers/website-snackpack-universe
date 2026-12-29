@@ -28,7 +28,7 @@ function priorityFor(urlPath) {
 
 async function* indexableFiles(dir) {
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    if (["node_modules", "playwright-report", "test-results"].includes(entry.name) || entry.name.startsWith(".")) continue;
     const full = path.join(dir, entry.name);
     const rel = path.relative(root, full).split(path.sep).join("/");
     if (entry.isDirectory() && /^play\/last-bastion\/(?:dev|desktop)(?:\/|$)/.test(rel)) continue;

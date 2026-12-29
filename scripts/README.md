@@ -446,3 +446,13 @@ Apple campaign tags start with guide- followed by the short code in
 build-app-catalog.mjs. Play uses the guide slug as the campaign. QR scans
 use the existing app codes. The report contains no visitor IDs. Small counts,
 opt-outs and delayed store reports make per-source sales estimates unreliable.
+
+### Studio, 3D games and app listings
+
+Run `node scripts/build-app-catalog.mjs` after changes to the catalogue, home navigation, theme block or studio templates. Verify with `node scripts/check-site.mjs`. The build owns the three studio pages, publisher metadata and the introduction to llms.txt. Run `node scripts/build-game-counts.mjs` after changing the browser arcade.
+
+For a title with verified art sources, add an `art` entry to data/app-catalog.json. Use `blender` for documented modelling, rendered artwork or development studies. Use `game3d` for 3D gameplay. The two flags are independent. Explain the actual work in `note` and check it against the shipped version. The gallery excludes upcoming titles. Teeter Racers studio views use the hatchback in art/car.py, with matching Blender camera and lighting. Grand Delivery uses the Tiny Tracks hh-12 look development render.
+
+Use SnackPack Studios for the publisher and SnackPack Universe for the site and YouTube channel. Keep operator disclosures readable and exclude the contact block from Google snippets with a data-nosnippet span. Do not copy personal details into marketing fields.
+
+For the next store listing revision, lead with the title's play experience and current free content. Use the verified art note where relevant. For example, “Race across the kitchen counter in Teeter Racers. We built the toy cars in Blender and baked the light into miniature tracks. Try three tracks free.” Keep each store's copy specific to that platform and retain purchase, support and privacy information.

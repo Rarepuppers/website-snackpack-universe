@@ -30,8 +30,7 @@ the SnackPack Universe monorepo.
 The Corgi-on-the-Cob portrait was rendered from the Tilt Survivors hero GLB.
 The Ted-E-Bear, Belgian-Waffle and Pork-ulele portraits were rendered from the
 SnackPack Studios Snack Drop cameo GLBs. The Panda-Cake and Foxy Lox portraits
-use the SnackPack Studios canon illustrations approved for these previews by
-Mark Nguyen. The render scenes and full-resolution renders are in
+use the SnackPack Studios canon illustrations approved for these previews. The render scenes and full-resolution renders are in
 `shared-assets/art-source/tilt-survivors/` in the monorepo.
 
 ### Bistro Upgrade Counter

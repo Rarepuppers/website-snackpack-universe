@@ -8,7 +8,7 @@ import { spawnSync, execFileSync } from 'node:child_process';
 
 // Only known profile files are scoped. Unclassified shared code still gets all checks.
 const football = 'kickabout crossbar-challenge dribble-rush flag-frenzy free-kick-curl goalkeeper-hero header-hero keepy-uppy penalty-shootout soccer-trivia-sprint target-shooting-arena'.split(' ');
-const site = /^(homepage-events|homepage-reflow|guide-stores|site-events|go-links-beacon|brain-offer|snack-haul-spotlight|discovery|teachers-links|reads-polish|reads-discovery)$/;
+const site = /^(studio|homepage-events|homepage-reflow|guide-stores|site-events|go-links-beacon|brain-offer|snack-haul-spotlight|discovery|teachers-links|reads-polish|reads-discovery)$/;
 const reads = /^(reads.*|character-board|arcade-typing|arcade-math-facts)$/;
 // Only individually hosted games. Hubs, shared libraries, new games and
 // generated Brain Games releases must continue to run the full suite.
@@ -142,6 +142,10 @@ export function scope(files, base, head) {
     // No general browser journey visits these standalone pages. The privacy
     // hub has a real opt-out journey, and arcade privacy accompanies analytics.
     if (/^(?:support\/.+\.html|privacy\/(?!arcade\/)[a-z0-9-]+\/(?:data-deletion\/)?index\.html)$/.test(path)) continue;
+    if (/^(?:about\/|games\/3d\/|making-of\/|scripts\/build-studio\.mjs$)/.test(path)) {
+      selected.add('spec-studio');
+      continue;
+    }
     if (path === 'discovery.css') {
       for (const home of ['index.html', 'play/index.html', 'read/index.html']) {
         for (const name of pageChecks(home)) selected.add('spec-' + name);
