@@ -77,3 +77,27 @@
   .road-story { grid-area: 1/2/3/3; }
   .road-faces { align-content: center; }
 }
+
+.patrol-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: .9rem .45rem;
+  margin: 1rem 0;
+}
+.patrol-faces a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.patrol-faces img {
+  width: min(100%, 6rem);
+  height: auto;
+  border-radius: 50%;
+  background: linear-gradient(#83ced4, #1a6175);
+  border: 3px solid var(--cast-gold);
+}

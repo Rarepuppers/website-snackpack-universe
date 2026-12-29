@@ -303,7 +303,13 @@ const visitName = (person, game) => {
 const visits = Object.entries(snackverse.games).map(([id,name]) => {
   const inGame = list => list.filter(item => item.appearances.includes(id));
   const stops = inGame(snackverse.places).map(place => link("#"+place.id,place.name));
-  const guests = inGame(residents).map(person => link("#"+person.id,visitName(person, id)));
+  const cast = inGame(residents);
+  const patrol = id === "harbour-havoc";
+  const guests = patrol ? [] : cast.map(person => link("#"+person.id,visitName(person, id)));
+  const gallery = patrol ? `<div class="patrol-faces">${cast.map(person => {
+    assert(person.kind === "human" && personPortrait(person), person.id);
+    return `<a href="#${person.id}">${crewImage(person)}<span>${escape(visitName(person, id))}</span></a>`;
+  }).join("")}</div>` : "";
   for (const [animal,games] of Object.entries(snackverse.animalAppearances)) {
     if (games.includes(id)) guests.push(link(profileHref(animal),visitName(byId.get(animal), id)));
   }
@@ -321,7 +327,7 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   const stores = [listing?.apple && "App Store", listing?.play && "Google Play"].filter(Boolean);
   const status = listing?.comingSoon ? "Preview" : unfinished(id) ? "In development" : stores.join(" and ");
   return `<details class="cast-detail" id="visit-${id}"><summary><strong>${escape(name)}</strong>${status ? " · " + status : ""}</summary>
-${introduction}${[stops.join(" · "), guests.join(" · ")].filter(Boolean).map(row => "<p>" + row + "</p>").join("")}${app}</details>`;
+${introduction}${[stops.join(" · "), guests.join(" · ")].filter(Boolean).map(row => "<p>" + row + "</p>").join("")}${gallery}${app}</details>`;
 }).join("\n");
 assert(snackverse.places.every(place => snackverse.worlds.some(world => world.id === place.world)));
 const worldGroups = snackverse.worlds.map(world => `<h3 id="world-${escape(world.id)}">${escape(world.name)}</h3><p>${escape(world.description)}</p>
