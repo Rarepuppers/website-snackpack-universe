@@ -109,7 +109,8 @@
         "good-luck-parking",
         "tiny-tracks",
         "peg-pop-pinball",
-        "crumble-tumble"
+        "crumble-tumble",
+        "harbour-havoc"
       ],
       "bio": "Navy cap, blue coat and a curly honey-gold beard. The captain runs the quay and greets every boat.",
       "kind": "human"
@@ -276,7 +277,8 @@
         "good-luck-parking",
         "oven-to-order",
         "tiny-tracks",
-        "crumble-tumble"
+        "crumble-tumble",
+        "harbour-havoc"
       ],
       "bio": "Cream and teal ferry cap, dark hair and a navy coat with orange tabs.",
       "kind": "human"
@@ -1284,6 +1286,50 @@
         "backpack-side-quests"
       ],
       "bio": "Alys crossed Kingsbridge on foot with a blue shield and a loaf for the mill. The shield came back with a dent. Now she taps the rim three times and raises it on the fourth. The little bell on her cloak helps the next traveller keep time.",
+      "kind": "human"
+    },
+    {
+      "id": "gideon-pike",
+      "name": "Gideon Pike",
+      "role": "Bridge keeper and navy veteran",
+      "place": "drawbridge-port",
+      "appearances": [
+        "harbour-havoc"
+      ],
+      "bio": "Gideon keeps a brass stopwatch on a blue cord. He learnt to watch the stern in the navy. He waits for the last rail to clear before lowering the span.",
+      "kind": "human"
+    },
+    {
+      "id": "euan-marsh",
+      "name": "Euan Marsh",
+      "role": "Deckhand",
+      "place": "honey-harbour",
+      "appearances": [
+        "harbour-havoc"
+      ],
+      "bio": "Euan wears a red wool cap and carries a coil of green line. On market mornings he counts the crates twice. One always turns out to be a seat for the ride home.",
+      "kind": "human"
+    },
+    {
+      "id": "carys-flint",
+      "name": "Carys Flint",
+      "role": "Lighthouse keeper",
+      "place": "tidal-islands",
+      "appearances": [
+        "harbour-havoc"
+      ],
+      "bio": "Carys marks high water in a pocket book tied to her yellow coat. From the lantern room she can see when the reef cut closes before the boats below can.",
+      "kind": "human"
+    },
+    {
+      "id": "leena-voss",
+      "name": "Leena Voss",
+      "role": "Rescue skipper",
+      "place": "tidal-islands",
+      "appearances": [
+        "harbour-havoc"
+      ],
+      "bio": "Leena clips a whistle to her orange life jacket. She practises the long route round the islands so she can still reach the fishing fleet at low tide.",
       "kind": "human"
     }
   ],
@@ -3161,7 +3207,8 @@
         "brasshawk",
         "four-seats-left",
         "useful-rubble",
-        "the-lost-property-office"
+        "the-lost-property-office",
+        "harbour-havoc"
       ],
       "world": "delivery-towns"
     },
@@ -3511,7 +3558,8 @@
       "appearances": [
         "good-luck-parking",
         "oven-to-order",
-        "tiny-tracks"
+        "tiny-tracks",
+        "harbour-havoc"
       ],
       "landmarks": [
         "Crescent Ferry",
@@ -3817,6 +3865,34 @@
         "sprout-graft"
       ],
       "world": "storybook"
+    },
+    {
+      "id": "drawbridge-port",
+      "name": "Drawbridge Port",
+      "description": "On the Reedbell River, two pairs of lights mark the narrow lane under the lifting span. The pilot boat collects the keeper on the south bank before the first opening.",
+      "landmarks": [
+        "Reedbell River",
+        "Signal house",
+        "Stone landing"
+      ],
+      "appearances": [
+        "harbour-havoc"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "tidal-islands",
+      "name": "Tidal Islands",
+      "description": "The lighthouse marks the northern detour. When the water rises, launches slip between the reefs while loaded ships wait for enough depth over the southern bar.",
+      "landmarks": [
+        "Lighthouse",
+        "Speedboat cut",
+        "Southern sandbar"
+      ],
+      "appearances": [
+        "harbour-havoc"
+      ],
+      "world": "delivery-towns"
     }
   ],
   "animalAppearances": {
@@ -4184,7 +4260,8 @@
     "website-play",
     "sprout-graft",
     "backpack-side-quests",
-    "the-lost-property-office"
+    "the-lost-property-office",
+    "harbour-havoc"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -4224,7 +4301,8 @@
     "yeti-set-snow": "Yeti Set Snow",
     "sprout-graft": "Sprout & Graft",
     "backpack-side-quests": "Backpack Side Quests",
-    "the-lost-property-office": "The Lost Property Office"
+    "the-lost-property-office": "The Lost Property Office",
+    "harbour-havoc": "Harbour Havoc"
   },
   "parkingTour": [
     {
@@ -4594,6 +4672,10 @@
           "boss": "great-press"
         }
       ]
+    },
+    "harbour-havoc": {
+      "title": "On harbour patrol",
+      "text": "Captain Comb hands over the chart at Honey Harbour. Bea Beacon brings in the night ferry from Moonbeam Quay. Get the last cargo ship under the bridge at Drawbridge Port, then choose a route through the Tidal Islands before the water falls."
     }
   }
 }
