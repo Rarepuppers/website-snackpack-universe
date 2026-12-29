@@ -1,6 +1,6 @@
 # SnackPack Universe
 
-> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 39 mobile apps and games, including 22 on both the App Store and Google Play. 273 free browser games.
+> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 41 mobile apps and games, including 23 on both the App Store and Google Play. 273 free browser games.
 
 - [About the studio](https://www.snackpackuniverse.com/about/) — catalogue and contact. Check individual listings for free content and purchases.
 - [3D games](https://www.snackpackuniverse.com/games/3d/) — Little Jar Worlds, Good Luck Parking, Tabletop Hole, Snack Karts, Neat Pack, Tiny Tracks, Peg Pop Pinball, Brasshawk Skies, Crumble Tumble, Lampwick Lane, Teeter Racers, Tilted Brass, Yeti Set Snow.
@@ -41,14 +41,14 @@
 - [Scribble Parade](https://www.snackpackuniverse.com/apps/scribble-parade/) (Google Play). Colour a pal, tap Play and watch your drawing come to life as a 3D toy. Try 23 pages free on Android, with no ads or subscriptions.
 - [Brasshawk Skies](https://www.snackpackuniverse.com/apps/brasshawk/) (Google Play and App Store). Shoot a weapon off an enemy plane and catch it in flight. Fly eight free missions on iPhone, iPad and Android, with offline play and no ads.
 - [Crumble Tumble](https://www.snackpackuniverse.com/apps/crumble-tumble/) (App Store). Tip the tray and match three treats in 60 untimed puzzles on iPhone and iPad. Try the first ten trays and the Daily Tray free.
-- [Four Seats Left](https://www.snackpackuniverse.com/apps/four-seats-left/) (Google Play). Drive through a zombie outbreak on Android. Rescue passengers and manage supplies on the road to Honey Harbour. Play the first six roads free. For teens and adults.
-- [Wonky Windups](https://www.snackpackuniverse.com/apps/wonky-windups/) (Coming soon). Fit parts into a tin toy, wind the key and guide it into a teacup. Coming to iPhone, iPad and Android.
+- [Four Seats Left](https://www.snackpackuniverse.com/apps/four-seats-left/) (Google Play and App Store). Drive through a zombie outbreak on iPhone, iPad and Android. Rescue passengers and manage supplies. Play six roads free. For teens and adults.
+- [Wonky Windups](https://www.snackpackuniverse.com/apps/wonky-windups/) (App Store). Fit parts into a tin toy, wind the key and guide it into a teacup. Play Pickle’s 15 puzzles free on iPhone and iPad.
 - [Lampwick Lane](https://www.snackpackuniverse.com/apps/lampwick-lane/) (Google Play and App Store). Move a lamp to meet 32 night visitors and solve 60 shadow puzzles on iPhone, iPad and Android. Meet eight visitors and try 15 gatherings free.
 - [Teeter Racers](https://www.snackpackuniverse.com/apps/teeter-racers/) (Google Play and App Store). Take the bridge or dart through the tunnel on Toy Road. Race three tracks free in Teeter Racers on iPhone, iPad and Android.
 - [Tilted Brass](https://www.snackpackuniverse.com/apps/tilted-brass/) (Google Play and App Store). Tilt or drag to roll a marble through 36 handmade mazes on iPhone, iPad and Android. Play 12 boards and the Daily Board free.
 - [Hamelot](https://www.snackpackuniverse.com/apps/hamelot/) (App Store). A hamster knight, two cheek pouches and a castle that slides with every move. Play five floors and a Daily Tale free on iPhone and iPad.
 - [Wobbly Forklift](https://www.snackpackuniverse.com/apps/wobbly-forklift/) (Coming soon). Load a truck with a toy forklift and watch the cargo wobble over speed bumps. A 3D puzzle with 12 free jobs, coming to iPhone, iPad and Android.
-- [Tiptoe Topple](https://www.snackpackuniverse.com/apps/tiptoe-topple/) (Coming soon). Fill the gaps in a domino trail and switch off a lamp without waking a sleeping owl. Play 12 free puzzles. Coming to Android, iPhone and iPad.
+- [Tiptoe Topple](https://www.snackpackuniverse.com/apps/tiptoe-topple/) (App Store). Fill the gaps in a domino trail and switch off a lamp without waking a sleeping owl. Play 12 free puzzles on iPhone and iPad.
 - [Useful Rubble](https://www.snackpackuniverse.com/apps/useful-rubble/) (Coming soon). Tip a chimney across a brook and lead five hens home. Try 12 free physics puzzles and three Playground layouts. Coming to Android, iPhone and iPad.
 - [Yeti Set Snow](https://www.snackpackuniverse.com/apps/yeti-set-snow/) (Google Play). Race to the lift, land tricks and outrun a hungry yeti on Android. Ski Pine Pass and the daily course for free.
 
@@ -56,7 +56,7 @@
 
 - [Cargo hauling or kart racing?](https://www.snackpackuniverse.com/guides/cargo-hauling-and-racing-games/) — Snack Haul, Snack Karts, Teeter Racers, Good Luck Parking, Four Seats Left, Yeti Set Snow
 - [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Crumble Tumble, Snack Stacker, Neat Pack, Peg Pop Pinball, Tilted Brass
-- [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors, Atlas Quest Offline, Little Jar Worlds, Lilyhook Bay: Cozy Fishing, Tiny Tracks, Brasshawk Skies, Lampwick Lane, Hamelot, Scribble Parade
+- [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors, Atlas Quest Offline, Little Jar Worlds, Lilyhook Bay: Cozy Fishing, Tiny Tracks, Brasshawk Skies, Lampwick Lane, Hamelot, Scribble Parade, Tiptoe Topple, Wonky Windups
 - [Which offline Brain Games volume should I try?](https://www.snackpackuniverse.com/guides/offline-brain-games/) — Brain Games Vol 1, Brain Games Vol 2, Brain Games Vol 3
 - [Alphabet and counting apps for early learners](https://www.snackpackuniverse.com/guides/alphabet-and-counting-apps/) — SnackPack ABC, SnackPack 123, Sentences & Spelling
 - [Maths apps by skill and school level](https://www.snackpackuniverse.com/guides/maths-practice-apps/) — Basic Math, Mathematics, Space Math
