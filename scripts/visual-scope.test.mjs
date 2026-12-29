@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
+import { tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
 
 const launch = ['apps/index.html', 'apps/lilyhook-bay/index.html', 'assets/qrcodes/lilyhook-bay-apple.svg',
   'data/app-catalog.json', 'guides/short-break-games/index.html', 'index.html', 'llms.txt', 'sitemap.xml'];
@@ -146,3 +146,9 @@ const reporting = ['scripts/event-days.mjs', 'scripts/test-event-days.mjs', 'scr
 assert.equal(scope(reporting), 'none');
 assert.equal(scope([...reporting, 'play/big-two/index.html']), 'game-big-two');
 assert.equal(integrityChecks(reporting).publication, false);
+
+const tile = '<a class="game-tile" href="./big-two/"><h3>Big Two</h3><p>Original</p></a>';
+assert.ok(tileCopyOnly(tile, tile.replace('Original', 'Revised')));
+for (const after of [tile.replace('big-two','other'), tile.replace('Original','<em>New</em>'), tile+'<p>More</p>'])
+  assert.equal(tileCopyOnly(tile, after), false);
+assert.ok(selection('game-big-two,hub,shot-hub').tagged.includes('card-win.spec.mjs'));

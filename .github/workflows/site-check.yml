@@ -77,6 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      arcade_only: ${{ steps.filter.outputs.arcade_only }}
       routine: ${{ steps.filter.outputs.routine }}
       desktop_only: ${{ steps.filter.outputs.desktop_only }}
       last_bastion_browser: ${{ steps.filter.outputs.last_bastion_browser }}
@@ -160,6 +161,11 @@ jobs:
           fi
           echo "last_bastion_browser=$lb_browser" >> "$GITHUB_OUTPUT"
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
+          # Standalone game, hub tile and snapshot checks need the destination
+          # HTML but never download story books or Last Bastion game art.
+          if ! tr ',' '\n' <<< "$visual" | grep -Evq '^(game-[a-z0-9-]+|hub|shot-hub|spec-arcade-tile-spacing|spec-[a-z0-9-]+-art)$'; then
+            echo "arcade_only=true" >> "$GITHUB_OUTPUT"
+          fi
           # A merged pull request has already passed the screenshots. A direct
           # push to main still runs them.
           if [ "$EVENT" = push ] && git rev-parse -q --verify "$SHA^2" >/dev/null; then
@@ -433,6 +439,8 @@ jobs:
             /*
             !/play/last-bastion/art/
             !/play/last-bastion/playtest-evidence/
+            !/read/
+            !/play/last-bastion/game-assets/
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -482,6 +490,8 @@ jobs:
             /*
             !/play/last-bastion/art/
             !/play/last-bastion/playtest-evidence/
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/read/' || '' }}
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/play/last-bastion/game-assets/' || '' }}
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

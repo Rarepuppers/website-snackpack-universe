@@ -24,12 +24,21 @@ export function metadataOnly(before, after) {
   return before !== after && normalize(before) === normalize(after);
 }
 
+// A tile description affects search and spacing. Keep links, markup, other
+// text and any edits outside the tile on the normal hub path.
+export function tileCopyOnly(before, after) {
+  const strip = html => html.replace(/(<a class="game-tile" href="[^"]+">(?:(?!<\/a>)[\s\S])*?<h3>[^<]+<\/h3>\s*<p>)[^<\n]+(<\/p>)/g, '$1$2');
+  return before !== after && strip(before) === strip(after);
+}
+
 function htmlChange(path, base, head) {
   if (!base || !head || !/^[a-z0-9/-]+\.html$/.test(path)) return false;
   try {
     const html = rev => execFileSync('git', ['show', rev + ':' + path], { encoding:'utf8', stdio:['ignore','pipe','ignore'] });
     const after = html(head);
-    if (metadataOnly(html(base), after)) return 'seo';
+    const before = html(base);
+    if (path === 'play/index.html' && tileCopyOnly(before, after)) return 'tiles';
+    if (metadataOnly(before, after)) return 'seo';
     if (/^read\/[^/]+\/index\.html$/.test(path) && after.includes('story-reader-page')) return 'book';
   } catch { return false; } // New, removed or unavailable files need normal coverage.
 }
@@ -152,6 +161,10 @@ export function scope(files, base, head) {
       selected.add('hub');
       selected.add('shot-hub');
     }
+    if (path === 'play/index.html' && htmlChange(path, base, head) === 'tiles') {
+      selected.add('spec-arcade-tile-spacing');
+      continue;
+    }
     if (path.startsWith('play/stats/')) selected.add('shot-stats');
     const checks = pageChecks(path);
     if (checks) {
@@ -199,7 +212,7 @@ export function selection(mode) {
   if (slugs.some(s => !games.has(s)) || groups.some(g =>
     !g.startsWith('game-') && !g.startsWith('spec-') && !g.startsWith('shot-') && !['hub','site','reads','book','christmas','seo'].includes(g))) throw Error('Unknown visual scope');
   // Exact page files run whole alongside tagged game cases.
-  const focused = slugs.length > 0 && groups.length === slugs.length + exact.length + shots.length;
+  const focused = slugs.length > 0 && groups.length === slugs.length + exact.length + shots.length + Number(groups.includes('hub'));
   const tagged = [];
   const files = specs.filter(file => {
     if (exact.includes(file)) return true;
@@ -287,7 +300,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const { files, slugs, grep } = selection(target);
       // Playwright accepts regexes. Escape every test filename.
       args.push(...files.map(file => 'tests/visual/' + escapeRegex(file) + '$'));
-      if (slugs.length && !target.split(',').includes('hub')) process.env.SP_VISUAL_GAMES = slugs.join(',');
+      if (slugs.length) process.env.SP_VISUAL_GAMES = slugs.join(',');
       if (grep) {
         if (slugs.length) process.env.SP_FOCUSED_GAMES = slugs.join(',');
         args.push('--grep', grep);
