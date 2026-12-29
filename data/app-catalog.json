@@ -222,9 +222,10 @@
     "play": "tiltsurvivors",
     "apple": "https://apps.apple.com/us/app/tilt-survivors-snack-dodge/id6842694663",
     "image": "assets/soda-dash.jpg",
+    "lead": "How close can you get without touching a crumb? Tilt your phone or drag a finger to skim past the swarm. Hit a snack tray to clear a path.",
     "pitch": "Tilt or drag to dodge runaway crumbs and set off snack trays.",
     "free": "Play Classic, serve five courses in Bistro Banquet and take on ten Bistro Counter stages. Watch out for the Giant Meatball.",
-    "extra": "Unlock Picnic Blanket, Frosty Freezer, three more heroes and Pro difficulty. Version 1.4.1 includes 10 stages on each extra table."
+    "extra": "Unlock 10 stages each on Picnic Blanket and Frosty Freezer, plus three more heroes and Pro difficulty."
   },
   {
     "slug": "snackpack-11-prehistoric-pals",

@@ -185,7 +185,7 @@ for (const a of apps) {
   const codes = ['apple','play'].filter(key=>a[key] && !existingQR.includes(key));
   const offer = `<div class="shop-offer" data-app="${a.slug}">
   ${a.play === 'braingames2' ? '<span class="pick-badge">'+counts.vol2Total+' offline games · No ads</span>' : pickBadge(a)}
-  <p class="lead">${['braingames2','snackhaul'].includes(a.play) ? esc(a.pitch) : recommend(a)}</p>
+  <p class="lead">${a.lead ? esc(a.lead) : ['braingames2','snackhaul'].includes(a.play) ? esc(a.pitch) : recommend(a)}</p>
   <p class="shop-terms">${a.slug==='pantry-ramparts'?'Play six battles free.':'Free to start.'} No ads. No subscriptions.</p>
   ${buttons(a,'product')}
   ${a.previews ? '<div class="shop-preview">'+a.previews.map(src=>`<img src="./${src}" alt="" decoding="async">`).join('')+'</div>':''}
