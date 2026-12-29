@@ -1211,6 +1211,7 @@ function cpuChoosePlay(state, playerIdx) {
       return;
     }
     window.SnackPack?.countRoundFinish?.();
+    window.SPAccount?.finish?.({wins:+(gs.winner===0),losses:+(gs.winner!==0)});
     if (series) {
       series.results = sessionApi.settleDeal(series, series.deal, gs.winner, gs.players.map(player => player.hand.length)).results;
       updateSeries();

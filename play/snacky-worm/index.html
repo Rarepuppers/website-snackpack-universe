@@ -461,6 +461,7 @@
     if (st.phase !== "playing") return;
     finishedRound = true;
     st.phase = won ? "won" : "dead";
+    window.SPAccount?.finish?.({score:st.score,wins:+!!won,losses:+!won});
     stopLoop();
     var prevBest = best;
     if (st.score > best) { best = st.score; localStorage.setItem(BEST_KEY, String(best)); }

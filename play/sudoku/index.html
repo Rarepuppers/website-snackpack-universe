@@ -815,6 +815,7 @@
     var oldBest = parseInt(window.SnackPackStore.get(bestKey()), 10);
     if (!Number.isFinite(oldBest) || seconds < oldBest) window.SnackPackStore.set(bestKey(), String(seconds));
     renderBest();
+    window.SPAccount?.finish?.({wins:1,perfect:+(mistakes===0),solve:seconds,difficulty:["easy","medium","hard","expert"].indexOf(diff)+1});
     statusEl.textContent = "Solved in " + timeEl.textContent + "! 🎉";
     statusEl.className = "game-status";
     if (window.SnackPack) window.SnackPack.celebrate({

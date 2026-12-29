@@ -1238,6 +1238,7 @@ function restoreChessSave(value) {
   function readRecord() { try { var r = JSON.parse(localStorage.getItem(recordKey()) || "null"); if (r && r.won >= 0 && r.lost >= 0 && r.drawn >= 0) return r; } catch (e) {} return { won: 0, lost: 0, drawn: 0 }; }
   function record(result) {
     if (recorded) return; recorded = true;
+    window.SPAccount?.finish?.({wins:+(result==="won"),losses:+(result==="lost"),draws:+(result==="drawn")});
     var r = readRecord(); r[result]++;
     try { localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
   }

@@ -416,37 +416,432 @@ main button.btn {
   }
 }
 
-#pf-avatar[hidden]{display:none}
-#ar-room{scroll-margin-top:80px}
-#ar-info:not(:empty){padding:12px;background:#ffe9a8;color:#442413;border-radius:12px;position:sticky;top:74px;z-index:3}
-@media(max-width:600px){.pf-hero h1{font-size:1.55rem}.pf-hero .lead{font-size:1rem}.ar-banner{margin-bottom:12px}.ar-banner a{font-size:.9rem}}
-
-.nine-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block:12px}
-.nine-heading select{margin-left:auto}
-#ar-room :is(input,select,button){max-width:100%;min-width:0;overflow-wrap:anywhere}
-#ar-room .nine-heading img{width:62px;border:3px solid #f8c36b}
-.nine-scene{position:relative;aspect-ratio:1.5;background:center/cover;border-radius:24px;overflow:hidden;box-shadow:0 8px 28px #46251c38,inset 0 0 0 4px #ffc86588;isolation:isolate}
-#nine-home{max-width:870px;margin:auto}
-.nine-scene a{position:absolute;transform:translate(-50%,-50%);text-align:center;background:#22182bef;color:#fff5ce;border:1.5px solid #f1bf66;border-radius:30px;padding:clamp(6px,1.1vw,13px) clamp(6px,1.6vw,18px);font-weight:800;font-size:clamp(.7rem,2.25vw,1rem);text-decoration:none;white-space:nowrap;box-shadow:0 4px 9px #210f1990}
-.nine-scene a:is(:hover,:focus-visible){color:#2f2239;background:#ffda74;z-index:2}
-#ar-room :is(article,details,#ar-info){scroll-margin-top:92px;overflow-wrap:anywhere}
-#ar-room .nine-qr{width:min(220px,100%);border-radius:12px}
-.nine-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;max-width:560px}
-#ar-room .nine-grid button{padding:7px 1px}
-#ar-room .nine-grid .stamped{background:#24604e;color:white}
-.nine-medals{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;text-align:center}
-.nine-medals div{display:grid;gap:7px;justify-items:center;font-size:.9rem;font-weight:bold;padding:14px 4px;border-radius:14px;background:#86643b1c}
-.nine-medals b{display:grid;place-content:center;font-size:32px;width:60px;height:60px;background:radial-gradient(circle at 36% 22%,#fffab7,#ecaa39 66%,#c36a24);color:#763f1d;border-radius:50%;border:3px double #985311;box-shadow:inset 0 0 0 3px #ffe691,0 3px #ab6228,0 8px 14px #32127235}
-.nine-medals div:not(.earned) b{filter:grayscale(1);opacity:.55}
-.nine-last{outline:3px solid #e89f26;outline-offset:-3px}
-@media(prefers-reduced-motion:no-preference){
- .nine-scene i{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 73% 37%,#ffd35255,transparent 12%),radial-gradient(circle at 85% 50%,#ff669844,transparent 13%);animation:nineGlow 4s alternate infinite}
- .theme3 i:before{content:"";position:absolute;left:31%;top:14%;width:29%;height:26%;background:repeating-linear-gradient(100deg,transparent 0 13px,#caefff44 14px,transparent 16px 30px);animation:nineRain .9s linear infinite}
- .theme9 i{background:radial-gradient(circle at 94% 67%,#ff8d2a77,transparent 22%);animation-duration:1s}
- .nine-scene a{transition:background .22s,color .22s}
- .nine-scene a[href="#nine-inbox"]{animation:nineMail 2.5s ease 2}
- @keyframes nineRain{to{background-position:0 173px}}
- @keyframes nineGlow{from{opacity:.2}to{opacity:1}}
- @keyframes nineMail{50%{box-shadow:0 0 18px #ffda62}}
+#pf-avatar[hidden] {
+  display: none;
 }
-@media(max-width:440px){.nine-heading select{width:100%}.nine-scene a{font-size:10px;padding:7px 5px}.nine-scene{border-radius:14px}}
+#ar-room {
+  scroll-margin-top: 80px;
+}
+#ar-info:not(:empty) {
+  padding: 12px;
+  background: #ffe9a8;
+  color: #442413;
+  border-radius: 12px;
+  position: sticky;
+  top: 74px;
+  z-index: 3;
+}
+@media (max-width: 600px) {
+  .pf-hero h1 {
+    font-size: 1.55rem;
+  }
+  .pf-hero .lead {
+    font-size: 1rem;
+  }
+  .ar-banner {
+    margin-bottom: 12px;
+  }
+  .ar-banner a {
+    font-size: 0.9rem;
+  }
+}
+
+.nine-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 12px;
+}
+.nine-heading select {
+  margin-left: auto;
+}
+#ar-room :is(input, select, button) {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#ar-room .nine-heading img {
+  width: 62px;
+  border: 3px solid #f8c36b;
+}
+.nine-scene {
+  position: relative;
+  aspect-ratio: 1.5;
+  background: center/cover;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow:
+    0 8px 28px #46251c38,
+    inset 0 0 0 4px #ffc86588;
+  isolation: isolate;
+}
+#nine-home {
+  max-width: 870px;
+  margin: auto;
+}
+.nine-scene a {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  background: #22182bef;
+  color: #fff5ce;
+  border: 1.5px solid #f1bf66;
+  border-radius: 30px;
+  padding: clamp(6px, 1.1vw, 13px) clamp(6px, 1.6vw, 18px);
+  font-weight: 800;
+  font-size: clamp(0.7rem, 2.25vw, 1rem);
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 9px #210f1990;
+}
+.nine-scene a:is(:hover, :focus-visible) {
+  color: #2f2239;
+  background: #ffda74;
+  z-index: 2;
+}
+#ar-room :is(article, details, #ar-info) {
+  scroll-margin-top: 92px;
+  overflow-wrap: anywhere;
+}
+#ar-room .nine-qr {
+  width: min(220px, 100%);
+  border-radius: 12px;
+}
+.nine-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+  max-width: 560px;
+}
+#ar-room .nine-grid button {
+  padding: 7px 1px;
+}
+#ar-room .nine-grid .stamped {
+  background: #24604e;
+  color: white;
+}
+.nine-medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  text-align: center;
+}
+.nine-medals div {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  font-size: 0.9rem;
+  font-weight: bold;
+  padding: 14px 4px;
+  border-radius: 14px;
+  background: #86643b1c;
+}
+.nine-medals b {
+  display: grid;
+  place-content: center;
+  font-size: 32px;
+  width: 60px;
+  height: 60px;
+  background: radial-gradient(circle at 36% 22%, #fffab7, #ecaa39 66%, #c36a24);
+  color: #763f1d;
+  border-radius: 50%;
+  border: 3px double #985311;
+  box-shadow:
+    inset 0 0 0 3px #ffe691,
+    0 3px #ab6228,
+    0 8px 14px #32127235;
+}
+.nine-medals div:not(.earned) b {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.nine-last {
+  outline: 3px solid #e89f26;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nine-scene i {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 73% 37%, #ffd35255, transparent 12%),
+      radial-gradient(circle at 85% 50%, #ff669844, transparent 13%);
+    animation: nineGlow 4s alternate infinite;
+  }
+  .theme3 i:before {
+    content: '';
+    position: absolute;
+    left: 31%;
+    top: 14%;
+    width: 29%;
+    height: 26%;
+    background: repeating-linear-gradient(
+      100deg,
+      transparent 0 13px,
+      #caefff44 14px,
+      transparent 16px 30px
+    );
+    animation: nineRain 0.9s linear infinite;
+  }
+  .theme9 i {
+    background: radial-gradient(circle at 94% 67%, #ff8d2a77, transparent 22%);
+    animation-duration: 1s;
+  }
+  .nine-scene a {
+    transition:
+      background 0.22s,
+      color 0.22s;
+  }
+  .nine-scene a[href='#nine-inbox'] {
+    animation: nineMail 2.5s ease 2;
+  }
+  @keyframes nineRain {
+    to {
+      background-position: 0 173px;
+    }
+  }
+  @keyframes nineGlow {
+    from {
+      opacity: 0.2;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes nineMail {
+    50% {
+      box-shadow: 0 0 18px #ffda62;
+    }
+  }
+}
+@media (max-width: 440px) {
+  .nine-heading select {
+    width: 100%;
+  }
+  .nine-scene a {
+    font-size: 10px;
+    padding: 7px 5px;
+  }
+  .nine-scene {
+    border-radius: 14px;
+  }
+}
+
+/* Profile 2.0 */
+#career {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+  --edge: color-mix(in srgb, currentColor 20%, transparent);
+}
+#career-overview {
+  background: linear-gradient(115deg, #103449, #124e53);
+  color: #fff;
+  border-radius: 22px;
+  padding: clamp(15px, 3vw, 28px);
+  box-shadow: 0 8px 20px #12364817;
+}
+#career .career-level,
+#career nav,
+.career-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+#career .career-level small {
+  letter-spacing: 0.055em;
+  color: #bdf6e1;
+  font-weight: 700;
+}
+#career .career-level h2 {
+  color: white;
+  font-size: clamp(24px, 4vw, 38px);
+  margin: 2px 0;
+}
+#career progress {
+  accent-color: #ffba41;
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 7px;
+}
+#career .career-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+#career .career-grid > div {
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  padding: 14px;
+  background: #ffffff0b;
+}
+#career .career-grid strong,
+#career .career-grid small {
+  display: block;
+}
+#career .career-grid strong {
+  font-size: clamp(20px, 3vw, 29px);
+  line-height: 1.15;
+}
+#career .career-grid small {
+  margin-top: 5px;
+  font-size: 14px;
+}
+#career .awards strong {
+  font-size: 16px;
+}
+#career .awards .earned {
+  background: #ffbc352a;
+  border-color: #e6a62f;
+}
+#career nav {
+  justify-content: flex-start;
+  gap: 7px;
+  margin: 14px 0;
+}
+#career a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+#career nav a,
+#career button,
+#career select,
+.career-list button {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  text-decoration: none;
+}
+#career option {
+  color: #162c3e;
+  background: white;
+}
+#career button,
+#career nav a:hover,
+#career #season-join[aria-pressed='true'] {
+  background: #14535a;
+  color: white;
+}
+#career #season-join[aria-pressed='false'] {
+  background: #ffce6d;
+  color: #162c3e;
+}
+#career > details {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  margin-bottom: 10px;
+}
+#career summary {
+  font-weight: 750;
+  cursor: pointer;
+  padding: 7px 0;
+}
+#career details[open] summary {
+  margin-bottom: 10px;
+}
+#career h3 {
+  margin: 15px 0 8px;
+}
+#career p {
+  margin: 8px 0 12px;
+  line-height: 1.5;
+}
+#career button {
+  margin: 6px 0;
+}
+.career-list {
+  padding: 0;
+  margin: 8px 0 15px;
+  list-style: none;
+}
+.career-list li {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  gap: 5px 12px;
+}
+#career :is(a, select, summary, button):focus-visible {
+  outline: 3px solid #ec941b;
+  outline-offset: 3px;
+}
+#career :is(details, div),
+#identity,
+#pf-badges,
+#pf-progress {
+  scroll-margin-top: 88px;
+}
+@media (max-width: 720px) {
+  #career .career-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  #career .career-grid > div {
+    padding: 10px;
+  }
+  #career nav a {
+    font-size: 14px;
+    padding: 6px 9px;
+  }
+  .pf-hero h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+#career[data-frame='silver'] #career-overview {
+  box-shadow: inset 0 0 0 4px #bcd7ea;
+  background: linear-gradient(110deg, #142a48, #274671);
+}
+#career[data-frame='gold'] #career-overview {
+  box-shadow: inset 0 0 0 4px #ffd370;
+  background: linear-gradient(110deg, #351746, #752643);
+}
+.career-chart {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 78px;
+  margin: 12px 0;
+}
+.career-chart span {
+  width: 100%;
+  max-width: 26px;
+  border-radius: 4px;
+  background: #27958c;
+}
+
+#career .career-medallion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#career .career-medallion > span {
+  font-size: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff14;
+  border: 2px solid #85d6c0;
+  width: 58px;
+  height: 58px;
+}
+#career[data-frame='silver'] .career-medallion > span {
+  border-color: #daecff;
+}
+#career[data-frame='gold'] .career-medallion > span {
+  border-color: #ffdf72;
+}

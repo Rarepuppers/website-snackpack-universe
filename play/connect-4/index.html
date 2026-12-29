@@ -521,6 +521,7 @@
   }
 
   function finish(who) {
+    if(!localMode)window.SPAccount?.finish?.({wins:+(who==="you"),losses:+(who==="cpu"),draws:+(who!=="cpu"&&who!=="you")});
     gameOver = true; setBtns(false);
     document.getElementById("after-game").hidden = false;
     window.SnackPack?.roundComplete?.();

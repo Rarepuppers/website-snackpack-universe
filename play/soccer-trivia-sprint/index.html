@@ -1035,10 +1035,10 @@ function shirt([,body,trim]){
   }
 
   function finish() {
-    FC.result(score);
     current = null;
     questionEl.textContent = "Full time: " + score + " points";
     var correct = history.filter(function (value) { return value !== "wrong"; }).length;
+    FC.result(score,"",{correct:correct,questions:history.length,perfect:+(correct===history.length)});
     var fast = history.filter(function (value) { return value === "fast"; }).length;
     var summary = correct + " of " + history.length + " correct, " + fast + " fast";
     resultEl.querySelector(".trivia-summary").textContent = summary;

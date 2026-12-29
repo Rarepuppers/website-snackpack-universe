@@ -652,7 +652,7 @@
     if (phase === "over") return;
     phase = "over"; busy = false; setPad(false);
     if(!FC.duel && !FC.room && !FC.practice)bumpRecord(you > cpu);
-    if(!FC.room)FC.result(Number(you > cpu));
+    if(!FC.room)FC.result(Number(you > cpu),"",{goals:you,conceded:cpu});
     if (you > cpu) {
       statusEl.textContent = "You win the shootout " + you + "–" + cpu + "! 🏆";
       statusEl.className = "game-status";

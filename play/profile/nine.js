@@ -395,6 +395,28 @@ function group(g) {
   const rows = g.players
     .map((p) => ({ ...p, marks: g.marks.filter((x) => x.seat === p.seat) }))
     .sort((a, b) => b.marks.length - a.marks.length)
+  const sharers = rows.filter((p) => p.approved && p.sharing && p.marks.length)
+  const board = sharers
+    .map((p) => {
+      const rank =
+        1 + sharers.filter((x) => x.marks.length > p.marks.length).length
+      const days = new Set(p.marks.map((x) => x.day)).size
+      return (
+        '<li><strong>#' +
+        rank +
+        ' ' +
+        esc(p.name) +
+        (p.self ? ' · You' : '') +
+        '</strong><span>' +
+        p.marks.length +
+        ' stamps · ' +
+        days +
+        ' active ' +
+        (days === 1 ? 'day' : 'days') +
+        '</span></li>'
+      )
+    })
+    .join('')
   const total = g.marks.length,
     goal = 7 * Math.max(1, rows.filter((p) => p.sharing).length)
   $('#nine-circles').innerHTML =
@@ -417,6 +439,11 @@ function group(g) {
     '" value="' +
     Math.min(total, goal) +
     '"></progress>' +
+    (board
+      ? '<h4>Weekly Circle standings</h4><p>Shared daily completions only. Ties share a place.</p><ul class="career-list">' +
+        board +
+        '</ul>'
+      : '') +
     '<p>Daily sharing from today. Requires daily sync. Scores are self-reported where available.</p><div class="ar-row"><select aria-label="Share with group" id="nine-share">' +
     opts(['Private', 'Completions', 'Completions and scores'], g.share) +
     '</select>' +

@@ -262,7 +262,14 @@ function finish() {
   if (won && margin > Number(SnackPackStore.get(bestKey) || 0))
     SnackPackStore.set(bestKey, margin)
   showRecord()
-  FC.result(+won, title)
+  FC.result(+won, title, {
+    shared: mode === 'local' || mode === 'training',
+    goals: s.score[seat],
+    conceded: s.score[1 - seat],
+    saves: s.saves[seat],
+    shots: s.shots[seat],
+    cleanSheets: +(s.score[1 - seat] === 0),
+  })
 }
 document.addEventListener('friendly', (e) => {
   if (!e.detail.match) return

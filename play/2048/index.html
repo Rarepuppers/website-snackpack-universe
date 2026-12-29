@@ -609,6 +609,7 @@
     }
     if (!hasMoves()) {
       window.SnackPack?.countRoundFinish?.(false);
+    window.SPAccount?.finish?.({score});
       over = true;
       document.getElementById("after-game").hidden = false;
       if (!dailyIso) window.SnackPack?.roundComplete?.();

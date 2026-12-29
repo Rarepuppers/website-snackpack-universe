@@ -495,7 +495,11 @@ root.addEventListener('click', async (e) => {
         new Blob(
           [
             JSON.stringify(
-              { profile, items: prefs.items, inbox, daily, extra: await call('roomExport') },
+              {
+                profile, items: prefs.items, inbox, daily,
+                career: await call('career'),
+                extra: await call('roomExport'),
+              },
               null,
               2,
             ),

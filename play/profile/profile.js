@@ -33,16 +33,19 @@
     if (Object.hasOwn(gameTitles, slug)) return gameTitles[slug];
     return slug.split("-").map(function (w) { return w ? w[0].toUpperCase() + w.slice(1) : w; }).join(" ").replace(/^(\d+)$/, "$1");
   }
-  function nickname(adj, noun, num) { return adj + " " + noun + (Number(num) ? " " + num : ""); }
+  function nickname(adj, noun, num) { return (adj ? adj+" " : "") + noun + (Number(num) ? " " + num : ""); }
 
   // ── signed out ──
   function showSignedOut() {
     show("pf-signed-in", false);
     window.arcadeProfile=null
+    window.dispatchEvent(new Event("career-clear"))
+    for(const id of ["nine-home","nine-extra","nine-circles","pf-games","pf-recent","pf-progress"])$(id).replaceChildren()
     $("pf-lead").textContent=location.hash.startsWith("#circle=")?"Sign in to review a private Game Circle invitation.":location.hash.startsWith("#join=")?"Sign in to review a private Play Anytime invitation.":"Save favourites, collect badges and play a turn when you have time."
     $("ar-inbox").replaceChildren();$("ar-tools").replaceChildren()
     $("pf-avatar").hidden=true;
     $("pf-title").textContent = "Play across devices";
+    $("pf-avatar").textContent="👤";$("pf-name-preview").textContent=""; $("lock-first").checked=$("lock-last").checked=false;$("pf-style").value="";
     if (!cat.googleClientId) { show("pf-soon", true); return; }
     if (A.ageBlocked()) { show("pf-blocked", true); return; }
     show("pf-signin", true);
@@ -181,12 +184,17 @@
     var badge = cat.badges.find(function (b) { return b.id === p.badge; });
     $("pf-avatar").textContent = avatar ? avatar.icon : "👤";
     $("pf-title").textContent = p.nickname + (badge ? " " + badge.icon : "");
-    $("pf-lead").textContent = "This is how you appear at online Thirteen tables." + (badge ? " Badge: " + badge.name + "." : "");
+    $("pf-lead").textContent = "Your name at online tables and on any weekly boards you join." + (badge ? " Badge: " + badge.name + "." : "");
   }
 
   function renderName() {
     var p = data.profile, adj = $("pf-adj"), noun = $("pf-noun"), num = $("pf-num");
     if (!adj.options.length) {
+      if(cat.styles){
+        option(adj, "", "None");
+        Object.keys(cat.styles).forEach(function(s){option($("pf-style"),s,s)});
+        $("pf-style").onchange=shuffle;
+      }
       cat.adjectives.slice().sort().forEach(function (w) { option(adj, w, w); });
       cat.nouns.slice().sort().forEach(function (w) { option(noun, w, w); });
       option(num, "0", "None");
@@ -305,7 +313,7 @@
     var pr = data.progress, p = data.profile;
     var since = new Date(p.memberSince).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
     var tiles = [
-      [pr.wins, "Wins"], [pr.starts, "Games played"], [pr.gamesTried, "Different games"],
+      [pr.wins, "Wins"], [pr.starts, "Reported starts"], [pr.gamesTried, "Different games"],
       [pr.thirteenWins, "Thirteen wins"], [pr.onlineWins, "Online table wins"], [pr.daysPlayed, "Days played"], [since, "Member since"]
     ];
     $("pf-progress").innerHTML = "";
@@ -374,13 +382,14 @@
     else { show("pf-welcome", false); status("Nickname kept."); }
   });
   $("pf-welcome-pick").addEventListener("click", function () { welcomePending(false); welcomeName = null; show("pf-welcome", false); });
-  $("pf-shuffle").addEventListener("click", function () {
-    var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
-    $("pf-adj").value = pick(cat.adjectives);
-    $("pf-noun").value = pick(cat.nouns);
-    $("pf-num").value = String(pick(cat.numbers));
-    preview();
-  });
+  function shuffle(){
+    const [first,last]=cat.styles?.[$("pf-style").value]||[]
+    const pick=list=>list[Math.floor(Math.random()*list.length)]
+    if(!$("lock-first").checked)$("pf-adj").value=pick(first===undefined ? cat.adjectives : first.split(" "))
+    if(!$("lock-last").checked)$("pf-noun").value=pick(last ? last.split(" ") : cat.nouns)
+    preview()
+  }
+  $("pf-shuffle").addEventListener("click",shuffle);
   $("pf-signout").addEventListener("click", function () {
     welcomePending(false);
     A.signOut().then(function () { data = null; status("Signed out."); showSignedOut(); });

@@ -294,7 +294,7 @@ window.FC = (() => {
     d.showModal()
     return d
   }
-  function result(value, extra = '') {
+  function result(value, extra = '', metrics = {}) {
     if (!stage) return
     if (practice) {
       const panel = el('fc-result')
@@ -307,6 +307,23 @@ window.FC = (() => {
     }
     const passed = value >= stage[3],
       c = campaign()
+    if (
+      !room &&
+      !duel &&
+      !metrics.shared &&
+      !query.has('blitz') &&
+      !query.has('knockout')
+    ) {
+      const outcome =
+        stage[4] === 'win'
+          ? { wins: +!!value, losses: +!value }
+          : { score: Math.floor(value) }
+      window.SPAccount?.finish?.({
+        ...outcome,
+        ...metrics,
+        titles: +(cup && c.step === 7 && index === 7 && passed),
+      })
+    }
     const text =
       stage[1] +
       ' · ' +

@@ -610,6 +610,7 @@
     gameOver = true; busy = false;
     var cnt = counts(board);
     render();
+    if(!localMode)window.SPAccount?.finish?.({wins:+(cnt.you>cnt.cpu),losses:+(cnt.you<cnt.cpu),draws:+(cnt.you===cnt.cpu)});
     if (cnt.you !== cnt.cpu) bumpRecord(cnt.you > cnt.cpu); // a tie counts for neither
     if (cnt.you > cnt.cpu) {
       statusEl.textContent = (localMode ? "Player 1 wins " : "You win ") + cnt.you + "–" + cnt.cpu + "! 🎉";

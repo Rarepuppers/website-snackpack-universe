@@ -971,6 +971,7 @@
     if (mode === "daily") {
       saveProgress();
       if (done) {
+        window.SPAccount?.finish?.({wins:+won,losses:+!won});
         var streakInfo = updateStreak(won);
         if (won) {
           showBadge(streakInfo.streak >= 3 ? "longRun" : "flagStreak", streakInfo.streak >= 3 ? "Streak x" + streakInfo.streak : "Daily streak");

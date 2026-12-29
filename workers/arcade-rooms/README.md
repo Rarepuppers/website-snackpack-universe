@@ -93,3 +93,13 @@ website root. Review the generated atlas-questions.candidate.js delta against th
 A failed flag gets one retry. After two failures an invited seat can report its current unanswered flag. The server excludes it from every score and review. This depends on honest client reports and is intended for private play only.
 The live mode allows 30 seconds per question. Async rounds last one or seven
 days. Scores and answers are hidden until everyone finishes or time expires.
+
+## Profile 2.0 and weekly boards
+
+Deploy the arcade Worker before publishing the website. Keep the existing Google client, subject salt and database binding. No migration or paid service is required. The authenticated `/me/arcade` endpoint reserves `@game:<slug>`, `@league` and `@report` in arcade_library. Never include these keys in normal library sync. Profile deletion cascades to them.
+
+Private summaries retain totals, up to 30 daily aggregates per title and eight recent round IDs. Clients send one summary at completion. Treat these as personal records only. Weekly boards read paired server results for Connect 4, Chess and Reversi on demand. Only opted-in winners appear. Rejoining starts fresh. Standings reset Monday UTC.
+
+Monitor Worker requests and D1 rows read and written across the whole account. The pilot warns at 50%, 75% and 90% of its own 2,000 weekly result-row threshold. Above that threshold it pauses standings and reporting until the next UTC week, leaving opt-out available. This bounds each scan, not total daily usage. If usage climbs too quickly, disable the read and report actions before increasing limits. No automatic refresh or shared cache.
+
+For a flagged entry, use authorized D1 access to compare the latest @report value per reporter with @league keys and review the corresponding game's server records for that week. Never publish internal account references. Reports are limited to one per reporting player per 24 hours. They do not automatically penalize a player.

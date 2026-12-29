@@ -1,3 +1,4 @@
+import { career } from './career.js'
 import { social, plan } from './circles.js'
 import { startUr, ur } from './ur.js'
 const run = (s, ...args) => (s.g === 130 ? ur(s, ...args) : engine(s, ...args))
@@ -21,6 +22,7 @@ export async function arcade(db, user, b, reply, now = Date.now(), token) {
   const fail = (message = 'That table is unavailable.', status = 409) =>
     reply({ error: message }, status)
   const cap = () => fail('Three open tables per player. Close a table first.')
+  if (action.startsWith('career')) return career(db,user,b,reply,now)
   if (action.startsWith('circle') || ['cloud', 'devices', 'revoke', 'roomExport'].includes(action))
     return social(db, uid, b, reply, now, token)
   if (action === 'turnCount') {
@@ -148,7 +150,7 @@ export async function arcade(db, user, b, reply, now = Date.now(), token) {
     }
     const results = writes.length ? await db.batch(writes) : []
     const rows = (
-      await stmt('SELECT item,value,rev FROM arcade_library WHERE user_id=?', uid).all()
+      await stmt("SELECT item,value,rev FROM arcade_library WHERE user_id=? AND item NOT LIKE '@%'", uid).all()
     ).results
     return reply({
       items: Object.fromEntries(

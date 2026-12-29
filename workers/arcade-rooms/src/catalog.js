@@ -30,12 +30,30 @@ export const NOUNS = [
 const BLOCKED_NUMBERS = new Set([14, 18, 69, 88]);
 export const NUMBERS = Array.from({ length: 99 }, (_, i) => i + 1).filter((n) => !BLOCKED_NUMBERS.has(n));
 
+export const styles = {
+ Classic: ['Silver Midnight Sterling Noble','Falcon Echo Knight Ace'],
+ Competitive:['Apex Iron Elite Rapid','Striker Vanguard Captain Champion'],
+ Sophisticated:['Sterling Noble Velvet Grand','Regent Knight Marquis Sage'],
+ Minimalist:['','Nova Onyx Atlas Ember Orion Sol Luna Kai'],
+ Tactical:['Silent Grand Steady Royal','Rook Strategist Scout Bishop'],
+ Adventure:['Northern Crimson Golden Wild','Ranger Voyager Pilot Pioneer'],
+ Retro:['Turbo Neon Atomic Epic','Pixel Vector Circuit Arcade'],
+ Sports:['Golden Elite Fleet Swift','Captain Playmaker Striker Keeper'],
+ Nature:['Alpine Coastal Polar Arctic','Storm Drift Cedar Tide'],
+ Fantasy:['Shadow Mystic Lunar Radiant','Warden Archer Wizard Dragon'],
+ Playful:['Dancing Cheery Bouncy Cozy','Waffle Penguin Panda Otter'],
+ 'Sci-fi':['Quantum Stellar Solar Cosmic','Pilot Phantom Comet Meteor'],
+}
+for(const [a,n] of Object.values(styles)){
+ for(const word of a.split(' '))if(word&&!ADJECTIVES.includes(word))ADJECTIVES.push(word)
+ for(const word of n.split(' '))if(!NOUNS.includes(word))NOUNS.push(word)
+}
 export function validNickname(adj, noun, num) {
-  return ADJECTIVES.includes(adj) && NOUNS.includes(noun) && (num === 0 || NUMBERS.includes(num));
+  return (adj==="" || ADJECTIVES.includes(adj)) && NOUNS.includes(noun) && (num === 0 || NUMBERS.includes(num));
 }
 
 export function nicknameText(adj, noun, num) {
-  return adj + " " + noun + (num ? " " + num : "");
+  return (adj ? adj+" " : "") + noun + (num ? " " + num : "");
 }
 
 export function randomNickname(random = Math.random) {
@@ -51,6 +69,7 @@ const FREE = rule("signedIn", 1, "Free when you sign in");
 const SUPPORTER = rule("supporter", 1, "Supporter unlock, coming later");
 
 export const AVATARS = [
+  ...[["runner","🏃","Runner"],["driver","🏎️","Racer"],["cosmonaut","🧑‍🚀","Astronaut"],["sleuth","🕵️","Detective"],["crest","🛡️","Shield"],["rook","♜","Rook"],["orbit","🪐","Orbit"],["joystick","🕹️","Retro"],["mountains","🏔️","Summit"],["wave","🌊","Wave"],["prism","🔷","Prism"],["compass","🧭","Explorer"]].map(([id,icon,name],i)=>({id,icon,name,unlock:i<8?FREE:rule("gamesTried",i-6,"Try "+(i-6)+" different games")})),
   { id: "fox", icon: "🦊", name: "Fox", unlock: FREE },
   { id: "cat", icon: "🐱", name: "Cat", unlock: FREE },
   { id: "dog", icon: "🐶", name: "Dog", unlock: FREE },
@@ -120,5 +139,5 @@ export function unlocked(item, progress) {
 }
 
 export function catalog() {
-  return { adjectives: ADJECTIVES, nouns: NOUNS, numbers: NUMBERS, avatars: AVATARS, badges: BADGES, guest: GUEST, computer: COMPUTER, sayings: SAYINGS };
+  return { styles, adjectives: ADJECTIVES, nouns: NOUNS, numbers: NUMBERS, avatars: AVATARS, badges: BADGES, guest: GUEST, computer: COMPUTER, sayings: SAYINGS };
 }

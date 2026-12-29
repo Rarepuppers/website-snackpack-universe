@@ -46,7 +46,7 @@ test('catalogue including 121st, sync conflicts and account deletion', async (t)
   const { db, sql, call } = fixture(t)
   for (const id of Object.keys(library))
     assert.deepEqual(await recordEvent(db, { id: 'account-0' }, id, 'start'), {})
-  assert.equal(sql.prepare('SELECT count(*) AS n FROM stats').get().n, 285)
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM stats').get().n, Object.keys(library).length)
   assert.ok((await recordEvent(db, { id: 'account-0' }, 'bad-id', 'start')).error)
   const changes = [{ item: 'star:oware', value: true, version: 0 }]
   assert.equal((await call(0, 'settings', { changes })).items['star:oware'].version, 1)
@@ -166,4 +166,109 @@ test('Ur keeps the exit lane separate from start and finish counters', async () 
     assert.equal(s.points[seat],1)
     assert.equal(s.lastCell,seat*16+5)
   }
+})
+
+test('weekly pilot accepts only paired server finishes after opt-in, dedupes rivals and removes departed accounts', async (t) => {
+  const { call, sql, db } = fixture(t)
+  const game = 'chess'
+  const pair = (id, u, v, g = game, at = 300) => {
+    for (const [n, outcome] of [
+      [u, 'win'],
+      [v, 'loss'],
+    ])
+      sql
+        .prepare('INSERT INTO arcade_results VALUES(?,?,?,?,?)')
+        .run('account-' + n, id, g, outcome, at)
+  }
+  const board = async (g = game, now = 500) =>
+    (await call(2, 'careerBoard', { game: g }, now)).rows
+  pair('earlier', 0, 1, game, 100)
+  await call(0, 'careerJoin', { on: true }, 200)
+  assert.deepEqual(await board(), [])
+  await call(
+    0,
+    'careerFinish',
+    { game, score: 999999, round: crypto.randomUUID() },
+    250,
+  )
+  assert.deepEqual(await board(), [])
+  pair('one', 0, 1)
+  pair('again', 0, 1)
+  pair('another', 0, 3)
+  pair('other', 1, 0)
+  pair('four', 0, 2, 'connect-4')
+  pair('disc', 0, 1, 'reversi')
+  const rows = await board()
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].points, 2)
+  assert.equal(JSON.stringify(rows).includes('account-'), false)
+  for (const g of ['connect-4', 'reversi'])
+    assert.equal((await board(g))[0].points, 1)
+  assert.equal(
+    (await call(2, 'careerReport', { game, ref: rows[0].ref }, 600)).ok,
+    true,
+  )
+  assert.equal(
+    (await call(2, 'careerReport', { game, ref: rows[0].ref }, 610)).status,
+    429,
+  )
+  assert.deepEqual(await board(game, 8 * day), [])
+  assert.equal((await call(1, 'careerBoard', { game: 'pinball' })).status, 400)
+  await call(0, 'careerJoin', { on: false }, 700)
+  assert.deepEqual(await board(game, 800), [])
+  await call(0, 'careerJoin', { on: true }, 900)
+  assert.deepEqual(await board(game, 910), [])
+  pair('new', 0, 1, game, 950)
+  await deleteUser(db, 'account-0')
+  assert.deepEqual(await board(game, 1000), [])
+})
+test('private finish summary is bounded, independent of online results and cleared with profile', async (t) => {
+  const { call, sql, db } = fixture(t)
+  const data = {
+    round: crypto.randomUUID(),
+    game: 'kickabout',
+    goals: 3,
+    wins: 1,
+    seconds: 90,
+  }
+  await call(0, 'careerFinish', data, day)
+  await call(0, 'careerFinish', data, day + 6000)
+  await call(
+    0,
+    'careerFinish',
+    { ...data, round: crypto.randomUUID() },
+    day + 1000,
+  )
+  await call(
+    0,
+    'careerFinish',
+    { ...data, round: crypto.randomUUID(), goals: 1 },
+    day * 33,
+  )
+  const r = await call(0, 'career', {}, day * 33)
+  assert.equal(r.records[0].all.goals, 4)
+  assert.equal(r.records[0].all.finished, 2)
+  assert.equal(Object.keys(r.records[0].days).length, 1)
+  assert.equal(r.online.length, 0)
+  assert.equal(
+    (
+      await call(0, 'settings', {
+        changes: [{ item: '@league', value: true, version: 0 }],
+      })
+    ).status,
+    400,
+  )
+  assert.deepEqual((await call(0, 'settings', { changes: [] })).items, {})
+  await deleteUser(db, 'account-0')
+  assert.equal(sql.prepare('SELECT count(*) n FROM arcade_library').get().n, 0)
+})
+
+test('busy weeks pause standings without blocking opt-out or private stats', async (t) => {
+  const { call, sql } = fixture(t)
+  await call(0, 'careerJoin', { on: true }, 100)
+  sql.exec(`WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<2001)
+    INSERT INTO arcade_results SELECT 'account-0','busy-'||i,'chess','draw',200 FROM seq`)
+  assert.equal((await call(0, 'careerBoard', { game: 'chess' }, 300)).status, 503)
+  assert.equal((await call(0, 'careerJoin', { on: false }, 310)).joined, false)
+  assert.equal((await call(0, 'career', {}, 320)).joined, false)
 })

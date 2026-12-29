@@ -36,7 +36,7 @@
     if (session) headers.Authorization = "Bearer " + session;
     return fetch(API + path, {
       method: options.method || "GET",
-      keepalive: path === "/me/event",
+      keepalive: path === "/me/event" || options.body?.action==="careerFinish",
       headers: headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
       credentials: "omit",
@@ -177,15 +177,38 @@
   var match = /^\/play\/(?:brain-games\/|labs\/)?([a-z0-9-]+)\/$/.exec(location.pathname);
   // Last Bastion reports real deployments and victories from the simulation.
   // Game Night reports per seat and per game. Spectators never count.
-  var NOT_GAMES = { together: 1, daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1, labs: 1 };
+  var NOT_GAMES = { football:1, together: 1, daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1, labs: 1 };
   if (!match || NOT_GAMES[match[1]] || !api.signedIn()) return;
   var game = match[1];
   // Online Thirteen tables record their own wins on the server.
   var onlineTable = game === "thirteen" && /[?&](room|table)=/.test(location.search);
 
+  // Send one private summary on a real finish. Never send paths, gestures, guesses or idle intervals.
+  var owner=api.session(), active=0, lastInput=null, round=null;
+  function activity(){
+    var now=performance.now();
+    if(lastInput!==null) active+=Math.min(30000,now-lastInput);
+    lastInput=document.hidden?null:now;
+  }
+  document.addEventListener("visibilitychange",function(){if(document.hidden)activity()});
+  function playInput(e){
+    if (document.hidden || e.ctrlKey || e.metaKey || e.altKey || e.key === "Tab" ||
+        e.target.closest?.("a,nav,summary,.site-header,#sp-cloud,dialog,.fc.strip")) return;
+    activity();
+    if(!round && window.crypto?.randomUUID)round=crypto.randomUUID()
+  }
+  document.addEventListener("pointerdown",playInput,true)
+  document.addEventListener("keydown",playInput,true)
+  api.finish=function(fields){
+    if(!round||onlineTable||api.session()!==owner)return
+    activity()
+    var payload={...fields,action:'careerFinish',game,round,seconds:Math.floor(active/1000)}
+    active=0; lastInput=null;round=null
+    return api.arcade(payload).catch(()=>{})
+  }
   var started = false;
   function onInput(event) {
-    if (started || onlineTable) return;
+    if (started || onlineTable || owner!==api.session() || event.target.closest?.(".fc.strip,dialog,nav")) return;
     var target = event.target;
     if (event.type === "keydown") {
       if (event.ctrlKey || event.metaKey || event.altKey || event.key === "Tab") return;
@@ -206,7 +229,7 @@
     if (previous && previous.__spAccount) return;
     var wrapped = function (opts) {
       var now = Date.now();
-      if (!onlineTable && now - wonAt > 5000) { wonAt = now; api.report(game, "win"); }
+      if (!onlineTable && owner===api.session() && now - wonAt > 5000) { wonAt = now; api.report(game, "win"); }
       if (previous) return previous.apply(this, arguments);
     };
     wrapped.__spAccount = true;

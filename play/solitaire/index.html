@@ -1024,6 +1024,7 @@
   function checkWin() {
     var totalF = foundations.reduce(function (a, f) { return a + f.length; }, 0);
     if (totalF === 52) {
+      if (!solved) window.SPAccount?.finish?.({wins:1,solve:seconds,moves:moves});
       if (!solved) window.SnackPack?.countCardResult?.("match-finish");
       endPanel.hidden = false;
       solved = true;

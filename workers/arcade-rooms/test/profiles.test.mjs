@@ -1,7 +1,7 @@
 // node --test workers/arcade-rooms/test/profiles.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ADJECTIVES, AVATARS, BADGES, NOUNS, NUMBERS, SAYINGS, randomNickname, validNickname } from "../src/catalog.js";
+import { ADJECTIVES, AVATARS, BADGES, NOUNS, NUMBERS, SAYINGS, styles, nicknameText, randomNickname, validNickname } from "../src/catalog.js";
 import { earnedItems, progressFrom, publicIdentity, verifyGoogleToken } from "../src/accounts.js";
 
 const DAY = 86_400_000;
@@ -20,6 +20,18 @@ test("nicknames come only from the lists", () => {
   assert.ok(!NUMBERS.includes(14) && !NUMBERS.includes(18));
 });
 
+test("every name style supports its suggested combinations and single-word handles", () => {
+  assert.equal(Object.keys(styles).length, 12);
+  for (const [first, last] of Object.values(styles)) {
+    for (const noun of last.split(" ")) {
+      assert.equal(nicknameText("", noun, 0), noun);
+      assert.ok(validNickname("", noun, 0));
+      for (const adj of first.split(" ")) assert.ok(validNickname(adj, noun, 42));
+    }
+  }
+  assert.ok(!validNickname("", "", 0));
+});
+
 test("catalogue IDs are unique and every rule is reachable", () => {
   for (const list of [AVATARS, BADGES, SAYINGS]) assert.equal(new Set(list.map((x) => x.id)).size, list.length);
   const keys = new Set(["signedIn", "wins", "starts", "gamesTried", "bastionWins", "thirteenWins", "onlineWins", "daysPlayed", "memberDays", "supporter"]);
@@ -30,7 +42,7 @@ test("a new account starts with the free avatars and the Welcome badge only", ()
   const user = { created_at: 0, days_played: 1, online_wins: 0 };
   const items = earnedItems(progressFrom(user, [], 1000));
   assert.deepEqual(items.filter((i) => i.startsWith("badge:")), ["badge:welcome"]);
-  assert.equal(items.filter((i) => i.startsWith("avatar:")).length, 6);
+  assert.equal(items.filter((i) => i.startsWith("avatar:")).length, 14);
 });
 
 test("play, loyalty and online wins unlock their items; supporter items stay locked", () => {

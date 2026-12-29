@@ -641,6 +641,7 @@
   }
 
   function lose(hit) {
+    window.SPAccount?.finish?.({losses:1});
     over = true;
     clearInterval(timer);
     for (var i = 0; i < rows * cols; i++) {
@@ -662,6 +663,7 @@
   function checkWin() {
     if (revealCount === rows * cols - mineCount) {
       over = true; won = true;
+    window.SPAccount?.finish?.({wins:1});
       clearInterval(timer);
       for (var i = 0; i < rows * cols; i++) {
         if (mineSet[i]) {

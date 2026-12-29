@@ -402,6 +402,7 @@ function gameOver(bonus) {
  * missions came up.
  */
 function offerShare() {
+  window.SPAccount?.finish?.({score:state.rules.score})
   if (!window.SnackPackShare) return;
   const r = state.rules;
   const filled = Math.min(r.missionsDone.length, MISSIONS.length);
