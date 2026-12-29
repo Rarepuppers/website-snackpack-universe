@@ -263,7 +263,8 @@
       "appearances": [
         "good-luck-parking",
         "tiny-tracks",
-        "crumble-tumble"
+        "crumble-tumble",
+        "dig-deep"
       ],
       "bio": "Teal tram cap with a pair of cherries, brown curls and a teal coat with orange tabs.",
       "kind": "human"
@@ -1289,6 +1290,18 @@
       "kind": "human"
     },
     {
+      "id": "saira-khan",
+      "name": "Saira Khan",
+      "role": "Bridge engineer",
+      "place": "slate-ridge",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Saira knows which switch opens each crossing. Her blue hard hat catches the light from the tunnel beacons.",
+      "kind": "human",
+      "look": "Blue hard hat and a yellow safety jacket."
+    },
+    {
       "id": "gideon-pike",
       "name": "Gideon Pike",
       "role": "Bridge keeper and navy veteran",
@@ -1330,6 +1343,40 @@
         "harbour-havoc"
       ],
       "bio": "Leena clips a whistle to her orange life jacket. She practises the long route round the islands so she can still reach the fishing fleet at low tide.",
+      "kind": "human"
+    },
+    {
+      "id": "anwen-rooke",
+      "name": "Anwen Rooke",
+      "role": "Bellcut Museum curator",
+      "place": "slate-ridge",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Anwen keeps a washer at the workbench and a pear in her apron. She peers through round glasses to match the marks on old machinery.",
+      "kind": "human",
+      "look": "Auburn bun, round glasses, rust-red shirt and a tan apron with pencils in its pocket."
+    },
+    {
+      "id": "kit-mercer",
+      "name": "Kit Mercer",
+      "role": "Fossil preparator",
+      "place": "slate-ridge",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Kit wears a plum cap and round teal glasses. She fits the Bellback’s ribs together at Bellcut Museum and still collects shells.",
+      "kind": "human"
+    },
+    {
+      "id": "otis-pike",
+      "name": "Otis Pike",
+      "role": "Forklift driver",
+      "place": "snack-haul-depot",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Otis wears an orange hard hat and yellow ear defenders. He books the two hooks on the Bellcut lift and sorts crates for the depot.",
       "kind": "human"
     }
   ],
@@ -3340,7 +3387,8 @@
         "oven-to-order",
         "good-luck-parking",
         "tiny-tracks",
-        "wobbly-forklift"
+        "wobbly-forklift",
+        "dig-deep"
       ],
       "world": "delivery-towns"
     },
@@ -3867,6 +3915,19 @@
       "world": "storybook"
     },
     {
+      "id": "slate-ridge",
+      "name": "Slate Ridge",
+      "description": "Blue lamps line the freight bore at Slate Ridge. Saira works the lift at Bellcut Yard, just across the tracks from Bellcut Museum.",
+      "landmarks": [
+        "Bellcut Yard",
+        "Bellcut Museum"
+      ],
+      "appearances": [
+        "dig-deep"
+      ],
+      "world": "delivery-towns"
+    },
+    {
       "id": "drawbridge-port",
       "name": "Drawbridge Port",
       "description": "On the Reedbell River, two pairs of lights mark the narrow lane under the lifting span. The pilot boat collects the keeper on the south bank before the first opening.",
@@ -3891,6 +3952,33 @@
       ],
       "appearances": [
         "harbour-havoc"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "highwater",
+      "name": "Highwater",
+      "description": "Beneath Slate Ridge, a wheel lowers the lake. The shutters close over a crystal bridge as a passage opens in the silt.",
+      "landmarks": [
+        "Crystal span",
+        "Silt bed"
+      ],
+      "appearances": [
+        "dig-deep"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "signal-house",
+      "name": "Signal House",
+      "description": "In the deepest gallery beneath Bellcut Yard, two plates on opposite walls hold the key to an old railway instrument.",
+      "landmarks": [
+        "Pipe chamber",
+        "Bell chamber",
+        "Signal drum"
+      ],
+      "appearances": [
+        "dig-deep"
       ],
       "world": "delivery-towns"
     }
@@ -4261,7 +4349,8 @@
     "sprout-graft",
     "backpack-side-quests",
     "the-lost-property-office",
-    "harbour-havoc"
+    "harbour-havoc",
+    "dig-deep"
   ],
   "games": {
     "scribble-parade": "Scribble Parade",
@@ -4302,6 +4391,7 @@
     "sprout-graft": "Sprout & Graft",
     "backpack-side-quests": "Backpack Side Quests",
     "the-lost-property-office": "The Lost Property Office",
+    "dig-deep": "Beneath Bellcut",
     "harbour-havoc": "Harbour Havoc"
   },
   "parkingTour": [
@@ -4671,6 +4761,16 @@
           "elite": "ratchet-guard",
           "boss": "great-press"
         }
+      ]
+    },
+    "dig-deep": {
+      "title": "Follow the curve",
+      "text": "Break ground with Saira at Bellcut Yard. Otis books the lift and Kit fits the bones together. Compare two finds with Cleo in Bellcut Museum before joining Anwen at the Signal House workbench.",
+      "topics": [
+        "Bellcut Yard",
+        "Bellcut Museum",
+        "Highwater",
+        "Signal House"
       ]
     },
     "harbour-havoc": {
