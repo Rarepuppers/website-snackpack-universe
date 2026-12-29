@@ -4,6 +4,33 @@ import { readFileSync } from "node:fs";
 // Retained production-generated routes from the audit; no invented map topology.
 const eventIntegrityFixtures = JSON.parse(readFileSync(new URL("../../play/last-bastion/playtest-evidence/2026-11-02-audit/production-witnesses.json", import.meta.url), "utf8"));
 
+// Keep a handle in the original document so a reload cannot silently reset the fault.
+async function blockSaveWrites(page) {
+  const fault = await page.evaluateHandle(() => {
+    const key = "last-bastion-save";
+    const before = localStorage.getItem(key);
+    const write = Storage.prototype.setItem;
+    let attempts = 0;
+    Storage.prototype.setItem = function(name, value) {
+      if (this === localStorage && name === key) {
+        attempts++;
+        throw new DOMException("Test write failure", "QuotaExceededError");
+      }
+      return write.call(this, name, value);
+    };
+    return () => {
+      Storage.prototype.setItem = write;
+      return { attempts, unchanged: localStorage.getItem(key) === before };
+    };
+  });
+  return async () => {
+    const result = await fault.evaluate(restore => restore());
+    await fault.dispose();
+    expect(result.attempts).toBeGreaterThan(0);
+    expect(result.unchanged).toBe(true);
+  };
+}
+
 async function openIntegrityEvent(page, key, extraBuild = {}) {
   const route = eventIntegrityFixtures.routes[key];
   const witness = eventIntegrityFixtures.witnesses[key];
@@ -57,13 +84,7 @@ for (const key of ["locked","capped","free","hunt","echo"]) {
 
 test("event integrity legal relic sacrifice survives failed write and reload exactly once", async ({page}) => {
   const route=await openIntegrityEvent(page,"free",{relicIds:["rel-blast-baffle","rel-blast-baffle"]});
-  await page.evaluate(() => {
-    window.__originalStorageWrite=Storage.prototype.setItem;
-    Storage.prototype.setItem=function(key,value) {
-      if(key==="last-bastion-save") throw new DOMException("Test storage failure","QuotaExceededError");
-      return window.__originalStorageWrite.call(this,key,value);
-    };
-  });
+  const restoreWrites = await blockSaveWrites(page);
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => window.__expeditionEvent.outcomeShown);
   await page.keyboard.press("Enter");
@@ -71,7 +92,7 @@ test("event integrity legal relic sacrifice survives failed write and reload exa
   await expect(retry).toBeVisible();
   await retry.click();
   await expect(retry).toBeVisible();
-  await page.evaluate(() => {Storage.prototype.setItem=window.__originalStorageWrite;});
+  await restoreWrites();
   await retry.click();
   await page.waitForURL(url=>url.searchParams.get("screen")==="map");
   await page.reload();
@@ -1774,18 +1795,12 @@ test("native armory exposes failed persistence and retries without charging twic
   });
   await page.reload();
   await page.getByRole("button", { name: /ARMORY/ }).click();
-  await page.evaluate(() => {
-    window.__originalStorageWrite = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(key, value) {
-      if (key === "last-bastion-save") throw new DOMException("Test storage failure", "QuotaExceededError");
-      return window.__originalStorageWrite.call(this, key, value);
-    };
-  });
+  const restoreWrites = await blockSaveWrites(page);
   await page.getByRole("button", { name: "Purchase for 5 marks", exact: true }).click();
   await expect(page.getByRole("button", { name: "Save error. Retry saving", exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.__shellState.commandMarksBalance)).toBe(5);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")).progress.purchasedArmoryNodeIds)).toEqual([]);
-  await page.evaluate(() => { Storage.prototype.setItem = window.__originalStorageWrite; });
+  await restoreWrites();
   await page.getByRole("button", { name: "Save error. Retry saving", exact: true }).click();
   await expect(page.getByRole("button", { name: "Save error. Retry saving", exact: true })).toHaveCount(0);
   await page.reload();
@@ -1808,13 +1823,7 @@ test("event reward stays available after failed saving and retry commits exactly
   });
   await page.goto("/play/last-bastion/?screen=event&expedition=1&node=9");
   await page.waitForFunction(() => window.__expeditionEvent?.eventId === "shrine-fleshwright");
-  await page.evaluate(() => {
-    window.__originalStorageWrite = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(key, value) {
-      if (key === "last-bastion-save") throw new DOMException("Test storage failure", "QuotaExceededError");
-      return window.__originalStorageWrite.call(this, key, value);
-    };
-  });
+  const restoreWrites = await blockSaveWrites(page);
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => window.__expeditionEvent.outcomeShown);
   await page.keyboard.press("Enter");
@@ -1827,7 +1836,7 @@ test("event reward stays available after failed saving and retry commits exactly
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")).expedition.build.shield)).toBe(0);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/screen=event/);
-  await page.evaluate(() => { Storage.prototype.setItem = window.__originalStorageWrite; });
+  await restoreWrites();
   await page.getByRole("button", { name: "Retry saving and continue", exact: true }).click();
   await page.waitForURL(url => url.searchParams.get("screen") === "map");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")));
@@ -1841,13 +1850,7 @@ test("map travel waits for save recovery before launching the selected encounter
   await page.goto("/play/last-bastion/?screen=map&mapseed=117");
   await page.waitForFunction(() => window.__expeditionState?.selectable?.length > 0);
   const target = await page.evaluate(() => window.__expeditionState.focusedNodeId);
-  await page.evaluate(() => {
-    window.__originalStorageWrite = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(key, value) {
-      if (key === "last-bastion-save") throw new DOMException("Test write failure", "QuotaExceededError");
-      return window.__originalStorageWrite.call(this, key, value);
-    };
-  });
+  const restoreWrites = await blockSaveWrites(page);
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   const retry = page.getByRole("button", { name: "Retry saving and continue", exact: true });
@@ -1858,7 +1861,7 @@ test("map travel waits for save recovery before launching the selected encounter
   await expect(page).toHaveURL(/screen=map/);
   await retry.click();
   await expect(page).toHaveURL(/screen=map/);
-  await page.evaluate(() => { Storage.prototype.setItem = window.__originalStorageWrite; });
+  await restoreWrites();
   await retry.click();
   await page.waitForURL(url => url.searchParams.get("node") === String(target));
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")).expedition.currentNodeId)).toBe(target);
@@ -1867,13 +1870,7 @@ test("map travel waits for save recovery before launching the selected encounter
 test("run end retains records until failed saving recovers without duplicate credit", async ({ page }) => {
   await page.goto("/play/last-bastion/?screen=game&seed=117&pausepreview=1");
   await page.waitForFunction(() => window.__combatPauseMode === "root");
-  await page.evaluate(() => {
-    window.__originalStorageWrite = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(key, value) {
-      if (key === "last-bastion-save") throw new DOMException("Test write failure", "QuotaExceededError");
-      return window.__originalStorageWrite.call(this, key, value);
-    };
-  });
+  const restoreWrites = await blockSaveWrites(page);
   await page.keyboard.press("KeyX", { delay: 80 });
   await page.waitForFunction(() => window.__combatPauseMode === "confirm-abandon");
   const box = await page.locator("#game-root canvas").boundingBox();
@@ -1886,7 +1883,7 @@ test("run end retains records until failed saving recovers without duplicate cre
   await expect(page).toHaveURL(/screen=game/);
   await retry.click();
   await expect(page).toHaveURL(/screen=game/);
-  await page.evaluate(() => { Storage.prototype.setItem = window.__originalStorageWrite; });
+  await restoreWrites();
   await retry.click();
   await page.waitForURL(url => url.searchParams.get("screen") === "summary");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")));
@@ -1912,13 +1909,7 @@ for (const outcome of ["safe-node-victory", "abandonment"]) {
     await page.goto(`/play/last-bastion/?screen=game&expedition=1&node=${node}${safe ? "" : "&pausepreview=1"}`);
     if (safe) await page.waitForFunction(() => window.__combatDecisionOverlay?.kind === "supply-depot");
     else await page.waitForFunction(() => window.__combatPauseMode === "root");
-    await page.evaluate(() => {
-      window.__originalStorageWrite = Storage.prototype.setItem;
-      Storage.prototype.setItem = function(key, value) {
-        if (key === "last-bastion-save") throw new DOMException("Test write failure", "QuotaExceededError");
-        return window.__originalStorageWrite.call(this, key, value);
-      };
-    });
+    const restoreWrites = await blockSaveWrites(page);
     if (safe) {
       const choose = async id => {
         for (let i = 0; i < 15; i++) {
@@ -1944,7 +1935,7 @@ for (const outcome of ["safe-node-victory", "abandonment"]) {
     await expect(page).toHaveURL(/screen=game/);
     await retry.click();
     await expect(page).toHaveURL(/screen=game/);
-    await page.evaluate(() => { Storage.prototype.setItem = window.__originalStorageWrite; });
+    await restoreWrites();
     await retry.click();
     await page.waitForURL(url => url.searchParams.get("screen") === (safe ? "map" : "summary"));
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save")));
@@ -2009,13 +2000,7 @@ test.describe("final boss persistence fixture", () => {
     });
     expect(reward.title).toBe("BOSS VAULT — CHOOSE AN ARTIFACT");
     expect(reward.choices).toHaveLength(3);
-    await page.evaluate(() => {
-      window.__originalStorageWrite = Storage.prototype.setItem;
-      Storage.prototype.setItem = function(key, value) {
-        if (key === "last-bastion-save") throw new DOMException("Test write failure", "QuotaExceededError");
-        return window.__originalStorageWrite.call(this, key, value);
-      };
-    });
+    const restoreWrites = await blockSaveWrites(page);
     await page.waitForFunction(() => window.__combatDecisionOverlay?.kind === "rank-reward");
     await page.waitForTimeout(2800);
     await expect(page).toHaveURL(/screen=game/);
@@ -2038,7 +2023,7 @@ test.describe("final boss persistence fixture", () => {
     await retry.click();
     await retry.click();
     await expect(page).toHaveURL(/screen=game/);
-    await page.evaluate(() => { Storage.prototype.setItem = window.__originalStorageWrite; });
+    await restoreWrites();
     await retry.click();
     await page.waitForURL(url => url.searchParams.get("screen") === "summary");
     await page.reload();
