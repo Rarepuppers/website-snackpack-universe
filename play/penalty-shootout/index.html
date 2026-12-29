@@ -184,6 +184,7 @@
   <script defer src="/play/brain-offer.js"></script>
 <link rel="stylesheet" href="../football/football.css">
 <script src="../football/club.js"></script>
+<script src="../football/matchday.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -763,9 +764,8 @@
     // Keeper
     var progress=flight?Math.min(1,(performance.now()-flight.startTime)/600):0;
     var ky = GY + GH - 46 - Math.sin(progress*Math.PI)*28;
-    if(phase==="shoot"&&flight&&progress<.4)window.SnackSoccerAssets.drawActor(ctx,"striker",BALL_START.x-94+progress*130,H-88,82,92);
     var keeperAsset = keeperPose === "L" ? "keeperL" : keeperPose === "R" ? "keeperR" : "keeperC";
-    if (!(window.SnackSoccerAssets && window.SnackSoccerAssets.drawActor(ctx, keeperAsset, keeperX - 46, ky - 64, 92, 108))) {
+    if (!(window.SnackSoccerAssets && window.SnackSoccerAssets.drawActor(ctx, keeperAsset, keeperX - 46, ky - 64, 92, 108, 0, flight ? progress : 1))) {
     ctx.save();
     ctx.translate(keeperX, ky);
     ctx.fillStyle = "#ffd54f"; // jersey
@@ -777,7 +777,7 @@
     }
 
     if (phase === "shoot" && window.SnackSoccerAssets) {
-      window.SnackSoccerAssets.drawActor(ctx, "striker", BALL_START.x - 85, BALL_START.y - 67, 88, 88);
+      window.SnackSoccerAssets.drawActor(ctx, flight && !FC.still() ? "kick":"striker", BALL_START.x - 85 + (flight?18:0), BALL_START.y - 67, 88, 88);
     }
 
     // Penalty spot
@@ -840,6 +840,7 @@
       reset();
     });
   });
+  document.addEventListener("clubchange", draw);
   if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(function () { showTurn(); draw(); });
 
   reset();

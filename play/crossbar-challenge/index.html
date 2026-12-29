@@ -268,6 +268,7 @@
   <script defer src="/play/brain-offer.js"></script>
 <link rel="stylesheet" href="../football/football.css">
 <script src="../football/club.js"></script>
+<script src="../football/matchday.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -750,6 +751,7 @@
   }
 
   function drawGoal() {
+    if (!window.SnackSoccerAssets || !window.SnackSoccerAssets.drawGoal(ctx,goal)) {
     ctx.fillStyle = "rgba(255,255,255,0.12)";
     ctx.fillRect(goal.x, goal.y, goal.w, goal.h);
     ctx.strokeStyle = "rgba(255,255,255,0.42)";
@@ -770,6 +772,7 @@
     ctx.fillRect(goal.x - 8, goal.y - 8, 8, goal.h + 8);
     ctx.fillRect(goal.x + goal.w, goal.y - 8, 8, goal.h + 8);
     ctx.fillRect(goal.x - 8, goal.y - 8, goal.w + 16, 8);
+    }
     ctx.fillStyle = "#efb54d";
     ctx.fillRect(state.sweetX - 22, goal.y - 12, 44, 8);
     if (badgeFlash && state.hitX != null) {
@@ -929,6 +932,7 @@
   });
 
   bestEl.textContent = best;
+  document.addEventListener("clubchange", draw);
   if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(draw);
   reset();
 

@@ -297,6 +297,38 @@ function shapes(ctx) {
   return { circle, box }
 }
 const { circle, box } = shapes(ctx)
+// Tint only the kit pixels once per frame and club. Keep faces and boots intact.
+const kits = new Map()
+function outfield(frame, club) {
+  const key = frame * 4 + club
+  if (!kits.has(key)) {
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = 104
+    const g = tile.getContext('2d')
+    Matchday.actor(g, frame, 52, 52, 104)
+    const blue = frame === 11 || frame >= 22
+    if (club !== (blue ? 1 : 0)) {
+      const pixels = g.getImageData(0, 0, 104, 104)
+      const rgb = colours[club]
+        .slice(1)
+        .match(/../g)
+        .map((x) => parseInt(x, 16))
+      const data = pixels.data
+      for (let j = 0; j < data.length; j += 4) {
+        const r = data[j],
+          v = data[j + 1],
+          b = data[j + 2]
+        if (blue ? b > r + 35 && b > v : r > v && v > r * 0.54 && v > b + 38) {
+          const light = Math.max(r, v, b) / 230
+          for (let k = 0; k < 3; k++) data[j + k] = rgb[k] * light
+        }
+      }
+      g.putImageData(pixels, 0, 0)
+    }
+    kits.set(key, tile)
+  }
+  return kits.get(key)
+}
 function player(p) {
   const active = s.active[p.t] === p.i,
     colour = colours[tag(p.t)]
@@ -320,6 +352,19 @@ function player(p) {
     ctx.fill()
     box(-15, 11, 30, 3, '#124933')
     box(-15, 11, 0.3 * p.stamina, 3, p.t ? '#75d5ff' : '#ffea67')
+  }
+  if (window.Matchday?.ready) {
+    ctx.scale(1.3, 1)
+    if (p.i % 5 === 0) Matchday.actor(ctx, 14 + p.t, 0, -21, 51, p.dx < 0)
+    else {
+      const stride = Math.floor(p.run * 0.125) % 6
+      const frame =
+        p.run && !FC.still() ? (p.t ? 22 : 16) + stride : p.t ? 11 : 8
+      if (p.dx < 0) ctx.scale(-1, 1)
+      ctx.drawImage(outfield(frame, tag(p.t)), -25.5, -46.5, 51, 51)
+    }
+    ctx.restore()
+    return
   }
   const skin = ['#ecb17d', '#8d5138', '#ffd29c', '#bf7149', '#6b3930'][
     (p.i + p.t * 2) % 5
@@ -366,49 +411,56 @@ let backdropKey = ''
 function drawPitch(ctx) {
   const { circle, box } = shapes(ctx)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  box(0, 0, 1000, 620, '#082932')
-  for (let y = 0; y < 5; y++)
-    for (let i = 0; i < 106; i++) {
-      const x = i * 10 + (y % 2) * 4,
-        offset = FC.still() ? 0 : Math.sin(s.age * 0.12 + i * 13 + y) * 2
-      box(
-        x,
-        7 + y * 10 + offset,
-        7,
-        7,
-        ['#32868a', '#e7a971', '#eee7c0', '#1a5971', '#e15544'][
-          (i * i + 3 * y + i) % 5
-        ],
-      )
+  if (window.Matchday?.ready) {
+    ctx.drawImage(Matchday.pitch, 0, 0, 1000, 620)
+    Matchday.ground(ctx, 1000, 620, 80, true)
+    ctx.translate(50, 109)
+    ctx.scale(1.125, 1.042)
+  } else {
+    box(0, 0, 1000, 620, '#082932')
+    for (let y = 0; y < 5; y++)
+      for (let i = 0; i < 106; i++) {
+        const x = i * 10 + (y % 2) * 4,
+          offset = FC.still() ? 0 : Math.sin(s.age * 0.12 + i * 13 + y) * 2
+        box(
+          x,
+          7 + y * 10 + offset,
+          7,
+          7,
+          ['#32868a', '#e7a971', '#eee7c0', '#1a5971', '#e15544'][
+            (i * i + 3 * y + i) % 5
+          ],
+        )
+      }
+    for (let i = 0; i < 6; i++) {
+      const x = 34 + 180 * i,
+        wave = FC.still() ? 0 : Math.sin(s.age * 0.08 + i) * 4
+      ctx.fillStyle = '#faf9e4'
+      ctx.fillRect(x, 10, 3, 45)
+      ctx.fillStyle = colours[tag(i % 2)]
+      ctx.beginPath()
+      ctx.moveTo(x, 10)
+      ctx.lineTo(x + 34, 12 + wave)
+      ctx.lineTo(x + 30, 26 + wave)
+      ctx.lineTo(x, 27)
+      ctx.fill()
     }
-  for (let i = 0; i < 6; i++) {
-    const x = 34 + 180 * i,
-      wave = FC.still() ? 0 : Math.sin(s.age * 0.08 + i) * 4
-    ctx.fillStyle = '#faf9e4'
-    ctx.fillRect(x, 10, 3, 45)
-    ctx.fillStyle = colours[tag(i % 2)]
-    ctx.beginPath()
-    ctx.moveTo(x, 10)
-    ctx.lineTo(x + 34, 12 + wave)
-    ctx.lineTo(x + 30, 26 + wave)
-    ctx.lineTo(x, 27)
-    ctx.fill()
+    box(0, 56, 1000, 24, '#16434d')
+    ctx.fillStyle = '#fff8d1'
+    ctx.font = 'bold 13px system-ui'
+    ctx.textAlign = 'center'
+    for (let x = 100; x < 1000; x += 200)
+      ctx.fillText('★   SNACKPACK FC   ★', x, 73)
+    ctx.translate(50, 109)
+    ctx.scale(1.125, 1.042)
+    for (let i = 0; i < 14; i++)
+      box(i * 60 - 20, -27, 60, 505, i % 2 ? '#308d54' : '#389e61')
+    const shade = ctx.createRadialGradient(400, 220, 55, 400, 220, 465)
+    shade.addColorStop(0, '#d2ef632a')
+    shade.addColorStop(1, '#073c4066')
+    box(-20, -27, 840, 505, shade)
+    FC.decorate(ctx, 800, 450)
   }
-  box(0, 56, 1000, 24, '#16434d')
-  ctx.fillStyle = '#fff8d1'
-  ctx.font = 'bold 13px system-ui'
-  ctx.textAlign = 'center'
-  for (let x = 100; x < 1000; x += 200)
-    ctx.fillText('★   SNACKPACK FC   ★', x, 73)
-  ctx.translate(50, 109)
-  ctx.scale(1.125, 1.042)
-  for (let i = 0; i < 14; i++)
-    box(i * 60 - 20, -27, 60, 505, i % 2 ? '#308d54' : '#389e61')
-  const shade = ctx.createRadialGradient(400, 220, 55, 400, 220, 465)
-  shade.addColorStop(0, '#d2ef632a')
-  shade.addColorStop(1, '#073c4066')
-  box(-20, -27, 840, 505, shade)
-  FC.decorate(ctx, 800, 450)
   ctx.lineWidth = 3
   ctx.strokeStyle = '#f6ffe3cd'
   ctx.strokeRect(0, 0, 800, 450)
@@ -440,6 +492,7 @@ function drawPitch(ctx) {
 }
 function draw() {
   const key =
+    String(window.Matchday?.ready) +
     home() +
     '-' +
     away() +
@@ -448,13 +501,14 @@ function draw() {
     '-' +
     s.freeze +
     '-' +
-    (FC.still() ? 'still' : Math.floor(s.age / 8))
+    (FC.still() || window.Matchday?.ready ? 'still' : Math.floor(s.age / 8))
   if (backdropKey !== key) {
     drawPitch(backdrop.getContext('2d'))
     backdropKey = key
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.drawImage(backdrop, 0, 0)
+  if (window.Matchday?.ready) Matchday.weather(ctx, 1000, 620)
   ctx.translate(50, 109)
   ctx.scale(1.125, 1.042)
   s.players
@@ -465,8 +519,12 @@ function draw() {
     })
   const b = s.ball
   circle(b.x + 3, b.y + 3, 8, '#052c3066')
-  circle(b.x, b.y - b.z, 8, '#fff', '#182b32')
-  circle(b.x, b.y - b.z, 3, '#192c3d')
+  if (window.Matchday?.ready)
+    Matchday.drawBall(ctx, b.x, b.y - b.z, 8, (b.x + b.y) / 6)
+  else {
+    circle(b.x, b.y - b.z, 8, '#fff', '#182b32')
+    circle(b.x, b.y - b.z, 3, '#192c3d')
+  }
   if (s.freeze || s.done || s.pk) {
     box(240, 184, 320, 80, '#062935e8')
     ctx.fillStyle = '#fff'
@@ -486,3 +544,7 @@ function draw() {
   if ($('clock').textContent !== time) $('clock').textContent = time
 }
 setup()
+
+window.Matchday?.loaded.then((ok) => {
+  if (ok) draw()
+})

@@ -265,6 +265,7 @@
   <script defer src="/play/brain-offer.js"></script>
 <link rel="stylesheet" href="../football/football.css">
 <script src="../football/club.js"></script>
+<script src="../football/matchday.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -967,6 +968,7 @@
     });
   });
 
+  document.addEventListener("clubchange", draw);
   if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(draw);
   ready.addEventListener("click", function () { reset(); pad.querySelector("button").focus({preventScroll:true}); });
   reset(weekly);

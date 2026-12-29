@@ -127,3 +127,49 @@ test('practice flight and slow motion', async ({ page }) => {
   await page.locator('.fc .replay').click()
   await expect(page.locator('dialog.fc canvas')).toBeVisible()
 })
+
+test('Matchday changes grounds and ball skins without restarting, then carries the ground into the Cup', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() =>
+    localStorage.setItem('fc.record.keepy-uppy', '10'),
+  )
+  await page.goto('/play/keepy-uppy/')
+  expect(await page.evaluate(() => Matchday.loaded)).toBe(true)
+  await page.evaluate(
+    () => new Promise((resolve) => SnackSoccerAssets.onReady(resolve)),
+  )
+  const frame = () => page.locator('#ku-canvas').evaluate((c) => c.toDataURL())
+  const pick = async (key, count) => {
+    const images = new Set()
+    for (let i = 0; i < count; i++) {
+      await page
+        .locator('[data-fc=' + key + ']')
+        .selectOption(String(i), { force: true })
+      images.add(await frame())
+    }
+    expect(images.size).toBe(count)
+  }
+  await pick('ground', 6)
+  await pick('ball', 3)
+  await page.goto('/play/football/')
+  await expect(page.locator('[data-fc=ground]')).toHaveValue('5')
+  await expect(page.locator('.matchday-banner')).toBeVisible()
+})
+test('Missing Matchday players fall back to the original human art and allow a penalty', async ({
+  page,
+}) => {
+  await page.route('**/football/players.webp', (r) => r.abort())
+  const actors = page.waitForResponse(
+    (r) => r.url().includes('/soccer-actors.') && r.ok(),
+  )
+  await page.goto('/play/penalty-shootout/')
+  expect(await page.evaluate(() => Matchday.loaded)).toBe(false)
+  await actors
+  await page.evaluate(
+    () => new Promise((resolve) => SnackSoccerAssets.onReady(resolve)),
+  )
+  await page.locator('#pk-pad button').first().click()
+  await expect(page.locator('#pk-role')).toHaveText('Dive to save')
+})

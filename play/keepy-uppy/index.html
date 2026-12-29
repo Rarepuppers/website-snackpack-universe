@@ -221,6 +221,7 @@
   <script defer src="/play/brain-offer.js"></script>
 <link rel="stylesheet" href="../football/football.css">
 <script src="../football/club.js"></script>
+<script src="../football/matchday.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -873,6 +874,7 @@
   });
 
   bestEl.textContent = best;
+  document.addEventListener("clubchange", draw);
   if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(draw);
   reset();
   // The shared toolbar: share, how to play, settings and restart.

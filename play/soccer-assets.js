@@ -11,34 +11,10 @@
   var goal = new Image();
   var ready = false;
   var callbacks = [];
-  // Six sheets plus exactly one pitch.
-  var pending = 7;
-
-  // Only one pitch is ever drawn by a given game: seven of the eight soccer
-  // games ask for "wide" and Dribble Rush asks for "runner". Loading both cost
-  // every page 2.4-2.6 MB for art it could never draw — about a quarter of a
-  // ~9 MB first load. The page declares what it needs with data-pitch on the
-  // script tag, defaulting to wide; anything else is fetched on demand the
-  // first time it is actually asked for, so a mismatch degrades to the game's
-  // own gradient pitch for a moment rather than breaking.
-  var PITCHES = { wide: "pitch-wide.png", runner: "pitch-runner.png" };
-  var pitches = {};
-
-  function pitchImage(variant, counted) {
-    var name = PITCHES[variant] ? variant : "wide";
-    var img = pitches[name];
-    if (!img) {
-      img = pitches[name] = new Image();
-      if (counted) {
-        load(img, PITCHES[name]);
-      } else {
-        // Lazily fetched because a game asked for a pitch it did not declare;
-        // nothing is waiting on it, so it just needs the same WebP preference.
-        img.src = new URL("sprites/" + (webpOk ? PITCHES[name].replace(/\.png$/, ".webp") : PITCHES[name]), base).href;
-      }
-    }
-    return img;
-  }
+  // Four shared effects sheets plus Matchday, or the three legacy sheets on failure.
+  var pending = 5;
+  var variant = script && script.dataset.pitch === "runner" ? "runner" : "wide";
+  var legacyPitch = new Image();
 
   var actorRects = {
     runner0: [0, 0, 128, 128],
@@ -200,7 +176,7 @@
   }
 
   function drawPitch(ctx, width, height, variant) {
-    var img = pitchImage(variant);
+    var img = legacyPitch;
     if (!ready || !img.complete || img.naturalWidth === 0) return false;
     ctx.drawImage(img, 0, 0, width, height);
     if(window.FC) FC.decorate(ctx,width,height);
@@ -226,10 +202,17 @@
   };
 
   load(sheet, "soccer-sprites.png");
-  load(actors, "soccer-actors.png");
   load(badges, "soccer-badges.png");
   load(fx, "soccer-fx.png");
   load(fxExtra, "soccer-fx-extra.png");
-  load(goal, "soccer-goal.png");
-  pitchImage((script && script.dataset && script.dataset.pitch) || "wide", true);
+  function fallback() {
+    pending += 2;
+    load(actors, "soccer-actors.png");
+    load(goal, "soccer-goal.png");
+    load(legacyPitch, "pitch-" + variant + ".png");
+  }
+  if (window.Matchday) {
+    Matchday.install(window.SnackSoccerAssets);
+    Matchday.loaded.then(function (ok) { if (ok) assetReady(); else fallback(); });
+  } else fallback();
 })();
