@@ -277,22 +277,26 @@ if (FC.room) {
   $('menu').hidden = true
   $('event').textContent = 'Waiting for a friend'
 }
-function circle(x, y, r, fill, stroke) {
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  if (fill) {
-    ctx.fillStyle = fill
-    ctx.fill()
+function shapes(ctx) {
+  function circle(x, y, r, fill, stroke) {
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    if (fill) {
+      ctx.fillStyle = fill
+      ctx.fill()
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke
+      ctx.stroke()
+    }
   }
-  if (stroke) {
-    ctx.strokeStyle = stroke
-    ctx.stroke()
+  function box(x, y, w, h, c) {
+    ctx.fillStyle = c
+    ctx.fillRect(x, y, w, h)
   }
+  return { circle, box }
 }
-function box(x, y, w, h, c) {
-  ctx.fillStyle = c
-  ctx.fillRect(x, y, w, h)
-}
+const { circle, box } = shapes(ctx)
 function player(p) {
   const active = s.active[p.t] === p.i,
     colour = colours[tag(p.t)]
@@ -360,6 +364,7 @@ backdrop.width = field.width
 backdrop.height = field.height
 let backdropKey = ''
 function drawPitch(ctx) {
+  const { circle, box } = shapes(ctx)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   box(0, 0, 1000, 620, '#082932')
   for (let y = 0; y < 5; y++)
