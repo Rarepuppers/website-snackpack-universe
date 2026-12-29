@@ -44,9 +44,11 @@ test("a game on Easy plays to a result, lands in Easy's record, and the level is
 
 test("solo players can select cards by keyboard and preview a legal opening", async ({ page }) => {
   // An unshuffled deck deals the 3 of spades to the human player.
-  await page.addInitScript(() => { Math.random = () => 0.999; });
+  await page.addInitScript(() => { Math.random = () => 0.999; window.SP_EVENTS_DEBUG = []; });
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/play/thirteen/");
+  await page.goto("/guides/thirteen-tien-len-rules/");
+  await page.getByRole("link", {name: "Practice solo", exact:true}).first().click();
+  await expect(page.locator("#t-hand")).toBeInViewport();
   const hand = page.locator("#t-hand button");
   const opener = page.getByRole("button", { name: "3 of spades", exact: true });
   const suggest = page.getByRole("button", { name: "Hint" });
@@ -63,6 +65,10 @@ test("solo players can select cards by keyboard and preview a legal opening", as
   await expect(page.locator("#t-combohint")).toContainText("Suggested:");
   await expect(page.locator("#t-play")).toHaveText(/^Play ./);
   await expect(hand).toHaveCount(13);
+  await suggest.click();
+  await page.locator("#t-play").click();
+  const steps = await page.evaluate(() => window.SP_EVENTS_DEBUG.filter(e => /solo-|first-move/.test(e)));
+  expect(steps).toEqual(["/arcade/thirteen/solo-select","/arcade/thirteen/solo-hint","/arcade/thirteen/first-move"]);
   await page.goto("/play/thirteen/?daily=2026-11-18");
   await expect(page.locator("#t-suggest")).toBeHidden();
 });

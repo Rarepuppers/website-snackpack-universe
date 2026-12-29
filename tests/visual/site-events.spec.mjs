@@ -82,7 +82,7 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
   expect(await events(page)).toEqual([]);
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
   const play = page.getByRole("link", { name: "Practice solo", exact: true }).first();
-  await expect(play).toHaveAttribute("href", "../../play/thirteen/");
+  await expect(play).toHaveAttribute("href", "../../play/thirteen/#solo");
   await play.focus();
   await play.press("Enter");
   await play.click();

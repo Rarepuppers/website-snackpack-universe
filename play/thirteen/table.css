@@ -1,3 +1,4 @@
+#solo { scroll-margin-top: 5rem; }
 .th-high-contrast .climb-table { --table-ink: #fff; background: #142520 !important; }
 .th-high-contrast .climb-table .th-card { background: #fff; border-color: #181818; color: #151515; }
 .th-high-contrast .climb-table .th-card--red { color: #9e1027; }

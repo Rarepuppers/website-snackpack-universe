@@ -381,6 +381,13 @@
     };
   }
   if (game === "thirteen") {
+    // Separate deliberate solo actions from toolbar and multiplayer interactions.
+    var soloSteps = new Set();
+    window.SnackPack.countSoloStep = function (step) {
+      if (!["solo-select", "solo-hint"].includes(step) || soloSteps.has(step)) return;
+      soloSteps.add(step);
+      count(step);
+    };
     var reminderSent = false;
     window.SnackPack.countAppReminderShown = function () {
       if (reminderSent) return;
