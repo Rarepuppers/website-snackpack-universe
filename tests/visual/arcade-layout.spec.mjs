@@ -15,7 +15,11 @@ import { test, expect } from "@playwright/test";
 // whole on a phone, so the rule is that the board is either wholly on screen
 // or starts on it with at least 200 px showing.
 
-import { games } from "./helpers/game-pages.mjs";
+import { games as pages } from "./helpers/game-pages.mjs";
+
+// Football is a collection with a Cup ladder. Keep it in arcade-mobile and
+// football.spec, and measure the actual pitches (including Kickabout) here.
+const games = pages.filter(slug => slug !== "football");
 
 // The play surface, in priority order; the first that exists is measured.
 const BOARD = [".game-board-wrap", "canvas", "#fc-table", "#gs-cols", ".py-pyramid", ".tp-board", "#mj-board", "#t-hand",
