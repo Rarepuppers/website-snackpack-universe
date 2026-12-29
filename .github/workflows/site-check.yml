@@ -77,6 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      routine: ${{ steps.filter.outputs.routine }}
       desktop_only: ${{ steps.filter.outputs.desktop_only }}
       last_bastion_browser: ${{ steps.filter.outputs.last_bastion_browser }}
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
@@ -130,6 +131,10 @@ jobs:
           fi
           files=$(git diff --no-renames --name-only "$base" "$head")
           printf '%s\n' "$files"
+          # Weekly/manual runs and edits to the simulations or their engines keep full coverage.
+          if ! grep -Eq '^(play/(brain-games|thirteen|rummy-500)/|tests/arcade/|workers/arcade-rooms/|tests/visual/(arcade-rules|thirteen-practice)\.spec\.mjs|scripts/(more-games|classic-games|build-brain-arcade)\.)' <<< "$files"; then
+            echo "routine=true" >> "$GITHUB_OUTPUT"
+          fi
           lb=false
           lb_browser=false
           visual=none
@@ -194,6 +199,12 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/play/last-bastion/art/
+            !/play/last-bastion/playtest-evidence/
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -204,6 +215,7 @@ jobs:
         if: needs.changes.outputs.thirteen != 'false'
         run: node scripts/check-thirteen-practice.mjs
 
+      - run: node --test scripts/test-event-days.mjs
       - name: Check browser test selection
         run: node scripts/visual-scope.test.mjs
 
@@ -369,7 +381,7 @@ jobs:
             play/last-bastion/desktop/package-lock.json
       - name: Install game dependencies
         if: needs.changes.outputs.desktop_only != 'true'
-        run: npm ci
+        run: npm ci --no-audit --no-fund
         working-directory: play/last-bastion/dev
       - name: Typecheck the game
         if: needs.changes.outputs.desktop_only != 'true'
@@ -396,7 +408,7 @@ jobs:
         # none launch a window. Skipping the ~100 MB binary download keeps this
         # job fast and stops an unrelated CDN hiccup reddening the branch.
         # Packaged-window acceptance is a manual hardware gate, not this job.
-        run: npm ci
+        run: npm ci --no-audit --no-fund
         working-directory: play/last-bastion/desktop
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
@@ -407,19 +419,27 @@ jobs:
   # These standalone journeys used to block the first screenshot shard.
   arcade-release:
     needs: changes
+    env:
+      SP_ROUTINE_CHECKS: ${{ needs.changes.outputs.routine }}
     if: needs.changes.outputs.visual == 'all' || needs.changes.outputs.visual == 'brain' || startsWith(needs.changes.outputs.visual, 'ports-')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/play/last-bastion/art/
+            !/play/last-bastion/playtest-evidence/
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
       - name: Install test dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Check affected Brain Games rules and browser journeys
@@ -444,6 +464,8 @@ jobs:
 
   visual-regression:
     needs: changes
+    env:
+      SP_ROUTINE_CHECKS: ${{ needs.changes.outputs.routine }}
     if: needs.changes.outputs.visual != 'none' && needs.changes.outputs.visual != 'brain' && !startsWith(needs.changes.outputs.visual, 'ports-')
     strategy:
       fail-fast: false
@@ -454,13 +476,19 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/play/last-bastion/art/
+            !/play/last-bastion/playtest-evidence/
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
       - name: Install test dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run affected browser checks
@@ -508,7 +536,7 @@ jobs:
           node-version: "24"
           cache: npm
       - name: Install test dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Exercise Last Bastion browser journeys

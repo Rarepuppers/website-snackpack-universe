@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { constants } from "node:fs";
 import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,15 +35,23 @@ if (publicFiles.length > 20_000) {
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 let bytes = 0;
-for (const file of publicFiles) {
-  const source = join(root, file);
-  const destination = join(output, file);
-  const { size } = await stat(source);
-  if (size > 25 * 1024 * 1024) {
-    throw new Error(`Cloudflare Pages per-file size limit exceeded: ${file}`);
+// Share directory creation and bound open files even on a full rebuild.
+const directories = new Map();
+const pending = publicFiles.values();
+async function stage() {
+  for (const file of pending) {
+    const source = join(root, file);
+    const destination = join(output, file);
+    const { size } = await stat(source);
+    if (size > 25 * 1024 * 1024) {
+      throw new Error(`Cloudflare Pages per-file size limit exceeded: ${file}`);
+    }
+    const dir = dirname(destination);
+    if (!directories.has(dir)) directories.set(dir, mkdir(dir, { recursive: true }));
+    await directories.get(dir);
+    await copyFile(source, destination, constants.COPYFILE_FICLONE);
+    bytes += size;
   }
-  await mkdir(dirname(destination), { recursive: true });
-  await copyFile(source, destination);
-  bytes += size;
 }
+await Promise.all(Array.from({ length: 8 }, stage));
 console.log(`Prepared ${publicFiles.length} files (${Math.round(bytes / 1e6)} MB) in ${outputRelative}.`);

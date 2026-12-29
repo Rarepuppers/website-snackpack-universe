@@ -36,7 +36,9 @@ function htmlChange(path, base, head) {
 
 // These checks read specific files directly, independently of browser coverage.
 // Keep shared tooling and workflow changes conservative.
+const reporting = /^scripts\/(?:read-site-events|event-days|test-event-days|notify-search-engines)\.mjs$/;
 export function integrityChecks(files) {
+  files = files.filter(path => !reporting.test(path));
   const touches = pattern => files.some(file => pattern.test(file));
   const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs)$/);
   return {
@@ -111,7 +113,7 @@ function runTasks(tasks) {
 export function scope(files, base, head) {
   // A release note alongside a port must not expand a single game into the
   // complete browser suite. These checks have their own integrity steps.
-  files = files.filter(path => path && !/^(?:docs\/.*|.*\.md|scripts\/check-(?:game-faq|javascript|site)\.mjs)$/.test(path));
+  files = files.filter(path => path && !reporting.test(path) && !/^(?:docs\/.*|.*\.md|scripts\/check-(?:game-faq|javascript|site)\.mjs)$/.test(path));
   const ports = portScope(files);
   if (ports) return ports;
   // The standalone Brain Games release suite exercises these bundles. None

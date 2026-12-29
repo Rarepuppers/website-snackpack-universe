@@ -6,6 +6,7 @@ import {createRequire} from 'node:module'
 import {spawn} from 'node:child_process'
 import {availableParallelism} from 'node:os'
 const games=createRequire(import.meta.url)('../../scripts/more-games.cjs')
+const samples=(total,limit=6)=>process.env.SP_ROUTINE_CHECKS==='true'?Math.min(total,limit):total
 const only=process.argv.slice(2)
 for (const id of only) assert.ok(games.some(g => g.id === id), 'Unknown game: ' + id)
 if (only.length !== 1) {
@@ -87,7 +88,7 @@ async function simulate(g){
   for(const mode of Object.keys(g.modes)){
     // Hard and local both use optimal self-play. Exercise both starters twice,
     // sample the random easy opponent, and keep the full human reply walk below.
-    const count=g.id==='tic-tac-toe' ? (mode==='easy'?12:4) : runs[g.id]||200
+    const count=g.id==='tic-tac-toe' ? (mode==='easy'?12:4) : samples(runs[g.id]||200)
     const ends={}
     let most=0
     for(let i=0;i<count;i++){
@@ -268,7 +269,7 @@ const special={
   },
   async 'oh-hell'(){
     const r=await load('oh-hell')
-    for(let i=0;i<300;i++){
+    for(let i=0;i<samples(300,32);i++){
       let s=r.start('short')
       while(s.turn!==s.dealer)s=r.advance(s,r.choose(s))
       const open=r.legal(s).map(b=>+b.slice(4)),sum=s.bids.reduce((a,b)=>a+(b||0),0)
@@ -327,7 +328,7 @@ const special={
   },
   async 'count-the-hand'(){
     const r=await load('count-the-hand'),{handScore}=await load('cribbage'),{pack}=await load('kit')
-    for(let i=0;i<6000;i++){
+    for(let i=0;i<samples(6000,128);i++){
       const x=pack().slice(0,5),crib=i%2===1
       assert.equal(r.explain(x.slice(0,4),x[4],crib).reduce((a,g)=>a+g[2],0),handScore(x.slice(0,4),x[4],crib))
     }
@@ -337,7 +338,7 @@ const special={
     const r=await load('spit')
     const all=s=>s.phase==='between'?s.packs.flat().length:[...s.sides.flatMap(x=>[...x.piles.flat(),...x.spit]),...s.centre.flat()].length
     const ends={}
-    for(const mode of ['relaxed','quick','match'])for(let i=0;i<150;i++){
+    for(const mode of ['relaxed','quick','match'])for(let i=0;i<samples(150,6);i++){
       let s=r.start(mode),at=0
       for(let n=0;!s.result;n++){
         assert(n<20000,'Spit stalled')
@@ -404,7 +405,7 @@ const special={
     s.hands[0]=[c(7)]
     assert.deepEqual(r.options(s,0),[[1,2]])
     assert.equal(r.advance({...s,table:[c(5),c(3)]},0,[0,1]).sweeps[0],s.sweeps[0]+1)
-    for(let i=0;i<4000;i++){
+    for(let i=0;i<samples(4000,128);i++){
       const x=r.start('quick')
       if(x.table.length)assert(![15,30].includes(x.table.reduce((a,b)=>a+r.value(b),0)))
       else assert.equal(x.taken[1-x.lead].length,4)
@@ -412,7 +413,7 @@ const special={
   },
   async 'sea-battle'(){
     const r=await load('sea-battle')
-    for(let i=0;i<200;i++){
+    for(let i=0;i<samples(200,32);i++){
       const ships=r.scatter(10,[5,4,3,3,2]).flat()
       assert.equal(new Set(ships).size,17)
     }

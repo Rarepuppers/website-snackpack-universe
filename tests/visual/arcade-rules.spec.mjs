@@ -45,11 +45,12 @@ test("Backgammon forces entry, maximum dice use and the higher die", { tag: "@ga
 
 test("Rummy keeps top-only discards and finishes the same seeded hands at both levels", { tag: "@game-rummy-500" }, async ({page}) => {
   await engine(page, "rummy-500", "function validSave(", "makeRng, webInitialState, cpuPlayTurn, drawFromDiscard, discardAndEndTurn, cardId, seed: f => rummyRandom=f");
-  const scores = await page.evaluate(() => {
+  const rounds = process.env.SP_ROUTINE_CHECKS === 'true' ? 6 : 100;
+  const scores = await page.evaluate(rounds => {
     const r = window.rules;
     return ["casual","sharp"].map(level => {
       let wins = 0;
-      for (let n=0;n<100;n++) {
+      for (let n=0;n<rounds;n++) {
         let s = r.webInitialState(2,level,500,r.makeRng("deal"+n));
         s.players[0].difficulty = level;
         s.players[1].difficulty = level==="sharp" ? "casual" : "sharp";
@@ -63,8 +64,8 @@ test("Rummy keeps top-only discards and finishes the same seeded hands at both l
       }
       return wins;
     });
-  });
-  console.log("First-seat wins in 100 rounds, Casual and Sharp",scores);
+  }, rounds);
+  console.log("First-seat wins in", rounds, "rounds, Casual and Sharp",scores);
 });
 
 test("Big Two rejects duplicate-rank runs and compares five-card classes and triples", { tag: "@game-big-two" }, async ({page}) => {

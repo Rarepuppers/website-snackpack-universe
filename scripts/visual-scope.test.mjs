@@ -141,3 +141,8 @@ assert.deepEqual(selection('game-thirteen,site').tagged, []);
 assert.ok(selection('game-spider-solitaire').tagged.includes('resume.spec.mjs'));
 assert.ok(!selection('game-solitaire').files.some(f => /golf|spider|rotation/.test(f)));
 assert.ok(selection('game-rummy-500').files.includes('klondike-controls.spec.mjs'));
+
+const reporting = ['scripts/event-days.mjs', 'scripts/test-event-days.mjs', 'scripts/read-site-events.mjs'];
+assert.equal(scope(reporting), 'none');
+assert.equal(scope([...reporting, 'play/big-two/index.html']), 'game-big-two');
+assert.equal(integrityChecks(reporting).publication, false);

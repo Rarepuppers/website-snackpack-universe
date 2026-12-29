@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // The tip line in the finished-game card. Saturday, so school hours do not apply.
-const tag = { tag: "@game-all" };
+const games = (...ids) => ({ tag: ids.map(id => "@game-" + id) });
 const day = 86400000;
 const start = new Date("2026-12-26T12:00:00").getTime();
 const state = page => page.evaluate(() => JSON.parse(localStorage.getItem("sp_arcade_offers_v1") || "{}"));
@@ -31,7 +31,7 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-test("tip line: third finished game, inside the card, then not for a week", tag, async ({ page }) => {
+test("tip line: third finished game, inside the card, then not for a week", games("hearts", "sudoku"), async ({ page }) => {
   await open(page);
   const line = page.locator(".sp-share .sp-tip-line");
   await finish(page, 2);
@@ -52,7 +52,7 @@ test("tip line: third finished game, inside the card, then not for a week", tag,
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
-test("tip line: Not now rests 30 days, a tip link a year, Don't ask again for good", tag, async ({ page }) => {
+test("tip line: Not now rests 30 days, a tip link a year, Don't ask again for good", games("hearts"), async ({ page }) => {
   const line = page.locator(".sp-tip-line");
   let now = start;
   await open(page);
@@ -79,14 +79,14 @@ test("tip line: Not now rests 30 days, a tip link a year, Don't ask again for go
   await expect(line).toHaveCount(0);
 });
 
-test("tip line: a footer tip rests it too", tag, async ({ page }) => {
+test("tip line: a footer tip rests it too", games("hearts"), async ({ page }) => {
   await open(page);
   await page.locator(".foot-support a").click();
   await finish(page, 3);
   await expect(page.locator(".sp-tip-line")).toHaveCount(0);
 });
 
-test("tip line: never in class, school hours, 2048 or the learning games", tag, async ({ page }) => {
+test("tip line: never in class, school hours, 2048 or the learning games", games("hearts", "typing", "math-facts", "2048"), async ({ page }) => {
   const seed = () => localStorage.setItem("sp_arcade_offers_v1", '{"finishes":3}');
   await page.addInitScript(seed);
   const weekday = new Date("2026-12-28T10:00:00").getTime();
@@ -101,7 +101,7 @@ test("tip line: never in class, school hours, 2048 or the learning games", tag, 
   await expect(page.locator(".sp-tip-line")).toHaveCount(0);
 });
 
-test("tip line: takes turns with the app suggestion", tag, async ({ browser }) => {
+test("tip line: takes turns with the app suggestion", games("connect-4"), async ({ browser }) => {
   const page = await browser.newPage({ userAgent: "iPhone", viewport: { width: 375, height: 830 } });
   await page.addInitScript(() => { window.SP_EVENTS_DEBUG = []; });
   const app = page.locator(".sp-suggestion"), line = page.locator(".sp-tip-line");
@@ -146,7 +146,7 @@ test("a second Rummy 500 finish offers Vol 2 inline and a dismissal applies acro
   await expect(page.locator('.sp-tip-line')).toHaveCount(0)
   await page.close()
 })
-test("support is voluntary and omitted from classroom navigation",tag,async({page})=>{
+test("support is voluntary and omitted from classroom navigation", games("arcade-index"),async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/play/')
   const panel=page.locator('#support-arcade')
@@ -160,7 +160,7 @@ test("support is voluntary and omitted from classroom navigation",tag,async({pag
   await expect(page.locator('[data-support]')).not.toBeVisible()
 })
 
-test("a first visit stays quiet across games, then Game Night can suggest support",tag,async({page})=>{
+test("a first visit stays quiet across games, then Game Night can suggest support", games("rummy-500", "oware"),async({page})=>{
   await page.clock.setFixedTime(start)
   await page.goto('/play/rummy-500/')
   await page.keyboard.press('Shift')
