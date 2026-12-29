@@ -1218,6 +1218,13 @@ export class World3D {
   // autoStart: the tier Auto starts on (from the phone, or where Auto settled last time).
   constructor(canvas, qualityName, autoStart) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
+    // CPU WebGL implementations can spend several seconds filtering the
+    // reflection environment. Keep the baked lighting and skip realtime passes.
+    const context = this.renderer.getContext();
+    const info = context.getExtension("WEBGL_debug_renderer_info");
+    this.software = !!info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+      context.getParameter(info.UNMASKED_RENDERER_WEBGL)
+    );
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1240,7 +1247,7 @@ export class World3D {
   applyQuality() {
     const q = this.quality;
     this.renderer.setPixelRatio(Math.min(q.dpr, window.devicePixelRatio || 1));
-    this.renderer.shadowMap.enabled = q.shadows;
+    this.renderer.shadowMap.enabled = q.shadows && !this.software;
     this.renderer.setSize(this.width, this.height, false);
   }
   setQuality(name, autoStart) {
@@ -1452,7 +1459,7 @@ export class World3D {
     const roadMesh = sheet(rp, rc, ruv, roadTex);
     const surfaceId = { bakery: "bakery", dunes: "sand", harbour: "cobble", frost: "snow", northpole: "snow", chilli: "rock", market: "cobble" }[theme.id];
     const authoredRoad = !summer && texture("art/road_texture_" + surfaceId + ".webp");
-    if (!summer && q.level > 0) {
+    if (!summer && q.level > 0 && !this.software) {
       roadMesh.material.bumpMap = roadTex;
       roadMesh.material.bumpScale = .042;
     }
@@ -1798,6 +1805,10 @@ export class World3D {
 
     if (summer) valley(this, surface, x0, x1, Kit, m);
     else district(this, roadMesh, x0, x1, Kit, m);
+    if (this.software) {
+      roadMesh.material.bumpMap = null;
+      meadow.material.bumpMap = null;
+    }
     lightStage(this, meadow, roadMesh, x0, x1, seed, whenReady);
     this.buildScenicLife(theme, terrain, surface, waters, wetAt, lr);
     this.buildParticles(theme);
@@ -2049,7 +2060,7 @@ export class World3D {
     // always use the lighter one.
     const model = buildTruck(game.spec, game.rail, q, this.look, q.level < 2);
     scene.add(model.root); model.wheels.forEach((w) => scene.add(w));
-    finishTruck(model, game.spec, this.look, q, Kit, m, theme, PAINT);
+    finishTruck(model, game.spec, this.look, q, Kit, m, theme, PAINT, this.software);
     this.truckModel = model;
     if (game.delivery.practice) {
       const flags = new Kit();
@@ -2591,7 +2602,7 @@ export class World3D {
     const spec = SH.truckSpec(truckId), model = buildTruck(spec, rail, this.quality, this.look), D = SH.dimsFor(spec);
     const ground = SH.heightAt({ pts }, 50);
     const y = ground + spec.wheelR - D.axleY;
-    finishTruck(model, spec, this.look, this.quality, Kit, m, this.theme, PAINT);
+    finishTruck(model, spec, this.look, this.quality, Kit, m, this.theme, PAINT, this.software);
     model.root.position.set(50, y, 0);
     this.scene.add(model.root);
     if (this.depot) this.buildYard(this.depot, (x) => SH.heightAt({ pts }, x));

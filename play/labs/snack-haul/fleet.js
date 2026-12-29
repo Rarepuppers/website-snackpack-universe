@@ -140,8 +140,7 @@ export function coach(root, Kit, m, probe, look, shadows) {
       {
         metalness: 0.29,
         roughness: 0.233,
-        clearcoat: 0.93,
-        clearcoatRoughness: 0.098,
+        ...(probe ? { clearcoat: 0.93, clearcoatRoughness: 0.098 } : {}),
         envMap: probe,
         envMapIntensity: 0.81,
       },
@@ -161,7 +160,8 @@ export function coach(root, Kit, m, probe, look, shadows) {
     [flat, { roughness: 0.65 }],
     [wood, { roughness: 0.7 }],
   ]) {
-    const mesh = new T.Mesh(kit.build(), new T.MeshPhysicalMaterial({ vertexColors: true, ...opts }));
+    const Material = probe ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
+    const mesh = new T.Mesh(kit.build(), new Material({ vertexColors: true, ...opts }));
     mesh.castShadow = shadows && kit === coats;
     mesh.receiveShadow = shadows && kit === coats;
     root.add(mesh);
@@ -359,13 +359,13 @@ function trimBody(root, spec, paint, Kit, m, probe, q) {
   ])
     part.castShadow = q.shadows;
 }
-export function finishTruck(model, spec, look, q, Kit, m, theme, palette) {
+export function finishTruck(model, spec, look, q, Kit, m, theme, palette, software) {
   const { root } = model,
     body = root.children[0],
     id = spec.id;
   if (!body?.getObjectByName("seat")) return;
   const region = theme.id === "bakery" ? (theme.snowy ? "frost" : "orchard") : theme.id;
-  const probe = texture("art/finish/" + region + ".webp");
+  const probe = software ? null : texture("art/finish/" + region + ".webp");
   if (probe) probe.mapping = T.EquirectangularReflectionMapping;
   body.traverse((o) => {
     if (!o.isMesh) return;
