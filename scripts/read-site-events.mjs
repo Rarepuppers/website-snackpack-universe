@@ -16,6 +16,7 @@
 // Books show starts, finishes and finish rate worldwide and in Honduras,
 // plus read-to-me and PDF. Hub clicks are grouped by tile and position.
 
+import {eventDays} from "./event-days.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -51,7 +52,7 @@ async function api(endpoint, params = {}) {
   throw new Error(endpoint + " → rate limited");
 }
 
-// Fetch a margin around the report to avoid partial first and last days.
+// Use the same Sydney day boundaries for library and game counts.
 const library = args.includes("--library");
 const offset = (date, days) => new Date(Date.parse(date+"T00:00:00Z")+days*86400000).toISOString().slice(0,10);
 // A long exclude_paths URL can return 404 on a busy month. Use bounded
@@ -73,12 +74,11 @@ async function windowHits(start,end) {
   const rows = [], ids = new Set();
   for (;;) {
     const exclude_paths = [...ids].join(',');
-    if (encodeURIComponent(exclude_paths).length > 2900) {
-      if (start===end) throw Error('Too many event paths on '+start);
+    if (start!==end && encodeURIComponent(exclude_paths).length > 2900) {
       const mid = offset(start, Math.floor((Date.parse(end)-Date.parse(start))/172800000));
       return [...await windowHits(start,mid), ...await windowHits(offset(mid,1),end)];
     }
-    const page = await api('stats/hits',{start,end,limit:100,...(ids.size?{exclude_paths}:{})});
+    const page = await api('stats/hits',{...eventDays(start,end),limit:100,...(ids.size?{exclude_paths}:{})});
     for(const h of page.hits) {
       if (ids.has(h.path_id)) throw Error('Repeated event page');
       ids.add(h.path_id);
@@ -102,7 +102,7 @@ async function allHits() {
   const hits = [];
   let exclude = [];
   for (;;) {
-    const page = await api("stats/hits", { start: library ? offset(FROM,-1) : FROM, end: library ? offset(TO,1) : TO, limit: 100, ...(exclude.length ? { exclude_paths: exclude.join(",") } : {}) });
+    const page = await api("stats/hits", { ...eventDays(FROM,TO), limit: 100, ...(exclude.length ? { exclude_paths: exclude.join(",") } : {}) });
     hits.push(...page.hits);
     if (!page.more || !page.hits.length) break;
     exclude = hits.map((h) => h.path_id);
@@ -111,7 +111,7 @@ async function allHits() {
 }
 
 async function honduras(pathId) {
-  const r = await api("stats/locations", { start: FROM, end: TO, limit: 50, include_paths: pathId });
+  const r = await api("stats/locations", { ...eventDays(FROM,TO), limit: 50, include_paths: pathId });
   const total = r.stats.reduce((n, s) => n + s.count, 0);
   const hn = (r.stats.find((s) => s.id === "HN") || { count: 0 }).count;
   return { total, hn };
