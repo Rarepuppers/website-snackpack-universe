@@ -587,6 +587,7 @@
   function finish() {
     updateScores();
     var youWin = state.winner === 1;
+    window.SPAccount?.finish?.({wins:+youWin,losses:+!youWin});
     var record = readRecord(); if (youWin) record.wins++; else record.losses++;
     try { localStorage.setItem(recordKey(), JSON.stringify(record)); } catch (e) {}
     showRecord();

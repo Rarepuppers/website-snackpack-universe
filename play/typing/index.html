@@ -614,6 +614,7 @@
     showBest();
     statusEl.textContent = dailyIso ? "Daily done. Come back tomorrow for new words." : "Done. Type more, or try the next lesson.";
     if (resume) resume.clear();
+    window.SPAccount?.finish?.({score:speed,correct:run.text.length,questions:run.text.length+errors,perfect:+!errors});
     if (st > 0) {
       if (window.SnackPack) window.SnackPack.celebrate({
         title: st === 3 ? "Three stars! ⌨️" : "Lesson done! ⌨️",

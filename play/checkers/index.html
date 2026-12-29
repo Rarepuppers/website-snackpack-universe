@@ -670,6 +670,7 @@ function validCheckersDraw(value, board, turn) {
   function end(who) {
     if (gameOver) return true;
     gameOver = true; busy = false; updateUndo();
+    if (!localMode) window.SPAccount?.finish?.({wins:+(who==="you"),draws:+(who==="draw"),losses:+(who!=="you"&&who!=="draw")});
     if (who === "draw") {
       statusEl.textContent = checkersDrawReason(drawState) === "repetition" ? "Draw — same position three times." : "Draw — 40 moves each without a capture or man move.";
       statusEl.className = "game-status";

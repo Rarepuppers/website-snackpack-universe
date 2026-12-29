@@ -708,6 +708,7 @@
     statusEl.className = "game-status " + (newBest ? "game-status--win" : "game-status--lose");
     startBtn.style.display = ""; startBtn.textContent = "Play again";
     state.phase = "ended";
+    window.SPAccount?.finish?.({score:state.score});
     // Celebrate a new best only: a "Nice run!" and a tip ask after scoring
     // nothing read as mockery.
     if (window.SnackPack && newBest) window.SnackPack.celebrate({

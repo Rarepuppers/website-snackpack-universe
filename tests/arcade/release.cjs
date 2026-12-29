@@ -45,7 +45,19 @@ require('../../play/brain-games/arcade/catalog.js')
     assert.equal(new URL(await apple.getAttribute('href')).pathname.split('/').at(-1),'id'+listing,g.id)
     assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
     assert(!/private|SnackPack preview/i.test(await p.locator('body').innerText()))
+    await p.waitForFunction(()=>!!window.SPAccount?.finish)
+    const recorded=()=>p.evaluate(id=>JSON.parse(localStorage.getItem('sp.device.record.'+id))?.all.finished||0,g.id)
+    async function verifyRecord(){
+      if(['gomoku','morris'].includes(g.id)){
+        assert.equal(await recorded(),0,g.id+' shared seats are not attributable')
+        return
+      }
+      await p.waitForFunction(id=>!!localStorage.getItem('sp.device.record.'+id),g.id)
+      assert.equal(await recorded(),1,g.id+' guest finish')
+    }
     if(!g.solo){
+      // Some fixtures below call the engine directly after a human input.
+      await p.locator('body').dispatchEvent('pointerdown')
       const plan=g.url.startsWith('logic/') ? moves(g.id,packs[g.id][0]) : []
       await p.evaluate(({id,plan})=>{
         if(plan.length){
@@ -78,7 +90,9 @@ require('../../play/brain-games/arcade/catalog.js')
         }
       },{id:g.id,plan})
       assert.deepEqual(await events(),['/arcade/'+g.id+'/complete'],g.id)
+      await verifyRecord()
       await p.reload()
+      await verifyRecord()
       assert.deepEqual(await events(),[],g.id+' restored')
     } else {
       const solve=()=>p.evaluate(()=>{
@@ -88,6 +102,7 @@ require('../../play/brain-games/arcade/catalog.js')
       assert.deepEqual(await p.evaluate(()=>SP_EVENTS_DEBUG.filter(e=>e.endsWith('/start'))),['/arcade/'+g.id+'/start'])
       const done='/arcade/'+g.id+'/complete'
       assert.deepEqual(await events(),[done],g.id)
+      await verifyRecord()
       await p.reload()
       assert.deepEqual(await events(),[])
       await p.getByText('Replay',{exact:true}).click()

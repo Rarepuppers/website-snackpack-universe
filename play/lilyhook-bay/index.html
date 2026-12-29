@@ -400,6 +400,9 @@ body:has(.lb-full) { overflow: hidden; }
     running = true;
     cover.hidden = true;
     statusEl.textContent = "Hold anywhere on the water to cast.";
+    host.onTrip = function (result) { window.SPAccount?.finish?.(result); };
+    frame.contentDocument.addEventListener('pointerdown', function () { window.SPAccount?.tripInput?.(); }, true);
+    frame.contentDocument.addEventListener('keydown', function () { window.SPAccount?.tripInput?.(); }, true);
     host.sound(!window.SnackPackAudio.isMuted());
     host.onSound = function (on) { window.SnackPackAudio.setMuted(!on); };
     if (document.hidden || pause.isPaused()) host.lifecycle(false);

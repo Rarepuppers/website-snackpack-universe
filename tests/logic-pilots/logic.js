@@ -71,14 +71,14 @@ function load(){
 }
 function change(next,focus=null,playing=true){
   if(playing)window.BoardDay?.mark(slug,index,packs[slug].length,false)
-  if(playing && !solved && JSON.stringify(board)!==JSON.stringify(next)) window.brainEvent?.(slug,'start')
+  if(playing && !solved && JSON.stringify(board)!==JSON.stringify(next)) window.brainPlay?.(slug,'start')
   historyStack=[...historyStack.slice(-79),{board,selected}]
   const wasSolved=solved
   const previous=board
   board=next
   selected=focus
   draw()
-  if(!wasSolved && solved) window.brainEvent?.(slug,'complete')
+  if(!wasSolved && solved) window.brainPlay?.(slug,'complete',{wins:1})
   for(const i of new Set([...Object.keys(previous),...Object.keys(board)])){
     if(previous[i]!==board[i])TableArt.pop(field.querySelector('[data-cell="'+i+'"]'))
   }

@@ -845,3 +845,10 @@ main button.btn {
 #career[data-frame='gold'] .career-medallion > span {
   border-color: #ffdf72;
 }
+
+#career-stats li[hidden], #device-records[hidden] { display: none; }
+.record-search { display: flex; flex-wrap: wrap; gap: 10px; align-items:center; margin-top: 18px; font-weight: 700 }
+.record-search input { max-width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: inherit; font:inherit; font-weight: 400 }
+#device-records { margin-block: 20px; }
+#device-records summary { cursor: pointer; padding-block: 14px; font-weight: 700; }
+#career-stats .career-list span, #device-list span { line-height: 1.6; max-width: 64ch; overflow-wrap: anywhere; }

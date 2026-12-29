@@ -12,7 +12,17 @@ const safe = (s) =>
 const name = (g) => safe(library[g]?.[0] || g)
 const link = (g) =>
   library[g]
-    ? '<a href="' + safe(library[g][1]) + '">' + name(g) + '</a>'
+    ? '<a href="' +
+      safe(
+        library[g][1] +
+          (library[g][1].includes('/brain-games/') &&
+          library[g][1].endsWith('/index.html')
+            ? '#' + (g === 'hashi' ? 'bridges' : g)
+            : ''),
+      ) +
+      '">' +
+      name(g) +
+      '</a>'
     : name(g)
 const date = (t) => new Date(t).toISOString().slice(0, 10)
 let epoch = 0
@@ -31,8 +41,13 @@ function combine(rows) {
   const result = {}
   for (const row of rows)
     for (const [key, value] of Object.entries(row)) {
-      if (key === 'game' || key === 'd') continue
-      if (key === 'best') result.best = Math.max(result.best ?? 0, value)
+      if (key === 'game' || key === 'd' || key === 'run') continue
+      if (key.startsWith('levelBest'))
+        result[key] = Math.max(result[key] ?? 0, value)
+      else if (key.startsWith('levelTime'))
+        result[key] = Math.min(result[key] ?? Infinity, value)
+      else if (key === 'best' || key === 'wave' || key === 'last')
+        result[key] = Math.max(result[key] ?? 0, value)
       else if (key === 'fastest' || key === 'fewest')
         result[key] = Math.min(result[key] ?? Infinity, value)
       else result[key] = (result[key] || 0) + value
@@ -103,6 +118,9 @@ const duration = (s) =>
 function detail(r) {
   const parts = []
   for (const [k, label] of Object.entries({
+    hints: 'hints used',
+    fish: 'fish caught',
+    outlines: 'outlines solved',
     wins: 'wins',
     losses: 'losses',
     draws: 'draws',
@@ -129,16 +147,54 @@ function detail(r) {
         Math.round((100 * (r.correct || 0)) / r.questions) +
         '%)',
     )
-  if (r.best != null) parts.push('Best ' + r.best)
+  for (const [i, label] of ['Easy', 'Medium', 'Hard', 'Expert'].entries()) {
+    const best = r['levelBest' + (i + 1)],
+      fastest = r['levelTime' + (i + 1)]
+    if (best != null) parts.push(label + ' best ' + best)
+    if (fastest) parts.push(label + ' fastest ' + duration(fastest))
+  }
+  const competitive = (r.wins || 0) + (r.losses || 0) + (r.draws || 0)
+  if (competitive)
+    parts.push(Math.round((100 * (r.wins || 0)) / competitive) + '% wins')
+  if (r.longest) parts.push('Win streak ' + r.streak + ' · best ' + r.longest)
+  if (r.best != null)
+    parts.push('Best ' + r.best + (r.game === 'typing' ? ' WPM' : ''))
+  if (r.wave) parts.push('Furthest wave ' + r.wave)
+  for (const [key, label] of [
+    ['best', 'score'],
+    ['fastest', 'time'],
+    ['fewest', 'moves'],
+    ['wave', 'wave'],
+  ]) {
+    const prev = r['previous_' + key]
+    if (prev != null)
+      parts.push(
+        'Previous ' + label + ' ' + (key === 'fastest' ? duration(prev) : prev),
+      )
+  }
   if (r.fastest) parts.push('Fastest ' + duration(r.fastest))
   if (r.fewest) parts.push('Fewest moves ' + r.fewest)
   if (r.seconds) parts.push(duration(r.seconds) + ' active')
+  if (r.first) parts.push('First finish ' + date(r.first))
+  if (r.last) parts.push('Latest ' + date(r.last))
   return parts.join(' · ')
 }
 function stats(data, range) {
   const s = summary(data, range)
+  const runs = new Map()
+  for (const row of data.recent) {
+    if (range && row.d <= data.today - range) continue
+    const run = runs.get(row.game) || { streak: 0, longest: 0 }
+    for (const c of row.run || '') {
+      run.streak = c === 'W' ? run.streak + 1 : 0
+      run.longest = Math.max(run.longest, run.streak)
+    }
+    run.last = row.last
+    runs.set(row.game, run)
+  }
   const online = s.online
     .map((r) => {
+      const run = runs.get(r.game)
       const count = r.finishes - r.cooperative
       const text = count
         ? [
@@ -150,10 +206,20 @@ function stats(data, range) {
         : ''
       return (
         '<li><strong>' +
-        name(r.game) +
+        link(r.game) +
         '</strong><span>' +
         text +
         (r.cooperative ? ' · ' + r.cooperative + ' co-op' : '') +
+        (run?.longest
+          ? ' · Win streak ' +
+            run.streak +
+            ' · best ' +
+            run.longest +
+            ' (' +
+            (range || 30) +
+            'd)'
+          : '') +
+        (run?.last ? ' · Latest ' + date(run.last) : '') +
         '</span></li>'
       )
     })
@@ -196,7 +262,7 @@ function stats(data, range) {
         ' · ' +
         r.finished +
         ' finished</strong><span>' +
-        detail(r) +
+        safe(detail(r)) +
         '</span></li>',
     )
     .join('')
@@ -208,11 +274,12 @@ function stats(data, range) {
     tile(duration(s.solo.seconds || 0), 'Est. solo time') +
     '</div>' +
     chart +
+    '<label class="record-search">Find a game <input id="career-search" type="search" placeholder="Search your records"></label><p id="career-match" role="status"></p>' +
     '<h3>Verified online rounds</h3><p>Win rate excludes co-op rounds. W, L and D mean wins, losses and draws.</p>' +
     (online
       ? '<ul class="career-list">' + online + '</ul>'
       : '<p>No recorded online rounds in this period.</p>') +
-    '<h3>Personal records</h3><p>Reported by supported games from Profile 2.0 onward. Active time counts up to 30 seconds between inputs. These results never enter the weekly boards.</p>' +
+    '<h3>Personal records</h3><p>Includes recorded finishes and synced Atlas challenges. Solo time estimates up to 30 seconds between inputs. Each game shows the results it can measure. Personal records never enter the weekly boards.</p>' +
     (solo
       ? '<ul class="career-list">' + solo + '</ul>'
       : '<p>Finish a round of ' +
@@ -222,11 +289,32 @@ function stats(data, range) {
         ' or ' +
         link('pinball') +
         ' to begin.</p>')
+  $('career-search').oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase()
+    let count = 0
+    for (const row of $('career-stats').querySelectorAll('li')) {
+      row.hidden = !row
+        .querySelector('strong')
+        .textContent.toLowerCase()
+        .includes(q)
+      if (!row.hidden) count++
+    }
+    $('career-match').textContent = q
+      ? count
+        ? count + ' matching ' + (count === 1 ? 'record' : 'records')
+        : 'No matching records for this period.'
+      : ''
+  }
 }
 function trophies(s) {
   const awards = [
     ['First finish', s.finished, 1],
     ['Explorer', s.played, 10],
+    ['Record breaker', s.solo.improvements || 0, 10],
+    ['Winning run', Math.max(0, ...s.local.map((r) => r.longest || 0)), 5],
+    ['World traveller', s.solo.outlines || 0, 10],
+    ['Angler', s.solo.fish || 0, 25],
+    ['Arcade regular', s.finished, 500],
     ['Arcade adventurer', s.played, 50],
     ['Centurion', (s.tables.victories || 0) + (s.solo.wins || 0), 100],
     ['Cup champion', s.solo.titles || 0, 1],
@@ -400,7 +488,7 @@ async function render(profile) {
  <div id="career-overview">
  <div class="career-level"><div class="career-medallion"><span aria-hidden="true">${safe(profile.profile.avatarIcon || '🎮')}</span><div><small>LEVEL ${s.level} · ${s.xp.toLocaleString()} XP</small><h2>${title}</h2></div></div><div><small>${s.level === 100 ? 'Top level reached' : 250 - (s.xp % 250) + ' XP to level ' + (s.level + 1)}</small><progress aria-label="Level progress" max="250" value="${s.level === 100 ? 250 : s.xp % 250}"></progress></div></div>
  <div class="career-grid">${tile(s.finished, 'Recorded finishes') + tile(s.played, 'Distinct titles') + tile(s.streak, 'Current streak') + tile(s.best, 'Best streak · 30 days')}</div>
- <details><summary>How progress works</summary><p>10 XP per finish, 25 per new title finished, 5 per improved high score or verified online win and 10 per perfect round. Streaks use finish days in the last 30 UTC days, including yesterday while today is open. Silver and gold profile frames unlock at levels 10 and 30. Levels are personal. Old starts and wins remain in your original totals.</p></details></div>
+ <details><summary>How progress works</summary><p>10 XP per finish, 25 per new title finished, 5 per finish with an improved personal best or verified online win and 10 per perfect round. Streaks use finish days in the last 30 UTC days, including yesterday while today is open. Silver and gold profile frames unlock at levels 10 and 30. Levels are personal. Old starts and wins remain in your original totals.</p></details></div>
  <nav aria-label="Player dashboard"><a href="#career-overview">Overview</a><a href="#nine-library">My games</a><a href="#career-records">Statistics</a><a href="#career-trophies">Trophies</a><a href="#competition">Competition</a><a href="#nine-settings">Settings</a><a href="#identity">Identity</a></nav>
  <details id="career-records"><summary>Statistics &amp; personal records</summary>
  <label>Period <select id="career-range"><option value="0">All time</option><option value="1">Today</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
@@ -441,4 +529,67 @@ window.addEventListener('career-clear', () => {
   epoch++
   root.replaceChildren()
 })
+window.addEventListener('records-refresh', () => {
+  if (window.arcadeProfile) render(window.arcadeProfile)
+})
 if (window.arcadeProfile) render(window.arcadeProfile)
+
+function deviceRecords() {
+  const box = $('device-records')
+  if (!box) return
+  box.hidden = !!api.session()
+  $('device-list').replaceChildren()
+  if (box.hidden) return
+  try {
+    const enabled = $('device-save')
+    enabled.checked = !localStorage.getItem('sp.device.records.off')
+    enabled.onchange = () => {
+      if (enabled.checked) localStorage.removeItem('sp.device.records.off')
+      else localStorage.setItem('sp.device.records.off', '1')
+    }
+    const prefix = 'sp.device.record.'
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith(prefix))
+    for (const k of keys) {
+      const game = k.slice(prefix.length)
+      if (!Object.hasOwn(library, game)) continue
+      try {
+        const { all } = JSON.parse(localStorage.getItem(k))
+        const r = Object.fromEntries(
+          Object.entries(all).filter(
+            ([, v]) =>
+              Number.isSafeInteger(v) && v >= 0 && v < 8640000000000000,
+          ),
+        )
+        if (!r.finished) continue
+        const row = document.createElement('li')
+        row.innerHTML =
+          '<strong>' +
+          link(game) +
+          ' · ' +
+          r.finished +
+          ' finished</strong><span>' +
+          safe(detail({ ...r, game })) +
+          '</span>'
+        $('device-list').append(row)
+      } catch {}
+    }
+    if (!$('device-list').children.length)
+      $('device-list').textContent = 'No guest results yet.'
+    $('clear-device-records').disabled = !keys.length
+    $('clear-device-records').onclick = () => {
+      if (
+        !confirm(
+          'Clear guest records in this browser? Game saves and signed-in records will stay.',
+        )
+      )
+        return
+      for (const k of keys) localStorage.removeItem(k)
+      deviceRecords()
+    }
+  } catch {
+    box.hidden = true
+  }
+}
+window.addEventListener('career-clear', deviceRecords)
+window.addEventListener('room-profile', deviceRecords)
+deviceRecords()

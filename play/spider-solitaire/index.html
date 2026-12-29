@@ -686,6 +686,7 @@
     if (resume) resume.clear();
     clearInterval(timer);
     statusEl.className = "game-status is-win";
+    window.SPAccount?.finish?.({wins:1,solve:seconds,moves});
     var record = maybeSaveBest();
     statusEl.textContent = "You cleared all eight runs in " + fmt(seconds) + "!" + (record ? " New best." : "");
     if (window.SnackPack) {

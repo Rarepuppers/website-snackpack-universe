@@ -10,6 +10,7 @@ interface Remote {
 interface Arcade {
   session(): string | null;
   cached(): { profile?: { nickname?: string } } | null;
+  finish?(fields: {wins:number;losses:number;wave:number}): unknown;
   report(game: string, action: string): Promise<unknown>;
   bastion(input: object): Promise<Remote>;
 }
@@ -28,6 +29,12 @@ export const arcadeSaveKey = () => (active ? slot : SAVE_STORAGE_KEY);
 
 function portable({ settings, controls, ...progress }: SaveData): Portable {
   return progress;
+}
+
+export function recordBattle(won:boolean, wave:number) {
+  if (typeof window === "undefined" || !window.SPAccount || window.SPAccount.session() !== session ||
+      new URLSearchParams(location.search).has("debug")) return;
+  window.SPAccount.finish?.({wins:Number(won),losses:Number(!won),wave});
 }
 
 export function reportArcade(action: "start" | "win") {

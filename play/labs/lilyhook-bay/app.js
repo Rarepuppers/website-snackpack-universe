@@ -824,6 +824,7 @@ function matchesFilter(s,e){
   }
 }
 function recordTrip(water){
+  if(FRAMED) host.onTrip?.({score:g.caught.length,fish:g.caught.length,perfect:+!!g.perfect});
   const j=save.journal;
   j.depths[water.id]=Math.max(j.depths[water.id]||0,Math.round(g.deepest*g.scale));
   if(g.caught.length)j.returns++;

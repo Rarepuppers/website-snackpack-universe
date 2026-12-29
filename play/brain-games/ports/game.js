@@ -58,14 +58,31 @@ function save(){
 function play(next,human=true){
   if(paused||finished)return
   if(human&&mode.value===(id==='fifteen-puzzle'?'classic':'daily'))window.BoardDay?.mark(id,0,1,false)
-  if(human)window.brainEvent?.(id,'start')
+  if(human)window.brainPlay?.(id,'start')
   state=next
   draw()
   save()
 }
 function finish(message){
   if(!finished&&mode.value===(id==='fifteen-puzzle'?'classic':'daily'))window.BoardDay?.mark(id,0,1,true)
-  if(!finished)window.brainEvent?.(id,'complete')
+  if(!finished){
+    // Only explicit terminal messages from the engine carry a verdict. No guesses from the score.
+    const shared=mode.value.includes('local') || mode.value==='2p'
+    const result=/^(?:You (?:and (?:North|Beakon|Honey|Panda) )?(?:win\b|won|solved|cleared|did it!|found it!|sank the fleet|are safe!)|Bingo! You win|Cracked in|Solved\b|Fleet found|All (?:four suits|eight foundations) complete)/i.test(message)?{wins:1}
+      :/^(?:(?:Panda|Beakon|Honey)(?: and (?:Panda|Beakon|Honey))* (?:wins?\b|finish(?:es)? first|share first|cracked your code first)|Panda sank your fleet|CPU wins|Computer wins|Rival wins|The word was|You (?:lose|lost|are out of lives|are left with the Old Maid)|West and East win)/i.test(message)?{losses:1}
+      :/^(?:(?:A )?Draw|Tie game|You and (?:Beakon|Honey|Panda) share)\b/i.test(message)?{draws:1}:{}
+    if (id==='hex') Object.assign(result,state.turn===2?{wins:1}:{losses:1})
+    if (id==='fifteen-puzzle'||id==='forty-thieves') result.moves=state.history.length
+    if (id==='canfield') result.moves=state.moves
+    if (id==='count-the-hand') Object.assign(result,{correct:state.right,questions:state.round+1,perfect:+(state.right===state.round+1)})
+    if (id==='speed') result.score=state.plays
+    if (id==='hangman' && result.wins) result.moves=state.used.length
+    if (Number.isInteger(state.moves) && result.wins) result.moves=state.moves
+    if (!result.wins && /Try another deal/.test(message)) result.losses=1
+    if (Number.isInteger(state.score)) result.score=state.score
+    result.difficulty=({easy:1,standard:2,hard:3,expert:4})[mode.value]
+    window.brainPlay?.(id,'complete',shared?false:result)
+  }
   finished=true
   status.textContent=message
   moves.replaceChildren()

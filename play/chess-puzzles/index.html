@@ -2297,6 +2297,7 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
     setStatus((hinted ? "Checkmate! Solved with a hint." : "Checkmate! 🎉"), "win");
     lessonEl.innerHTML = "<strong>" + (puzzle.name || puzzle.theme || "Why it works") + ".</strong> " + (puzzle.fact || "");
     lessonEl.hidden = !puzzle.fact;
+    window.SPAccount?.finish?.({wins:1});
     if (window.SnackPackAudio) window.SnackPackAudio.play("win");
     render();
     $("pz-solved").textContent = list.filter(function (p) { return isSolved(p.id); }).length + "/" + list.length;

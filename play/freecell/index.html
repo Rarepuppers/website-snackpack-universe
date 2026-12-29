@@ -537,6 +537,7 @@ function finishMoveEffects(){
   if(total===52){
     stopClock();
     if(resume)resume.clear();
+    window.SPAccount?.finish?.({wins:1,solve:seconds,moves});
     var isBest=maybeSaveBest();
     statusEl.textContent='You won in '+timeEl.textContent+' and '+moves+' moves!'+(isBest?' New best! 🎉':' 🎉');
     // Let the last card land first.

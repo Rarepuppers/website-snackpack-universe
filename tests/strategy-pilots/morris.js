@@ -32,7 +32,7 @@ function apply(a){
 function takeTurn(action){
   apply(action)
   if(action.remove!=null)apply({to:action.remove})
-  if(game.phase==='gameover') window.brainEvent?.('morris','complete')
+  if(game.phase==='gameover') window.brainPlay?.('morris','complete',mode==='local'?false:game.drawReason?{draws:1}:game.winner===0?{wins:1}:{losses:1})
   selected=null
   render()
   TableArt.pop(field.querySelector('[data-point="'+action.to+'"]'))
@@ -73,7 +73,7 @@ function render(){
     if(i===g.lastTo)b.classList.add('last')
     b.onclick=()=>{
       if(target){
-        window.brainEvent?.('morris','start')
+        window.brainPlay?.('morris','start')
         return takeTurn({from:selected,to:i})
       }
       selected=i===selected?null:i

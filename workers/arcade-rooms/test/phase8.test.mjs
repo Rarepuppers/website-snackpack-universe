@@ -25,13 +25,14 @@ function fixture(t) {
   const db = {
     prepare: (q) => ({
       bind: (...args) => ({
+        readOnly: /^SELECT/i.test(q),
         first: async () => sql.prepare(q).get(...args),
         all: async () => ({ results: sql.prepare(q).all(...args) }),
         run: async () => ({ meta: sql.prepare(q).run(...args) }),
       }),
     }),
   }
-  db.batch = async (batch) => Promise.all(batch.map((x) => x.run()))
+  db.batch = async (batch) => Promise.all(batch.map((x) => x.readOnly ? x.all() : x.run()))
   const call = (n, action, more = {}, now = 0) =>
     arcade(
       db,
@@ -271,4 +272,61 @@ test('busy weeks pause standings without blocking opt-out or private stats', asy
   assert.equal((await call(0, 'careerBoard', { game: 'chess' }, 300)).status, 503)
   assert.equal((await call(0, 'careerJoin', { on: false }, 310)).joined, false)
   assert.equal((await call(0, 'career', {}, 320)).joined, false)
+})
+
+test('every catalogue title has a private record path, with no duplicate Atlas or Game Night totals', async (t) => {
+  const { call, sql } = fixture(t)
+  const { ids } = await import('../../../play/together/catalog.js')
+  const now = Date.UTC(2026,11,10,14)
+  let online = 0, solo = 0
+  for (const [game,[,url]] of Object.entries(library)) {
+    if (game === 'atlas-quest') continue
+    if (url.startsWith('/play/together/')) {
+      assert.ok(ids.includes(game),game)
+      sql.prepare("INSERT INTO arcade_results VALUES('account-0',?,?,'win',?)").run(game,game,now)
+      online++
+    } else {
+      const result = await call(0,'careerFinish',{game,score:10,round:crypto.randomUUID()},now)
+      assert.equal(result.ok,true,game)
+      solo++
+    }
+  }
+  const atlas = {best:30,returns:1,daily:{'2026-12-10':[30,3,8,2]},outlines:{'2026-12-10':[1,3,80]}}
+  sql.prepare("INSERT INTO atlas_saves VALUES('account-0','a',1,?,?)").run(JSON.stringify(atlas),now)
+  assert.equal((await call(0,'careerFinish',{game:'atlas-quest',round:crypto.randomUUID()},now)).status,400)
+  const data=await call(0,'career',{},now)
+  assert.equal(data.online.length,online)
+  assert.equal(data.records.length,solo+1)
+  const records=[...data.online,...data.records]
+  assert.deepEqual(records.map(r=>r.game).sort(),Object.keys(library).sort())
+  const synced=data.records.find(r=>r.game==='atlas-quest')
+  assert.equal(synced.all.finished,2)
+  assert.equal(synced.days[data.today].finished,2)
+  assert.equal(synced.all.correct,3)
+  assert.equal(synced.all.outlines,1)
+  assert.deepEqual((await call(0,'careerBoard',{game:'chess'},now)).rows,[])
+  sql.exec('DELETE FROM atlas_saves')
+  assert.ok(!(await call(0,'career',{},now)).records.some(r=>r.game==='atlas-quest'))
+  assert.deepEqual((await call(1,'career',{},now)).records,[])
+})
+
+test('private improvements retain previous bests, active streaks and times across day boundaries', async (t) => {
+  const { call }=fixture(t)
+  const submit=(at,metrics)=>call(0,'careerFinish',{game:'fifteen-puzzle',round:crypto.randomUUID(),...metrics},at)
+  const win = {wins:1,solve:45,moves:19,score:30}
+  assert.deepEqual((await submit(day,win)).records,[])
+  const better=await submit(day*2,{...win,solve:27,moves:11,score:50})
+  assert.deepEqual(better.records.map(x=>x.key),['best','fastest','fewest'])
+  assert.equal((await submit(day*2+5000,{losses:1,moves:1})).finished,3)
+  const {all}= (await call(0,'career',{},day*3)).records[0]
+  assert.equal(all.longest,2)
+  assert.equal(all.streak,0)
+  assert.equal(all.previous_fastest,45)
+  assert.equal(all.previous_fewest,19)
+  assert.equal(all.fewest,11)
+  assert.equal(all.previous_best,30)
+  assert.equal(all.improvements,1)
+  assert.equal(all.first,day)
+  assert.equal(all.last,day*2+5000)
+  assert.equal((await submit(day*3,{wins:1,losses:1})).status,400)
 })

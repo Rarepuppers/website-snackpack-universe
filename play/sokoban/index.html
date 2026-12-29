@@ -1732,6 +1732,7 @@ const DAILY_ROOMS = [
     var atPar = moves <= room.par;
     setStatus("Solved in " + moves + (moves === 1 ? " move" : " moves") + (atPar ? ", at par! 🎉" : " (par " + room.par + ").") + (prev && best ? " New best! Previous score was " + prev + " moves." : "") + (dailyKey ? " Come back tomorrow for a new room." : " Press Next room to carry on."));
     if (window.SnackPackAudio) window.SnackPackAudio.play("win");
+    window.SPAccount?.finish?.({wins:1,moves,perfect:+atPar});
     if (window.SnackPack) window.SnackPack.celebrate({ title: atPar ? "Perfect solve! 🎉" : "Room solved! 🎉", body: "We build these calm, ad-free games as a tiny studio. A small tip helps, or grab the free Brain Games 3 app for 116 rooms and every past daily, offline." });
     if (window.SnackPackShare) window.SnackPackShare.result({ game: "Sokoban", puzzle: dailyKey ? dailyNumber() : undefined, headline: "Solved " + (dailyKey ? "the daily room" : room.pack.title + " room " + (room.n + 1)) + " in " + moves + (moves === 1 ? " move" : " moves"), stats: [atPar ? "at par" : "par " + room.par].concat(best && prev ? ["new personal best"] : []) });
   }

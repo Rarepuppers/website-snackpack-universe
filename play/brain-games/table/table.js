@@ -83,12 +83,16 @@ function settings(){
 $('new').onclick=()=>{settings();clearTimeout(timer);dialog.returnValue='';dialog.showModal()}
 dialog.onclose=()=>dialog.returnValue==='start'?start():render()
 function humanMove(next){
-  window.brainEvent?.({gin:'gin-rummy',mancala:'mancala',boxes:'dots-and-boxes'}[kind],'start')
+  window.brainPlay?.({gin:'gin-rummy',mancala:'mancala',boxes:'dots-and-boxes'}[kind],'start')
   commit(next)
 }
 function commit(next,restoring=false){
   if(!restoring && (next.phase==='gameover' || next.finished))
-    window.brainEvent?.({gin:'gin-rummy',mancala:'mancala',boxes:'dots-and-boxes'}[kind],'complete')
+  {
+    const who=kind==='boxes'?Math.sign(next.score[1]-next.score[0]):next.winner===0?-1:next.winner===1?1:0
+    window.brainPlay?.({gin:'gin-rummy',mancala:'mancala',boxes:'dots-and-boxes'}[kind],'complete',
+      next.local?false:who===0?{draws:1}:who<0?{wins:1}:{losses:1})
+  }
   pending=null
   const old=game
   game=next

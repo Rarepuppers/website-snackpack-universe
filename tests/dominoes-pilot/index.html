@@ -135,18 +135,18 @@ function action(text,fn){
   el("actions").append(b);
 }
 function move(m){
-  if(!game.turn) window.brainEvent?.("dominoes","start");
+  if(!game.turn) window.brainPlay?.("dominoes","start");
   last=(game.turn?"CPU played ":"You played ")+m.tile.a+"–"+m.tile.b+". ";
   game=playTile(game,m.tile,m.end);
-  if(game.phase==="gameover") window.brainEvent?.("dominoes","complete");
+  if(game.phase==="gameover") window.brainPlay?.("dominoes","complete",game.singleHand?{}:game.winner===0?{wins:1}:{losses:1});
   render(true,m.end);
 }
 function take(){
-  if(!game.turn) window.brainEvent?.("dominoes","start");
+  if(!game.turn) window.brainPlay?.("dominoes","start");
   const draw=canDraw(game);
   last=(game.turn?"CPU":"You")+(draw?" drew. ":" passed. ");
   game=draw?drawTile(game):passTurn(game);
-  if(game.phase==="gameover") window.brainEvent?.("dominoes","complete");
+  if(game.phase==="gameover") window.brainPlay?.("dominoes","complete",game.singleHand?{}:game.winner===0?{wins:1}:{losses:1});
   render(true);
 }
 function render(focus=false,end=null){

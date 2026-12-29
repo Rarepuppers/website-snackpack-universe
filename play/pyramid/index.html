@@ -667,6 +667,7 @@
     if (isWon(state)) {
       state.phase = "won";
       if (resume) resume.clear();
+      window.SPAccount?.finish?.({wins:1,moves:state.moves});
       var best = Number(localStorage.getItem(BEST_KEY) || 0);
       var isBest = !best || state.moves < best;
       if (isBest) { try { localStorage.setItem(BEST_KEY, String(state.moves)); } catch (e) {} }
@@ -688,6 +689,7 @@
       }
     } else if (!hasMove(state)) {
       state.phase = "lost";
+      window.SPAccount?.finish?.({losses:1});
     }
   }
 

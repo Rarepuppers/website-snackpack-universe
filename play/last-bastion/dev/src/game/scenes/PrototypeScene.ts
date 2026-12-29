@@ -6,7 +6,7 @@ import {installFrontierTiles} from "../ui/WeaponTileFrames";
 import {FieldPanel} from "../ui/FieldPanel";
 import { DROP_ZONES, dropArena } from "../combat/QuickDrop";
 import { TouchDeck } from "../input/TouchDeck";
-import { reportArcade } from "../save/ArcadeSave";
+import { reportArcade, recordBattle } from "../save/ArcadeSave";
 import Phaser from "phaser";
 import { registerMarineHelmet } from "../rendering/MarineHelmetRegistration";
 import { playerFunnel } from "../telemetry/PlayerFunnelRuntime";
@@ -1551,6 +1551,7 @@ export class PrototypeScene extends Phaser.Scene {
         return;
       }
       if (this.isRecordableRun(snapshot)) {
+        if (snapshot.runMetrics.defeatCause !== "Run abandoned") recordBattle(snapshot.status === "victory",snapshot.waveNumber);
         if (snapshot.status === "victory") reportArcade("win");
         playerFunnel().runEnded(snapshot.runMetrics.defeatCause === "Run abandoned" ? "abandoned" : snapshot.status, snapshot.waveNumber, this.funnelMode());
         const summary = this.summaryFromSnapshot(snapshot, "quick-drop", 0, snapshot.runMetrics);
@@ -1583,6 +1584,7 @@ export class PrototypeScene extends Phaser.Scene {
     const combinedMetrics = mergeRunMetrics(this.expeditionContext.run.state.metrics, snapshot.runMetrics);
     const completedBeforeEncounter = Math.max(0, this.expeditionContext.run.state.clearedNodeIds.length - 1);
     if (snapshot.status === "defeat") {
+      if (snapshot.runMetrics.defeatCause !== "Run abandoned") recordBattle(false,this.expeditionContext.encounter.column+1);
       playerFunnel().runEnded(snapshot.runMetrics.defeatCause === "Run abandoned" ? "abandoned" : "defeat", this.expeditionContext.encounter.column + 1, "expedition");
       const summary = this.summaryFromSnapshot(
         snapshot,
@@ -1623,6 +1625,7 @@ export class PrototypeScene extends Phaser.Scene {
     });
     if (completed.state.currentNodeId === completed.map.bossNodeId) {
       reportArcade("win");
+      recordBattle(true,completed.map.columns);
       playerFunnel().runEnded("victory", completed.map.columns, "expedition");
       const summary = this.summaryFromSnapshot(
         snapshot,

@@ -53,7 +53,7 @@ export function integrityChecks(files) {
   const touches = pattern => files.some(file => pattern.test(file));
   const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs)$/);
   return {
-    accounts: shared || touches(/^(?:workers\/(arcade-rooms|game-night)\/|play\/(?:account\.js|profile\/|library-data\.js|together\/)|scripts\/check-records)/),
+    accounts: shared || touches(/^(?:workers\/(arcade-rooms|game-night)\/|play\/(?:record-summary\.js|account\.js|profile\/|library-data\.js|together\/)|scripts\/check-records)/),
     arcade: shared || touches(/^(?:play\/|sw\.js$|sitemap\.xml$|data\/arcade-|scripts\/(?:lib\/|check-(?:new-game|game-faq)|build-arcade-schema))/),
     contrast: shared || touches(/^(?:site\.css|play\/play\.css|scripts\/check-contrast\.mjs)$/),
     characters: shared || touches(/^(?:animals\/|characters\/|read\/|data\/|assets\/|apps\/|index\.html$|scripts\/)/),
@@ -154,7 +154,7 @@ export function scope(files, base, head) {
       continue;
     }
     if (/^workers\/arcade-rooms\/test\/.*\.test\.mjs$/.test(path)) continue;
-    if (path === 'play/account.js') {
+    if (path === 'play/account.js' || path === 'play/record-summary.js') {
       for (const name of ['profile-career','arcade-funnel','site-events','arcade-record','football']) selected.add('spec-' + name);
       continue;
     }

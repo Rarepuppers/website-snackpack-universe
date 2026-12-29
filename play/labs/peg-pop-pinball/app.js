@@ -730,6 +730,7 @@ function recordResult(run) {
 function finishStage() {
   const run = S.run;
   const won = run.outcome === 'won';
+  if(!host)window.SPAccount?.finish?.({score:run.score,wins:+won,losses:+!won});
   const rewards = () => S.mode !== 'campaign' || !won ? [] : [
     ...collection(save).filter(p => p.earned).map(p => ({ name: finishes[p.id] + ' (equip in Challenges)' })),
     ...Object.values(HOSTS).filter((h) => hostOpen(h.id)),

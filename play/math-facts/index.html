@@ -577,6 +577,7 @@
     statusEl.textContent = dailyIso ? "Daily done. Come back tomorrow for new questions." : "Done. Go again, or try another lesson.";
     if (resume) resume.clear();
     var won = sprinting() ? better && correct >= 5 : st > 0;
+    window.SPAccount?.finish?.({score:correct,correct,questions:correct+slips,perfect:+(!slips&&correct>0)});
     if (won) {
       if (window.SnackPack) window.SnackPack.celebrate({
         title: sprinting() ? "New best: " + correct + "! 🏁" : (st === 3 ? "Three stars! 🏁" : "Round done! 🏁"),

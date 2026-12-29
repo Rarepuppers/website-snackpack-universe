@@ -138,7 +138,10 @@ function draw(restoring=false,feedback=''){
   const ctx={board,tools,node,button,change,score,say,pressed,animate,draw,save,state,puzzle,level,mode,day,number,restoring,
     begin(){if(!active){active=true;stamp=Date.now()}},
     hint(fn){hintAction=fn},message(text){defaultMessage=text},keys(fn){onkey=fn},cleanup(fn){dispose=fn},
-    lose(msg){lost=true;state.defeat=msg},get finished(){return done||lost}}
+    lose(msg){
+      if(!lost&&!restoring)window.SPAccount?.finish?.({losses:1,hints})
+      lost=true;state.defeat=msg
+    },get finished(){return done||lost}}
   const won=puzzle.render?puzzle.render(ctx):renderers[id]()
   if(lost){
     dispose?.();dispose=null
@@ -175,6 +178,7 @@ function draw(restoring=false,feedback=''){
     const link=node(result,'a','','More daily puzzles →')
     link.href='../daily/'
     if(!restoring){
+      window.SPAccount?.finish?.({wins:1,perfect:+!hints,hints,difficulty:level+1,solve:Math.ceil(elapsed/1000)})
       celebrate(board,id)
       window.SnackPack?.celebrate?.()
       window.SnackPackAudio?.play('win')

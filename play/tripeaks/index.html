@@ -696,6 +696,8 @@
   }
 
   function finish() {
+    if (state.phase === "lost") window.SPAccount?.finish?.({losses:1});
+    window.SPAccount?.finish?.({wins:1,score:state.score,moves:state.moves});
     if (state.phase !== "won") return;
     var best = Number(localStorage.getItem(BEST_KEY) || 0);
     var isBest = state.score > best;
@@ -762,7 +764,7 @@
     state.moves++;
     // Turning a card is a lift, not a placement — the lighter tap.
     if (window.SnackPackAudio) window.SnackPackAudio.play("pickup");
-    if (isStuck(state)) state.phase = "lost";
+    if (isStuck(state)) { state.phase = "lost"; window.SPAccount?.finish?.({losses:1}); }
     render();
     motion.flip(wasteEl.lastElementChild, from, backCover());
   }

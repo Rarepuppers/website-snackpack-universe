@@ -1,7 +1,13 @@
 // Both catalogs use the same local history. Keep legacy keys for older offline pages.
 (function () {
-  if(/^(?:\/play\/brain-games\/[^/]+\/)$/.test(location.pathname)&&!window.SPAccount&&!document.querySelector('script[src="/play/account.js"]')){
+  if(/^(?:\/play\/brain-games\/[^/]+\/(?:index\.html)?)$/.test(location.pathname)&&!window.SPAccount&&!document.querySelector('script[src="/play/account.js"]')){
     const script=document.createElement('script');script.src='/play/account.js';document.head.appendChild(script)
+  }
+  // Keep optional profile summaries independent of anonymous analytics.
+  window.brainPlay = (id,action,metrics) => {
+    window.brainEvent?.(id,action)
+    if (action==='start') window.SPAccount?.begin?.(id)
+    if (action==='complete' && metrics!==false) window.SPAccount?.finish?.(metrics,id)
   }
   const games = window.arcadeGames || []
   const ids = new Set(games.map(g => g.id))

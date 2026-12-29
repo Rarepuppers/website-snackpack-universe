@@ -776,6 +776,7 @@
     if (improved) { try { localStorage.setItem(bestKey(), String(elapsed)); } catch (e) {} }
     showBest();
     if (resume) resume.clear();
+    window.SPAccount?.finish?.({wins:1,solve:elapsed});
     if (window.SnackPack) window.SnackPack.celebrate({
       title: improved ? "New best time! 🎉" : "Grid solved! 🎉",
       body: "Every run adds up. We build these calm, ad-free games as a tiny studio — a small tip helps, or grab the free app to play Kakuro and more offline."

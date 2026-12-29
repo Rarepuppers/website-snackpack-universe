@@ -56,7 +56,7 @@ function restore(raw){
 }
 function key(){return 'snackpack.private.v1.'+game+(window.BoardDay?.suffix(game)||'')}
 function playCard(next){
-  window.brainEvent?.('crazy-eights','start')
+  window.brainPlay?.('crazy-eights','start')
   commit(next)
 }
 function commit(next,keep=null,explanation='',restoring=false){
@@ -68,16 +68,20 @@ function commit(next,keep=null,explanation='',restoring=false){
   catch{$('#save').textContent='Local save unavailable. Keep this page open.'}
   render()
   if(!restoring){
-    if(game==='eights' && next.outcome!=='playing') window.brainEvent?.('crazy-eights','complete')
+    if(game==='eights' && next.outcome!=='playing') {
+      const sizes=next.hands.map(h=>h.length), least=Math.min(...sizes)
+      window.brainPlay?.('crazy-eights','complete',sizes[0]>least?{losses:1}:sizes.filter(n=>n===least).length>1?{draws:1}:{wins:1})
+    }
     if(game==='five' && next.moves.length>prior.moves.length){
       const last=position(next.moves)
-      if(Five.statusAfter(last.board,last.last)!=='playing') window.brainEvent?.('gomoku','complete')
+      const end=Five.statusAfter(last.board,last.last)
+      if(end!=='playing') window.brainPlay?.('gomoku','complete',next.local?false:end==='draw'?{draws:1}:end==='win-1'?{wins:1}:{losses:1})
     }
     if(game==='bridges' && next.history.length>prior.history.length){
       const puzzle=Islands[next.index]
       const won=Bridges.isWin(puzzle,Bridges.candidateEdges(puzzle),next.counts)
       window.BoardDay?.mark('bridges',next.index,Islands.length,won)
-      if(won) window.brainEvent?.('hashi','complete')
+      if(won) window.brainPlay?.('hashi','complete',{wins:1})
     }
   }
   if(game==='five'&&next.moves.length>0&&next.moves.length>prior?.moves?.length)TableArt.pop(board.querySelector('.last'))
@@ -156,7 +160,7 @@ function five(){
   const color=['Empty','Black','White']
   const coord=i=>String.fromCharCode(65+i%15)+(Math.floor(i/15)+1)
   const place=sq=>{
-    if(!cpu)window.brainEvent?.('gomoku','start')
+    if(!cpu)window.brainPlay?.('gomoku','start')
     commit({local,moves:[...moves,sq]})
   }
   add($('#score'),'b',local?'Black':'You · Black')
@@ -198,7 +202,7 @@ function bridges(){
   })
   function change(i,n,keep=null,explanation=''){
     const next=counts.slice()
-    if(!explanation && n!==counts[i])window.brainEvent?.('hashi','start')
+    if(!explanation && n!==counts[i])window.brainPlay?.('hashi','start')
     next[i]=n
     commit({index,counts:next,history:[...history.slice(-99),counts]},keep,explanation)
   }

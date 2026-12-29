@@ -695,6 +695,7 @@ function tick(state) {
     hud();
     if (resume) resume.clear();
     if (window.SnackPackAudio) window.SnackPackAudio.play(won || best ? "win" : "invalid");
+    window.SPAccount?.finish?.({wins:+won,losses:+!won,score:st.score});
     if ((won || (best && prev > 0)) && window.SnackPack) window.SnackPack.celebrate({ title: won ? "Wall cleared! 🎉" : "New best score! 🎉", body: "You scored " + st.score + ". We build these calm, ad-free games as a tiny studio. A small tip helps, or grab the free app for Brick Breaker and more, offline." });
     if (st.score > 0 && window.SnackPackShare) window.SnackPackShare.result({ game: "Brick Breaker", headline: (won ? "Cleared the " : "Scored " + st.score.toLocaleString() + " on ") + MODE_CONFIG[mode].label + (won ? " wall with " + st.score : ""), stats: [st.lives + (st.lives === 1 ? " life" : " lives") + " left", "Wall " + st.level].concat(best && prev > 0 ? ["new personal best"] : []) });
   }

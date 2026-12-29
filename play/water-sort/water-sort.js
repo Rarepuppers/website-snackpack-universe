@@ -133,6 +133,7 @@
     won=true;stopTimer();var newBest=updateBest();status.textContent="Solved in "+moves+" moves and "+formatTime(elapsed)+"!";play("win");render();
     winEl.hidden=false;winEl.innerHTML="<strong>Every colour sorted.</strong><span>"+moves+" moves · "+formatTime(elapsed)+(newBest?" · new best time":"")+"</span>";
     if(resume)resume.clear();
+    window.SPAccount?.finish?.({wins:1,moves,solve:elapsed});
     if(window.SnackPack&&window.SnackPack.celebrate)window.SnackPack.celebrate({game:"Water Sort"});
     if(window.SnackPackShare)window.SnackPackShare.result({mount:stage,game:"Water Sort",puzzle:daily?dailyNumber(dailyParam):null,headline:MODES[mode].label+" solved in "+moves+" moves",stats:[formatTime(elapsed),"no extra tubes"],grid:["🟦🟥🟨🟩","🟪🟩🟥🟦"]});
   }

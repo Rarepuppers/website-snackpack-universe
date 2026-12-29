@@ -597,6 +597,7 @@ button.cs-next-box:disabled { cursor: default; opacity: 1; border-style: dashed;
     if (score > best) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
     bestEl.textContent = best;
     render();
+    window.SPAccount?.finish?.({score});
     if (score > prevBest && prevBest > 0) {
       statusEl.textContent = "Game over — new best score, " + score + "! 🎉";
       statusEl.className = "game-status";

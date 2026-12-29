@@ -543,6 +543,7 @@
     }
     showBest();
 
+    window.SPAccount?.finish?.({wins:1,moves,solve:elapsed});
     if (window.SnackPack) window.SnackPack.celebrate({
       title: improved ? "New best — nicely remembered! 🎉" : "Board cleared! 🎉",
       body: "You matched every pair. We build these calm, ad-free games as a tiny studio — a small tip helps, or grab the free app to play Memory Match and more offline."

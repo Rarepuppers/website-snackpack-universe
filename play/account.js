@@ -1,7 +1,7 @@
 /* account.js -- optional arcade profiles (see /play/profile/ and /privacy/arcade/).
  *
- * Signed out, this file does nothing but expose SPAccount. Signed in (a session
- * token in this browser), each game page reports its first start and each win to
+ * Guest records stay on this device. Signed in (a session
+ * token in this browser), each game page reports its first start and legacy milestones to
  * the profile server, which keeps per-game counts and unlocks avatars and badges.
  * Profiles hold a picked nickname, avatar, badge and play counts: no email or name.
  */
@@ -174,38 +174,69 @@
 
   // ── game pages: report the first start and each win while signed in ──
   if(/^\/play\/(?:profile\/)?$/.test(location.pathname)&&api.signedIn()) import('/play/sync.js').then(x=>x.refresh()).catch(()=>{})
-  var match = /^\/play\/(?:brain-games\/|labs\/)?([a-z0-9-]+)\/$/.exec(location.pathname);
-  // Last Bastion reports real deployments and victories from the simulation.
-  // Game Night reports per seat and per game. Spectators never count.
-  var NOT_GAMES = { football:1, together: 1, daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1, labs: 1 };
-  if (!match || NOT_GAMES[match[1]] || !api.signedIn()) return;
-  var game = match[1];
-  // Online Thirteen tables record their own wins on the server.
-  var onlineTable = game === "thirteen" && /[?&](room|table)=/.test(location.search);
-
-  // Send one private summary on a real finish. Never send paths, gestures, guesses or idle intervals.
-  var owner=api.session(), active=0, lastInput=null, round=null;
+  var path = location.pathname.replace(/index\.html$/, '')
+  if (path.startsWith('/play/together/')) path='/play/together/'
+  var match = /^\/play\/(?:brain-games\/|labs\/)?([a-z0-9-]+)\/$/.exec(path)
+  if (!match || ['football','daily','stats','profile','docs','labs'].includes(match[1])) return
+  var game = match[1]
+  var special = path.includes('/brain-games/') || game==='together' || game==='last-bastion'
+  var onlineTable = game === 'thirteen' && /[?&](room|table)=/.test(location.search)
+  var owner=api.session(), active=0, lastInput=null, round=null, current=null
   function activity(){
-    var now=performance.now();
-    if(lastInput!==null) active+=Math.min(30000,now-lastInput);
-    lastInput=document.hidden?null:now;
+    var now=performance.now()
+    if(lastInput!==null) active+=Math.min(30000,now-lastInput)
+    lastInput=document.hidden?null:now
   }
-  document.addEventListener("visibilitychange",function(){if(document.hidden)activity()});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)activity()})
   function playInput(e){
-    if (document.hidden || e.ctrlKey || e.metaKey || e.altKey || e.key === "Tab" ||
-        e.target.closest?.("a,nav,summary,.site-header,#sp-cloud,dialog,.fc.strip")) return;
-    activity();
+    if (document.hidden || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' ||
+        e.target.closest?.('a,nav,summary,.site-header,#sp-cloud,dialog,.fc.strip')) return
+    activity()
     if(!round && window.crypto?.randomUUID)round=crypto.randomUUID()
   }
-  document.addEventListener("pointerdown",playInput,true)
-  document.addEventListener("keydown",playInput,true)
-  api.finish=function(fields){
-    if(!round||onlineTable||api.session()!==owner)return
-    activity()
-    var payload={...fields,action:'careerFinish',game,round,seconds:Math.floor(active/1000)}
-    active=0; lastInput=null;round=null
-    return api.arcade(payload).catch(()=>{})
+  document.addEventListener('pointerdown',playInput,true)
+  document.addEventListener('keydown',playInput,true)
+  // Keyboard and assistive technology can activate a button without a pointer event.
+  document.addEventListener('click',e=>{if(e.detail===0)playInput(e)},true)
+  if(game==='lilyhook-bay') api.tripInput=()=>playInput({target:document.body})
+  api.begin=function(id){
+    if(!round || owner!==api.session() || current===id)return
+    if(current) {active=0;activity()}
+    current=id
+    if(owner)api.report(id,'start')
   }
+  function notifyBest(result) {
+    if(!result?.records?.length || api.session()!==owner || document.hidden) return
+    const {key,old,value}=result.records[0]
+    const note=document.createElement('div')
+    const label={fastest:' seconds',fewest:' moves',best:' points',wave:' waves'}[key]
+    note.setAttribute('role','status')
+    note.style.cssText='position:fixed;inset:auto 12px max(1rem,env(safe-area-inset-bottom));margin:auto;max-width:90vw;width:fit-content;pointer-events:none;z-index:2147483647;border-radius:14px;background:#103e49;color:white;padding:10px 16px;font:bold 15px/1.5 system-ui;box-shadow:0 3px 14px #0004'
+    note.textContent='★ New personal best · '+old+' → '+value+label+' · '+result.finished+' finished'
+    ;(document.querySelector('dialog[open]')||document.body).append(note)
+    setTimeout(()=>note.remove(),3600)
+  }
+  async function deviceFinish(payload){
+    const {addFinish}=await import('/play/record-summary.js')
+    if(api.session() || localStorage.getItem('sp.device.records.off'))return
+    const key='sp.device.record.'+payload.game
+    const v=JSON.parse(localStorage.getItem(key)||'null')||{all:{},days:{},ids:[]}
+    const result=addFinish(v,payload,Date.now())
+    if(result)localStorage.setItem(key,JSON.stringify(v))
+    return result
+  }
+  api.finish=function(fields={},id=game){
+    if(!round || onlineTable || api.session()!==owner || (current && current!==id))return
+    activity()
+    const payload={...fields,action:'careerFinish',game:id,round,seconds:Math.floor(active/1000)}
+    active=0;lastInput=null;round=null;current=null
+    return (owner ? api.arcade(payload) : deviceFinish(payload)).then(result=>{
+      notifyBest(result)
+      return result
+    }).catch(()=>{})
+  }
+  // Multi-game shells provide their own game id and check player eligibility.
+  if(special || !owner)return
   var started = false;
   function onInput(event) {
     if (started || onlineTable || owner!==api.session() || event.target.closest?.(".fc.strip,dialog,nav")) return;

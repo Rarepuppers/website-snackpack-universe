@@ -452,6 +452,7 @@
     var prevBest = best;
     if (st.score > best) { best = st.score; localStorage.setItem(BEST_KEY, String(best)); }
     bestEl.textContent = best;
+    window.SPAccount?.finish?.({score:st.score});
     if (st.score > prevBest && prevBest > 0) {
       statusEl.textContent = "Game over — new best, " + st.score + "! 🎉 Tap to play again.";
       statusEl.className = "game-status";

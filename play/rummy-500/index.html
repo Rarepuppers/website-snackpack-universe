@@ -1144,6 +1144,7 @@ function cpuPlayTurn(state) {
     render();
     if (resume) resume.clear();
     if (window.SnackPackAudio) window.SnackPackAudio.play(won ? "win" : "invalid");
+    window.SPAccount?.finish?.({wins:+won,losses:+!won,score:st.scores[0]});
     if (won && window.SnackPack) window.SnackPack.celebrate({ title: "You won at Rummy 500! 🎉", body: "First to " + st.target + " with " + st.scores[0] + " points. We build these calm, ad-free games as a tiny studio. A small tip helps, or grab the free app for Rummy 500 and more, offline." });
     if (won && window.SnackPackShare) window.SnackPackShare.result({ game: "Rummy 500", puzzle: daily ? dailyNumber() : undefined, headline: "Won on " + level[0].toUpperCase() + level.slice(1) + " with " + st.scores[0] + " points", stats: [st.round + (st.round === 1 ? " round" : " rounds"), (players - 1) + (players === 2 ? " opponent" : " opponents")] });
   }

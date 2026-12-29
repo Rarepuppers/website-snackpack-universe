@@ -624,7 +624,9 @@
   }
 
   function finish() {
+    if (state.phase === "lost") window.SPAccount?.finish?.({losses:1});
     if (state.phase === "won") {
+      window.SPAccount?.finish?.({wins:1,moves:state.moves});
       var best = Number(localStorage.getItem(BEST_KEY) || 0);
       if (!best || state.moves < best) {
         try { localStorage.setItem(BEST_KEY, String(state.moves)); } catch (e) {}
@@ -680,7 +682,7 @@
     state.moves++;
     // Drawing from the stock is a lift, not a placement — the lighter tap.
     if (window.SnackPackAudio) window.SnackPackAudio.play("pickup");
-    if (stuck(state)) state.phase = "lost";
+    if (stuck(state)) { state.phase = "lost"; window.SPAccount?.finish?.({losses:1}); }
     render();
     motion.flip(wasteEl.lastElementChild, from, backCover());
   }

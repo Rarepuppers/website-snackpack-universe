@@ -611,6 +611,7 @@
       headline: won ? "Solved #" + PUZZLE + " in " + guesses.length + "/" + TRIES : "#" + PUZZLE + " — X/" + TRIES,
       grid: emojiGrid()
     });
+    window.SPAccount?.finish?.({wins:+won,losses:+!won,moves:guesses.length,perfect:+(won&&guesses.length===1)});
     if (won && window.SnackPack && window.SnackPack.celebrate) {
       window.SnackPack.celebrate({ title: "Solved!", body: "You found " + ANSWER + " in " + guesses.length + "." });
     }

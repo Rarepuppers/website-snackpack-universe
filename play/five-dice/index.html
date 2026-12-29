@@ -842,6 +842,7 @@ function createSharpDicePlanner(card) {
     st.over = true; busy = false;
     var g0 = grand(0);
     if (st.players.length === 1) {
+      window.SPAccount?.finish?.({score:g0});
       var prev = readBest(), isBest = !prev || !Number.isFinite(prev.score) || g0 > prev.score;
       if (isBest) try { localStorage.setItem(bestKey(), JSON.stringify({ score: g0 })); } catch (e) {}
       setStatus("Final score " + g0 + (isBest && prev ? " — a new best! 🎉" : "."), isBest ? "win" : null);
@@ -849,6 +850,7 @@ function createSharpDicePlanner(card) {
       if (window.SnackPackShare) window.SnackPackShare.result({ game: "Dice Score", puzzle: daily ? dailyNumber() : undefined, headline: (daily ? "Daily dice: " : "Scored ") + g0, stats: [totals(st.cards[0]).bonus ? "top bonus" : "no top bonus"].concat(st.cards[0].scores.fiveKind === 50 ? ["five of a kind"] : []) });
     } else {
       var g1 = grand(1), p0 = st.players[0], p1 = st.players[1];
+      if (!p1.human) window.SPAccount?.finish?.({score:g0,wins:+(g0>g1),losses:+(g0<g1),draws:+(g0===g1)});
       var text = g0 === g1 ? "A tie, " + g0 + " each." : (g0 > g1 ? p0.name : p1.name) + (g0 > g1 && p0.name === "You" ? " win " : " wins ") + Math.max(g0, g1) + "–" + Math.min(g0, g1) + "!";
       if (!p1.human && g0 !== g1) {
         var r = readBest() || { won: 0, lost: 0 };

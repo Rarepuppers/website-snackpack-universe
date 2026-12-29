@@ -656,6 +656,7 @@ function completedDigits(st, conflicts = new Set()) {
   function win() {
     solved = true; stopClock();
     var t = Math.round(elapsed), prev = readBest(), best = !prev || t < prev;
+    window.SPAccount?.finish?.({wins:1,solve:t});
     if (best) try { localStorage.setItem(bestKey(), String(t)); } catch (e) {}
     if (!daily) try { localStorage.setItem(indexKey(), String(Math.min(BANK[level].length - 1, BANK[level].indexOf(puzzle) + 1))); } catch (e) {}
     setStatus("Solved in " + fmt(t) + (best && prev ? " — a new best!" : "") + " 🎉", "win");

@@ -862,6 +862,8 @@ function finish(v) {
       read('lastProfileRound', '') === id + ':' + round
     )
       window.SPAccount?.report(ids[g], 'win')
+    if (local && players.length===1 && read('lastProfileRound','')===id+':'+round)
+      window.SPAccount?.finish?.(win.includes(players[i]?.avatar)?{wins:1}:{},ids[g])
     stats.seen.unshift(id + round)
     stats.seen.length = Math.min(100, stats.seen.length)
     stats.played++

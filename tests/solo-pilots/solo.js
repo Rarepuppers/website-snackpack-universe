@@ -98,11 +98,11 @@ function render() {
     button.onclick = () => {
       const next = s.tap(i)
       if (next !== s.steps) {
-        if (next.length > s.steps.length) window.brainEvent?.(key,'start')
+        if (next.length > s.steps.length) window.brainPlay?.(key,'start')
         apply(s.change(next))
         const won=Solo.position(key,pack[save.level],next).done
         window.BoardDay?.mark(key,save.level,pack.length,won)
-        if (won) window.brainEvent?.(key,'complete')
+        if (won) window.brainPlay?.(key,'complete',{wins:1,moves:next.length})
       }
     }
     tile.className =

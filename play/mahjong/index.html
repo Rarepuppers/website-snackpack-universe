@@ -644,6 +644,7 @@
     var improved = !prev || elapsed < prev;
     if (improved) { try { localStorage.setItem(bestKey(), String(elapsed)); } catch (e) {} }
     showBest();
+    window.SPAccount?.finish?.({wins:1,solve:elapsed});
     if (window.SnackPack) window.SnackPack.celebrate({
       title: improved ? "New best time! 🎉" : "Board cleared! 🎉",
       body: "Every tile matched. We build these calm, ad-free games as a tiny studio — a small tip helps, or grab the free app to play Mahjong and more offline."

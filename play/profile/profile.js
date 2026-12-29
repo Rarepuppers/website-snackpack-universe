@@ -302,6 +302,7 @@
     button.disabled = true;
     A.atlas({action:"delete", generation:atlasGeneration}).then(function () {
       atlasGeneration = null;
+      window.dispatchEvent(new Event("records-refresh"));
       $("pf-atlas-stats").replaceChildren();
       show("pf-atlas-delete",false);
       status("Cloud save deleted. Devices must reconnect before syncing again.", "pf-atlas-status");

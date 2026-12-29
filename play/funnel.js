@@ -22,7 +22,7 @@
   events.async = false;
   document.head.appendChild(events);
 
-  // Optional profiles: does nothing unless the player has signed in. See account.js.
+  // Guest records stay in this browser. Signed-in results use the profile service.
   var account = document.createElement("script");
   account.src = "/play/account.js";
   account.async = false;

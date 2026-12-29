@@ -1,40 +1,9 @@
+import { addFinish } from '../../../play/record-summary.js'
 import { library } from '../../../play/library-data.js'
 import { AVATARS, nicknameText } from './catalog.js'
 
 const day = 86400000
 const boards = ['connect-4', 'reversi', 'chess']
-const count = (x, cap = 10000) =>
-  Number.isSafeInteger(x) && x >= 0 && x <= cap ? x : 0
-const fields = [
-  'goals',
-  'conceded',
-  'saves',
-  'shots',
-  'titles',
-  'correct',
-  'questions',
-  'wins',
-  'losses',
-  'draws',
-  'cleanSheets',
-  'perfect',
-  'moves',
-  'improvements',
-]
-const aggregate = (row, data) => {
-  row.finished = (row.finished || 0) + 1
-  row.seconds = (row.seconds || 0) + count(data.seconds, 14400)
-  if (Number.isSafeInteger(data.score) && data.score >= 0 && data.score <= 1e9)
-    row.best = Math.max(row.best ?? 0, data.score)
-  if (count(data.solve, 86400))
-    row.fastest = Math.min(row.fastest || Infinity, data.solve)
-  if (count(data.moves))
-    row.fewest = Math.min(row.fewest || Infinity, data.moves)
-  if (count(data.difficulty, 4))
-    row['level' + data.difficulty] = (row['level' + data.difficulty] || 0) + 1
-  for (const key of fields)
-    if (count(data[key])) row[key] = (row[key] || 0) + data[key]
-}
 // All @ keys belong to the service. The settings allowlist cannot write them.
 // One bounded aggregate per title. A stale client must re-read before writing.
 export async function career(db, user, b, reply, now) {
@@ -62,6 +31,7 @@ export async function career(db, user, b, reply, now) {
     if (
       typeof game !== 'string' ||
       !Object.hasOwn(library, game) ||
+      game === 'atlas-quest' ||
       typeof b.round !== 'string' ||
       !/^[-a-f0-9]{36}$/.test(b.round)
     )
@@ -79,40 +49,34 @@ export async function career(db, user, b, reply, now) {
       const v = stored
         ? JSON.parse(stored.value)
         : { all: {}, days: {}, ids: [] }
-      if (v.ids.includes(b.round) || now - v.last < 3000)
-        return reply({ ignored: true })
-      v.last = now
-      v.ids = [b.round, ...v.ids.slice(0, 7)]
-      for (const d in v.days) if (+d < today - 29) delete v.days[d]
-      if (
-        Number.isSafeInteger(b.score) &&
-        b.score >= 0 &&
-        b.score <= 1e9 &&
-        b.score > v.all.best
-      )
-        b.improvements = 1
-      else b.improvements = 0
-      aggregate(v.all, b)
-      aggregate((v.days[today] ??= {}), b)
+      const result = addFinish(v, b, now)
+      if (!result) return reply({ ignored: true })
       if ((await put(key, v, stored?.rev || 0).run()).meta.changes)
-        return reply({ ok: true })
+        return reply(result)
     }
     return fail('Try again.', 409)
   }
   if (b.action === 'career') {
-    const list = await q(
-      "SELECT item,value FROM arcade_library WHERE user_id=? AND item>='@game:' AND item<'@game;'",
-      uid,
-    ).all()
-    const online = await q(
-      'SELECT game,finishes,draws,cooperative,victories FROM arcade_totals WHERE user_id=?',
-      uid,
-    ).all()
-    const recent = await q(
-      "SELECT game,CAST(at/86400000 AS INTEGER) d,count(*) finishes,sum(outcome='win') victories,sum(outcome='draw') draws,sum(outcome='team') cooperative FROM arcade_results WHERE user_id=? AND at>=? GROUP BY game,d",
-      uid,
-      (today - 29) * day,
-    ).all()
+    const [list, online, recent, atlasRows, membership] = await db.batch([
+      q(
+        "SELECT item,value FROM arcade_library WHERE user_id=? AND item>='@game:' AND item<'@game;'",
+        uid,
+      ),
+      q(
+        'SELECT game,finishes,draws,cooperative,victories FROM arcade_totals WHERE user_id=?',
+        uid,
+      ),
+      q(
+        "SELECT game,CAST(at/86400000 AS INTEGER) d,count(*) finishes,sum(outcome='win') victories,sum(outcome='draw') draws,sum(outcome='team') cooperative, MAX(at) last, group_concat(CASE WHEN outcome='team' THEN '' WHEN outcome='win' THEN 'W' ELSE '-' END,'') run FROM (SELECT * FROM arcade_results WHERE user_id=? AND at>=? ORDER BY at,match_id) GROUP BY game,d ORDER BY d",
+        uid,
+        (today - 29) * day,
+      ),
+      q('SELECT snapshot FROM atlas_saves WHERE user_id=?', uid),
+      q("SELECT 1 FROM arcade_library WHERE user_id=? AND item='@league'", uid),
+    ])
+    // Atlas is a separate origin. Derive its records from the player's existing sync consent.
+    // No shadow copies survive deletion and replays cannot increase the daily count.
+    const atlas = atlasRows.results[0]
     const records = list.results.map((r) => {
       const { all, days } = JSON.parse(r.value)
       return {
@@ -123,12 +87,39 @@ export async function career(db, user, b, reply, now) {
         ),
       }
     })
+    if (atlas?.snapshot) {
+      const { daily, outlines, best, returns } = JSON.parse(atlas.snapshot)
+      const all = { finished: returns, best },
+        days = {}
+      for (const [key, results] of Object.entries({ daily, outlines })) {
+        for (const [date, values] of Object.entries(results)) {
+          const at = Date.parse(date),
+            d = at / day
+          const item =
+            key === 'daily'
+              ? { correct: values[1], questions: values[2], best: values[0] }
+              : { outlines: values[0] }
+          if (key === 'outlines') all.finished++
+          all.first = Math.min(all.first ?? at, at)
+          all.last = Math.max(all.last ?? at, at)
+          for (const field of ['correct', 'questions', 'outlines'])
+            if (item[field]) all[field] = (all[field] || 0) + item[field]
+          if (d >= today - 29 && d <= today)
+            days[d] = {
+              ...days[d],
+              ...item,
+              finished: (days[d]?.finished || 0) + 1,
+            }
+        }
+      }
+      if (all.finished) records.push({ game: 'atlas-quest', all, days })
+    }
     return reply({
       today,
       records,
       online: online.results,
       recent: recent.results,
-      joined: !!(await get('league')),
+      joined: !!membership.results.length,
       week: monday,
     })
   }
