@@ -190,9 +190,9 @@ export function url(file) { return BASE + file + (Assets.version ? "?v=" + Asset
 // A texture from a listed image, or null. Loaded by XHR into a blob, so it is
 // same-origin for WebGL even when the game runs from file://.
 const textures = {};
-export function texture(file) {
+export function texture(file, cache = true) {
   if (!has(file)) return null;
-  if (textures[file]) return textures[file];
+  if (cache && textures[file]) return textures[file];
   const tex = new THREE.Texture();
   tex.colorSpace = THREE.SRGBColorSpace;
   request(url(file), "arraybuffer").then((data) => {
@@ -200,7 +200,8 @@ export function texture(file) {
     img.onload = () => { tex.image = img; tex.needsUpdate = true; URL.revokeObjectURL(blob); if (tex.userData.onReady) { const run = tex.userData.onReady; tex.userData.onReady = null; run(); } };
     img.src = blob;
   }).catch(() => {});
-  return (textures[file] = tex);
+  if (cache) textures[file] = tex;
+  return tex;
 }
 export function hasModel(name) { return !!Assets.models[name]; }
 // name is the path under assets/audio without the extension: "sfx/coin".

@@ -1,3 +1,7 @@
+import {district} from "./districts.js";
+import {landmark, valley} from "./village.js";
+import {orchard, landscape, lightStage} from "./landscape.js";
+import {finishTruck} from "./fleet.js";
 // Snack Haul 3D view. The physics stay on a 2D plane (x, y); this file draws that
 // plane in true 3D with a side-on camera. Models are built from code, so nothing
 // here needs a download. An authored GLB from assets.js replaces a code-built
@@ -1271,6 +1275,7 @@ export class World3D {
       for (const mat of materials) {
         if (!mat) continue;
         if (mat.map && !assetResources.has(mat.map) && !Object.values(texCache).includes(mat.map)) mat.map.dispose();
+        if (mat.aoMap) mat.aoMap.dispose();
         if (mat !== texCache.crateMat && !assetResources.has(mat)) mat.dispose();
       }
     });
@@ -1331,7 +1336,8 @@ export class World3D {
     const noise = noiseFn(SH.hash(seed));
     const pts = terrain.pts, S = SH.SAMPLE, last = pts[pts.length - 1];
     const base = (x) => (x <= 0 ? pts[0].y : x >= last.x ? last.y : SH.heightAt(terrain, x));
-    const hillRise = theme.id === "dunes" || theme.id === "harbour" || theme.id === "market" ? 0.1 : theme.id === "frost" ? 0.2 : theme.id === "chilli" ? 0.22 : 0.13;
+    const summer = theme.id === "bakery" && !theme.snowy && !theme.night;
+    const hillRise = summer ? .055 : theme.id === "dunes" || theme.id === "harbour" || theme.id === "market" ? 0.1 : theme.id === "frost" ? 0.2 : theme.id === "chilli" ? 0.22 : 0.13;
     // Graphics wave 1 (D13): bridges and fords cross water. Beside the road the land
     // drops into a channel that widens with distance, and one water sheet fills it.
     const waters = (terrain.features || []).filter((f) => f.type === "bridge" || f.type === "ford").map((f) => {
@@ -1351,7 +1357,7 @@ export class World3D {
       return { k, at };
     };
     this.wetAt = wetAt;
-    const surface = (x, z) => {
+    let surface = (x, z) => {
       const y = dryLand(x, z);
       if (!waters.length) return y;
       const { k, at } = wetAt(x, z);
@@ -1364,7 +1370,7 @@ export class World3D {
       if (z > 0) return b - Math.min(t, 16) * 0.3 - Math.max(0, t - 16) * 0.5 + noise(x * 0.22, z * 0.3) * Math.min(t * 0.09, 0.45);
       const w = Math.min(t * 0.9, 26);
       const sm = (base(x - w) + base(x - w / 2) + b + base(x + w / 2) + base(x + w)) / 5;
-      return lerp(b, sm, sat(t / 12)) + t * hillRise + noise(x * 0.035, z * 0.035 + 3) * Math.min(t * 0.3, 9) + noise(x * 0.14, z * 0.14) * Math.min(t * 0.05, 1.1);
+      return lerp(b, sm, sat(t / 12)) + t * hillRise + noise(x * 0.035, z * 0.035 + 3) * Math.min(t * 0.3, summer ? 4 : 9) + noise(x * 0.14, z * 0.14) * Math.min(t * 0.05, 1.1);
     };
     this.surface = surface;
 
@@ -1441,17 +1447,22 @@ export class World3D {
       this.scene.add(mesh);
       return mesh;
     };
-    sheet(lp, lc);
+    const meadow = sheet(lp, lc);
     const roadTex = roadTexture(theme.id, this.renderer.capabilities.getMaxAnisotropy ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy()) : 1);
     const roadMesh = sheet(rp, rc, ruv, roadTex);
     const surfaceId = { bakery: "bakery", dunes: "sand", harbour: "cobble", frost: "snow", northpole: "snow", chilli: "rock", market: "cobble" }[theme.id];
-    const authoredRoad = texture("art/road_texture_" + surfaceId + ".webp");
+    const authoredRoad = !summer && texture("art/road_texture_" + surfaceId + ".webp");
+    if (!summer && q.level > 0) {
+      roadMesh.material.bumpMap = roadTex;
+      roadMesh.material.bumpScale = .042;
+    }
     if (authoredRoad) whenReady(authoredRoad, () => {
       if (roadMesh.parent !== this.scene) return;
       authoredRoad.wrapS = authoredRoad.wrapT = THREE.RepeatWrapping;
       authoredRoad.anisotropy = roadTex.anisotropy;
       authoredRoad.needsUpdate = true;
       roadMesh.material.map = authoredRoad;
+      if (roadMesh.material.bumpMap) roadMesh.material.bumpMap = authoredRoad;
     });
 
     // The water sheet: level in its channel, and where the land falls away towards
@@ -1510,7 +1521,7 @@ export class World3D {
     // night market.
     this.tuftClock = null;
     const tuftKind = theme.snowy ? null : theme.id === "bakery" ? "green" : theme.id === "dunes" || theme.id === "harbour" ? "dry" : null;
-    if (q.level > 0 && tuftKind) {
+    if (!summer && q.level > 0 && tuftKind) {
       const blades = [], normals = [];
       for (let k = 0; k < 7; k++) {
         const a = k * 0.898 + 0.3, h = 0.3 + (k % 3) * 0.1, lean = 0.09 * (k % 2 ? 1 : -1), w = 0.075;
@@ -1576,7 +1587,7 @@ export class World3D {
       };
       [[-330, 1.25, 0.37, 0.55, 2], [-240, 1, 0, 0, 1], [-175, 0.72, 0.71, -0.12, 0]].forEach(([z, k, shift, tint, order]) => {
         const h = tall * k;
-        const mat = new THREE.MeshBasicMaterial({ map: ridgeMap(ridgeArt, shift), transparent: true, fog: false, depthWrite: false });
+        const mat = new THREE.MeshBasicMaterial({ map: ridgeMap(ridgeArt, shift), transparent: true, fog: false, depthWrite: false, opacity: summer ? .045 : 1 });
         if (tint > 0) mat.color.lerp(haze, tint);
         else if (tint < 0) mat.color.setScalar(1 + tint);
         const ridge = new THREE.Mesh(new THREE.PlaneGeometry(wide, h), mat);
@@ -1669,9 +1680,22 @@ export class World3D {
     }
 
     // Scatter: instanced, so a whole forest is a handful of draw calls.
+    this.orchardBases = [];
+
+    // Match props to the two actual triangles of each coarse hillside cell.
+    const analytic = surface;
+    surface = this.surface = (x, z) => {
+      if (z > -8 || z <= zs[zs.length - 1] || x <= x0 || x >= x1) return analytic(x, z);
+      const t = (x - x0) / S, i = Math.floor(t), u = t - i, r = zs.findIndex(depth => depth < z) - 1;
+      const v = (z - zs[r]) / (zs[r + 1] - zs[r]);
+      const a = H[i][r], b = H[i + 1][r], c = H[i + 1][r + 1], d = H[i][r + 1];
+      return u >= v ? a + (b - a) * u + (c - b) * v : a + (d - a) * v + (c - d) * u;
+    };
     const kitTheme = Object.assign({}, scenery, { snowTrees: scenery.snowTrees });
     const place = (kind, list, shadows) => {
       if (!list.length) return;
+      if (summer && (kind === "cottage" || kind === "windmill")) return landmark(this, kind, list, Kit, m);
+      if (summer && kind === "oak") return orchard(this, list, Kit, m);
       const file = propFile(kind, theme.id);
       const node = { windmill: "sails", lighthouse: "beam" }[kind];
       if (node && hasModel(file)) {
@@ -1698,7 +1722,7 @@ export class World3D {
       }
       mesh.castShadow = shadows && q.shadows;
       mesh.receiveShadow = false;
-      mesh.frustumCulled = false;
+      mesh.frustumCulled = true;
       this.scene.add(mesh);
     };
     const span = x1 - x0;
@@ -1750,7 +1774,8 @@ export class World3D {
       }
       place(kind, list, true);
     });
-    if (scenery.fencing) {
+    if (summer) landscape(this, meadow, roadMesh, surface, x0, x1, Kit, m, terrain);
+    else if (scenery.fencing) {
       const list = [];
       for (let x = x0; x < x1; x += 3) {
         // Leave an opening at the loading bay so rails never cross the waiting crowd.
@@ -1770,6 +1795,10 @@ export class World3D {
       this.scene.add(new THREE.Mesh(lava.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
     }
     if (seed === "dunes-11" && this.scene.fog) this.scene.fog.color.lerp(col("#f2ae65"), .55);
+
+    if (summer) valley(this, surface, x0, x1, Kit, m);
+    else district(this, roadMesh, x0, x1, Kit, m);
+    lightStage(this, meadow, roadMesh, x0, x1, seed, whenReady);
     this.buildScenicLife(theme, terrain, surface, waters, wetAt, lr);
     this.buildParticles(theme);
     this.buildWeather(theme, blizzard);
@@ -2020,6 +2049,7 @@ export class World3D {
     // always use the lighter one.
     const model = buildTruck(game.spec, game.rail, q, this.look, q.level < 2);
     scene.add(model.root); model.wheels.forEach((w) => scene.add(w));
+    finishTruck(model, game.spec, this.look, q, Kit, m, theme, PAINT);
     this.truckModel = model;
     if (game.delivery.practice) {
       const flags = new Kit();
@@ -2165,7 +2195,8 @@ export class World3D {
         const workshop = winterBuilding(true, q.shadows);
         workshop.position.set(5,startY,-7.2); scene.add(workshop);
       }
-    } else place("road/start_shop", 3, SH.heightAt(t, 3), -7.2);
+    } else if (theme.id === "bakery" && !theme.snowy && !theme.night) landmark(this, "cottage", [m(3, SH.heightAt(t, 3), -7.2, 0, .24)], Kit, m);
+    else place("road/start_shop", 3, SH.heightAt(t, 3), -7.2);
     if (depot.pos.length) this.scene.add(new THREE.Mesh(depot.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })));
     // Graphics wave 1: a roll-up door over the depot doorway, rolling up as the stop
     // bar fills (frameGame), with a dark inside behind it.
@@ -2560,6 +2591,7 @@ export class World3D {
     const spec = SH.truckSpec(truckId), model = buildTruck(spec, rail, this.quality, this.look), D = SH.dimsFor(spec);
     const ground = SH.heightAt({ pts }, 50);
     const y = ground + spec.wheelR - D.axleY;
+    finishTruck(model, spec, this.look, this.quality, Kit, m, this.theme, PAINT);
     model.root.position.set(50, y, 0);
     this.scene.add(model.root);
     if (this.depot) this.buildYard(this.depot, (x) => SH.heightAt({ pts }, x));
