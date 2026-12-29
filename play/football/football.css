@@ -123,7 +123,7 @@
 .fc .hero {
   background:
     linear-gradient(95deg, #062937 5%, #062937b0 60%, #06293726),
-    url(../sprites/pitch-wide.webp) center/cover;
+    url(pitch-end.webp) center top/cover;
   padding: clamp(16px, 4vw, 42px);
   border-radius: 18px;
 }
