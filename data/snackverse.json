@@ -1097,6 +1097,83 @@
       ],
       "bio": "A pencil peeks out of Edie’s yellow beret. She labels cuttings and carries letters between the glasshouse and the farm. A trail of cake crumbs leads back to her workbench.",
       "kind": "human"
+    },
+    {
+      "id": "anouk-keller",
+      "name": "Anouk Keller",
+      "role": "Ski instructor",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Anouk draws a long curve in the snow with a pole. That’s the line to take on the high bank. Her class can spot her blue jacket all the way from the lift.",
+      "kind": "human"
+    },
+    {
+      "id": "sabine-roth",
+      "name": "Sabine Roth",
+      "role": "Safety officer",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Sabine keeps a spare pair of mittens in the lift hut. When the light turns green, look for her red jacket beside the gondola.",
+      "kind": "human"
+    },
+    {
+      "id": "relay-frosty-pass",
+      "name": "Relay",
+      "role": "Radio observer",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Two chirps come from behind the chalet. A figure in a dark coat lowers a radio just as the stones begin to move. Nobody at the lift knows who answers.",
+      "kind": "human"
+    },
+    {
+      "id": "nils-berg",
+      "name": "Nils Berg",
+      "role": "Sprinter · 11",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Blue suit, white trim and a pocket full of mint wrappers. Nils tucks in early and picks up speed on the straights.",
+      "kind": "human"
+    },
+    {
+      "id": "maren-holt",
+      "name": "Maren Holt",
+      "role": "Defender · 22",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "A flash of green on white gives Maren away. She watches the skier beside her and slips out of reach just before a swing.",
+      "kind": "human"
+    },
+    {
+      "id": "ivo-costa",
+      "name": "Ivo Costa",
+      "role": "Freestyler · 33",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Ivo’s violet suit is easy to spot above the flags. He takes the long way round if it means catching a better jump.",
+      "kind": "human"
+    },
+    {
+      "id": "keira-voss",
+      "name": "Keira Voss",
+      "role": "Bruiser · 44",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "Keira races in flame orange. Give her room when she draws alongside or she’ll try to shoulder you off your line.",
+      "kind": "human"
     }
   ],
   "otherCharacters": [
@@ -2462,7 +2539,7 @@
       "appearances": [
         "yeti-set-snow"
       ],
-      "bio": "Snow-white coat and an orange scarf. Rumble sleeps through the first 45 seconds of every run. When the picnic goes flying he gets up for a snack. Watch for the circle where he’ll land.",
+      "bio": "Snow-white coat and an orange scarf. Rumble sleeps through the first 45 seconds unless the warning bells ring. When the picnic goes flying he gets up for a snack. Watch for the circle where he’ll land.",
       "kind": "fantasy",
       "villain": true
     },
@@ -2500,6 +2577,17 @@
       ],
       "bio": "A russet fox with cream cheeks and a blue flowered scarf. Elowen keeps the keys to the Sunroom tucked in its folds. She saves the first slice of honey cake for the gardener who helps her reopen the doors.",
       "kind": "animal"
+    },
+    {
+      "id": "the-bell-cub",
+      "name": "The bell cub",
+      "role": "Young yeti",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "The little yeti trots along the far side of the rope. A pair of brass bells on the trail tells the mountain guard when someone skis too close.",
+      "kind": "fantasy"
     }
   ],
   "places": [
@@ -2686,7 +2774,10 @@
         "Ice Cream Parlour",
         "Pine Pass",
         "Lantern Village",
-        "Blue Ice Gorge"
+        "Blue Ice Gorge",
+        "Snow Shelf",
+        "Cave Jump",
+        "Last Lift"
       ],
       "appearances": [
         "snack-haul",
@@ -3982,6 +4073,17 @@
         "Willowbank Farm",
         "Root Window",
         "Reed Pond"
+      ]
+    },
+    "yeti-set-snow": {
+      "title": "Last Lift · Expansion preview",
+      "text": "At Frosty Pass, Anouk points out two ways down. Ride the Snow Shelf on the left or duck under the beams of Cave Jump on the right. Follow the green arrows to Sabine’s gondola. Miss the gate and there’s another 750 metres to ski. Listen for two radio chirps near the chalet. The expansion is in testing.",
+      "topics": [
+        "Snow Shelf",
+        "Cave Jump",
+        "Last Lift",
+        "Race to the Lift",
+        "Frosty Pass"
       ]
     }
   }
