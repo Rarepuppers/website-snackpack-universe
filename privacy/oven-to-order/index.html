@@ -85,11 +85,11 @@
   <section>
     <div class="shell">
       <article class="content-card">
-        <p class="section-copy">Effective <time datetime="2026-12-28">28 December 2026</time></p>
+        <p class="section-copy">Effective <time datetime="2026-12-30">30 December 2026</time></p>
         <h2>Game data</h2>
         <p>Oven to Order can be played offline. The app stores shop progress, settings, rewards and verified Full Game access on your device. The device may include eligible app data in backups according to your settings.</p>
         <h2>Accounts, ads and tracking</h2>
-        <p>The game has no player accounts, ads, chat, gameplay analytics or advertising tracking. Shop progress stays on your device.</p>
+        <p>The game has no player accounts, ads, chat or advertising tracking. Shop progress stays on your device.</p>
         <h2>Google Play review access</h2>
         <p>Only Google Play reviewers need the studio review code. When a reviewer chooses Sign in, the Android app sends the code over HTTPS to our verification service hosted by Cloudflare. The service checks the code without saving the request body. Access ends on sign-out or when the app process ends. Players do not need a code or an account.</p>
         <h2>Full Game purchases</h2>
@@ -97,12 +97,16 @@
         <p>To keep tests out of our usage estimates, the app can save a tester flag on the device and attach it to the RevenueCat customer record for this app. This happens on internal test builds or when the store reports a test purchase, including a past one. The flag can persist after updates. It does not change purchase access.</p>
         <p>RevenueCat uses country information for reporting. When a purchase country is unavailable, RevenueCat can infer and retain your country from your IP address. It discards the IP address after determining the country. Oven to Order does not request GPS access.</p>
         <p>See the <a href="https://www.revenuecat.com/privacy/">RevenueCat privacy policy</a>, the <a href="https://www.apple.com/legal/privacy/">Apple privacy policy</a> and the <a href="https://policies.google.com/privacy">Google privacy policy</a>.</p>
-        <h2>Price views and ratings</h2>
-        <p>Versions through 1.2.0 do not report custom price views. Starting with version 1.3.0, when the store price and Buy button appear, the game sends RevenueCat a price view with a randomly assigned app identifier and a label for the screen where you opened the offer. We use these counts to understand where players see the price. The event excludes your shop saves and profile details. Restore alone does not count as a price view.</p>
+        <h2>Optional grouped counts</h2>
+        <p>In versions with <strong>Share grouped counts</strong>, sharing starts on unless you previously turned off price views. You can turn it off on Home before playing or in Settings at any time. This applies to all profiles on this installation. Play, prices, purchases and Restore work either way.</p>
+        <p>We use five ranges to understand how often people play, finish sessions and see or try an offer. With sharing on, RevenueCat can receive these ranges even during free play before checkout. They cover game starts, sessions finished by completing a shop or saving and returning Home, active days, priced offers shown and Buy taps, including cancelled attempts. Each range is 0, 1, 2–3, 4–10, 11–25 or 26+. A Buy tap does not tell us whether a purchase succeeded.</p>
+        <p>The game keeps capped totals and the last counted day on your device. It sends the ranges with a random RevenueCat identifier. RevenueCat can record connection times and infer your country from your IP address. The counts exclude exact dates, profile details, cash, recipes and saves. Turning sharing off pauses counting and stops new reports. Reports already queued by RevenueCat may finish. Turning it back on resumes from the local totals.</p>
+        <h2>Earlier price reports and ratings</h2>
+        <p>Versions through 1.2.0 do not report custom price views. From 1.3.0 until the introduction of grouped counts, when the store price and Buy button appear, the game sends RevenueCat a price view with a randomly assigned app identifier and a label for the screen where you opened the offer. We use these counts to understand where players see the price. The event excludes your shop saves and profile details. Restore alone does not count as a price view.</p>
         <p>In versions with a <strong>Share price views</strong> switch, this reporting starts on. Open the game’s Privacy screen to turn it off without a startup prompt. This stops new price views on this installation. Reports already queued may finish. The choice applies across local profiles and does not affect play, purchases or Restore. The switch adds no gameplay reporting. The Privacy screen also links to this policy.</p>
         <p>Starting with version 1.3.0, the app keeps launch counts, play dates and rating request history on your device to limit how often it asks for a rating. Your store handles any rating you choose to give.</p>
         <h2>Website and support</h2>
-        <p>The Settings privacy link opens your browser. Through version 1.2.0, approved More Games links also open our website. Starting with version 1.3.0, these links open your app store and include a campaign label identifying Oven to Order as the referring game. The <a href="/privacy/">website privacy policy</a> covers those visits. If you email us, we use your email address and the details you send to respond to your request.</p>
+        <p>The privacy policy link in Settings opens your browser. Through version 1.2.0, approved More Games links also open our website. Starting with version 1.3.0, these links open your app store and include a campaign label identifying Oven to Order as the referring game. The <a href="/privacy/">website privacy policy</a> covers those visits. If you email us, we use your email address and the details you send to respond to your request.</p>
         <h2>Store activity reports</h2>
         <p>Where available, we use summary reports from the stores to understand how often people open the game. Apple reports weekly sessions and their duration from people who share analytics. Google Play provides rounded daily user counts from Android vitals. These reports cover only part of the audience. We use totals for each store separately and do not match them to individual purchase or gameplay records. In-game sharing switches do not change your device’s analytics and diagnostics settings.</p>
         <h2>Deletion and contact</h2>
