@@ -7,6 +7,7 @@ on:
       - "**/*.css"
       - "**/*.js"
       - "**/*.mjs"
+      - "workers/arcade-rooms/migrations/**"
       - "scripts/**/*.cjs"
       - "snackverse/**"
       - "keeping-up-with-the-joneses/**"
@@ -36,6 +37,7 @@ on:
       - "**/*.css"
       - "**/*.js"
       - "**/*.mjs"
+      - "workers/arcade-rooms/migrations/**"
       - "scripts/**/*.cjs"
       - "snackverse/**"
       - "keeping-up-with-the-joneses/**"
@@ -77,6 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      accounts: ${{ steps.filter.outputs.accounts }}
       arcade_only: ${{ steps.filter.outputs.arcade_only }}
       routine: ${{ steps.filter.outputs.routine }}
       desktop_only: ${{ steps.filter.outputs.desktop_only }}
@@ -133,7 +136,7 @@ jobs:
           files=$(git diff --no-renames --name-only "$base" "$head")
           printf '%s\n' "$files"
           # Weekly/manual runs and edits to the simulations or their engines keep full coverage.
-          if ! grep -Eq '^(play/(brain-games|thirteen|rummy-500)/|tests/arcade/|workers/arcade-rooms/|tests/visual/(arcade-rules|thirteen-practice)\.spec\.mjs|scripts/(more-games|classic-games|build-brain-arcade)\.)' <<< "$files"; then
+          if ! grep -Eq '^(play/(brain-games|thirteen|rummy-500)/|tests/arcade/|workers/arcade-rooms/src/(thirteen|room-logic)\.js|tests/visual/(arcade-rules|thirteen-practice)\.spec\.mjs|scripts/(more-games|classic-games|build-brain-arcade)\.)' <<< "$files"; then
             echo "routine=true" >> "$GITHUB_OUTPUT"
           fi
           lb=false
@@ -215,13 +218,16 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Check Thirteen practice solutions
         if: needs.changes.outputs.thirteen != 'false'
         run: node scripts/check-thirteen-practice.mjs
 
       - run: node --test scripts/test-event-days.mjs
+      - name: Account privacy, multiplayer outcomes and leaderboard storage
+        if: needs.changes.outputs.accounts != 'false'
+        run: node --test workers/arcade-rooms/test/*.test.mjs
       - name: Check browser test selection
         run: node scripts/visual-scope.test.mjs
 
@@ -450,8 +456,15 @@ jobs:
           cache: npm
       - name: Install test dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Reuse pinned Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Check Chromium and install missing system dependencies if needed
+        run: |
+          npx playwright install --only-shell chromium
+          node -e "require('playwright').chromium.launch().then(browser => browser.close())" || npx playwright install-deps chromium
       - name: Check affected Brain Games rules and browser journeys
         if: startsWith(needs.changes.outputs.visual, 'ports-')
         env:
@@ -501,8 +514,15 @@ jobs:
           cache: npm
       - name: Install test dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Reuse pinned Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Check Chromium and install missing system dependencies if needed
+        run: |
+          npx playwright install --only-shell chromium
+          node -e "require('playwright').chromium.launch().then(browser => browser.close())" || npx playwright install-deps chromium
       - name: Run affected browser checks
         env:
           SCOPE: ${{ needs.changes.outputs.visual }}

@@ -6,12 +6,14 @@ import portGames from './more-games.cjs';
 import { pathToFileURL } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
 
+// Only known profile files are scoped. Unclassified shared code still gets all checks.
+const football = 'kickabout crossbar-challenge dribble-rush flag-frenzy free-kick-curl goalkeeper-hero header-hero keepy-uppy penalty-shootout soccer-trivia-sprint target-shooting-arena'.split(' ');
 const site = /^(homepage-events|homepage-reflow|guide-stores|site-events|go-links-beacon|brain-offer|snack-haul-spotlight|discovery|teachers-links|reads-polish|reads-discovery)$/;
 const reads = /^(reads.*|character-board|arcade-typing|arcade-math-facts)$/;
 // Only individually hosted games. Hubs, shared libraries, new games and
 // generated Brain Games releases must continue to run the full suite.
 export const games = new Set(('word-grid math-cages target-numbers memory-lights dice-lanes tile-rummy word-tiles walls carrom fives-and-threes 2048 asteroid-destroyer backgammon big-two block-puzzle brick-breaker cascade checkers chess chess-puzzles connect-4 crossbar-challenge crossword domino-pairs honeycomb train-tracks word-groups word-squares ' +
-  'dribble-rush five-dice flag-frenzy flappy-snacky free-kick-curl freecell goalkeeper-hero golf-solitaire header-hero hearts kakuro keepy-uppy killer-sudoku ' +
+  'dribble-rush five-dice flag-frenzy flappy-snacky free-kick-curl freecell goalkeeper-hero golf-solitaire header-hero hearts kakuro keepy-uppy kickabout killer-sudoku ' +
   'lilyhook-bay mahjong math-facts memory-match minesweeper penalty-shootout picross pinball pyramid reversi rummy-500 snackwords snacky-worm snakes-and-ladders ' +
   'soccer-trivia-sprint sokoban solitaire spades spider-solitaire sudoku table-tennis target-shooting-arena thirteen tripeaks typing water-sort word-search').split(' '));
 
@@ -51,6 +53,7 @@ export function integrityChecks(files) {
   const touches = pattern => files.some(file => pattern.test(file));
   const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs)$/);
   return {
+    accounts: shared || touches(/^(?:workers\/(arcade-rooms|game-night)\/|play\/(?:account\.js|profile\/|library-data\.js|together\/)|scripts\/check-records)/),
     arcade: shared || touches(/^(?:play\/|sw\.js$|sitemap\.xml$|data\/arcade-|scripts\/(?:lib\/|check-(?:new-game|game-faq)|build-arcade-schema))/),
     contrast: shared || touches(/^(?:site\.css|play\/play\.css|scripts\/check-contrast\.mjs)$/),
     characters: shared || touches(/^(?:animals\/|characters\/|read\/|data\/|assets\/|apps\/|index\.html$|scripts\/)/),
@@ -144,6 +147,21 @@ export function scope(files, base, head) {
         for (const name of pageChecks(home)) selected.add('spec-' + name);
       }
       selected.add('shot-hub');
+      continue;
+    }
+    if (/^(?:play\/profile\/|tests\/visual\/profile-career\.spec\.mjs$|workers\/arcade-rooms\/src\/(?:career|accounts|catalog|anytime|circles)\.js$)/.test(path)) {
+      selected.add('spec-profile-career');
+      continue;
+    }
+    if (/^workers\/arcade-rooms\/test\/.*\.test\.mjs$/.test(path)) continue;
+    if (path === 'play/account.js') {
+      for (const name of ['profile-career','arcade-funnel','site-events','arcade-record','football']) selected.add('spec-' + name);
+      continue;
+    }
+    if (path === 'play/football/club.js' || path === 'play/kickabout/game.js' || path === 'play/kickabout/index.html') {
+      if (path === 'play/football/club.js') for (const slug of football) selected.add('game-' + slug);
+      selected.add('spec-football');
+      selected.add('spec-football-live');
       continue;
     }
     const game = path.match(/^play\/([a-z0-9-]+)\//)?.[1];

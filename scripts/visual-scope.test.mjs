@@ -12,7 +12,7 @@ assert.equal(scope([...standalone, 'play/thirteen/index.html']), 'game-thirteen'
 assert.ok(selection(scope([...launch, ...standalone, 'privacy/index.html'])).files.includes('discovery.spec.mjs'));
 assert.equal(scope(['privacy/arcade/index.html']), 'spec-site-events');
 assert.ok(selection('site').files.includes('discovery.spec.mjs'));
-const skipped = { arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, publication: false };
+const skipped = { accounts: false, arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, publication: false };
 assert.deepEqual(integrityChecks([]), skipped);
 assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), { ...skipped, characters: true });
 for (const [check, inputs] of Object.entries({
@@ -152,3 +152,17 @@ assert.ok(tileCopyOnly(tile, tile.replace('Original', 'Revised')));
 for (const after of [tile.replace('big-two','other'), tile.replace('Original','<em>New</em>'), tile+'<p>More</p>'])
   assert.equal(tileCopyOnly(tile, after), false);
 assert.ok(selection('game-big-two,hub,shot-hub').tagged.includes('card-win.spec.mjs'));
+
+for (const file of ['play/profile/profile.js','play/account.js','workers/arcade-rooms/src/career.js']) {
+  const result = scope([file]);
+  assert.ok(integrityChecks([file]).accounts);
+  assert.ok(selection(result).files.includes('profile-career.spec.mjs'));
+  assert.ok(!selection(result).files.includes('snackverse.spec.mjs'));
+  assert.equal(scope([file, 'site.css']), 'all');
+}
+const cup = selection(scope(['play/football/club.js','play/profile/profile.js']));
+assert.equal(cup.slugs.length, 11);
+for (const name of ['football','football-live','profile-career','arcade-soccer-fairness'])
+  assert.ok(cup.files.includes(name + '.spec.mjs'), name);
+assert.equal(scope(['workers/arcade-rooms/test/phase8.test.mjs']), 'none');
+assert.ok(integrityChecks(['workers/arcade-rooms/test/phase8.test.mjs']).accounts);

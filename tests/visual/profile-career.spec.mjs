@@ -34,3 +34,20 @@ test('profile separates personal finishes from opt-in standings and clears them 
   await page.evaluate(() => window.dispatchEvent(new Event('career-clear')))
   await expect(page.locator('#career')).toBeEmpty()
 })
+
+test('real profile at phone and desktop widths keeps signed-out activity private', async ({page}) => {
+  const privateCalls = []
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('request', r => { if (new URL(r.url()).pathname.startsWith('/me')) privateCalls.push(r.method()) })
+  await page.route('**/catalog', route => route.fulfill({json: {googleClientId: "local-fixture", avatars: [], badges: [], adjectives: [], nouns: [], numbers: []}}))
+  await page.goto('/play/profile/')
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({width, height: 800})
+    await expect(page.locator('#pf-signin')).toBeVisible()
+    await expect(page.locator('#career')).toBeHidden()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  expect(privateCalls).toEqual([])
+  expect(errors).toEqual([])
+})
