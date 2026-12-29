@@ -17,12 +17,6 @@ let round = FC.read('championship', 0),
   lastSent = '',
   mode = 'solo'
 const colours = ['#ffca47', '#44c5ff', '#ff7185', '#a897ff']
-const badges = ['panda', 'beakon'].map((name) => {
-  const i = new Image()
-  i.src = name + '.webp'
-  i.onload = () => draw()
-  return i
-})
 const clock = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
 const home = () => (FC.room || FC.daily ? 0 : FC.prefs.team)
 const away = () => (home() + 1 + (mode === 'cup' ? round : 0)) % 4
@@ -323,34 +317,42 @@ function player(p) {
     box(-15, 11, 30, 3, '#124933')
     box(-15, 11, 0.3 * p.stamina, 3, p.t ? '#75d5ff' : '#ffea67')
   }
+  const skin = ['#ecb17d', '#8d5138', '#ffd29c', '#bf7149', '#6b3930'][
+    (p.i + p.t * 2) % 5
+  ]
+  const hair = ['#3e271e', '#201a25', '#72452b', '#2c2021', '#683125'][p.i % 5]
   const stride = FC.still() ? 0 : Math.sin(p.run * 0.2) * 4
   for (const d of [-1, 1]) {
     circle(d * 6, d * stride, 5, '#102533')
-    circle(d * 12, -12 - d * stride, 4, '#ca8054')
+    circle(d * 12, -12 - d * stride, 4, p.i % 5 ? skin : '#fff8c9')
   }
   ctx.lineWidth = 2
   circle(0, -11, 12, p.i % 5 ? colour : '#f1f7ec', '#132c3c')
   box(-8, -11, 16, 3, p.t ? '#273267' : '#fff')
-  const mascot = badges[tag(p.t) % 2]
+  if (p.i % 5 === 4) box(-16, -16 - stride, 7, 4, '#ff524e')
   if (p.i % 5 === 0 && p.cool > 0 && !FC.still())
     ctx.rotate((p.y < 225 ? -1 : 1) * Math.sin((p.cool / 25) * Math.PI))
   ctx.fillStyle = '#092d36'
   ctx.font = 'bold 11px system-ui'
   ctx.textAlign = 'center'
   ctx.fillText([1, 4, 7, 11, 9][p.i % 5], 0, -5)
-  if (p.i % 5 === 4 && mascot.naturalWidth)
-    ctx.drawImage(mascot, -16, -39, 32, 30)
-  else {
-    circle(
-      0,
-      -24,
-      10,
-      ['#ebac76', '#905537', '#f9c392', '#b96a3b'][p.i % 4],
-      '#402f29',
-    )
-    circle(0, -29, 8, ['#4a2d22', '#1a1b25', '#67432e'][p.i % 3])
-    circle(p.dx * 5, -23, 2, '#18242a')
-  }
+  // Captains wear a red armband. All ten players use the same human rig.
+  const facing = p.dx < 0 ? -1 : 1
+  ctx.scale(facing, 1)
+  if (p.i % 3 === 1) circle(-10, -30, 5, hair)
+  circle(0, -24, 10, skin, '#402f29')
+  circle(-8, -24, 3, skin)
+  circle(9, -22, 2.3, skin)
+  ctx.fillStyle = hair
+  ctx.beginPath()
+  ctx.arc(0, -25, 10.5, Math.PI, 2 * Math.PI)
+  ctx.lineTo(3, -29)
+  ctx.lineTo(-4, -26)
+  ctx.lineTo(-7, -23)
+  ctx.fill()
+  if (p.i % 2) for (let x = -6; x <= 6; x += 4) circle(x, -32, 3.5, hair)
+  circle(5, -24, 1.6, '#18242a')
+  box(3, -19, 4, 1.4, '#77392d')
   ctx.restore()
 }
 const backdrop = document.createElement('canvas')

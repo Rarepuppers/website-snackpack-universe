@@ -41,8 +41,8 @@ window.FC = (() => {
     ['kickabout', 'SnackPack Kickabout', 'Five-a-side football', 1, 'win'],
   ]
   const teams = [
-    'Panda-Cake United',
-    'Beakon Rovers',
+    'Oakfield United',
+    'Riverside Rovers',
     'Meadow Athletic',
     'Harbour City',
   ]
