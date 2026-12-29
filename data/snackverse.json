@@ -1274,6 +1274,17 @@
       ],
       "bio": "Ewan forgets the goggles on his forehead when he goes upstairs to teach. His first evening class drew the station lift from memory. He still trades repairs for a seat at the window and a cheese sandwich.",
       "kind": "human"
+    },
+    {
+      "id": "alys",
+      "name": "Alys",
+      "role": "Human adventurer",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Alys crossed Kingsbridge on foot with a blue shield and a loaf for the mill. The shield came back with a dent. Now she taps the rim three times and raises it on the fourth. The little bell on her cloak helps the next traveller keep time.",
+      "kind": "human"
     }
   ],
   "otherCharacters": [
@@ -1777,7 +1788,8 @@
       "place": "hamelot",
       "appearances": [
         "hamelot",
-        "website-play"
+        "website-play",
+        "backpack-side-quests"
       ],
       "bio": "A golden hamster in sunflower armour with a purple plume. Sir Rowan was late for supper because he was looking for cheese. For once, being late helped.",
       "kind": "animal"
@@ -1789,7 +1801,8 @@
       "place": "hamelot",
       "appearances": [
         "hamelot",
-        "website-play"
+        "website-play",
+        "backpack-side-quests"
       ],
       "bio": "A silver hamster with a teal bow and a tiny satchel. Bryn knows every shortcut to Briar Hollow, but takes the long way past the cheese.",
       "kind": "animal"
@@ -2679,6 +2692,273 @@
       "kind": "animal"
     },
     {
+      "id": "elspeth",
+      "name": "Elspeth",
+      "role": "Bellfounder",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "A russet vole in brass goggles and a teal apron. Elspeth can hear a cracked bell two streets away. She once left lunch to trace a sour note all the way to Kingsbridge. Now she keeps a crust in her apron pocket.",
+      "kind": "animal",
+      "searchTerms": [
+        "Vole"
+      ]
+    },
+    {
+      "id": "ansel",
+      "name": "Ansel",
+      "role": "Miller",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Ansel is the otter in the green cap with an ear of wheat tucked in the band. His first flour cart rattled so loudly that Tobin could put the oven on when he heard it cross the bridge. Ansel has fixed every wheel but one.",
+      "kind": "animal",
+      "searchTerms": [
+        "Otter"
+      ]
+    },
+    {
+      "id": "tilda",
+      "name": "Tilda",
+      "role": "Ridge courier",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Bryn taught this robin to tuck the post under her yellow cape. Tilda knows the ridge by its lights. One lamp means the keeper is home. A second means the letter arrived. She takes a seed cake for the way back.",
+      "kind": "animal",
+      "searchTerms": [
+        "Robin"
+      ]
+    },
+    {
+      "id": "edda",
+      "name": "Edda",
+      "role": "Lift forewoman",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "The badger in the red headscarf runs the foundry lift. Edda learnt to splice rope by plaiting bread dough with her grandmother. She can tie a loop with her eyes shut, but she still checks everyone’s knot twice.",
+      "kind": "animal",
+      "searchTerms": [
+        "Badger"
+      ]
+    },
+    {
+      "id": "corin",
+      "name": "Corin",
+      "role": "Elf scout",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "The elf with the silver ponytail keeps the lamps above Briar Hollow. One foggy evening a letter arrived with no address beyond ‘where the path ends’. Corin lit a second lamp to thank the little courier and left a seed cake on the sill.",
+      "kind": "fantasy",
+      "searchTerms": [
+        "Elf",
+        "Elves",
+        "Ridge keeper"
+      ]
+    },
+    {
+      "id": "bram",
+      "name": "Bram",
+      "role": "Dwarf smith",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "A dwarf smith with a forked red beard, Bram carries an iron hammer and a wooden mallet. He heard the Press copy his hammer one night and tried a different note. Now the apprentices tap his uneven tune on their porridge bowls.",
+      "kind": "fantasy",
+      "searchTerms": [
+        "Dwarf",
+        "Dwarves"
+      ]
+    },
+    {
+      "id": "clockwork-rook",
+      "name": "Clockwork Rook",
+      "role": "Belfry guard",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Look for a brass crown and a plum mantle above the Kingsbridge arch. The Clockwork Rook used to bow whenever a cart rang the bell. Even now a fresh chime can catch it halfway through a swing.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "storm-kite",
+      "name": "Storm kite",
+      "role": "Hunter over Briar Hollow",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Look up for a white crest, a forked tail and a flash of red under each wing. The Storm kite flies low enough to snatch a pennant off the ridge. When the flags go still, the couriers reach for their shields.",
+      "kind": "animal",
+      "villain": true
+    },
+    {
+      "id": "great-press",
+      "name": "The Great Press",
+      "role": "Foundry stamping press",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "The big wheel beside the river once stamped a bell on every parcel clasp in Kingsbridge. Now the brass jaws of the Great Press listen for the same blow twice. Bram changes tools between strikes.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "wind-up-beetle",
+      "name": "Wind-up beetle",
+      "role": "Road patrol",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Each morning the mill carts find two little tracks in the flour. Follow them to a red shell with a brass key. The key turns twice before the beetle lunges.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "copper-sparrow",
+      "name": "Copper sparrow",
+      "role": "Clockwork lookout",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "The market clock has a bare patch where a copper bird once sat. Now a sparrow with silver wing tips patrols the fork and pecks in time with the clock.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "tin-sentry",
+      "name": "Tin sentry",
+      "role": "Bridge sentry",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "A red plume keeps time above a hollow suit of armour. The Tin sentry polishes its little blue shield so well that travellers use it to check who’s coming up behind them.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "velvet-moth",
+      "name": "Velvet moth",
+      "role": "Woodland moth",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "The gold rings on its violet wings look like faraway lanterns. More than one traveller has followed a Velvet moth round a tree and arrived back at the same stump.",
+      "kind": "animal",
+      "villain": true
+    },
+    {
+      "id": "hill-ram",
+      "name": "Hill ram",
+      "role": "Hill path challenger",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "A curl of cream wool falls over the ram’s eyes. It will share a patch of clover with anyone. The narrow stretch of road beside it is another matter.",
+      "kind": "animal",
+      "villain": true
+    },
+    {
+      "id": "bell-thief",
+      "name": "Bell thief",
+      "role": "Bell Market pickpocket",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Two bright eyes under a plum hood. The Bell thief can cross a crowded market without a sound, right up to the moment the little bell on the sack rings.",
+      "kind": "fantasy",
+      "villain": true
+    },
+    {
+      "id": "ridge-harrier",
+      "name": "Ridge harrier",
+      "role": "Briar Hollow lookout",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "A tawny hawk with a red pennant on one leg. The cloth came from a market stall. Watch it go still just before the harrier dives between the awnings.",
+      "kind": "animal",
+      "villain": true
+    },
+    {
+      "id": "ratchet-guard",
+      "name": "Ratchet guard",
+      "role": "Kingsbridge Foundry watchman",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Two amber eyes shine beneath a brass visor. The Ratchet guard counts tools at the foundry gate. The quicker that toothed wheel turns, the sooner the gate slams shut.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "briar-fox",
+      "name": "Briar fox",
+      "role": "Trail runner",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "The fox knows a way through the brambles that even Bryn can’t follow. A single leaf clings to the green scarf, no matter how fast the fox runs.",
+      "kind": "animal",
+      "villain": true
+    },
+    {
+      "id": "lantern-owl",
+      "name": "Lantern owl",
+      "role": "Keeper of the trail lights",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Look for a blue wrap and a warm light below the branches. The Lantern owl patrols the path at dusk. Follow that moving light too long and you’ll miss the keeper’s steady lamp.",
+      "kind": "animal",
+      "villain": true
+    },
+    {
+      "id": "rivet-crab",
+      "name": "Rivet crab",
+      "role": "Riverside scavenger",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Loose rivets roll downhill to the river. By dawn the crab has gathered every one in its red enamel claws. A puff from its tiny chimney gives away the hiding place.",
+      "kind": "machine",
+      "villain": true
+    },
+    {
+      "id": "kiln-keeper",
+      "name": "Kiln keeper",
+      "role": "Foundry furnace tender",
+      "place": "hamelot",
+      "appearances": [
+        "backpack-side-quests"
+      ],
+      "bio": "Moss grows on the stone shoulders of this giant. The little furnace in its chest stays warm all winter. The night shift used to queue there to toast their bread.",
+      "kind": "fantasy",
+      "villain": true
+    },
+    {
       "id": "the-bell-cub",
       "name": "The bell cub",
       "role": "Young yeti",
@@ -3346,7 +3626,7 @@
     {
       "id": "hamelot",
       "name": "Hamelot",
-      "description": "Inside a book in Professor Hooten’s Great Library, a wish has left the castle stuck at supper. Start on the cellar steps and fill twelve seats in the Great Hall.",
+      "description": "Inside a book in Professor Hooten’s Great Library, a wish has left the castle stuck at supper. From Bell Market, take the steps towards the twelve seats in the Great Hall or follow the flour cart out to Kingsbridge.",
       "landmarks": [
         "The Undercroft",
         "Bell Market",
@@ -3361,10 +3641,17 @@
         "Belfry Hive",
         "Kingsbridge",
         "The Burnt Keep",
-        "The Great Hall"
+        "The Great Hall",
+        "Bell Road",
+        "Old mill",
+        "Kingsbridge belfry",
+        "Courier trail",
+        "Kingsbridge Foundry",
+        "Foundry lift"
       ],
       "appearances": [
-        "hamelot"
+        "hamelot",
+        "backpack-side-quests"
       ],
       "world": "storybook"
     },
@@ -3896,6 +4183,7 @@
     "yeti-set-snow",
     "website-play",
     "sprout-graft",
+    "backpack-side-quests",
     "the-lost-property-office"
   ],
   "games": {
@@ -3935,6 +4223,7 @@
     "useful-rubble": "Useful Rubble",
     "yeti-set-snow": "Yeti Set Snow",
     "sprout-graft": "Sprout & Graft",
+    "backpack-side-quests": "Backpack Side Quests",
     "the-lost-property-office": "The Lost Property Office"
   },
   "parkingTour": [
@@ -4249,6 +4538,61 @@
         "A bell between floors",
         "The book with two middles",
         "The one nobody lost"
+      ]
+    },
+    "backpack-side-quests": {
+      "title": "Three roads through Hamelot",
+      "text": "Sir Rowan and Bryn Quickpaw have stepped out of the castle and onto the roads in the same storybook. Follow the flour cart across the bridge or carry a letter up through Briar Hollow. Down by the river, Elspeth has a bigger problem. The stamping press has learnt to hit back.",
+      "roads": [
+        {
+          "id": "bell-road",
+          "name": "Bell Road",
+          "sites": [
+            "Old mill",
+            "Kingsbridge belfry"
+          ],
+          "hero": "sir-hamwich",
+          "host": "ansel",
+          "favour": "Loose planks",
+          "request": "I can swim the river. Tobin’s flour can’t.",
+          "tale": "A flood took two planks out of the crossing. Leave two spaces side by side for the timber so the flour cart can reach Bell Market.",
+          "guest": "alys",
+          "advice": "Count with me. One, two, three, shield! The Rook hits hard every fourth beat.",
+          "elite": "bell-thief",
+          "boss": "clockwork-rook"
+        },
+        {
+          "id": "briar-hollow",
+          "name": "Briar Hollow",
+          "sites": [
+            "Courier trail"
+          ],
+          "hero": "brie-quickpaw",
+          "host": "tilda",
+          "favour": "Delayed post",
+          "request": "Where the path ends. That’s all it says under the keeper’s name.",
+          "tale": "The trail climbs out of the Mouldwood to a lamp on the ridge. Keep a spare pocket dry for the last letter before the storm.",
+          "guest": "corin",
+          "advice": "Watch the kite fold its wings. Hit on odd beats to stop a dive. Guard the fourth beat.",
+          "elite": "ridge-harrier",
+          "boss": "storm-kite"
+        },
+        {
+          "id": "kingsbridge-foundry",
+          "name": "Kingsbridge Foundry",
+          "sites": [
+            "Foundry lift"
+          ],
+          "hero": "elspeth",
+          "host": "edda",
+          "favour": "Jammed lift",
+          "request": "The lift’s stuck halfway up. Guess where I left my crowbar.",
+          "tale": "Down by the river, the bellfounders have a shift to finish. Lend the crew a working weapon from the last fight to pry the lift free.",
+          "guest": "bram",
+          "advice": "The Press learns your rhythm. Use the same weapon twice in a row and the second blow loses 2 power.",
+          "elite": "ratchet-guard",
+          "boss": "great-press"
+        }
       ]
     }
   }

@@ -32,3 +32,48 @@
 @media (max-width: 540px) {
   .codex-pair:not(.portraits) { grid-template-columns: 1fr; }
 }
+
+/* The three roads share their character paintings with the directory. */
+.snackverse-places.backpack-roads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.backpack-roads article { padding: 0; display: flex; flex-direction: column; overflow: hidden; scroll-margin-block: 1rem; }
+.road-scene { position: relative; isolation: isolate; }
+.road-scene img { display: block; width: 100%; height: auto; }
+.road-scene a {
+  position: absolute; width: 40%; height: auto; bottom: 4%; left: 8%;
+  filter: drop-shadow(0 4px 4px #180d2166);
+}
+.road-scene a:last-child { left: auto; width: 38%; right: 9%; bottom: 9%; transform: scaleX(-1); }
+.road-scene a:focus-visible { outline: 3px solid white; outline-offset: 0; border-radius: 1rem; box-shadow: 0 0 0 6px #352014; }
+#backpack-bell-road .road-scene a:first-of-type { left: 31%; width: 33%; }
+#backpack-bell-road .road-scene a:last-child { right: 5.5%; width: 30.5%; }
+.road-story { padding: 1.2rem 1.15rem .95rem; display: flex; flex: 1; flex-direction: column; }
+.road-story h3 { font: 700 1.5rem/1.12 var(--serif); margin: 0; letter-spacing: -.02em; }
+.road-story h4 { font-size: 1.03rem; margin: .85rem 0 0; }
+.road-story h4 span, .road-sites, .road-faces small { color: var(--cast-muted); font-size: .9rem; font-weight: 600; }
+.road-story p { margin: .3rem 0; line-height: 1.45; }
+.road-story a, .road-faces a span, #backpack-guide > p a, #places li a { text-decoration: underline; text-underline-offset: .16em; }
+.road-camp { margin-top: auto; padding-top: .65rem; }
+.road-camp h4 { border-top: 1px solid var(--cast-line); padding-top: .85rem; margin-top: 0; }
+.road-faces { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: .85rem .5rem 1.1rem; background: var(--cast-paper); }
+.road-faces a { text-decoration: none; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem; padding: .15rem; font-weight: 700; font-size: .91rem; line-height: 1.25; }
+.road-faces span { min-height: 2.5em; }
+#backpack-guide .cast-actions { margin-top: 1.15rem; }
+.road-faces img { width: min(90%,4.85rem); height: auto; }
+@media (max-width: 59rem) {
+  .snackverse-places.backpack-roads { grid-template-columns: minmax(0, 1fr); }
+  .backpack-roads article { width: min(100%, 31rem); margin-inline: auto; }
+}
+
+.road-links { display: none; }
+@media (min-width: 59.01rem) {
+  .road-camp p { min-height: 5.8em; }
+}
+@media (max-width: 59rem) {
+  .road-links { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin-bottom: .9rem; }
+  .road-links a { padding: .6rem 0; font-weight: 700; text-decoration: underline; }
+}
+@media (min-width: 42rem) and (max-width: 59rem) {
+  .backpack-roads article { display: grid; width: 100%; grid-template-columns: 46% 54%; grid-template-rows: auto 1fr; }
+  .road-story { grid-area: 1/2/3/3; }
+  .road-faces { align-content: center; }
+}

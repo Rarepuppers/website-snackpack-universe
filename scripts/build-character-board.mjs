@@ -228,7 +228,18 @@ assert.equal(placeById.size, snackverse.places.length);
 const gameRoute = id => snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
 // A game with no public page yet links to its own entry in the guide.
 const unfinished = id => snackverse.inDevelopment.includes(id) && !fs.existsSync(local(gameRoute(id).slice(1) + "index.html"));
+const backpackGame = "backpack-side-quests";
+const backpackGuide = snackverse.visitGuides[backpackGame];
+const hamelotRoads = new Map();
+for (const road of backpackGuide.roads) {
+  assert.match(road.id, /^[a-z-]+$/);
+  for (const stop of [road.name, ...road.sites]) {
+    assert(placeById.get("hamelot").landmarks.includes(stop) && !hamelotRoads.has(stop), stop);
+    hamelotRoads.set(stop, "#backpack-" + road.id);
+  }
+}
 const gameLinks = ids => ids.map(id => {
+  if (id === backpackGame) return link("#backpack-guide", snackverse.games[id]);
   if (id === "teeter-racers") return link("#teeter-guide", snackverse.games[id]);
   if (id === "scribble-parade") return link("#scribble-guide", snackverse.games[id]);
   if (id === "lilyhook-bay") return link("#lilyhook-guide", snackverse.games[id]);
@@ -240,12 +251,13 @@ const gameLinks = ids => ids.map(id => {
   assert(snackverse.games[id] && /^\/[a-z0-9/-]+\/$/.test(route) && fs.existsSync(local(route.slice(1) + "index.html")), id);
   return link(route, snackverse.games[id]);
 }).join(" · ");
-const landmarkList = places => places.map(({name, landmarks}) => landmarks.map(landmark =>
-  `<li>${escape(landmark)} · ${escape(name)}</li>`).join("")).join("\n");
+const landmarkList = places => places.map(({id, name, landmarks}) => landmarks.map(landmark =>
+  `<li>${id === "hamelot" && hamelotRoads.has(landmark) ? link(hamelotRoads.get(landmark), landmark) : escape(landmark)} · ${escape(name)}</li>`).join("")).join("\n");
 const alsoCalled = id => snackverse.alsoKnownAs[id] ? `<br>Also called ${snackverse.alsoKnownAs[id].map(escape).join(", ")}` : "";
 const gameNames = id => Object.entries(snackverse.gameNames?.[id] ?? {}).map(([game, name]) => `<br>Known as ${escape(name)} in ${escape(snackverse.games[game])}`).join("");
 // Optional portrait: snackverse/crew/<id>.webp.
-const personPortrait = person => fs.existsSync(local("snackverse/crew/"+person.id+".webp")) ? `<img src="/snackverse/crew/${person.id}.webp" alt="" width="96" height="96" loading="lazy"><br>` : "";
+const crewImage = person => `<img src="/snackverse/crew/${person.id}.webp" alt="" width="96" height="96" loading="lazy">`;
+const personPortrait = person => fs.existsSync(local("snackverse/crew/"+person.id+".webp")) ? crewImage(person) + "<br>" : "";
 const previousName = person => {
   const names = snackverse.alsoKnownAs[person.id];
   if (!names?.length || person.kind !== "machine" || !person.appearances.includes("brasshawk")) return "";
@@ -298,6 +310,8 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   if (id === "teeter-racers") stops.push(link("#teeter-guide", "Drivers and courses"));
   if (id === "brasshawk") stops.push(link("#harbour-views", "Beacon Coast from the air"));
   if (id === "tiny-tracks") stops.push(link("#harbour-views", "Honey Harbour by rail"));
+  if (id === "hamelot") stops.push(link("#hamelot-guide", "The castle"), link("#backpack-guide", "The roads beyond the castle"));
+  if (id === backpackGame) stops.push(link("#backpack-guide", "Illustrated road guide"));
   const app = unfinished(id) ? "" : link(gameRoute(id), "About " + name);
   const guide = snackverse.visitGuides?.[id];
   const cases = guide?.cases?.length
@@ -372,6 +386,36 @@ const castleGuide = [
   return `<article class="cast-detail">${personPortrait(person)}<h3>${escape(area)}</h3>
 <p>${link("#" + id, person.name)}</p><p>${escape(tip)}</p></article>`;
 }).join("\n");
+// Use the same portraits for the illustrated stops and the full character entries.
+const backpackCast = new Map(court.filter(person => person.appearances.includes(backpackGame)).map(person => [person.id, person]));
+for (const [id, person] of backpackCast) assert(personPortrait(person), id);
+const roadCards = backpackGuide.roads.map(road => {
+  const scene = "snackverse/roads/" + road.id + ".webp";
+  assert(fs.existsSync(local(scene)), scene);
+  const person = id => {
+    assert(backpackCast.has(id), id);
+    return backpackCast.get(id);
+  };
+  const host = person(road.host), guest = person(road.guest);
+  const voice = (who, line) => `<h4>${link("#" + who.id, who.name)} <span>· ${escape(who.role)}</span></h4><p>“${escape(line)}”</p>`;
+  const meet = who => `<a href="#${who.id}" aria-label="Meet ${escape(who.name)}">${crewImage(who)}</a>`;
+  const castLink = (id, label) => {
+    const who = person(id);
+    return `<a href="#${id}"><small>${label}</small>${crewImage(who)}<span>${escape(who.name)}</span></a>`;
+  };
+  return `<article id="backpack-${road.id}">
+<div class="road-scene">
+<img src="/${scene}" width="720" height="540" alt="" loading="lazy">
+${meet(host)}${meet(guest)}</div>
+<div class="road-story">
+<h3>${escape(road.name)}</h3><p class="road-sites">${road.sites.map(escape).join(" · ")}</p>
+${voice(host, road.request)}
+<p><strong>${escape(road.favour)}</strong> · ${escape(road.tale)}</p>
+<div class="road-camp">${voice(guest, road.advice)}</div>
+</div>
+<div class="road-faces">${castLink(road.hero, "Hero")}${castLink(road.elite, "Elite")}${castLink(road.boss, "Boss")}</div>
+</article>`;
+}).join("\n");
 // Keep aliases and landmarks tied to their original entry, even when the
 // label a player remembers is different from the one in the directory.
 const directory = [
@@ -380,9 +424,12 @@ const directory = [
     return ["Game", name, "#visit-" + id, ...(guide ? [guide.title, ...(guide.topics ?? []), ...(guide.cases ?? [])] : [])];
   }),
   ...snackverse.worlds.map(w => ["World", w.name, "#world-" + w.id]),
-  ...snackverse.places.map(p => ["Place", p.name, "#" + p.id, ...p.landmarks]),
+  ...snackverse.places.map(p => ["Place", p.name, "#" + p.id, ...p.landmarks.filter(s => p.id !== "hamelot" || !hamelotRoads.has(s))]),
+  ...backpackGuide.roads.map(road => ["Road", road.name, hamelotRoads.get(road.name), road.favour, ...road.sites]),
   ...[...residents, ...characters].map(c => ["Character", c.name,
     byId.has(c.id) ? profileHref(c.id) : "#" + c.id,
+    ...(backpackCast.has(c.id) ? [c.role] : []),
+    ...(c.searchTerms ?? []),
     ...new Set([...(c.aliases ?? []), ...(snackverse.alsoKnownAs[c.id] ?? []),
       ...Object.values(snackverse.gameNames?.[c.id] ?? {})])])
 ];
@@ -414,7 +461,7 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <div class="snackverse-places">${residents.filter(p=>p.appearances.includes('website-play')&&p.place==='great-oak-meadow').map(p=>`<article class="cast-detail">${personPortrait(p)}<h3>${link('#'+p.id,p.name)}</h3><p>${escape(p.bio)}</p></article>`).join('')}</div></section>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Open a game to meet its cast and explore its landmarks. Follow a name to find their other adventures.</p>
-<p>Guides · ${["parking","pinball","tracks","lilyhook","teeter","hamelot"].map((key,i) => link("#"+key+"-guide", ["Good Luck Parking","Peg Pop Pinball","Tiny Tracks","Lilyhook Bay","Teeter Racers","Hamelot"][i])).join(" · ")}</p>
+<p>Guides · ${["parking","pinball","tracks","lilyhook","teeter","hamelot","backpack"].map((key,i) => link("#"+key+"-guide", ["Good Luck Parking","Peg Pop Pinball","Tiny Tracks","Lilyhook Bay","Teeter Racers","Hamelot",snackverse.games[backpackGame]][i])).join(" · ")}</p>
 <div class="snackverse-places">${visits}</div></section>
 <section class="cast-section" id="places"><h2>Six worlds, one universe</h2>
 <p>Every place sits in one of six worlds. Characters have a home in one and can visit the others.</p>
@@ -425,7 +472,15 @@ ${worldGroups}
 <p>In Professor Hooten’s Great Library, one book is still open at supper. Everyone who came on time has gone stale. Luckily, ${link("#sir-hamwich", "Sir Rowan")} was late.</p>
 <div class="snackverse-places">${castleGuide}</div>
 <p>Look for ${link("#little-bun","Willa")} in Willowbrook. She counted twelve seats, but only eleven slices. The knight has crumbs on his whiskers.</p>
-<div class="cast-actions">${button("/apps/hamelot/", "Explore Hamelot", true)}${button("#visit-hamelot", "Meet the court")}</div></section>
+<div class="cast-actions">${button("/apps/hamelot/", "Explore Hamelot", true)}${button("#visit-hamelot", "Meet the court")}${button("#backpack-guide", "Follow the roads of Hamelot")}</div></section>
+<section class="cast-section" id="backpack-guide">
+<p class="cast-kicker">${escape(backpackGuide.title)}${unfinished(backpackGame) ? " · In development" : ""}</p>
+<h2>${escape(snackverse.games[backpackGame])}</h2>
+<p>Open the book of ${link("#hamelot-guide", "Hamelot")} at Bell Market. Take the bridge, climb the ridge or head for the old bellfoundry. A neighbour needs a hand after your seventh fight. At camp, a fellow traveller has a tip for the last one.</p>
+<nav class="road-links" aria-label="Roads through Hamelot">${backpackGuide.roads.map(road => link(hamelotRoads.get(road.name), road.name)).join("")}</nav>
+<div class="snackverse-places backpack-roads">${roadCards}</div>
+<div class="cast-actions">${button("#visit-" + backpackGame, "Meet the full cast", true)}${button("#hamelot-guide", "Back to the castle")}</div>
+</section>
 <section class="cast-section" id="teeter-guide"><h2>${escape(snackverse.games[teeterGame])}${unfinished(teeterGame) ? " · In development" : ""}</h2>
 <p>At ${link("#pepperpot-house", "Pepperpot House")}, the toys race as soon as the table is set. Poppy and Trudy join you for your first lap. After that, look for a different mix of faces on the starting line.</p>
 <h3>The twelve rivals</h3><div class="snackverse-places">${racerCards}</div>
