@@ -6,6 +6,14 @@
 
 ---
 
+## Publishing the website
+
+Push or merge public changes to `main` from either computer. [Publish Cloudflare Pages](https://github.com/Rarepuppers/website-snackpack-universe/actions/workflows/cloudflare-production.yml) stages the tracked site, uploads it with Wrangler and checks the live homepage, Arcade and sitemap. Check the changed URL on [the live site](https://www.snackpackuniverse.com/) as well. The separate GitHub Pages job handles the bare-domain redirect.
+
+To retry, select **Run workflow** on `main`. Each run publishes the latest `main`. For an urgent rollback, restore a known good production deployment in Cloudflare Pages and revert the faulty site change in Git before publishing again.
+
+Keep automatic Cloudflare Git builds off while direct uploads are enabled. To return to Git builds, set the repository variable `CLOUDFLARE_DIRECT` to `false`, let active uploads finish, then re-enable automatic production deployments in Cloudflare Pages and verify the live commit.
+
 ## Naming Structure
 
 This project uses two related names intentionally — here's why:
