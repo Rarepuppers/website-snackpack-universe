@@ -2863,7 +2863,9 @@
         "Pier stage door",
         "Harbour cinema",
         "Upstairs drawing room",
-        "Station archive"
+        "Station archive",
+        "Platform One",
+        "Platform Two"
       ],
       "appearances": [
         "scribble-parade",
@@ -4226,7 +4228,10 @@
         "Pier stage door",
         "Harbour cinema",
         "Upstairs drawing room",
-        "Station archive"
+        "Station archive",
+        "Harbour quay",
+        "Platform One",
+        "Platform Two"
       ],
       "cases": [
         "The lighthouse suitcase",
@@ -4234,6 +4239,11 @@
         "The last dry umbrella",
         "Two bags for the same bus",
         "The parcel that waited",
+        "The Empty Launch",
+        "The Birds That Wouldn’t Fly",
+        "The Frame on the Morning Train",
+        "Two Lights at Dusk",
+        "The Train That Never Left",
         "The key that opened a tune",
         "A tide on the wall",
         "A bell between floors",
