@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Play Big Two Online Free — Chinese Poker vs Computer</title>
-<meta name="description" content="Play Big Two free online, the climbing card game also called Pusoy Dos, Deuces and Dai Di. Beat three computer players on three skill levels, with a daily deal. No ads, no sign-in, no download.">
+<title>Play Big Two Online Free (Big 2 / Dai Di) vs Computer</title>
+<meta name="description" content="Play the Big Two card game online against three computer players. Choose a difficulty or try the daily deal. Free in your browser, with no ads or sign-in.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/big-two/">
 <meta name="theme-color" content="#de6a38">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
-<meta property="og:title" content="Play Big Two Online Free — Chinese Poker vs Computer">
-<meta property="og:description" content="The climbing card game also known as Pusoy Dos and Dai Di. Empty your hand first with singles, pairs and five-card poker hands, free in your browser.">
+<meta property="og:title" content="Play Big Two Online Free (Big 2 / Dai Di) vs Computer">
+<meta property="og:description" content="Play the Big Two card game online against three computer players. Choose a difficulty or try the daily deal. Free in your browser, with no ads or sign-in.">
 <meta property="og:image" content="https://www.snackpackuniverse.com/play/social/big-two.png">
 <meta property="og:url" content="https://www.snackpackuniverse.com/play/big-two/">
 <meta property="og:type" content="website">
@@ -32,7 +32,7 @@
   "@context": "https://schema.org",
   "@type": "VideoGame",
   "name": "Big Two",
-  "alternateName": ["Pusoy Dos", "Deuces", "Dai Di", "Big Deuce", "Chinese Poker"],
+  "alternateName": ["Big 2", "Dai Di", "Pusoy Dos", "Deuces", "Big Deuce"],
   "url": "https://www.snackpackuniverse.com/play/big-two/",
   "applicationCategory": "Game",
   "genre": "Card",
@@ -61,7 +61,7 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "Is Big Two free to play here?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It plays free in your browser with no ads, no sign-in and no download." } },
+    { "@type": "Question", "name": "Can I play Big Two online with friends?", "acceptedAnswer": { "@type": "Answer", "text": "This free table is single-player against three computer opponents. Share the daily deal to compare results with friends on the same cards." } },
     { "@type": "Question", "name": "Is Big Two the same as Pusoy Dos?", "acceptedAnswer": { "@type": "Answer", "text": "They are the same family of game, and house rules vary. This version uses diamonds, clubs, hearts, spades as the suit order, with the 2 as the highest rank." } },
     { "@type": "Question", "name": "How is Big Two different from Thirteen?", "acceptedAnswer": { "@type": "Answer", "text": "Both are climbing games where you empty your hand. Big Two uses five-card poker hands, while Thirteen allows long runs and bombs that chop a 2." } },
     { "@type": "Question", "name": "Can I return after passing?", "acceptedAnswer": { "@type": "Answer", "text": "Not in the same round. Once you pass you sit out until three players have passed and a new round starts." } },
@@ -168,7 +168,7 @@
       <div class="page-hero-card" style="text-align:center;">
         <span class="eyebrow">Free · No download</span>
         <h1>Big Two</h1>
-        <p class="lead" style="max-width:560px;margin-left:auto;margin-right:auto;">The climbing card game also called <strong>Pusoy Dos</strong>, Deuces and Dai Di. Beat three computer players with singles, pairs and five-card poker hands, and empty your hand first. No ads, no sign-in.</p>
+        <p class="lead" style="max-width:560px;margin-left:auto;margin-right:auto;">Play <strong>Big Two (Big 2 or Dai Di)</strong> online against three computer players. Be first to clear all 13 cards. Choose from three difficulty levels or try the daily deal. No ads or sign-in.</p>
       </div>
     </div>
   </section>
@@ -221,7 +221,7 @@
           <button class="btn-game" id="t-pass" type="button" disabled>Pass</button>
           <button class="btn-game" id="t-sort" type="button">Sort</button>
         </div>
-        <p class="game-hint" id="t-combohint"></p>
+        <p class="game-hint" id="t-combohint" role="status"></p>
       </div>
     </div>
   </section>
@@ -301,7 +301,7 @@
 
       <h3>Frequently asked questions</h3>
       <div class="faq-list" style="margin-top:14px;">
-        <details class="faq-item"><summary>Is Big Two free here?</summary><p>Yes. It plays free in your browser with no ads, no sign-in and nothing to install.</p></details>
+        <details class="faq-item"><summary>Can I play Big Two online with friends?</summary><p>This free table is single-player against three computer opponents. Share the daily deal to compare results with friends on the same cards.</p></details>
         <details class="faq-item"><summary>Is Big Two the same as Pusoy Dos?</summary><p>They belong to the same family, and house rules differ. Some tables rank suits differently or allow other straights, so check the rules table above if you are used to another version.</p></details>
         <details class="faq-item"><summary>Who do I play against?</summary><p>Three computer players at the level you choose. Easy plays its lowest legal cards, Normal plans its leads, and Sharp also holds back its 2s until they matter. Each level keeps its own win–loss record on this device.</p></details>
         <details class="faq-item"><summary>What's the Daily deal?</summary><p>Turn on Daily and everyone gets the same cards that day, so you can compare results with friends. Starting a New game leaves Daily mode.</p></details>
@@ -539,9 +539,10 @@
     var played = {};
     combo.cards.forEach(function (c) { played[c.id] = true; });
     state.players[idx].hand = state.players[idx].hand.filter(function (c) { return !played[c.id]; });
-    state.lastCombo = combo; state.lastPlayerIdx = idx; state.passed = []; state.isFirstTurn = false;
+    state.lastCombo = combo; state.lastPlayerIdx = idx; state.isFirstTurn = false;
     if (!state.players[idx].hand.length) { state.winner = idx; state.phase = "gameover"; return; }
-    state.currentPlayer = (idx + 1) % 4;
+    // Passing lasts until the trick clears, even when someone raises.
+    state.currentPlayer = nextActive(state, idx);
   }
 
   function applyPass(state, idx) {
@@ -594,17 +595,18 @@
   var recordEl = document.getElementById("t-record");
   var hintEl = document.getElementById("t-combohint");
 
-  function dailyNumber() {
+  function readDailyNumber() {
     var q = new URLSearchParams(location.search).get("daily");
     var iso = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? Date.parse(q + "T00:00:00Z") : NaN;
-    if (!isNaN(iso)) return Math.floor(iso / 86400000);
-    var n = q == null ? NaN : Number(q);
+    if (!isNaN(iso) && new Date(iso).toISOString().slice(0, 10) === q) return Math.floor(iso / 86400000);
+    var n = q && /^\d{1,6}$/.test(q) ? Number(q) : NaN;
     return isNaN(n) ? Math.floor(Date.now() / 86400000) : n;
   }
 
   var LEVELS = ["easy", "normal", "sharp"];
   var level = "normal";
   try { var savedLevel = localStorage.getItem("sp_big_two_level"); if (LEVELS.indexOf(savedLevel) >= 0) level = savedLevel; } catch (e) {}
+  var dealDay = readDailyNumber();
   var dailyMode = new URLSearchParams(location.search).has("daily");
   var gs = null, selected = [], cpuTimer = null, resume = null, wins = 0;
   try { wins = parseInt(localStorage.getItem("sp_big_two_wins") || "0", 10) || 0; } catch (e) {}
@@ -657,7 +659,8 @@
       return;
     }
     statusEl.className = "game-status";
-    if (gs.currentPlayer !== 0) statusEl.textContent = nameOf(gs.currentPlayer) + " is thinking…";
+    if (gs.passed.indexOf(0) >= 0) statusEl.textContent = "You passed. You’re back in next round.";
+    else if (gs.currentPlayer !== 0) statusEl.textContent = nameOf(gs.currentPlayer) + " is thinking…";
     else if (gs.isFirstTurn) statusEl.textContent = "Your move — you have 3♦, lead the round.";
     else statusEl.textContent = gs.lastCombo ? "Your move — beat it or pass." : "Your move — lead the round.";
   }
@@ -676,7 +679,11 @@
     sortBtn.textContent = bySuit ? "Sort by rank" : "Sort by suit";
     if (!myTurn) hintEl.textContent = "";
     else if (!selected.length) hintEl.textContent = gs.isFirstTurn ? "Tap cards to select — your opening play must include 3♦." : "Tap cards to build a combination.";
-    else if (!combo) hintEl.textContent = "Plays are 1, 2, 3 or 5 cards. That's not a valid combination.";
+    else if (gs.lastCombo && selected.length !== gs.lastCombo.cards.length) {
+      var size = gs.lastCombo.cards.length;
+      hintEl.textContent = "Play " + size + (size === 1 ? " card" : " cards") + " to beat the " + comboName(gs.lastCombo).toLowerCase() + ", or pass.";
+    }
+    else if (!combo) hintEl.textContent = selected.length === 4 ? "Add a fifth card for a poker hand." : "Choose a single, pair, three of a kind or five-card poker hand.";
     else if (!valid) hintEl.textContent = gs.isFirstTurn ? "Your first play must include 3♦." : comboName(combo) + " doesn't beat the table.";
     else hintEl.textContent = "Ready: " + comboName(combo) + ".";
   }
@@ -705,15 +712,14 @@
     try { localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
     showRecord();
     if (gs.winner !== 0) return;
-    sound("win");
     wins++; winsEl.textContent = wins;
     try { localStorage.setItem("sp_big_two_wins", String(wins)); } catch (e) {}
     if (window.SnackPack) window.SnackPack.celebrate({
       title: "You emptied your hand! 🏆",
-      body: "Sharp card play. We build these calm, ad-free games as a tiny studio — a small tip helps, or grab the free app for more card games offline."
+      body: "All 13 cards played. Ready for another deal?"
     });
     if (window.SnackPackShare) window.SnackPackShare.result({
-      game: "Big Two", puzzle: dailyMode ? dailyNumber() : null,
+      game: "Big Two", puzzle: dailyMode ? dealDay : null,
       headline: "Won on " + level[0].toUpperCase() + level.slice(1),
       stats: [wins + (wins === 1 ? " win" : " wins") + " total"]
     });
@@ -721,7 +727,8 @@
 
   function newGame() {
     if (cpuTimer) clearTimeout(cpuTimer);
-    gs = initialState(makeRng(dailyMode ? "big-two-" + dailyNumber() : null));
+    if (dailyMode) dealDay = readDailyNumber();
+    gs = initialState(makeRng(dailyMode ? "big-two-" + dealDay : null));
     gs.opening = table.note(gs.players);
     selected = [];
     bySuit = false;
@@ -786,6 +793,7 @@
   dailyBtn.addEventListener("click", function () {
     if (resume) resume.save();
     dailyMode = !dailyMode;
+    if (dailyMode) dealDay = readDailyNumber();
     dailyBtn.setAttribute("aria-pressed", String(dailyMode));
     if (resume) resume.variantChanged();
     newGame();
@@ -827,8 +835,8 @@
       render(); scheduleCpu();
     },
     restartNote: "This goes back to the start of the same deal. The cards played so far will return.",
-    shareUrl: function () { return location.origin + "/play/big-two/" + (dailyMode ? "?daily=" + new Date(dailyNumber() * 86400000).toISOString().slice(0, 10) : ""); },
-    details: function () { return (dailyMode ? "Daily " + dailyNumber() + ", " : "") + level; }
+    shareUrl: function () { return location.origin + "/play/big-two/" + (dailyMode ? "?daily=" + new Date(dealDay * 86400000).toISOString().slice(0, 10) : ""); },
+    details: function () { return (dailyMode ? "Daily " + dealDay + ", " : "") + level; }
   });
 
   function validCard(c) { return c && Number.isInteger(c.value) && c.value >= 1 && c.value <= 13 && Number.isInteger(c.suit) && c.suit >= 0 && c.suit < 4 && c.id === c.value + "-" + c.suit; }
@@ -841,7 +849,7 @@
   }
   if (window.SnackPackResume) resume = window.SnackPackResume.attach({
     game: "big-two",
-    variant: function () { return (dailyMode ? "daily-" + dailyNumber() : "random") + "-" + level; },
+    variant: function () { return (dailyMode ? "daily-" + dealDay : "random") + "-" + level; },
     serialize: function () { return { opening: gs.opening, bySuit: bySuit, phase: gs.phase, players: gs.players, currentPlayer: gs.currentPlayer, lastCombo: gs.lastCombo, lastPlayerIdx: gs.lastPlayerIdx, passed: gs.passed, winner: gs.winner, isFirstTurn: gs.isFirstTurn, selected: selected.map(function (c) { return c.id; }) }; },
     validate: validSave,
     restore: function (p) {

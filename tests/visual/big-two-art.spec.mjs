@@ -53,7 +53,9 @@ for (const [width, theme] of [[320, "dark"], [390, "cream"], [1280, "light"]]) {
 test.describe("Big Two touch controls", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
   test("Big Two rejects the wrong opener and clears selections on restart", async ({ page }) => {
-    await page.goto("/play/big-two/?daily=20806");
+    // Bare daily links must open today’s deal, not day zero.
+    await page.clock.setFixedTime(new Date("2026-12-19T12:00:00Z"));
+    await page.goto("/play/big-two/?daily");
     const hand = page.locator("#t-hand");
     const card = hand.locator('[data-id="2-0"]');
     await card.tap();
@@ -68,4 +70,23 @@ test.describe("Big Two touch controls", () => {
     await expect(hand.locator(".is-selected")).toHaveCount(0);
     await expect(page.locator("#t-sort")).toHaveText("Sort by suit");
   });
+});
+
+test("Big Two skips a passed seat after a raise and deals it back in next round", async ({page}) => {
+  await page.goto("/play/big-two/?daily=20806");
+  const turns = await page.evaluate(() => {
+    const {applyPlay, applyPass, identifyCombo} = window.__bigTwo;
+    const players = [3, 4, 5, 6].map(value => ({hand: [{value, suit:2, id:value+"-2"}, {value:9}]}));
+    const state = {players, passed: [], currentPlayer:0, isFirstTurn:true};
+    const play = i => applyPlay(state, i, identifyCombo([players[i].hand[0]]));
+    play(0);
+    applyPass(state, 1);
+    play(2);
+    play(3);
+    applyPass(state, 0);
+    const next = state.currentPlayer;
+    applyPass(state, 2);
+    return [next, state.currentPlayer, state.passed, state.lastCombo];
+  });
+  expect(turns).toEqual([2, 3, [], null]);
 });
