@@ -86,7 +86,7 @@
   <section>
     <div class="shell">
       <article class="content-card">
-        <p class="section-copy">Effective <time datetime="2026-12-28">28 December 2026</time></p>
+        <p class="section-copy">Effective <time datetime="2026-12-30">30 December 2026</time></p>
         <h2>The short version</h2>
         <ul>
           <li>No player accounts, ads, chat, gameplay analytics or advertising tracking.</li>
@@ -100,6 +100,8 @@
         <p>Act I and a five-floor Daily Tale are free. One optional purchase unlocks the Full Game, including two more acts, three more playable heroes, a longer Daily Tale and both castle endings. There is no subscription.</p>
         <p>When the app opens or you return to it, it connects to RevenueCat to check for an existing purchase. It also uses RevenueCat for the store price, checkout and restore. RevenueCat processes a randomly generated app user ID, purchase history, transaction details and technical information such as the app version, device type and storefront. It may infer your country from your IP address. We use this information to provide and restore your purchase and to understand sales. During testing, the app marks test purchases so we can exclude them from sales reports. We do not use this information for advertising or to track you across other apps.</p>
         <p><strong>Upcoming purchase reporting.</strong> In the next update, RevenueCat can record when the Full Game price appears. We also use simple flags on the game’s existing RevenueCat record to see whether an offer loaded, the game sent a purchase request to the store, access was granted, payment was cancelled, was pending or failed, and whether a restore found a purchase or failed. These signals help us find store problems. They exclude gameplay, answers to any parent check, payment details and error messages. Older versions may report fewer steps.</p>
+        <p><strong>How Apple device information is used.</strong> When the app connects to RevenueCat on iPhone or iPad, it can send Apple’s vendor identifier (IDFV). Apps from the same developer on that device can have the same identifier. RevenueCat uses it to validate purchase receipts and keeps it with the randomly generated app user ID in request logs for 60 days.</p>
+        <p>This means purchase history can be linked to the device through the same customer record, even without a sign-in. We do not use the vendor identifier for advertising or tracking across other companies’ apps or websites. We use purchase reports to understand sales. The 60-day period applies to request logs. Purchase records may be kept longer to verify access and restore purchases.</p>
         <p>To keep tests out of our usage estimates, the app can save a tester flag on the device and attach it to the RevenueCat customer record for this app. This happens on internal test builds or when the store reports a test purchase, including a past one. The flag can persist after updates. It does not change purchase access.</p>
         <p>The app keeps a small record on your device that Full Game is owned, so it works offline. Google Play or the App Store handles payment and keeps its own transaction records. We do not receive your card details.</p>
         <h2>Children</h2>
