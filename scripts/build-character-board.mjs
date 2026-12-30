@@ -304,10 +304,10 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   const inGame = list => list.filter(item => item.appearances.includes(id));
   const stops = inGame(snackverse.places).map(place => link("#"+place.id,place.name));
   const cast = inGame(residents);
-  const patrol = id === "harbour-havoc";
+  const patrol = id === "harbour-havoc" || id === "dig-deep";
   const guests = patrol ? [] : cast.map(person => link("#"+person.id,visitName(person, id)));
   const gallery = patrol ? `<div class="patrol-faces">${cast.map(person => {
-    assert(person.kind === "human" && personPortrait(person), person.id);
+    assert((person.kind === "human" || (id === "dig-deep" && person.id === "piper-bellcut" && person.kind === "animal")) && personPortrait(person), person.id);
     return `<a href="#${person.id}">${crewImage(person)}<span>${escape(visitName(person, id))}</span></a>`;
   }).join("")}</div>` : "";
   for (const [animal,games] of Object.entries(snackverse.animalAppearances)) {
