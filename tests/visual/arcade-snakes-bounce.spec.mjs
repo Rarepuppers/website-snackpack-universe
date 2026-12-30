@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { openOptions } from './helpers/options.mjs';
 async function savedGame(page, mode) {
-  await page.clock.install();
+  // The token moves every 95 ms. Only runFor should advance a turn,
+  // even if a busy runner takes longer than one step to read the DOM.
+  await page.clock.install({time: new Date('2026-12-16T12:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-12-16T12:01:00Z'));
   await page.addInitScript(mode => {
     localStorage.setItem('sp_snakes_and_ladders_mode', mode);
     const players = Array.from({length: mode === '4p' ? 4 : 2}, (_, id) => ({id, name: id === 0 ? 'You' : mode === '2p' ? 'Player 2' : `CPU ${id}`, pos: id === 0 ? 98 : 0, isHuman: id === 0 || mode === '2p'}));
