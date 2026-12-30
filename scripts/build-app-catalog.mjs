@@ -47,7 +47,10 @@ for (const field of ['slug','apple','play']) {
   if (new Set(values).size !== values.length) throw Error('Duplicate ' + field);
 }
 for (const slug of fs.readdirSync('apps')) {
-  if (fs.existsSync('apps/'+slug+'/index.html') && !bySlug(slug)) throw Error('Missing app '+slug);
+  const file = 'apps/'+slug+'/index.html';
+  if (!fs.existsSync(file) || bySlug(slug)) continue;
+  // Unlisted review pages stay out of the directory until they become indexable.
+  if (!/<meta[^>]+name="robots"[^>]+noindex/i.test(read(file))) throw Error('Missing app '+slug);
 }
 function insert(html, tag, content) {
   const start = '<!-- '+tag+' -->', end = '<!-- /'+tag+' -->';

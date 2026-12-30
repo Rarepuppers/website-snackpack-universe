@@ -131,7 +131,8 @@ for (const slug of fs.readdirSync(appsDir).sort()) {
   if (!fs.existsSync(file)) continue;
   const original = fs.readFileSync(file, "utf8");
 
-  if (appPagesWithoutSignup.has(slug)) {
+  // Keep unlisted review pages free of signup forms until launch.
+  if (appPagesWithoutSignup.has(slug) || /<meta[^>]+name="robots"[^>]+noindex/i.test(original)) {
     if (original.includes(OPEN)) stale.push(`apps/${slug}/index.html: unexpected newsletter signup`);
     continue;
   }

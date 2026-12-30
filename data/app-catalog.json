@@ -589,5 +589,19 @@
     "pitch": "The yeti wakes in 45 seconds. How much trouble can you cause?",
     "free": "Ski Pine Pass, chase your daily best and collect six jackets.",
     "extra": "One Full Game purchase opens Lantern Village and Blue Ice Gorge, with two more yetis."
+  },
+  {
+    "slug": "crumb-gambit",
+    "caption": "Strategy puzzle",
+    "name": "Crumb Gambit",
+    "category": "Games",
+    "comingSoon": true,
+    "play": null,
+    "apple": null,
+    "image": "assets/feature.webp",
+    "searchDescription": "Cut the cake and let your rival pick first. Challenge Minh or share a phone with up to four players.",
+    "pitch": "You cut the cake. Your rival picks first. Can you leave yourself the winning slice?",
+    "free": "Play eight challenges with unlimited retries.",
+    "extra": "One optional purchase unlocks all 32 challenges and every Tap to Cut course."
   }
 ]

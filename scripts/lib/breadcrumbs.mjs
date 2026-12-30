@@ -18,7 +18,18 @@ const SECTION = {
   // App slugs that appear as an intermediate crumb (e.g. a nested data-deletion
   // page). Without these the slug is title-cased from its parts rather than
   // reading as the app's actual name.
-  "snackpack-8-earth-science": "Earth Science"
+  "snackpack-1-abcs-alphabet": "ABC Read",
+  "snackpack-2-123s-counting": "123 Learn to Count",
+  "snackpack-3-spelling-sentences": "Sentences & Spelling",
+  "snackpack-4-math-arithmetic": "Basic Math",
+  "snackpack-7-mathematics": "Mathematics",
+  "snackpack-8-earth-science": "Earth Science",
+  "snackpack-11-prehistoric-pals": "Prehistoric Pals",
+  "snackpack-12-zoo-world": "Zoo World",
+  "snackpack-13-garden-world": "Garden World",
+  "snackpack-brain-games": "Brain Games",
+  "snackpack-brain-games-vol-2": "Brain Games Vol 2",
+  "snackpack-brain-games-vol-3": "Brain Games Vol 3"
 };
 
 function breadcrumbTitle(html) {
