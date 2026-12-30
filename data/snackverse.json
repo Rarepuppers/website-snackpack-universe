@@ -1378,6 +1378,83 @@
       ],
       "bio": "Otis wears an orange hard hat and yellow ear defenders. He books the two hooks on the Bellcut lift and sorts crates for the depot.",
       "kind": "human"
+    },
+    {
+      "id": "ravi-batra",
+      "name": "Ravi Batra",
+      "role": "Excavator operator",
+      "place": "ochre-quarry",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Ravi wears yellow ear protectors under a gold helmet. He finds loose seams that will fall away together.",
+      "kind": "human"
+    },
+    {
+      "id": "imogen-bell",
+      "name": "Imogen Bell",
+      "role": "Geologist",
+      "place": "ochre-quarry",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Imogen wears a gold band across her curls and round yellow glasses. She can tell a sea bed from a lake bed by the shells.",
+      "kind": "human"
+    },
+    {
+      "id": "gus-alder",
+      "name": "Gus Alder",
+      "role": "Construction foreman",
+      "place": "slate-ridge",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Gus keeps a white hard hat above his white beard. He builds the short bridges over the old quarry cuts.",
+      "kind": "human"
+    },
+    {
+      "id": "lina-serrano",
+      "name": "Lina Serrano",
+      "role": "Concrete mixer operator",
+      "place": "floodgate-station",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Lina tucks two braids beneath a coral helmet. She patches the broken tram foundations.",
+      "kind": "human"
+    },
+    {
+      "id": "rowan-field",
+      "name": "Rowan Field",
+      "role": "Underground surveyor",
+      "place": "amberwood",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Rowan wears a broad straw hat. He maps underground passages by the gaps between echoes.",
+      "kind": "human"
+    },
+    {
+      "id": "fay-lin",
+      "name": "Fay Lin",
+      "role": "Museum conservator",
+      "place": "slate-ridge",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Fay keeps a pencil in her bun and teal glasses on a cord. She can reunite two fragments by the marks along a break.",
+      "kind": "human"
+    },
+    {
+      "id": "hugh-mensah",
+      "name": "Hugh Mensah",
+      "role": "Mine rescue specialist",
+      "place": "slate-ridge",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Hugh wears a red rescue helmet with a white cross. His retired rescue dog Piper still recognises the old bell signals.",
+      "kind": "human"
     }
   ],
   "otherCharacters": [
@@ -3061,6 +3138,17 @@
       ],
       "bio": "The little yeti trots along the far side of the rope. A pair of brass bells on the trail tells the mountain guard when someone skis too close.",
       "kind": "fantasy"
+    },
+    {
+      "id": "piper-bellcut",
+      "name": "Piper",
+      "role": "Retired rescue dog",
+      "place": "slate-ridge",
+      "appearances": [
+        "dig-deep"
+      ],
+      "bio": "Hugh’s brown and white dog wears a red collar with a brass tag. Her nose points the crew towards glints in the earth.",
+      "kind": "animal"
     }
   ],
   "places": [
@@ -3920,7 +4008,9 @@
       "description": "Blue lamps line the freight bore at Slate Ridge. Saira works the lift at Bellcut Yard, just across the tracks from Bellcut Museum.",
       "landmarks": [
         "Bellcut Yard",
-        "Bellcut Museum"
+        "Bellcut Museum",
+        "Ridge Works",
+        "New wing"
       ],
       "appearances": [
         "dig-deep"
@@ -3976,6 +4066,58 @@
         "Pipe chamber",
         "Bell chamber",
         "Signal drum"
+      ],
+      "appearances": [
+        "dig-deep"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "ochre-quarry",
+      "name": "Ochre Quarry",
+      "description": "A crane stands over a shelf of ancient seabed above Slate Ridge. Each lift brings a new piece of coastline to Bellcut Museum.",
+      "landmarks": [
+        "Shell ledge",
+        "Broken trestle"
+      ],
+      "appearances": [
+        "dig-deep"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "floodgate-station",
+      "name": "Floodgate Station",
+      "description": "A station clock keeps watch above the water. Open a valve to follow the old rails under the platform.",
+      "landmarks": [
+        "Booking hall",
+        "Drowned platform"
+      ],
+      "appearances": [
+        "dig-deep"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "amberwood",
+      "name": "Amberwood",
+      "description": "Bright drops of amber hang from stone branches. The roots of the buried forest trace a route down to Meridian Hollow.",
+      "landmarks": [
+        "Hollow trunk",
+        "Root beds"
+      ],
+      "appearances": [
+        "dig-deep"
+      ],
+      "world": "delivery-towns"
+    },
+    {
+      "id": "meridian-hollow",
+      "name": "Meridian Hollow",
+      "description": "A lost city lies below the forest. The underground railway once ran by the movement of a great clock.",
+      "landmarks": [
+        "Ring road",
+        "Clock tower"
       ],
       "appearances": [
         "dig-deep"
@@ -4765,12 +4907,18 @@
     },
     "dig-deep": {
       "title": "Follow the curve",
-      "text": "Break ground with Saira at Bellcut Yard. Otis books the lift and Kit fits the bones together. Compare two finds with Cleo in Bellcut Museum before joining Anwen at the Signal House workbench.",
+      "text": "Break ground with Saira at Bellcut Yard. Otis books the lift and Kit fits the bones together. Compare two finds with Cleo in Bellcut Museum before joining Anwen at the Signal House workbench. At Ridge Works, follow Piper to a rare pocket, listen for rescue calls and help Fay assemble four giant exhibits.",
       "topics": [
         "Bellcut Yard",
         "Bellcut Museum",
         "Highwater",
-        "Signal House"
+        "Signal House",
+        "Ridge Works",
+        "New wing",
+        "Ochre Quarry",
+        "Floodgate Station",
+        "Amberwood",
+        "Meridian Hollow"
       ]
     },
     "harbour-havoc": {
