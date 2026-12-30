@@ -486,10 +486,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout-cone-mode: false
+          # The shared service worker installs Last Bastion JS and CSS
+          # atomically, including on Reads and other games' offline journeys.
           sparse-checkout: |
             /*
             !/play/last-bastion/**
             /play/last-bastion/index.html
+            /play/last-bastion/game-assets/*.js
+            /play/last-bastion/game-assets/*.css
             ${{ needs.changes.outputs.arcade_only == 'true' && '!/read/' || '' }}
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -513,6 +517,16 @@ jobs:
         # Full runs use three workers on four-core public runners. Keep
         # Playwright's defaults and a single job for focused pushes.
         run: |
+          # Fail immediately on a missing precache input in this checkout,
+          # before offline journeys each wait 45 seconds for installation.
+          node <<'NODE'
+          const fs = require('node:fs');
+          const core = fs.readFileSync('sw.js', 'utf8').match(/const LAST_BASTION_CORE = \[([\s\S]*?)\];/);
+          if (!core) throw Error('Cannot locate the service worker core list');
+          for (const [, url] of core[1].matchAll(/["']\/([^"']+)["']/g)) {
+            fs.accessSync(url.endsWith('/') ? url + 'index.html' : url);
+          }
+          NODE
           args=()
           if [[ "$SCOPE" == all ]]; then args+=(--workers=3); fi
           node scripts/visual-scope.mjs "$SCOPE" "${args[@]}" --shard=${{ matrix.shard }}/${{ strategy.job-total }}
