@@ -951,7 +951,8 @@
       "role": "Puzzle club teacher",
       "place": "great-oak-meadow",
       "appearances": [
-        "website-play"
+        "website-play",
+        "the-last-slice"
       ],
       "bio": "Minh brings a new puzzle to the meadow every Saturday. He lets the children try it first, then asks them to teach him their favourite shortcut.",
       "kind": "human",
@@ -4396,6 +4397,9 @@
     ]
   },
   "gameNames": {
+    "minh-tran": {
+      "the-last-slice": "Minh"
+    },
     "captain-gullbeak": {
       "whos-hiding": "Captain Gull"
     },
@@ -4467,10 +4471,12 @@
     }
   },
   "gamePaths": {
+    "the-last-slice": "/apps/crumb-gambit/",
     "pawsitivedose": "/apps/pawsitive-dose/",
     "website-play": "/play/together/"
   },
   "inDevelopment": [
+    "the-last-slice",
     "scribble-parade",
     "peg-pop-pinball",
     "brasshawk",
@@ -4495,6 +4501,7 @@
     "dig-deep"
   ],
   "games": {
+    "the-last-slice": "Crumb Gambit",
     "scribble-parade": "Scribble Parade",
     "snackpack-brain-games": "Brain Games",
     "snackpack-brain-games-vol-2": "Brain Games 2",
