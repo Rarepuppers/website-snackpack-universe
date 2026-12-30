@@ -376,16 +376,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          # Build from source and compare shipped chunks. The image budget
-          # test imports one manifest, not the original art or video captures.
+          # Build from source and compare shipped chunks. Fetch original
+          # art only for files imported by the build and image budget tests.
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /sw.js
             /play/last-bastion/
             !/play/last-bastion/art/**
-            /play/last-bastion/art/production-tests/runtime-webp-manifest.json
             !/play/last-bastion/.qa-runtime/
             !/play/last-bastion/playtest-evidence/
+      - name: Load imported game art and manifests
+        if: needs.changes.outputs.desktop_only != 'true'
+        run: |
+          set -eo pipefail
+          git grep -hoE 'art/production-tests/[a-zA-Z0-9_./-]+' -- 'play/last-bastion/dev/src/*.ts' |
+            sort -u | sed 's|^|/play/last-bastion/|' | git sparse-checkout add --stdin
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
