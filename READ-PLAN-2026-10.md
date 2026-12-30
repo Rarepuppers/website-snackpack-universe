@@ -1,4 +1,4 @@
-# Reads plan · 21 December 2026
+# Reads plan · 30 December 2026
 
 [Bookshelf](https://www.snackpackuniverse.com/read/) · [November record](docs/archive/READS-2026-11-delivery.md) · [Release notes](docs/RELEASE-NOTES.md)
 
@@ -11,10 +11,25 @@ The shelf has 85 books, 874 story pages, 85 individual PDFs, five collections an
 | By 18 December | Check credits on the five event PDFs and Captain Beakon’s Bell before repackaging. Use the event packager for event titles and preserve compact images. Never run a blanket PDF rebuild. |
 | 27 December | Check search matches and misses, visible covers, first actions, starts, halfway, resume, endings, file taps and editor use. Exclude the partial day and split Christmas traffic. |
 | 4 January | Compare 14–27 December against 30 November–13 December. Flag the rollout evening. Review 28 December–3 January separately. |
+| 8 January | Follow the [holiday review](docs/CHRISTMAS-READS-PUBLICATION.md#january-pilot-and-review). Compare daily starts and completions before Christmas, during 24–26 December and through 7 January. Separate seasonal interest from year-round demand. |
 | 11 January | Compare 14 December–10 January against 16 November–13 December. Compare the two new fortnights for measures introduced at launch. Decide on maths placement, the featured books and low-ink expansion. |
 | February | Review monthly demand and prepare April if warranted. Sheets are configured through March. Keep the evergreen gallery accessible. |
 
 Run `node scripts/read-site-events.mjs --library --from 2026-12-14 --to 2026-12-27 --json` with read access. Separate direct PDF search traffic from page taps. Avoid collecting typed terms, drawings or browsing histories. For maths, investigate placement first if views are low, cover and copy if opens are low, and the opening activity if readers stall.
+
+## January 2027 · Bookshelf options
+
+Use the 4 January discovery review and 8 January holiday results to decide on 11 January which changes merit a trial. These are proposals for review.
+
+| Priority | Option to revisit | Evidence to check |
+|---|---|---|
+| High | Rotate one Popular reads cover across reading levels while keeping an easy starting point for phonics. | Compare starts per visible cover and how often readers finish each featured title. |
+| Medium | Give existing maths and animal books a more visible place on the shelf. | Compare cover views, opens and starts for each category before adding titles. |
+| Medium | Show estimated reading times on story cards. | Check estimates against sample read-aloud sessions and make sure titles remain legible on small screens. |
+
+On 30 December the [13–14 filter](https://www.snackpackuniverse.com/read/?age=13-14) returned one of 85 books, *Captain Beakon and the Bell Across the Bay*. If readers keep starting and finishing the Christmas mystery after the holidays, consider a year-round Captain Beakon mystery for this age group.
+
+Hold further phonics books and printables until the first readers have a full comparison period. Use starts and finishes to judge demand for more stories, and compare low-ink and illustrated PDF taps separately before expanding print options.
 
 ## Open checks and held titles
 

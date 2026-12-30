@@ -50,6 +50,23 @@ Use the [private report](workers/game-night/README.md#phase-9-operations) per UT
 - With fewer nights, rely on the five observed sessions. If nobody is blocked and no issue repeats, stay in maintenance. If two families struggle with the same step, make one change and retest it.
 - No new titles, subscription changes, extra tracking or paid infrastructure by default. Maintain enough headroom for twice the observed peak. Revisit the design if actual account use repeatedly reaches 75% of an allowance.
 
+## January 2027 · Finding a game
+
+The live grid showed 273 games on 30 December. Keep the catalogue steady through New Year and fix confirmed problems as they arise.
+
+**4 January** — During the discovery review below, check how quickly someone can start a game at 320 and 390 px. Try finding a specific title and choosing a game without a title in mind. Record where people hesitate.
+
+**12 January** — Review those observations alongside multiplayer reliability and return play in 10E. Choose at most one optional change. Keep the existing Game Circles priority if families struggle to find their results.
+
+| Priority | Option to revisit |
+|---|---|
+| High | Collapse advanced filters by default. Keep search, active filters and Clear filters visible. |
+| High | Move **Help me pick** beside search so undecided players can use it before working through the filters. |
+| Medium | Check release dates and retire stale **NEW** badges. |
+| Medium | Shorten the long description below the grid and preserve useful links to collections and rules. |
+| Medium | Try rotating seasonal collections in the football banner slot. Keep SnackPack Football easy to find year-round. |
+| Medium | Use the Daily and puzzle result links in 10C to help families find private comparisons. |
+
 ## Decisions still open
 
 Preserve the earlier classroom and discovery work independently of Phase 10. Confirm the 27 December review before treating it as done. On 4 January Sydney compare 14–27 December with 29 November–12 December and review 17–30 December for the 16 December additions. On 6–7 January review 23 December–5 January and the 24 December cohort separately from the original 54 titles.
