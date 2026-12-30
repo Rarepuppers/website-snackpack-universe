@@ -33,7 +33,7 @@ test("FreeCell offers a saved game after a legal move", { tag: "@game-freecell" 
 
 test("Thirteen offers a saved game after play advances", { tag: "@game-thirteen" }, async ({ page }) => {
   await fresh(page, "/play/thirteen/");
-  await page.waitForTimeout(1800);
+  await expect(page.locator("#t-hand .th-card").first()).toBeVisible();
   const selectable = page.locator("#t-hand .th-card").first();
   if (await selectable.isEnabled()) await selectable.click();
   await expectResumeAfterReload(page);

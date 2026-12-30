@@ -66,7 +66,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pages-cli" --no-audit --no-fund --ignore-scripts wrangler@4.165.0 &
           install=$!
           node scripts/build-cloudflare-pages.mjs
-          for file in index.html play/index.html read/index.html sitemap.xml _redirects; do
+          for file in index.html play/index.html play/last-bastion/index.html read/index.html sitemap.xml _redirects; do
             test -s ".wrangler/pages/$file"
             cmp "$file" ".wrangler/pages/$file"
           done
@@ -85,14 +85,23 @@ jobs:
       - name: Verify production content
         run: |
           set -euo pipefail
-          for path in index.html play/index.html sitemap.xml; do
+          verify_page() {
+            local path="$1" try
             for try in {1..12}; do
-              if curl --silent --show-error --fail --max-time 15 "https://www.snackpackuniverse.com/${path%index.html}" -o "$RUNNER_TEMP/live" && cmp -s "$RUNNER_TEMP/live" ".wrangler/pages/$path"; then
+              if curl --silent --show-error --fail --max-time 15 "https://www.snackpackuniverse.com/${path%index.html}" -o "$RUNNER_TEMP/live-${path//\//-}" && cmp -s "$RUNNER_TEMP/live-${path//\//-}" ".wrangler/pages/$path"; then
                 echo "Verified $path"
-                break
+                return 0
               fi
-              if [ "$try" = 12 ]; then echo "::error::Production mismatch for $path"; exit 1; fi
+              if [ "$try" = 12 ]; then echo "::error::Production mismatch for $path"; return 1; fi
               sleep 5
             done
+          }
+          checks=()
+          for path in index.html play/index.html play/last-bastion/index.html read/index.html sitemap.xml; do
+            verify_page "$path" &
+            checks+=("$!")
           done
+          failed=0
+          for pid in "${checks[@]}"; do wait "$pid" || failed=1; done
+          test "$failed" = 0
           echo "Published $PUBLISH_SHA to https://www.snackpackuniverse.com/" >> "$GITHUB_STEP_SUMMARY"

@@ -45,6 +45,20 @@ function htmlChange(path, base, head) {
   } catch { return false; } // New, removed or unavailable files need normal coverage.
 }
 
+// Browser harnesses exercise the committed bundle. Editing a journey alone
+// needs neither a desktop build nor the game's TypeScript and Vitest suites.
+export function bastionChecks(files) {
+  const relevant = files.filter(path => /^(play\/last-bastion\/|privacy\/last-bastion\/|playwright\.last-bastion|tests\/visual\/last-bastion|tests\/visual\/helpers\/paint\.mjs$|package(-lock)?\.json$|scripts\/serve-static\.mjs$|\.github\/workflows\/site-check\.yml$)/.test(path));
+  const runtime = relevant.filter(path => !/^(tests\/visual\/last-bastion|playwright\.last-bastion)/.test(path));
+  const browser = relevant.filter(path => !/^play\/last-bastion\/(desktop\/.*|dev\/.*\.test\.ts|.*\.md)$/.test(path));
+  return {
+    last_bastion: runtime.length > 0,
+    desktop_only: runtime.length > 0 && runtime.every(path => path.startsWith('play/last-bastion/desktop/')),
+    last_bastion_browser: browser.length > 0,
+    polish: browser.some(path => path !== 'tests/visual/last-bastion-functional.spec.mjs'),
+  };
+}
+
 // These checks read specific files directly, independently of browser coverage.
 // Keep shared tooling and workflow changes conservative.
 const reporting = /^scripts\/(?:read-site-events|event-days|test-event-days|notify-search-engines)\.mjs$/;
@@ -60,6 +74,9 @@ export function integrityChecks(files) {
     javascript: shared || touches(/^(?:sw\.js|(?:read|play|scripts)\/[^/]+\.m?js|play\/last-bastion\/game-assets\/[^/]+\.js)$/),
     tripeaks: shared || touches(/^(?:play\/tripeaks\/|scripts\/(?:verify-tripeaks-deals|tripeaks-solver)\.js$)/),
     thirteen: shared || touches(/^(?:play\/thirteen\/(?:index\.html|training\.js)|scripts\/check-thirteen-(?:practice|difficulty)\.mjs)$/),
+    // PDF text depends on story HTML and publication evidence. Collection
+    // verification also reads the PDFs, collection metadata and its library.
+    pdf: shared || touches(/^(?:read\/[^/]+\/index\.html$|.*\.pdf$|data\/read-(?:publication-evidence|collections)\.json$|scripts\/(?:lib\/read-collections\.mjs|.*(?:pdf|printable|read-collection)))/),
     publication: shared || touches(/^(?:read\/|assets\/(?!keeping-up\/|atlas\/|qrcodes\/)|data\/(?:read-|web-|decodable-|monthly-|colouring-|christmas-|character-)|scripts\/(?:lib\/|.*(?:read|christmas|alphabet|printable|decodable))|.*\.pdf$)/),
   };
 }
@@ -196,6 +213,7 @@ export function scope(files, base, head) {
     const change = files.length <= 20 && htmlChange(path, base, head);
     if (change) selected.add(change);
     else if (games.has(game)) selected.add('game-' + game);
+    else if (path === 'read/advent.js') selected.add('christmas');
     else if (/^read\/events\/christmas\//.test(path)) selected.add('christmas');
     else if (/^read\/[a-z0-9-]+\/(pages\/|[^/]+\.pdf$|social-card\.jpg$)/.test(path) &&
       !/^read\/(activities|events|printables|assets)\//.test(path)) selected.add('book');
@@ -283,7 +301,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const mode = process.argv[2];
   if (mode === 'integrity') {
     const files = readFileSync(0, 'utf8').split(/\r?\n/);
-    for (const [name, run] of Object.entries(integrityChecks(files))) console.log(name + '=' + run);
+    for (const [name, run] of Object.entries({ ...integrityChecks(files), ...bastionChecks(files) })) console.log(name + '=' + run);
   } else if (mode === 'classify') {
     console.log(scope(readFileSync(0, 'utf8').split(/\r?\n/), process.argv[3], process.argv[4]));
   } else {

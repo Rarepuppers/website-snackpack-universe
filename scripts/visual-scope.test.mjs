@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
+import { bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
 
 const launch = ['apps/index.html', 'apps/lilyhook-bay/index.html', 'assets/qrcodes/lilyhook-bay-apple.svg',
   'data/app-catalog.json', 'guides/short-break-games/index.html', 'index.html', 'llms.txt', 'sitemap.xml'];
@@ -14,7 +14,7 @@ assert.equal(scope(['privacy/arcade/index.html']), 'spec-site-events');
 assert.ok(selection('site').files.includes('discovery.spec.mjs'));
 assert.ok(selection('site').files.includes('studio.spec.mjs'));
 assert.equal(scope(['making-of/paint.webp','games/3d/index.html','about/studio.css']), 'spec-studio');
-const skipped = { accounts: false, arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, publication: false };
+const skipped = { accounts: false, arcade: false, contrast: false, characters: false, javascript: false, tripeaks: false, thirteen: false, pdf: false, publication: false };
 assert.deepEqual(integrityChecks([]), skipped);
 assert.deepEqual(integrityChecks([...standalone, 'apps/index.html', 'data/app-catalog.json']), { ...skipped, characters: true });
 for (const [check, inputs] of Object.entries({
@@ -24,6 +24,8 @@ for (const [check, inputs] of Object.entries({
   javascript: ['sw.js', 'play/hub.js', 'read/library.js', 'scripts/check-javascript.mjs', 'play/last-bastion/game-assets/game.js'],
   tripeaks: ['play/tripeaks/index.html', 'scripts/tripeaks-solver.js', 'scripts/verify-tripeaks-deals.js'],
   thirteen: ['play/thirteen/index.html', 'play/thirteen/training.js', 'scripts/check-thirteen-difficulty.mjs'],
+  pdf: ['read/story/index.html', 'read/story/story.pdf', 'data/read-publication-evidence.json',
+    'data/read-collections.json', 'scripts/lib/read-collections.mjs', 'scripts/check-read-pdf-text.py'],
   publication: ['read/story/index.html', 'data/web-books.json', 'scripts/lib/read-collections.mjs', 'assets/story.webp', 'book.pdf'],
 })) {
   for (const input of inputs) assert.ok(integrityChecks([...standalone, input])[check], input);
@@ -31,6 +33,9 @@ for (const [check, inputs] of Object.entries({
 for (const input of ['.github/workflows/site-check.yml', 'package-lock.json', 'scripts/visual-scope.mjs']) {
   assert.ok(Object.values(integrityChecks([input])).every(Boolean), input);
 }
+assert.equal(integrityChecks(['read/reader.js', 'read/story/pages/1.webp']).pdf, false);
+assert.equal(integrityChecks(['read/reader.js']).publication, true);
+assert.equal(scope(['read/advent.js']), 'christmas');
 function checkPages(paths, expected, excluded = []) {
   const mode = scope(paths);
   assert.equal(scope([...paths].reverse()), mode);
@@ -168,3 +173,15 @@ for (const name of ['football','football-live','profile-career','arcade-soccer-f
   assert.ok(cup.files.includes(name + '.spec.mjs'), name);
 assert.equal(scope(['workers/arcade-rooms/test/phase8.test.mjs']), 'none');
 assert.ok(integrityChecks(['workers/arcade-rooms/test/phase8.test.mjs']).accounts);
+
+const journey = 'tests/visual/last-bastion-functional.spec.mjs';
+const desktop = 'play/last-bastion/desktop/src/host.ts';
+assert.deepEqual(bastionChecks([journey, 'read/index.html']), {
+  last_bastion: false, desktop_only: false, last_bastion_browser: true, polish: false,
+});
+assert.equal(bastionChecks([desktop]).last_bastion_browser, false);
+assert.equal(bastionChecks([desktop, journey]).desktop_only, true);
+assert.equal(bastionChecks(['play/last-bastion/dev/src/sample.test.ts']).last_bastion_browser, false);
+assert.deepEqual(bastionChecks([journey, 'play/last-bastion/game-assets/game.js']), {
+  last_bastion: true, desktop_only: false, last_bastion_browser: true, polish: true,
+});

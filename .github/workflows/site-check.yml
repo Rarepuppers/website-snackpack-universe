@@ -82,6 +82,7 @@ jobs:
       accounts: ${{ steps.filter.outputs.accounts }}
       arcade_only: ${{ steps.filter.outputs.arcade_only }}
       routine: ${{ steps.filter.outputs.routine }}
+      polish: ${{ steps.filter.outputs.polish }}
       desktop_only: ${{ steps.filter.outputs.desktop_only }}
       last_bastion_browser: ${{ steps.filter.outputs.last_bastion_browser }}
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
@@ -93,6 +94,7 @@ jobs:
       contrast: ${{ steps.filter.outputs.contrast }}
       characters: ${{ steps.filter.outputs.characters }}
       publication: ${{ steps.filter.outputs.publication }}
+      pdf: ${{ steps.filter.outputs.pdf }}
       tilt: ${{ steps.filter.outputs.tilt }}
       beat: ${{ steps.filter.outputs.beat }}
     steps:
@@ -139,8 +141,6 @@ jobs:
           if ! grep -Eq '^(play/(brain-games|thirteen|rummy-500)/|tests/arcade/|workers/arcade-rooms/src/(thirteen|room-logic)\.js|tests/visual/(arcade-rules|thirteen-practice)\.spec\.mjs|scripts/(more-games|classic-games|build-brain-arcade)\.)' <<< "$files"; then
             echo "routine=true" >> "$GITHUB_OUTPUT"
           fi
-          lb=false
-          lb_browser=false
           visual=none
           tilt=false
           beat=false
@@ -150,19 +150,6 @@ jobs:
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
           fi
-          lb_files=$(grep -E '^(play/last-bastion/|privacy/last-bastion/|playwright\.last-bastion|tests/visual/last-bastion|tests/visual/helpers/paint\.mjs$|package(-lock)?\.json$|scripts/serve-static\.mjs$|\.github/workflows/site-check\.yml$)' <<< "$files" || true)
-          if [ -n "$lb_files" ]; then
-            lb=true
-            if ! grep -Evq '^play/last-bastion/desktop/' <<< "$lb_files"; then
-              echo "desktop_only=true" >> "$GITHUB_OUTPUT"
-            fi
-            # The browser loads the published build. Keep unit and desktop
-            # checks for changes confined to non-browser inputs.
-            if grep -Evq '^play/last-bastion/(desktop/.*|dev/.*\.test\.ts|.*\.md)$' <<< "$lb_files"; then
-              lb_browser=true
-            fi
-          fi
-          echo "last_bastion_browser=$lb_browser" >> "$GITHUB_OUTPUT"
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
           # Standalone game, hub tile and snapshot checks need the destination
           # HTML but never download story books or Last Bastion game art.
@@ -174,10 +161,9 @@ jobs:
           if [ "$EVENT" = push ] && git rev-parse -q --verify "$SHA^2" >/dev/null; then
             visual=none
           fi
-          echo "last_bastion=$lb visual=$visual tilt=$tilt"
+          echo "visual=$visual tilt=$tilt"
           echo "tilt=$tilt" >> "$GITHUB_OUTPUT"
           echo "beat=$beat" >> "$GITHUB_OUTPUT"
-          echo "last_bastion=$lb" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
           node scripts/visual-scope.mjs integrity <<< "$files" >> "$GITHUB_OUTPUT"
 
@@ -249,12 +235,14 @@ jobs:
           node scripts/test-read-publication.mjs
 
       - name: Check printable text, collection hashes and pages
-        if: needs.changes.outputs.publication != 'false'
+        if: needs.changes.outputs.pdf != 'false'
         run: |
           python -m pip install pypdf==6.1.1
           python scripts/check-read-pdf-text.py
           python scripts/build-read-collection-pdfs.py --check
-          node scripts/build-read-collections.mjs --check
+      - name: Check generated collection and colouring pages
+        if: needs.changes.outputs.publication != 'false'
+        run: node scripts/build-read-collections.mjs --check
 
       - name: Enforce new arcade game quality bar
         if: needs.changes.outputs.arcade != 'false'
@@ -403,10 +391,7 @@ jobs:
         if: needs.changes.outputs.desktop_only != 'true'
         run: npm test
         working-directory: play/last-bastion/dev
-      - name: Audit content inventory
-        if: needs.changes.outputs.desktop_only != 'true'
-        run: npm run content:audit
-        working-directory: play/last-bastion/dev
+      # ContentInventory.test.ts runs in the Vitest suite above.
       - name: Audit combat adapter boundaries
         if: needs.changes.outputs.desktop_only != 'true'
         run: npm run combat:audit:boundaries
@@ -569,20 +554,27 @@ jobs:
           cache: npm
       - name: Install test dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Reuse pinned Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install the browser used by the functional and polish suites
+        run: |
+          npx playwright install --only-shell chromium
+          node -e "require('playwright').chromium.launch().then(browser => browser.close())" || npx playwright install-deps chromium
       - name: Exercise Last Bastion browser journeys
         run: >-
           npx playwright test --config playwright.last-bastion.config.mjs
           --fully-parallel --workers=1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
           --reporter=line,github
       - name: Verify Last Bastion dense layouts and colour palettes
-        if: ${{ !cancelled() && matrix.shard == 1 }}
+        if: ${{ !cancelled() && matrix.shard == 1 && needs.changes.outputs.polish != 'false' }}
         env:
           POLISH_REVIEW_OUTPUT: polish-review
         run: npm run review:last-bastion -- --output=test-results/polish
       - name: Upload review screenshots
-        if: ${{ always() && matrix.shard == 1 }}
+        if: ${{ always() && matrix.shard == 1 && needs.changes.outputs.polish != 'false' }}
         uses: actions/upload-artifact@v4
         with:
           name: last-bastion-polish
