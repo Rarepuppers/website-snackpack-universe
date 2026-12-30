@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
+import { arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
 
 const launch = ['apps/index.html', 'apps/lilyhook-bay/index.html', 'assets/qrcodes/lilyhook-bay-apple.svg',
   'data/app-catalog.json', 'guides/short-break-games/index.html', 'index.html', 'llms.txt', 'sitemap.xml'];
@@ -185,3 +185,14 @@ assert.equal(bastionChecks(['play/last-bastion/dev/src/sample.test.ts']).last_ba
 assert.deepEqual(bastionChecks([journey, 'play/last-bastion/game-assets/game.js']), {
   last_bastion: true, desktop_only: false, last_bastion_browser: true, polish: true,
 });
+
+assert.ok(visualTestsOnly(['tests/visual/arcade-snakes-bounce.spec.mjs', 'tests/visual/helpers/options.mjs']));
+assert.ok(!visualTestsOnly([]));
+assert.ok(!visualTestsOnly(['tests/visual/arcade.spec.mjs', 'play/sudoku/index.html']));
+assert.ok(!visualTestsOnly(['tests/arcade/release.cjs']));
+for (const mode of ['game-typing', 'spec-arcade-snakes-bounce', 'hub,shot-hub', 'spec-arcade-math-facts']) {
+  assert.ok(arcadeCheckout(mode), mode);
+}
+for (const mode of ['all', 'reads', 'game-thirteen,site', 'spec-arcade-cards,spec-site-events', 'spec-unknown']) {
+  assert.ok(!arcadeCheckout(mode), mode);
+}

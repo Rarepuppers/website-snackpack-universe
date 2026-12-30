@@ -11,6 +11,9 @@ const output = join(root, outputRelative);
 // Keep the runtime tree aligned with the GitHub Pages exclusions in _config.yml.
 const excludedDirectories = [
   "play/last-bastion/art",
+  "play/last-bastion/desktop",
+  "play/last-bastion/archive",
+  "play/last-bastion/scripts",
   "play/last-bastion/playtest-evidence",
   "play/labs/oven-to-order",
   "play/labs/lilyhook-bay/dev",
@@ -24,6 +27,9 @@ const excludedFiles = new Set(["CNAME", "package.json", "package-lock.json"]);
 const trackedFiles = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
 const publicFiles = trackedFiles.split("\0").filter((file) => file
   && (file === "_redirects" || !file.split("/").some((part) => part.startsWith(".") || part.startsWith("_")))
+  // ShellScene points reviewers to the route list. The Vite project
+  // and its source images are already compiled into game-assets/.
+  && (!file.startsWith("play/last-bastion/dev/") || file === "play/last-bastion/dev/README.md")
   && !file.startsWith("playwright.")
   && !excludedFiles.has(file)
   && !excludedDirectories.some((dir) => file.startsWith(`${dir}/`)));

@@ -80,6 +80,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       accounts: ${{ steps.filter.outputs.accounts }}
+      visual_tests_only: ${{ steps.filter.outputs.visual_tests_only }}
       arcade_only: ${{ steps.filter.outputs.arcade_only }}
       routine: ${{ steps.filter.outputs.routine }}
       polish: ${{ steps.filter.outputs.polish }}
@@ -105,6 +106,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/visual-scope.mjs
+            /scripts/visual-scope.test.mjs
             /scripts/page-scope.mjs
             /tests/visual/*.spec.mjs
             /scripts/more-games.cjs
@@ -112,6 +114,8 @@ jobs:
             /play/brain-games/ports/
             /play/brain-games/*/index.html
             /tests/arcade/rules/
+      - name: Check browser test selection
+        run: node scripts/visual-scope.test.mjs
       - name: Classify changed files
         id: filter
         env:
@@ -151,11 +155,7 @@ jobs:
             tilt=true
           fi
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
-          # Standalone game, hub tile and snapshot checks need the destination
-          # HTML but never download story books or Last Bastion game art.
-          if ! tr ',' '\n' <<< "$visual" | grep -Evq '^(game-[a-z0-9-]+|hub|shot-hub|spec-arcade-tile-spacing|spec-[a-z0-9-]+-art)$'; then
-            echo "arcade_only=true" >> "$GITHUB_OUTPUT"
-          fi
+          node scripts/visual-scope.mjs arcade-checkout "$visual" >> "$GITHUB_OUTPUT"
           # A merged pull request has already passed the screenshots. A direct
           # push to main still runs them.
           if [ "$EVENT" = push ] && git rev-parse -q --verify "$SHA^2" >/dev/null; then
@@ -189,6 +189,8 @@ jobs:
 
   integrity:
     needs: changes
+    # Visual harness changes still run selection checks and browser journeys.
+    if: needs.changes.outputs.visual_tests_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -214,8 +216,6 @@ jobs:
       - name: Account privacy, multiplayer outcomes and leaderboard storage
         if: needs.changes.outputs.accounts != 'false'
         run: node --test workers/arcade-rooms/test/*.test.mjs
-      - name: Check browser test selection
-        run: node scripts/visual-scope.test.mjs
 
       - name: Check game FAQ claims against published markup
         if: needs.changes.outputs.arcade != 'false'
@@ -330,6 +330,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: play/labs/tilt-survivors
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -343,6 +345,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: play/labs/system-beat
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -371,6 +375,17 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          # Build from source and compare shipped chunks. The image budget
+          # test imports one manifest, not the original art or video captures.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /sw.js
+            /play/last-bastion/
+            !/play/last-bastion/art/**
+            /play/last-bastion/art/production-tests/runtime-webp-manifest.json
+            !/play/last-bastion/.qa-runtime/
+            !/play/last-bastion/playtest-evidence/
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -434,6 +449,17 @@ jobs:
             /read/offline-manifest.json
             /read/printables/editor/vendor/pdf-lib-1.17.1.min.js
             !/play/last-bastion/game-assets/
+            !/play/last-bastion/.qa-runtime/
+            !/play/last-bastion/dev/
+            !/play/last-bastion/desktop/
+            ${{ startsWith(needs.changes.outputs.visual, 'ports-') && '!/play/labs/**' || '' }}
+            /play/labs/*/index.html
+            /play/labs/snack-haul/winter-promo.*
+            /play/labs/snack-haul/assets/art/sky_northpole.webp
+            ${{ startsWith(needs.changes.outputs.visual, 'ports-') && '!/apps/**' || '' }}
+            /apps/*/icon.*
+            /apps/*/assets/game-icons/**
+            ${{ startsWith(needs.changes.outputs.visual, 'ports-') && '!/play/social/' || '' }}
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -494,7 +520,20 @@ jobs:
             /play/last-bastion/index.html
             /play/last-bastion/game-assets/*.js
             /play/last-bastion/game-assets/*.css
-            ${{ needs.changes.outputs.arcade_only == 'true' && '!/read/' || '' }}
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/read/**' || '' }}
+            /read/*/index.html
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/apps/**' || '' }}
+            /apps/*/icon.*
+            /apps/*/assets/game-icons/**
+            /apps/*/index.html
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/play/labs/**' || '' }}
+            /play/labs/*/index.html
+            /play/labs/snack-haul/winter-promo.*
+            /play/labs/snack-haul/assets/art/sky_northpole.webp
+            /play/labs/lilyhook-bay/**
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/play/social/' || '' }}
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/characters/colouring/' || '' }}
+            ${{ needs.changes.outputs.arcade_only == 'true' && '!/tests/solo-pilots/' || '' }}
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

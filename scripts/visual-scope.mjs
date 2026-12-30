@@ -59,6 +59,17 @@ export function bastionChecks(files) {
   };
 }
 
+// Only known arcade journeys can omit book media and app screenshots.
+// Typing and Math Facts still read published story HTML. Mixed scopes and
+// unknown test families use the complete visual checkout.
+export function arcadeCheckout(mode) {
+  return mode.split(',').every(part => /^(?:game-[a-z0-9-]+|hub|shot-[a-z0-9-]+|spec-arcade(?:-[a-z0-9-]+)?|spec-[a-z0-9-]+-art)$/.test(part));
+}
+
+export function visualTestsOnly(files) {
+  return files.length > 0 && files.every(path => /^tests\/visual\/(?:[a-z0-9-]+\.spec\.mjs|helpers\/[a-z0-9-]+\.mjs|__screenshots__\/[^/]+\.png)$/.test(path));
+}
+
 // These checks read specific files directly, independently of browser coverage.
 // Keep shared tooling and workflow changes conservative.
 const reporting = /^scripts\/(?:read-site-events|event-days|test-event-days|notify-search-engines)\.mjs$/;
@@ -301,7 +312,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const mode = process.argv[2];
   if (mode === 'integrity') {
     const files = readFileSync(0, 'utf8').split(/\r?\n/);
+    console.log('visual_tests_only=' + visualTestsOnly(files.filter(Boolean)));
     for (const [name, run] of Object.entries({ ...integrityChecks(files), ...bastionChecks(files) })) console.log(name + '=' + run);
+  } else if (mode === 'arcade-checkout') {
+    console.log('arcade_only=' + arcadeCheckout(process.argv[3]));
   } else if (mode === 'classify') {
     console.log(scope(readFileSync(0, 'utf8').split(/\r?\n/), process.argv[3], process.argv[4]));
   } else {

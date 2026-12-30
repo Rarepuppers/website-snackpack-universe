@@ -15,6 +15,12 @@ on:
       - '!scripts/**'
       - 'scripts/build-cloudflare-pages.mjs'
       - '!play/last-bastion/art/**'
+      - '!play/last-bastion/archive/**'
+      - '!play/last-bastion/desktop/**'
+      - '!play/last-bastion/scripts/**'
+      - '!play/last-bastion/dev/**'
+      - 'play/last-bastion/dev/README.md'
+      - '!play/last-bastion/.qa-runtime/**'
       - '!play/last-bastion/playtest-evidence/**'
       - '!play/labs/oven-to-order/**'
       - '!play/labs/lilyhook-bay/dev/**'
@@ -47,6 +53,12 @@ jobs:
           sparse-checkout: |
             /*
             !/play/last-bastion/art/
+            !/play/last-bastion/archive/
+            !/play/last-bastion/desktop/
+            !/play/last-bastion/scripts/
+            !/play/last-bastion/dev/**
+            /play/last-bastion/dev/README.md
+            !/play/last-bastion/.qa-runtime/
             !/play/last-bastion/playtest-evidence/
             !/play/labs/oven-to-order/
             !/play/labs/lilyhook-bay/dev/
@@ -70,6 +82,10 @@ jobs:
             test -s ".wrangler/pages/$file"
             cmp "$file" ".wrangler/pages/$file"
           done
+          test -s .wrangler/pages/play/last-bastion/game-assets/game.js
+          test -s .wrangler/pages/play/last-bastion/dev/README.md
+          test ! -d .wrangler/pages/play/last-bastion/dev/src
+          test ! -d .wrangler/pages/play/last-bastion/desktop
           wait "$install"
           echo "PUBLISH_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Upload to the existing Pages project
