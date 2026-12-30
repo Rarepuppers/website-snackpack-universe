@@ -478,7 +478,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.changes.outputs.visual == 'all' && '[1,2]' || '[1]') }}
+        shard: ${{ fromJSON(needs.changes.outputs.visual == 'all' && '[1,2,3]' || '[1]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -488,10 +488,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/play/last-bastion/art/
-            !/play/last-bastion/playtest-evidence/
+            !/play/last-bastion/**
+            /play/last-bastion/index.html
             ${{ needs.changes.outputs.arcade_only == 'true' && '!/read/' || '' }}
-            ${{ needs.changes.outputs.arcade_only == 'true' && '!/play/last-bastion/game-assets/' || '' }}
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -511,7 +510,12 @@ jobs:
       - name: Run affected browser checks
         env:
           SCOPE: ${{ needs.changes.outputs.visual }}
-        run: node scripts/visual-scope.mjs "$SCOPE" --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        # Full runs use three workers on four-core public runners. Keep
+        # Playwright's defaults and a single job for focused pushes.
+        run: |
+          args=()
+          if [[ "$SCOPE" == all ]]; then args+=(--workers=3); fi
+          node scripts/visual-scope.mjs "$SCOPE" "${args[@]}" --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload visual diff on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -529,24 +533,44 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
+          # Use the shipped game and its one audit fixture. Skip source art,
+          # historical captures and other suites' screenshot baselines.
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            play/last-bastion
-            privacy/last-bastion
-            assets/fonts
-            play/shared-assets
-            play/profile
-            play/2048
-            play/water-sort
-            play/flappy-snacky
-            tests/visual
-            scripts
+            /*
+            !/*/
+            /play/*
+            !/play/*/
+            /assets/*
+            !/assets/*/
+            /privacy/*
+            !/privacy/*/
+            /tests/*
+            !/tests/*/
+            /play/last-bastion/
+            !/play/last-bastion/art/
+            !/play/last-bastion/.qa-runtime/
+            !/play/last-bastion/desktop/
+            !/play/last-bastion/dev/
+            !/play/last-bastion/playtest-evidence/**
+            /play/last-bastion/playtest-evidence/2026-11-02-audit/production-witnesses.json
+            /privacy/last-bastion/
+            /assets/fonts/
+            /play/shared-assets/
+            /play/profile/
+            /play/2048/
+            /play/water-sort/
+            /play/flappy-snacky/
+            /tests/visual/
+            !/tests/visual/__screenshots__/
+            /scripts/
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

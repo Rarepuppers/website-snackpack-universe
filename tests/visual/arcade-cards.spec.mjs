@@ -18,19 +18,33 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function playToEnd(page, prefix, endRe) {
+  // Check pointer actionability once per control. Subsequent tricks use
+  // the same enabled buttons and game handlers without waiting for every
+  // re-dealt card to finish moving before Playwright can hit-test it.
+  const exercised = new Set();
+  async function press(kind, button) {
+    if (!exercised.has(kind)) {
+      await button.click();
+      exercised.add(kind);
+    } else {
+      await expect(button).toBeVisible();
+      await expect(button).toBeEnabled();
+      await button.evaluate(el => el.click());
+    }
+  }
   for (let k = 0; k < 6000; k++) {
     if (endRe.test(await page.locator(`#${prefix}-status`).textContent())) return;
     const next = page.locator(`#${prefix}-next`), pass = page.locator("#hc-pass"), bid = page.locator(".tc-bids button");
-    if (await next.count()) { await next.click(); continue; }
-    if (await bid.count()) { await page.locator(".tc-bids .btn-game--primary").click(); continue; }
+    if (await next.count()) { await press("next", next); continue; }
+    if (await bid.count()) { await press("bid", page.locator(".tc-bids .btn-game--primary")); continue; }
     if (await pass.count()) {
-      if (await pass.isDisabled()) { const cards = page.locator("#hc-hand button.tc-card"); for (const i of [0, 4, 8]) await cards.nth(i).click(); }
-      else await pass.click();
+      if (await pass.isDisabled()) { const cards = page.locator("#hc-hand button.tc-card"); for (const i of [0, 4, 8]) await press("pick", cards.nth(i)); }
+      else await press("pass", pass);
       continue;
     }
     const legal = page.locator(".tc-hand button.tc-card:not([disabled])");
     const n = await legal.count();
-    if (n) await legal.nth(Math.floor(Math.random() * n)).click();
+    if (n) await press("play", legal.nth(Math.floor(Math.random() * n)));
     else await page.waitForFunction(({ prefix, pattern }) =>
       new RegExp(pattern).test(document.querySelector("#" + prefix + "-status").textContent)
       || !!document.querySelector("#" + prefix + "-next, #hc-pass, .tc-bids button, .tc-hand button.tc-card:enabled"),

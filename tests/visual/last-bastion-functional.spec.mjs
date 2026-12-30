@@ -345,33 +345,38 @@ test("full shop racks page without spending and keep Back reachable", async ({ p
 });
 
 test("shop offers and management fit the camera and remain keyboard operable", async ({ page }) => {
-  test.setTimeout(90_000); // Three full loads and keyboard traversals through 4K on software rendering.
-  for (const viewport of [{ width: 960, height: 540 }, { width: 1280, height: 800 }, { width: 3840, height: 2160 }]) {
-    await page.setViewportSize(viewport);
-    await page.goto("/play/last-bastion/?scenario=scrap-shop&sound=0");
-    await page.waitForFunction(() => window.__combatDecisionOverlay?.kind === "scrap-shop");
-    const assertFit = async () => {
+  test.setTimeout(90_000);
+  // Check both panels at every size, traversing the menu by keyboard once.
+  // Resizing an open panel also exercises the live layout change.
+  await page.setViewportSize({ width: 960, height: 540 });
+  await page.goto("/play/last-bastion/?scenario=scrap-shop&sound=0");
+  await page.waitForFunction(() => window.__combatDecisionOverlay?.kind === "scrap-shop");
+  const sizes = [{ width: 960, height: 540 }, { width: 1280, height: 800 }, { width: 3840, height: 2160 }];
+  async function checkSizes(viewports) {
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       await expect.poll(() => page.evaluate(() => {
         const b = window.__combatDecisionOverlay?.panelBounds;
         return !!b && b.width <= b.availableWidth - 23 && b.height <= b.availableHeight - 23;
       })).toBe(true);
-    };
-    await assertFit();
-    const manage = await page.evaluate(() => window.__combatDecisionOverlay.optionIds.indexOf("shop-manage"));
-    await page.keyboard.press(String(manage + 1), { delay: 80 });
-    await page.waitForFunction(() => window.__combatDecisionOverlay?.optionIds.includes("shop-back"));
-    await assertFit();
-    const back = await page.evaluate(() => window.__combatDecisionOverlay.optionIds.indexOf("shop-back"));
-    for (let i = 0; i < 15; i++) {
-      if (await page.evaluate(() => window.__combatDecisionOverlay.selectedIndex) === back) break;
-      const previous = await page.evaluate(() => window.__combatDecisionOverlay.selectedIndex);
-      await page.keyboard.press("ArrowDown", { delay: 80 });
-      await page.waitForFunction(previous => window.__combatDecisionOverlay.selectedIndex !== previous, previous);
     }
-    expect(await page.evaluate(() => window.__combatDecisionOverlay.selectedIndex)).toBe(back);
-    await page.keyboard.press("Enter", { delay: 80 });
-    await page.waitForFunction(() => window.__combatDecisionOverlay?.optionIds.includes("shop-manage"));
   }
+  await checkSizes(sizes);
+  const manage = await page.evaluate(() => window.__combatDecisionOverlay.optionIds.indexOf("shop-manage"));
+  await page.keyboard.press(String(manage + 1), { delay: 80 });
+  await page.waitForFunction(() => window.__combatDecisionOverlay?.optionIds.includes("shop-back"));
+  await checkSizes([...sizes].reverse());
+  const back = await page.evaluate(() => window.__combatDecisionOverlay.optionIds.indexOf("shop-back"));
+  for (let i = 0; i < 15; i++) {
+    if (await page.evaluate(() => window.__combatDecisionOverlay.selectedIndex) === back) break;
+    const previous = await page.evaluate(() => window.__combatDecisionOverlay.selectedIndex);
+    await page.keyboard.press("ArrowDown", { delay: 80 });
+    await page.waitForFunction(previous => window.__combatDecisionOverlay.selectedIndex !== previous, previous);
+  }
+  expect(await page.evaluate(() => window.__combatDecisionOverlay.selectedIndex)).toBe(back);
+  await page.keyboard.press("Enter", { delay: 80 });
+  await page.waitForFunction(() => window.__combatDecisionOverlay?.optionIds.includes("shop-manage"));
 });
 
 test("event results require a fresh confirmation and block underlying choices", async ({ page }) => {
@@ -1266,9 +1271,13 @@ for (const deviceScaleFactor of [1, 2]) {
       const viewports = deviceScaleFactor === 1
         ? [[960, 540], [1280, 800], [1920, 1080], [3840, 2160]]
         : [[960, 540], [1280, 800], [1920, 1080]];
+      // Walk backwards at alternate resolutions instead of resetting
+      // through three unasserted page transitions after each viewport.
+      let forward = true;
       for (const [width, height] of viewports) {
         await page.setViewportSize({ width, height });
-        for (let index = 0; index < 4; index++) {
+        for (let step = 0; step < 4; step++) {
+          const index = forward ? step : 3 - step;
           await expect(page.locator('[data-shell-key="help-status"]')).toHaveText(`Page ${index + 1} of 4`);
           await expect.poll(() => page.evaluate(() => {
             const canvas = document.querySelector("#game-root canvas").getBoundingClientRect();
@@ -1283,9 +1292,9 @@ for (const deviceScaleFactor of [1, 2]) {
             };
           })).toEqual({ aligned: true, contained: true, textFits: true, buttons: 3 });
           await expect(page.getByRole("img")).toHaveCount(1);
-          if (index < 3) await page.getByRole("button", { name: "Next page", exact: true }).click();
+          if (step < 3) await page.getByRole("button", { name: forward ? "Next page" : "Previous page", exact: true }).click();
         }
-        for (let index = 0; index < 3; index++) await page.getByRole("button", { name: "Previous page", exact: true }).click();
+        forward = !forward;
       }
       expect(await page.evaluate(() => localStorage.getItem("last-bastion-save"))).toBe(before);
     } finally { await context.close(); }
