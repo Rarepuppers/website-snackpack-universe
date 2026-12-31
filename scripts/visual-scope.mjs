@@ -33,6 +33,25 @@ export function tileCopyOnly(before, after) {
   return before !== after && strip(before) === strip(after);
 }
 
+// A new cache name still needs a real install and offline reload. Any other
+// service worker edit, rollback or unavailable revision keeps full coverage.
+export function cacheBumpOnly(before, after) {
+  const declaration = /^const CACHE = "snackpack-arcade-v([1-9]\d*)";$/m;
+  const previous = before.match(declaration);
+  const next = after.match(declaration);
+  return Boolean(previous && next && BigInt(next[1]) > BigInt(previous[1]) &&
+    before.replace(declaration, next[0]) === after);
+}
+
+function cacheBump(base, head) {
+  if (!base || (!head && head !== null)) return false;
+  try {
+    const worker = rev => execFileSync('git', ['show', rev + ':sw.js'], { encoding:'utf8', stdio:['ignore','pipe','ignore'] });
+    // Only the local changed command supplies null for the working tree.
+    return cacheBumpOnly(worker(base), head === null ? readFileSync('sw.js', 'utf8') : worker(head));
+  } catch { return false; }
+}
+
 function htmlChange(path, base, head) {
   if (!base || !head || !/^[a-z0-9/-]+\.html$/.test(path)) return false;
   try {
@@ -161,6 +180,14 @@ export function scope(files, base, head) {
   if (files.some(Boolean) && files.every(path => !path || /^(play\/brain-games\/|tests\/arcade\/)/.test(path))) return 'brain';
   const selected = new Set();
   for (const path of files) {
+    if (path === 'sw.js' && cacheBump(base, head)) {
+      selected.add('spec-arcade-faq');
+      continue;
+    }
+    if (path.startsWith('play/labs/whos-hiding/')) {
+      selected.add('spec-whos-hiding');
+      continue;
+    }
     // The live fishing page embeds this lab. Its dev tooling stays separate.
     if (/^play\/labs\/lilyhook-bay\/(?!dev\/)/.test(path)) {
       selected.add('game-lilyhook-bay');
@@ -323,7 +350,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (mode === 'changed') {
       const paths = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean);
       target = scope([...paths('diff', '--name-only', '--no-renames', '-z', 'HEAD'),
-        ...paths('ls-files', '--others', '--exclude-standard', '-z')]);
+        ...paths('ls-files', '--others', '--exclude-standard', '-z')], 'HEAD', null);
       console.log('Browser scope:', target);
       if (target === 'none') process.exit(0);
     }
