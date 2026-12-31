@@ -97,6 +97,12 @@
 }
 </script>
 <!-- /store-schema -->
+<link rel="stylesheet" href="/app-trailer.css">
+<style>
+dialog.app-trailer { width: min(94vw, max(300px, (100dvh - 84px) * 886 / 1920)); }
+dialog.app-trailer iframe { aspect-ratio: 886 / 1920; max-height: calc(100dvh - 84px); }
+</style>
+<script defer src="/app-trailer.js"></script>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="/"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Privacy</span></span></a><nav aria-label="Primary">
@@ -115,6 +121,7 @@
 <main><section class="app-hero"><div class="shell"><div class="app-hero-card"><h1>Four Seats Left</h1><p class="lead">Quiet is safe. Loud is fast.</p></div></div></section>
 <section><div class="shell"><article class="content-card"><img src="/apps/four-seats-left/assets/feature.png" width="1024" height="500" style="width:100%;height:auto;border-radius:20px" alt="Orange station wagon on a mountain highway with zombies behind it">
 <p><strong>Available on iPhone, iPad and Android.</strong> Free to start. No ads or subscription.</p>
+<p><a id="trailer" data-app-trailer="Four Seats Left | Can Jo make it back to the car?" class="btn btn-secondary" href="https://www.youtube.com/watch?v=l7KZSd5kggk" rel="noreferrer">Watch trailer</a></p>
 <!-- store-buttons -->
 <div class="shop-buttons"><a class="shop-button" data-platform="apple" data-app="four-seats-left" href="https://apps.apple.com/us/app/four-seats-left-zombie-road/id6852719012?pt=129847440&amp;ct=web-product-four-seats-left&amp;mt=8" aria-label="Download Four Seats Left on the App Store"><img src="/assets/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
 <a class="shop-button" data-platform="play" data-app="four-seats-left" href="/go/app-page/four-seats-left/fourseatsleft/" aria-label="Get Four Seats Left on Google Play"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>
