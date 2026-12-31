@@ -127,6 +127,12 @@
 <!-- /breadcrumbs:generated -->
 <link rel="stylesheet" href="/apps/catalog.css">
 <script defer src="/apps/store-events.js"></script>
+<link rel="stylesheet" href="/app-trailer.css">
+<style>
+dialog.app-trailer { width: min(94vw, max(300px, (100dvh - 84px) * 886 / 1920)); }
+dialog.app-trailer iframe { aspect-ratio: 886 / 1920; max-height: calc(100dvh - 84px); }
+</style>
+<script defer src="/app-trailer.js"></script>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="../../"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Mathematics</span></span></a><nav aria-label="Primary">
@@ -167,7 +173,8 @@
 <section><div class="shell showcase-shell"><div class="showcase-copy">
   <h2 class="section-title">Maths that connects ideas, stories and play.</h2>
   <p class="section-copy">SnackPack Mathematics gives learners several ways into the same idea. They can practise a topic directly, meet it inside a game, follow it through a character-led story, solve a riddle, or build it in Math Lab.</p>
-  <ul class="showcase-points">
+  <p><a id="trailer" data-app-trailer="SnackPack Mathematics | Four puzzles in the Math Lab" class="btn btn-secondary" href="https://www.youtube.com/watch?v=EMnU4CfIcME" rel="noreferrer">Watch trailer</a></p>
+      <ul class="showcase-points">
     <li>Four Quest Maps pair each of the 24 guided adventures with a short illustrated explainer. Start with one free adventure in each school year.</li>
     <li>Four learning levels spanning Year 3 to Year 6, with optional stretch content.</li>
     <li>Fourteen practice strands including fractions, decimals, division, geometry, algebra, probability, statistics, ratios, time and measurement.</li>
