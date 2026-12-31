@@ -159,6 +159,12 @@
 <!-- /theme:generated -->
 <link rel="stylesheet" href="/apps/catalog.css">
 <script defer src="/apps/store-events.js"></script>
+<link rel="stylesheet" href="/app-trailer.css">
+<style>
+dialog.app-trailer { width: min(94vw, max(300px, (100dvh - 84px) * 886 / 1920)); }
+dialog.app-trailer iframe { aspect-ratio: 886 / 1920; max-height: calc(100dvh - 84px); }
+</style>
+<script defer src="/app-trailer.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -237,6 +243,7 @@
     <div class="shell" style="text-align:center;">
       <h2 class="section-title" style="margin:0 auto 12px;max-width:640px;">Every screen, made for little mathematicians</h2>
       <p class="section-copy" style="margin:0 auto 8px;max-width:560px;">From counting games to number stories and character discovery — here's a peek at the everyday SnackPack 123 experience.</p>
+      <p><a id="trailer" data-app-trailer="SnackPack 123 | Count muffins and trace a zero" class="btn btn-secondary" href="https://www.youtube.com/watch?v=6ZBfIIhrqiE" rel="noreferrer">Watch trailer</a></p>
       <div class="shot-strip">
         <figure>
           <picture><source srcset="./screenshots/home.webp" type="image/webp"><img src="./screenshots/home.png" loading="lazy" alt="SnackPack 123 home screen."></picture>
