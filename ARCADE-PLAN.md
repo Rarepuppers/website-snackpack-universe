@@ -54,6 +54,8 @@ Use the [private report](workers/game-night/README.md#phase-9-operations) per UT
 
 The live grid showed 273 games on 30 December. Keep the catalogue steady through New Year and fix confirmed problems as they arise.
 
+**31 December** — Added the Snack Stacker demo at Mark’s request, for 274 games. The page already existed unlisted. It is an app demo, so judge it by visits to `/go/arcade/snack-drop/` as well as plays. The pause on new titles stands.
+
 **4 January** — During the discovery review below, check how quickly someone can start a game at 320 and 390 px. Try finding a specific title and choosing a game without a title in mind. Record where people hesitate.
 
 **12 January** — Review those observations alongside multiplayer reliability and return play in 10E. Choose at most one optional change. Keep the existing Game Circles priority if families struggle to find their results.

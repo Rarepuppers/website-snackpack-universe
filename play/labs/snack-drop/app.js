@@ -1,9 +1,9 @@
-// Snack Drop page: menus, input, the fixed-step loop, sound and saved bests.
+// Snack Stacker web demo (built as Snack Drop): menus, input, the fixed-step loop, sound and saved bests.
 // ?bot=1 lets the careful bot play (for screenshots and quick checks).
 import { Renderer, TIER_COLORS } from "./render3d.js";
 import { loadAssets, soundData, has, url } from "./assets.js";
 import { CHRISTMAS_EVENT, christmasOpen, christmasSnack } from "./christmas.js";
-import { ORDERS, ORDERS_VERSION, orderOutcome, unlocked, goldEarned, lessonFor, LESSONS } from "./orders.js";
+import { ORDERS as ALL_ORDERS, ORDERS_VERSION, orderOutcome, unlocked, goldEarned, lessonFor, LESSONS } from "./orders.js";
 import { regularKey, dailyKey, scoreRows, recordScore, recentDates, trimDaily, cleanInitials, pendingScore } from "./scoreboards.js";
 
 const SD = window.SnackDrop;
@@ -14,10 +14,21 @@ const DEV = query.get("dev") === "1";
 const RUSH_ENABLED = DEV && query.get("rush") === "1";
 const PERF = query.get("perf") === "1" ? [] : null;  // ?perf=1: main-thread milliseconds per frame, for dev/perf.mjs
 const NATIVE = Boolean(window.SnackDropNative);
+// The website is a short demo of the app: Classic and Arcade in the Pantry Box
+// and the first three Orders. The app and ?dev=1 keep everything.
+const DEMO = !NATIVE && !DEV;
+const ORDERS = DEMO ? ALL_ORDERS.slice(0, 3) : ALL_ORDERS;
+// iPhone and iPad have no download yet, so they get the app page instead.
+const APPLE_TOUCH = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const APP_LINK = (!APPLE_TOUCH && $("app-link")?.getAttribute("href")) || "/apps/snack-stacker/";
+const appOffer = (lead) => DEMO ? `<div class="app-offer"><p>${lead}</p>
+  <a class="btn primary" href="${APP_LINK}">Get the full game</a>
+  <small>Free to start, with an optional one-time purchase. No ads.</small></div>` : "";
 const feelChoice = query.get("feel");
 const FEEL_PROFILE = DEV && !NATIVE && ["1", "baseline"].includes(feelChoice) ? feelChoice : null;
 const FEEL_TRIAL = FEEL_PROFILE === "1";
 if (NATIVE) document.body.classList.add("native-game");
+if (DEMO) document.body.classList.add("web-demo");
 
 // ════ Save ════════════════════════════════════════════════════════
 // Everything lives in one versioned entry, so the app shell has one thing to
@@ -56,7 +67,7 @@ function persistSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode or full */ }
 }
 // Preserve the published four-container schedule until the Daily rules change.
-const BOXES = SD.CONTAINERS, ORDER = SD.CONTAINER_ORDER;
+const BOXES = SD.CONTAINERS, ORDER = DEMO ? ["pantry"] : SD.CONTAINER_ORDER;
 const CHRISTMAS_BOXES = SD.CHRISTMAS_CONTAINERS;
 const DAILY_ORDER = ["pantry", "toybox", "icecooler", "market"];
 if (!ORDER.includes(save.container)) save.container = "pantry";
@@ -91,7 +102,7 @@ function bestLabel(m, c) { const b = bestOf(m, c), o = m === "pro" ? legacyProBe
 // Pro opens in a container once you score this much in Classic there (PLAN 4b).
 const PRO_GATE = 2500;
 function proOpen(c) { return DEV || Math.max(bestOf("classic", c), oldBest("classic", c)) >= PRO_GATE; }
-if (!["classic", "arcade", "pro"].includes(save.mode)) save.mode = "arcade";
+if (!(DEMO ? ["classic", "arcade"] : ["classic", "arcade", "pro"]).includes(save.mode)) save.mode = "arcade";
 if (!SD.TOOLS[save.startTool]) save.startTool = "swap";
 
 // Local calendar day, not UTC, so the Daily Drop changes at the player's midnight.
@@ -249,6 +260,8 @@ function toast(text) {
 
 function start(m, resume, christmasBox, runOptions) {
   if (m === "rush" && !RUSH_ENABLED) return;
+  if (DEMO && !(m === "order" ? runOptions?.order : ["classic", "arcade"].includes(m) &&
+      (resume?.snap.container ?? runOptions?.container ?? "pantry") === "pantry")) return home();
   if (m === "christmas" && !resume && (!christmasAvailable() || !CHRISTMAS_BOXES.includes(christmasBox))) {
     return christmasSheet();
   }
@@ -347,6 +360,7 @@ function checkpoint(m) {
 }
 function savedGame(m) {
   const r = checkpoint(m);
+  if (DEMO && r && (!["classic", "arcade"].includes(r.mode) || (r.snap.container || "pantry") !== "pantry")) return null;
   return r;
 }
 function savedRush() {
@@ -410,7 +424,7 @@ function ordersPickerOpen() {
 
 function orderLabel() {
   const { cleared, next } = shopStats();
-  return next ? (savedOrder(next) ? "Continue" : "Next") + " · " + next.title : cleared.length + " stamps · Shop complete";
+  return next ? (savedOrder(next) ? "Continue" : "Next") + " · " + next.title : cleared.length + (DEMO ? " stamps · Demo complete" : " stamps · Shop complete");
 }
 
 function ordersSheet() {
@@ -423,7 +437,7 @@ function ordersSheet() {
   const selected = Number.isInteger(progress.display) && progress.display >= 0 && progress.display <= biggest ? progress.display : 0;
   const item = SD.TIERS[selected];
   const trim = stars.length >= 3 && progress.trim === "berry" ? "berry" : "mint";
-  const milestone = fitted ? "Window complete" : count >= 4 ? "6 stamps · Display case" : count ? "4 stamps · Light the sign" : "First stamp · Pin a receipt";
+  const milestone = DEMO ? (fitted ? "Demo complete" : "Three Orders to try") : fitted ? "Window complete" : count >= 4 ? "6 stamps · Display case" : count ? "4 stamps · Light the sign" : "First stamp · Pin a receipt";
   openSheet(`
     <h2 id="sheet-title">Orders</h2>
     <div class="stack orders-picker">
@@ -457,6 +471,7 @@ function ordersSheet() {
           <span>${stars.includes(order) ? "★" : best ? "✓" : index+1}</span>
           <b>${order.title}</b><small>${order.objective}</small><small>${status}${ready ? " · Gold · " + gold : ""}</small></button>`;
       }).join("")}
+      ${appOffer("Keep going in the app with more Orders, moving machines and a train to load.")}
     </div>`);
   $("sheet").scrollTop = orderScroll;
 }
@@ -531,9 +546,10 @@ function finishOrder(outcome) {
     <p>${result}</p>
     ${complete ? `<div class="receipt"><b>${gold ? "★ Gold" : best ? "✓ Served" : "✓ Stamped"}</b> · ${cleared.length}/${ORDERS.length} stamps · ${stars.length} gold
       ${reward ? `<strong>${reward}</strong>` : ""}</div>` : ""}
+    ${complete && !next ? appOffer("That’s the last demo Order. The next ones are waiting in the app.") : ""}
     <div class="stack">
       ${complete && next ? `<button class="btn primary" data-order="${next.id}">Next Order · ${next.title}</button>` : ""}
-      ${complete && !next ? '<button class="btn primary" data-act="orders" data-window>View shop window</button>' : ""}
+      ${complete && !next ? `<button class="btn${DEMO ? "" : " primary"}" data-act="orders" data-window>View shop window</button>` : ""}
       <button class="btn${complete ? "" : " primary"}" data-order-retry="${id}">Retry Order</button>
       ${complete && !next ? "" : '<button class="btn" data-act="orders">Orders</button>'}
       <button class="btn" data-act="home">Menu</button>
@@ -565,6 +581,7 @@ function closeSheet() { $("veil").classList.remove("on"); if (NATIVE) $("veil").
 function playMode() { return save.mode === "pro" ? (proOpen(save.container) ? "pro" : "arcade") : save.mode; }
 
 function christmasEntry() {
+  if (DEMO) return "";
   if (christmasAvailable()) {
     return '<button class="btn christmas-entry" data-act="christmas">Christmas Stack<small>Free event · Two festive containers</small></button>';
   }
@@ -660,25 +677,26 @@ function home(keepStarterOpen = false) {
         <span><strong>Play</strong><small>${playLine}</small></span>
         <span class="shop-arrow" aria-hidden="true">›</span>
       </button>`}
-      ${dailyButton}
-      ${dailyRun && dailyRun.day !== dayKey() ? '<button class="btn" data-go="daily">Today’s Daily Drop</button>' : ""}
+      ${DEMO ? "" : dailyButton}
+      ${!DEMO && dailyRun && dailyRun.day !== dayKey() ? '<button class="btn" data-go="daily">Today’s Daily Drop</button>' : ""}
       <button class="btn" data-act="orders">Orders<small>${orderLabel()}</small></button>
       <button class="btn" data-act="scores">Scores</button>
       </div>
       <div class="shop-heading">Mode</div>
-      <div class="modes" role="radiogroup" aria-label="Mode">${["classic", "arcade", "pro"].map((m) => {
+      <div class="modes" role="radiogroup" aria-label="Mode">${(DEMO ? ["classic", "arcade"] : ["classic", "arcade", "pro"]).map((m) => {
         const locked = m === "pro" && !proOpen(save.container);
         return `<button class="mode${m === playMode() ? " on" : ""}" role="radio" aria-checked="${m === playMode()}" data-mode="${m}"${locked ? " disabled" : ""}>${artIcon("mode_" + m)}<b>${SD.MODES[m].name}</b><small>${m === "classic" ? "Merge and chain" : m === "arcade" ? "With tools" : locked ? "Score " + PRO_GATE.toLocaleString("en-US") + " in Classic here to open" : "Choose recovery and previews"}</small></button>`;
       }).join("")}</div>
       ${NATIVE && starter ? `<details class="starter"${keepStarterOpen ? " open" : ""}><summary>${toolGlyph(save.startTool)}<span>Starting tool: ${SD.TOOLS[save.startTool].name}</span><span class="shop-change" aria-hidden="true">Change ›</span></summary>${starter}</details>` : starter}
       ${guide}
-      <div class="shop-heading">Pick a crate</div>
-      <div class="boxes" role="radiogroup" aria-label="Container">${ORDER.map((id) => `<button class="box${id === save.container ? " on" : ""}" role="radio" aria-checked="${id === save.container}" data-box="${id}"><span class="shop-box-art">${artIcon("container_" + id)}</span><b>${BOXES[id].name}</b><small>${BOXES[id].blurb}</small>${BOXES[id].free ? "" : '<i>Full game</i>'}</button>`).join("")}</div>
+      ${DEMO ? appOffer("Play Daily Drop, more crates and more Orders in the app.") : `<div class="shop-heading">Pick a crate</div>
+      <div class="boxes" role="radiogroup" aria-label="Container">${ORDER.map((id) => `<button class="box${id === save.container ? " on" : ""}" role="radio" aria-checked="${id === save.container}" data-box="${id}"><span class="shop-box-art">${artIcon("container_" + id)}</span><b>${BOXES[id].name}</b><small>${BOXES[id].blurb}</small>${BOXES[id].free ? "" : '<i>Full game</i>'}</button>`).join("")}</div>`}
       <div class="stack">
       ${christmasEntry()}
       ${RUSH_ENABLED ? `${rush ? `<button class="btn" data-act="continue-rush">Continue Rush<small>${rush.snap.score} points</small></button>` : ""}<button class="btn" data-go="rush">${rush ? "New Rush game" : "Play Rush"}<small>Rapid Drop · Pantry Box · Best ${bestOf("rush")}</small></button>` : ""}
     </div>
-    <p class="how">Prototype. Move to aim, let go to drop. Keyboard: ← → and Space.</p>
+    <p class="how">Move to aim, let go to drop. Keyboard: ← → and Space.</p>
+    ${DEMO ? '<p class="how"><a href="/play/">More games</a></p>' : ""}
     </main>`, true);
 }
 
@@ -797,7 +815,7 @@ function makeCard(isBest) {
   x.drawImage(src, sx0, sy0, cw, ch, box.x + (box.w - dw) / 2, box.y + (box.h - dh) / 2, dw, dh);
   x.restore();
   x.textAlign = "center"; x.fillStyle = "#3a2414";
-  x.font = "700 64px Fraunces, Georgia, serif"; x.fillText("Snack Drop", W / 2, 110);
+  x.font = "700 64px Fraunces, Georgia, serif"; x.fillText("Snack Stacker", W / 2, 110);
   x.font = "700 34px 'DM Sans', system-ui, sans-serif"; x.fillStyle = "#7a5a40";
   const dailyLabel = mode === "daily" ? dailyPractice ? "Practice" : "Daily" :
     mode === "pro" && !game.proSetup ? "Legacy Pro" : SD.MODES[mode].name;
@@ -817,7 +835,7 @@ function makeCard(isBest) {
 function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
 
 function shareText() {
-  return `Snack Drop ${mode === "daily" ? (dailyPractice ? "Practice " : "Daily ") + runDay : mode === "pro" && !game.proSetup ? "Legacy Pro" : SD.MODES[mode].name} in the ${BOXES[game.container].name}: ${runResult?.score ?? game.score} points, made a ${snackAppearance(game.best).name}${game.maxChain >= 2 ? ", chain ×" + game.maxChain : ""}${game.fevers ? ", " + game.fevers + " Fever" + (game.fevers > 1 ? "s" : "") : ""}. https://www.snackpackuniverse.com/play/labs/snack-drop/`;
+  return `Snack Stacker ${mode === "daily" ? (dailyPractice ? "Practice " : "Daily ") + runDay : mode === "pro" && !game.proSetup ? "Legacy Pro" : SD.MODES[mode].name} in the ${BOXES[game.container].name}: ${runResult?.score ?? game.score} points, made a ${snackAppearance(game.best).name}${game.maxChain >= 2 ? ", chain ×" + game.maxChain : ""}${game.fevers ? ", " + game.fevers + " Fever" + (game.fevers > 1 ? "s" : "") : ""}. https://www.snackpackuniverse.com/play/labs/snack-drop/`;
 }
 
 function recordRunScore(score, legacy) {
@@ -844,7 +862,7 @@ function initialsForm(entry) {
   </form>`;
 }
 
-const SCORE_MODES = ["classic", "arcade", "pro", "daily"];
+const SCORE_MODES = DEMO ? ["classic", "arcade"] : ["classic", "arcade", "pro", "daily"];
 function showScores(selectedMode = "classic", crate = save.container, date = dayKey(), back = home, prompt = null, guide = "on") {
   if (!SCORE_MODES.includes(selectedMode)) selectedMode = "classic";
   const crates = NATIVE && !window.SnackDropNative.fullGame ? ORDER.filter(id => BOXES[id].free) : ORDER;
@@ -953,7 +971,7 @@ function resultStats({ base, bonus }) {
   const milestone = next < SD.TIERS.length ? snackAppearance(next).name : "Top snack reached";
   const crate = game.container;
   const classicBest = mode === "classic" ? Math.max(bestOf("classic", crate), oldBest("classic", crate)) : PRO_GATE;
-  const proTarget = classicBest < PRO_GATE
+  const proTarget = !DEMO && classicBest < PRO_GATE
     ? `${classicBest.toLocaleString("en-US")} / ${PRO_GATE.toLocaleString("en-US")} for Pro in ${BOXES[crate].name}`
     : "";
   const fullGameRequired = proTarget && NATIVE && !window.SnackDropNative.fullGame;
@@ -1011,6 +1029,7 @@ function overSheet() {
     </div>
     ${mode === "christmas" && CHRISTMAS_BOXES.every(id => christmasSave()?.results[id]) ? "<p>Both Christmas crates completed</p>" : ""}
     ${!SCORE_MODES.includes(mode) ? `<p>Personal best ${Math.max(prev, score).toLocaleString("en-US")}</p>` : ""}
+    ${appOffer("More crates, a Daily Drop and trickier Orders are in the app.")}
     ${resultStats(runResult)}
     ${initialsForm(initialsTarget)}
     <img class="card" id="card" alt="Score card: ${score} points, best snack ${snackAppearance(game.best).name}">
@@ -1122,12 +1141,12 @@ $("sheet").addEventListener("click", (e) => {
   if (act === "home") return leaveRun();
   if (act === "share") {
     const text = shareText();
-    const file = cardBlob && typeof File === "function" ? new File([cardBlob], "snack-drop-" + game.score + ".png", { type: "image/png" }) : null;
+    const file = cardBlob && typeof File === "function" ? new File([cardBlob], "snack-stacker-" + game.score + ".png", { type: "image/png" }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).catch(() => {});
     else if (navigator.share) navigator.share({ text }).catch(() => {});
     else {
       // Desktop: save the picture and copy the text.
-      if (cardUrl) { const a = document.createElement("a"); a.href = cardUrl; a.download = "snack-drop-" + game.score + ".png"; a.click(); }
+      if (cardUrl) { const a = document.createElement("a"); a.href = cardUrl; a.download = "snack-stacker-" + game.score + ".png"; a.click(); }
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { b.textContent = "Saved and copied"; });
     }
   }
@@ -1637,7 +1656,7 @@ demo(save.container);
 if (BOT) start("classic");
 else {
   const pending = pendingScore(save.scoreboards?.regular, save.scoreboards?.daily);
-  if (!pending) home();
+  if (!pending || DEMO && !/^(classic|arcade):pantry:/.test(pending.key)) home();
   else {
     const [kind, crate, rules] = pending.key.split(":");
     showScores(pending.group === "daily" ? "daily" : kind, crate, pending.group === "daily" ? kind : dayKey(), home, pending, rules === arcadeBoardRules(true) ? "off" : "on");

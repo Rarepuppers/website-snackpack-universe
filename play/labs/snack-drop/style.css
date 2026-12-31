@@ -544,3 +544,11 @@ body.arming #view { cursor: crosshair; }
 .showcase button:active { background:#0001; }
 .result-order { margin:0 0 10px; width:100%; }
 .hud.ticket-hud .score b { font-size:clamp(1rem,4.9vw,1.4rem); }
+
+/* Website demo: two modes and a link to the app. */
+.web-demo .modes { grid-template-columns: 1fr 1fr; }
+.app-offer { margin:14px 0; padding:14px; border:1px solid var(--line); border-radius:14px; background:#e4f0e6; color:#214b36; text-align:center; }
+.app-offer p { margin:0 0 10px; font-weight:700; }
+.app-offer .btn { display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:100%; text-decoration:none; }
+.app-offer small { display:block; margin-top:9px; }
+.how a { color:inherit; display:inline-block; padding:10px; }

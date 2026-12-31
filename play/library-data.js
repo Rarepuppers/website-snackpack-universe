@@ -8,6 +8,10 @@ export const library = {
   "Lilyhook Bay",
   "/play/lilyhook-bay/"
  ],
+ "snack-stacker": [
+  "Snack Stacker",
+  "/play/labs/snack-drop/"
+ ],
  "peg-pop-pinball": [
   "Peg Pop Pinball",
   "/play/labs/peg-pop-pinball/"
