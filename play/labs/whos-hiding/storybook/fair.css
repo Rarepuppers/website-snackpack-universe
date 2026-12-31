@@ -1,0 +1,13 @@
+.fair-paint{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}
+.fair-paint img{position:absolute;display:block}
+.fair-tile{color:transparent}
+.fair-tile:not([src]),.fair-piece:not([src]){visibility:hidden}
+.fair-piece{object-fit:contain;object-position:center top;filter:drop-shadow(2px 4px 2px #54301763)}
+.fair-piece.celebrate{animation:fair-hop .54s ease-out}
+@keyframes fair-hop{0%,100%{transform:none}45%{transform:translateY(-22%) rotate(-6deg) scale(1.09)}}
+.fair-paint::after{content:"";position:absolute;inset:0;width:7096px;height:1774px;background:linear-gradient(transparent 878px,#492617 879px,#ffe2a9 883px 891px,#492617 895px,transparent 896px),repeating-linear-gradient(90deg,#492617 0 3px,#ffe2a9 3px 8px,transparent 8px 1766px,#ffe2a9 1766px 1771px,#492617 1771px 1774px)}
+#lens{overflow:hidden}
+#tray span.fair-card{background-size:contain;background-position:center}
+#tray span.silhouette{filter:brightness(0) opacity(.79)}
+#markers .marker{width:52px;height:52px;font-size:36px;translate:35% -105%}
+@media(prefers-reduced-motion:reduce){.fair-piece.celebrate{animation:none}}

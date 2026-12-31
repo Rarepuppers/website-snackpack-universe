@@ -31,6 +31,11 @@ dialog{max-width:min(90%,35rem);background:var(--paper);color:var(--ink);border:
 dialog::backdrop{background:#17271f9e}
 dialog h2{margin-top:0}
 dialog .actions{flex-wrap:wrap}
+#storybook-offer{display:flex;width:100%;gap:12px;margin-top:12px;padding:6px 10px;background:#f4e6c7;text-align:left;white-space:normal}
+#storybook-offer img{width:86px;height:50px;object-fit:cover;border-radius:8px}
+#storybook-offer small{display:block;margin-top:2px;font-size:.85rem;color:#34573f}
+#result:has(#storybook-offer){max-height:calc(96dvh - var(--safe-top) - var(--safe-bottom));overflow:auto}
+#result:has(#storybook-offer) #souvenir{padding-top:clamp(8px,5vh,42px)}
 #chapter-list{display:grid;gap:10px;margin-bottom:14px}
 #chapter-list [aria-current=page]{background:var(--leaf)}
 #lens{position:absolute;z-index:2;width:clamp(76px,17vmin,132px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:3px solid #ffdda3;box-shadow:0 0 0 2px #233e30,0 5px 14px #1c271980;background:#20382b no-repeat;pointer-events:none}
@@ -114,3 +119,8 @@ body.calm .reaction[data-kind=beacon]{transform:rotate(176deg)}
 }
 #chapter-list a[hidden]{display:none}
 #chapters form{display:flex;gap:8px;justify-content:center}
+
+#preview{max-height:90dvh;overflow:auto}
+#preview .actions{display:flex;gap:10px}
+#preview .button{min-height:44px;white-space:normal}
+#preview-copy{line-height:1.45}

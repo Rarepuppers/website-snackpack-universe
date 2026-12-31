@@ -41,7 +41,7 @@ export function rowsFor(index,save,book,slot){
   if(!place){
     const c=chapters[index-PLACES.length];
     const data=book?JSON.parse(book[c.saveKey]??'null'):readLocal(slot,c.saveKey);
-    return c.targets.map(t=>({...t,group:category(t.name),source:c.title,
+    return c.targets.map(t=>({...t,group:t.cast?1:category(t.name),source:c.title,
       found:data?.cleared||data?.seen?.includes(t.id)||data?.hunt?.found?.includes(t.id)}));
   }
   const region=place.free?save:save.regions[place.id];
@@ -56,13 +56,14 @@ export function rowsFor(index,save,book,slot){
     return {...row,found,source:row.appearances.map(a=>place.districts[a.hunt-1].name).join(' · ')};
   });
 }
-export function findsPage(page,index,group,save,book,slot){
+export function findsPage(page,index,group,save,book,slot,owned){
+  const available=i=>owned || !save.settings.kid || i<PLACES.length || chapters[i-PLACES.length].free;
   const rows=rowsFor(index,save,book,slot);
-  const select=(id,items,current)=>`<select aria-label="${id}" class="button" id="${id}">${items.map((name,i)=>`<option value="${i}" ${i===current?'selected':''}>${name}</option>`).join('')}</select>`;
+  const select=(id,items,current)=>`<select aria-label="${id}" class="button" id="${id}">${items.map((name,i)=>id==="Collection" && !available(i)?"":`<option value="${i}" ${i===current?'selected':''}>${name}</option>`).join('')}</select>`;
   const picnic=pages[0].rows.every(r=>save.secrets.includes(r.id));
   const shown=rows.filter(r=>!group||r.group===group);
   return page('My finds',`<div class="actions">${select('Collection',sources,index)}${select('Type',groups,group)}
-    <strong>${shown.filter(r=>r.found).length} / ${shown.length} · ${PLACES[index]&&!PLACES[index].free?'Full Game':'Free'}</strong>
+    <strong>${shown.filter(r=>r.found).length} / ${shown.length} · ${!(PLACES[index]??chapters[index-PLACES.length]).free?'Full Game':'Free'}</strong>
     ${!index&&picnic?'<span class="badge">✓ Picnic packed</span>':''}</div>
     <div class="find-grid">${shown.map(r=>`<article class="panel"><span class="find-thumb" ${r.found?'data-row="'+rows.indexOf(r)+'"':''}>${r.found?'✓':'?'}</span>
     <div><strong>${r.found?r.name:groups[r.group]}</strong><small>${r.source}</small>${r.found?'<small>'+r.clue+'</small>':''}</div></article>`).join('')||'<p>No cards of this type here.</p>'}</div>`);
@@ -72,7 +73,7 @@ export async function fillThumbs(container,index,rows,native,portrait){
   const nodes=container.querySelectorAll('[data-row]');
   if(!nodes.length)return;
   let url;
-  if(c){
+  if(c && !c.panels){
     url=native?(await import('./storybook/'+c.image+'.js')).default:'./storybook/'+c.image;
   }
   for(const node of nodes){
@@ -82,6 +83,12 @@ export async function fillThumbs(container,index,rows,native,portrait){
       await new Promise(requestAnimationFrame);
       if(!node.isConnected)break;
       node.style.backgroundImage='url('+portrait(r.f,'find:'+r.key)+')';
+    }else if(c.panels){
+      const src=native?(await import('./storybook/'+r.card+'.js')).default:'./storybook/'+r.card;
+      node.style.backgroundImage='url('+src+')';
+      node.style.backgroundSize='contain';
+      node.style.backgroundPosition='center';
+      node.style.backgroundRepeat='no-repeat';
     }else{
       const {left,right,top,bottom}=r.bounds,w=c.width??WIDTH,h=c.height??HEIGHT;
       const size=Math.max(right-left,bottom-top)+14;

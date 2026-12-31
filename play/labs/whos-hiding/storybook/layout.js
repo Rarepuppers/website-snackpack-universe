@@ -1,7 +1,7 @@
 export const layout = `<main>
   <header>
     <a class="button exit" href="../" aria-label="Back to Who’s Hiding">Back</a>
-    <h1><small id="mission">Free Storybook</small> <span class="place">Bakery Hills Harvest Fair</span></h1>
+    <h1><small id="mission">Storybook</small> <span class="place">Bakery Hills Harvest Fair</span></h1>
     <button class="button chapter-menu" id="places" type="button">Places</button>
     <button class="status" id="count" type="button" disabled>0 / 10</button>
     <button class="icon-button star" id="gold" type="button" aria-label="Golden snack clue">☆</button>
@@ -37,6 +37,14 @@ export const layout = `<main>
     <button class="button primary" id="explore" type="button">Keep exploring</button>
     <button class="button" id="replay" type="button">Play again</button>
     <a class="button" id="next-chapter" href="?place=honey-harbour">Next place</a>
+  </div>
+</dialog>
+<dialog id="preview" aria-labelledby="preview-title">
+  <h2 id="preview-title">There’s more to find</h2>
+  <p id="preview-copy"></p>
+  <div class="actions">
+    <button class="button primary" id="preview-more" type="button">See Full Game and price</button>
+    <button class="button" id="preview-back" type="button">Back</button>
   </div>
 </dialog>
 <dialog id="chapters" aria-labelledby="chapters-title">

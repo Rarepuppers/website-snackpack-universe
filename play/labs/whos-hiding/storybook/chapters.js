@@ -5,9 +5,12 @@ import {harbourGrand} from './honey-harbour-grand.js?v=10';
 
 import {festival,detective} from './festival.js?v=10';
 
+import {fair} from './fair.js';
+
+export const previewLimit=3;
 export const chapters = [
   {
-    id:'bakery-hills', href:'./', title:'Bakery Hills Harvest Fair',
+    free:true, id:'bakery-hills', href:'./', title:'Bakery Hills Harvest Fair',
     image:'harvest-fair.webp', alt:'An autumn fair around Mabel’s bakery, a stone bridge and a windmill.',
     saveKey:'whoshiding_storybook_harvest_fair_v1', targets, golden, secrets:[secret],
   },
@@ -20,4 +23,5 @@ export const chapters = [
   harbourGrand,
   festival,
   detective,
+  {...fair, free:true},
 ];

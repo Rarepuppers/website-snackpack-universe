@@ -15,6 +15,8 @@ export function townGround(place) {
   c.scale(canvas.width/width,canvas.height/(depth+north));
   c.translate(.4-x0,.4-z0+north);
   const random=mulberry32(place.seed+492);
+  // A separate stream keeps the paving, planting and prop shadows stable.
+  const trim=mulberry32(place.seed+2041);
   const harbour=place.theme==='boardwalk', night=place.colour?.night, street=place.theme==='street-party';
   const lawn=place.colour?.main??'#94af63';
   function ellipse(x,z,w,d,color,angle=0){
@@ -70,6 +72,21 @@ export function townGround(place) {
         if(harbour){
           for(const side of [-1,1]) ellipse(u+.14,side*(b/2-.12),.022,.022,'#70432f');
           ellipse(u+.07,random()*.5-.25,.009,.22,'#70351938');
+          const knot=top+h*(.2+.6*trim());
+          for(const radius of [.059,.033]) {
+            ellipse(u+.16,knot,radius,radius*2.3,'#663d284d');
+            ellipse(u+.16,knot,radius-.012,radius*2.3-.021,'#edb971ae');
+          }
+          stone(u+.24,top+.12,.012,h-.24,.006,'#ffdb9a59');
+        } else {
+          stone(u+.05,top+h-.052,size-.1,.024,.01,'#69313d36');
+          if(trim()<.24)ellipse(u+size*.74,top+h*.4,.042,.017,'#5f392423',-.22);
+          if(street && trim()<.33) {
+            // Paper streamers lying in the joints between paving stones.
+            c.save(); c.translate(u+size*.47,top+.125); c.rotate(trim()*3);
+            stone(-.062,-.025,.124,.05,.008,pick(trim,['#fff1a8','#9dcabd','#e67566']));
+            c.restore();
+          }
         }
         u+=size;
       }
@@ -79,6 +96,7 @@ export function townGround(place) {
   for(const [x,z,w,d] of place.water??[]){
     stone(x-w/2-.06,z-d/2-.06,w+.12,d+.12,.26,'#fff2c5');
     stone(x-w/2,z-d/2,w,d,.23,'#408fa0');
+    glow(x,z,w*.48,d*.48,'#216283d4');
     for(let i=0;i<w*d*4;i++){
       ellipse(x+(random()-.5)*(w-.38),z+(random()-.5)*(d-.32),random()*.15+.04,.018,i%3?'#8ed8cf82':'#dfffffc4');
     }
@@ -106,7 +124,10 @@ export function townGround(place) {
   // Handle the occlusion under every static prop in the same texture.
   for(const [type,x,z,deg,s] of [...place.props,...place.gags.map(g=>g.prop)]){
     const [w,d,h]=PROP_DIMS[type]??PAID_PROP_DIMS[type]??[1,1,1];
-    if(night && type.startsWith('lantern')) glow(x,z,1.8,1.5,'#ffb54ecc');
+    if(night && type.startsWith('lantern')) {
+      glow(x,z,2.15,1.86,'#ff9234c9');
+      glow(x,z+.32,1.32,.91,'#ffdf88b3');
+    }
     c.save(); c.translate(x,z); c.rotate(-deg*Math.PI/180); c.scale(s,s);
     glow(.16*h,-.09*h,.72*w+.15,.72*d+.16,'#32202c70');
     glow(0,0,.62*w+.12,.64*d+.1,'#361a187a');
@@ -120,6 +141,11 @@ export function townGround(place) {
       for(let k=0;k<14;k++){
         const a=random()*Math.PI*2,r=w*(.26+.4*random());
         ellipse(Math.cos(a)*r,Math.sin(a)*r,.04,.09,pick(random,['#e1a63b','#ba662f','#eec35d','#698334']),a);
+        if(!night && !harbour && !street && k%3===0) {
+          const px=Math.cos(a)*r,pz=Math.sin(a)*r;
+          ellipse(px,pz,.008,.102,'#87452697',a);
+          for(const side of [-1,1]) ellipse(px+side*.043*Math.cos(a),pz+side*.043*Math.sin(a),.028,.047,'#d47928',a+side*.7);
+        }
       }
     }
     c.restore();

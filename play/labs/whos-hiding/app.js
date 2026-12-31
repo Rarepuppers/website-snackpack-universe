@@ -37,13 +37,15 @@ let nativePaid = false;
 let nativeBenchmark = false;
 const isPaid = () => nativePaid;
 const canPlay = place => place.free || fullPlaceReview || isPaid();
+const extraModes=()=>fullPlaceReview || isPaid();
+const canHunt=(town,id)=>id==='daily' || (canPlay(town) && (!['tour','shuffle'].includes(id) || extraModes()));
 const boot = native && new Promise(resolve => {
   window.whosHidingInitialize = value => { delete window.whosHidingInitialize; resolve(value); };
   postNative('hydrate');
 });
 const initial = boot ? await boot : null;
-const storyPages = ['index','honey-harbour','bakery-hills-grand','honey-harbour-grand','festival','festival-detective'];
-const storyPage = storyPages.includes(initial?.storyPage) ? initial.storyPage : storyPages[0];
+const storyPages = ['index','honey-harbour','bakery-hills-grand','honey-harbour-grand','festival','festival-detective','whos-at-the-fair'];
+const bookStart=()=>isPaid()?initial?.ownedBook:initial?.freeBook;
 nativePaid = initial?.fullGame === true;
 nativeBenchmark = initial?.benchmark === true;
 const buildLabel = /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.version ?? '') &&
@@ -706,13 +708,9 @@ function pending(town,id){
   if(id==='daily' && candidate.dailyDate!==today())return;
   return candidate;
 }
-const offer=()=>PLACES.filter(p=>!p.free).map(p=>({
-  name:p.name,hunts:p.districts.length,
-  discoveries:notebookPages.find(page=>page.place===p).rows.length
-}));
 const canOffer = () => Boolean(native) && !nativeBenchmark && !isPaid() && !save.settings.kid;
 function showPrice(place) {
-  if (canOffer()) postNative('billing',{place,places:offer()});
+  if (canOffer()) postNative('billing',{place});
 }
 const journal=notebook({save,canPlay,store,portrait:portraitFor,
   shop:native&&!nativeBenchmark?()=>showPrice('notebook'):null,
@@ -792,22 +790,22 @@ function screen() {
   $('glow').className = ''; $('arrow').className = '';
   syncMusic();
   const pages = {
-    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel,initial?.storyLabel,canOffer(),
+    home:()=>homeScreen(Boolean(save.now && canHunt(placeById(save.now.placeId),save.now.huntId)),Boolean(native),isPaid(),buildLabel,bookStart()?.storyLabel,canOffer(),
       fullPlaceReview?'':`<button class="button slot-button" data-a="seekers" aria-label="Seekers · ${names[activeSlot]}"><img src="${avatar(activeSlot)}" alt="">${names[activeSlot]}</button>`),
     trail:()=>trailPage(data),
     seekers:()=>seekerPage(page,activeSlot,save,initial,avatar),
     reset:()=>page('Reset '+names[activeSlot]+'?',`<div class="panel reset-slot"><p>This erases this seeker’s finds, pictures, play time and stars. Purchases and other seekers stay.</p><div class="actions"><button class="button primary" data-a="back">Cancel</button><button class="button" data-a="erase-slot">Erase ${names[activeSlot]}’s progress</button></div></div>`),
-    finds:()=>findsPage(page,sourceIndex,groupIndex,save,initial?.book,activeSlot),
+    finds:()=>findsPage(page,sourceIndex,groupIndex,save,initial?.book,activeSlot,extraModes()),
     places:()=>'<section class="wm"></section>',
     placeList:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
-    districts:()=>districtScreen(data,regionProgress(data).best,save.practice),
+    districts:()=>districtScreen(data,regionProgress(data).best,save.practice,extraModes(),save.settings.kid),
     daily:()=>{
       const date=today(), result=save.daily[date];
       return dailyScreen(new Date(date+'T12:00:00'),result?placeById(result.placeId):dailyPlace(date),result);
     },
-    'practice-result':()=>practiceResultScreen(!save.now || (save.now.placeId===bakery.id && save.now.huntId===1)),
+    'practice-result':practiceResultScreen,
     result:()=>resultScreen(data,mmss(data.elapsed),canPlay,Number.isInteger(data.id)?bonusText():'',
-      data.id===4 && hasPostcard(place),canOffer()),
+      extraModes(),data.id===4 && hasPostcard(place),canOffer()),
     postcard:()=>postcardScreen(data,id=>portraitFor({kind:'cast',look:id},'guest:'+id),PLACES.filter(hasPostcard).length),
     stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id),regionProgress(stickerPlace).best),
     seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
@@ -837,8 +835,8 @@ function screen() {
       shortcut.onclick=()=>trips.scrollIntoView({block:'end'});
       $('sheet').querySelector('.topbar').append(shortcut);
     }
-    if(pending(data,'shuffle'))$('sheet').querySelector('[data-a=shuffle]').textContent='Resume Shuffle';
-    if(pending(data,'tour'))$('sheet').querySelector('[data-a=tour]').textContent='Resume Grand Tour';
+    if(extraModes() && pending(data,'shuffle'))$('sheet').querySelector('[data-a=shuffle]').textContent='Resume Shuffle';
+    if(extraModes() && pending(data,'tour'))$('sheet').querySelector('[data-a=tour]').textContent='Resume Grand Tour';
     for(const card of $('sheet').querySelectorAll('[data-a="hunt"][data-unavailable="false"]')){
       const id=Number(card.dataset.index);
       const suspended=pending(data,id);
@@ -863,6 +861,11 @@ function screen() {
     if(pin)$('sheet').querySelector('[data-town="'+pin.place.id+'"] span').prepend('⚑ ');
     $('sheet').querySelector('button').focus({preventScroll:true});
   }
+}
+function lockedMode(id){
+  if(canOffer())return showPrice(id);
+  if(!save.settings.kid)navigate('detail',{title:'Full Game',body:
+    (id==='tour'?'Grand Tours':'Shuffle Hunts')+' are part of Full Game in the app. Try the free Daily Hunt.'});
 }
 function visitTown(id){
   const town=placeById(id);
@@ -893,7 +896,7 @@ function pause() {
   playing = false; resetGesture(); clearFindFeedback(); keep(); syncMusic(); showPause();
 }
 async function launch(id,options={},candidate=place) {
-  if (switching || (id!=='daily'&&!canPlay(candidate))) return;
+  if (switching || !canHunt(candidate,id)) return;
   // Stash the previous hunt before travel. Explicit seeds (restart or a fresh draw) bypass resume.
   if(!perf && save.now && resumable(save.now.huntId)){
     const previous=placeById(save.now.placeId);
@@ -910,7 +913,7 @@ async function launch(id,options={},candidate=place) {
     if(candidate.id!==place.id) sheet(`<section class="page"><h1 id="title">${candidate.short}</h1><p role="status">Loading ${candidate.short}…</p></section>`);
     candidate=id==='tour'?tourPlace(candidate):placeById(candidate.id);
     await switchPlace(candidate);
-    if (id!=='daily'&&!canPlay(candidate)) {home();return;}
+    if (!canHunt(candidate,id)) {home();return;}
     if (stack.at(-1).name==='result') stack.pop();
     start(id,options);
   } catch(error) {
@@ -978,9 +981,8 @@ $('sheet').addEventListener('click',event=>{
     back, home, leave:screen,
     practice:()=>launch('practice',{resume:save.practice?.hunt.doneAt===null?save.practice:undefined},bakery),
     'practice-next':()=>{
-      if (save.now && (save.now.placeId!==bakery.id || save.now.huntId!==1)) return;
       stack.pop();
-      return launch(1,{resume:save.now},bakery);
+      return launch(1,{},bakery);
     },
     hunt:()=>{
       const selected=stack.at(-1).data;
@@ -1029,12 +1031,13 @@ $('sheet').addEventListener('click',event=>{
     tour:()=>{
       const current=stack.at(-1);
       const selected=current.name==='result'?placeById(current.data.placeId):current.data;
-      if(canPlay(selected)) launch('tour',{},selected);
+      if(!canHunt(selected,'tour'))return lockedMode('tour');
+      launch('tour',{},selected);
     },
     shuffle:()=>{
       const current=stack.at(-1);
       const selected=current.name==='result'?placeById(current.data.placeId):current.data;
-      if (!canPlay(selected)) return;
+      if (!canHunt(selected,'shuffle'))return lockedMode('shuffle');
       const progress=regionProgress(selected);
       if (!progress.best[4]) {
         return navigate('hunt-locked',{place:selected,title:'Shuffle Hunt',
@@ -1054,14 +1057,15 @@ $('sheet').addEventListener('click',event=>{
       else screen();
     },
     resume:()=>{
+      if(switching)return;
       const snapshot=save.now;
       if (!snapshot) return;
       const selected=placeById(snapshot.placeId);
-      if (snapshot.huntId!=='daily'&&!canPlay(selected)) return;
+      if (!canHunt(selected,snapshot.huntId)) return;
       stack.push(...(snapshot.huntId==='daily'?[{name:'daily'}]:[{name:'places'},{name:'districts',data:selected}]));
       launch(snapshot.huntId,{seed:snapshot.seed,resume:snapshot,dailyDate:snapshot.dailyDate},selected);
     },
-    on:()=>{if (huntId!=='daily'&&!canPlay(place)) return home();playing=true;$('veil').hidden=true;$('hud').inert=false;syncMusic();},
+    on:()=>{if (!canHunt(place,huntId)) return home();playing=true;$('veil').hidden=true;$('hud').inert=false;syncMusic();},
     restart:()=>launch(huntId,{seed:made.seed,dailyDate:currentDailyDate}),
     'sticker-place':()=>{stickerPlace=placeById(control.dataset.place);screen();},
     sticker:()=>{
@@ -1077,7 +1081,9 @@ $('sheet').addEventListener('click',event=>{
   };
   const action=control.dataset.a;
   if (native && action==='storybook') {
-    location.assign('./storybook/'+storyPage+'.html'+(initial?.bookComplete?'?places':''));
+    const start=bookStart();
+    const storyPage=storyPages.includes(start?.storyPage)?start.storyPage:storyPages[0];
+    location.assign('./storybook/'+storyPage+'.html'+(start?.bookComplete?'?places':''));
     return;
   }
   if (action==='billing') return showPrice(pauseSettings?'settings':({
@@ -1152,10 +1158,11 @@ if (native) {
   window.whosHidingEntitlement = unlocked => {
     if (nativePaid === unlocked) return;
     nativePaid = unlocked === true;
+    if(!nativePaid && save.settings.kid)sourceIndex=0;
     readBook(save,canPlay);store();journal.refresh();
     const page = stack.at(-1);
     if (!isPaid() && page.name==='trail')return home();
-    if (!isPaid() && playing && !place.free && huntId!=='daily') {
+    if (!isPaid() && !$('hud').hidden && !canHunt(place,huntId)) {
       keep();
       home();
     } else if (!isPaid() && page.name==='districts' && !page.data.free) {
@@ -1168,7 +1175,7 @@ if (native) {
       stack[stack.length-1]={name:'districts',data:page.data};
       screen();
     } else if (pauseSettings) showPauseSettings();
-    else if (!playing && ['home','places','placeList','result','settings'].includes(page.name)) screen();
+    else if ($('hud').hidden && ['home','places','placeList','districts','finds','result','settings'].includes(page.name)) screen();
   };
   window.whosHidingVisibility = active => { if (!active) {if(stack.at(-1).name==='trail')store();else pause();} };
   window.whosHidingBack = () => {
@@ -1178,8 +1185,8 @@ if (native) {
     if (perf) return postNative('benchmark-exit');
     if (playing) pause();
     else if (pauseSettings) showPause();
-    else if (!$('veil').hidden && !$('sheet').querySelector('[data-a="on"]')) back();
-    else screen();
+    else if ($('sheet').querySelector('[data-a="on"]')) return;
+    else if (!$('veil').hidden) back();
   };
   postNative('ready');
 }
@@ -1322,8 +1329,12 @@ view.motion(!save.settings.calm);
 const huntParam = params.get('hunt');
 const requestedHunt = isNaN(huntParam) ? huntParam : +huntParam;
 const requestedPlace=placeById(params.get('place'));
-const permitted=canPlay(requestedPlace);
-if (perf) {
+const permitted=canHunt(requestedPlace,requestedHunt);
+const lockedExtra=!extraModes() && ['tour','shuffle'].includes(requestedHunt);
+if (lockedExtra) {
+  home();
+  lockedMode(requestedHunt);
+} else if (perf) {
   $('perf').hidden = false;
   const candidate=permitted?requestedPlace:bakery;
   await switchPlace(requestedHunt==="tour"?tourPlace(candidate):candidate);
@@ -1349,8 +1360,8 @@ if (perf) {
 } else if (params.has('world')) {
   stack.push({name:'places'});
   const destination=PLACES.find(town=>town.id===params.get('world'));
+  screen();
   if(destination)visitTown(destination.id);
-  else screen();
 } else if (fullPlaceReview&&params.has('place')) {
   stack.push({name:'places'},{name:'districts',data:requestedPlace});
   screen();

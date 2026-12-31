@@ -14,7 +14,7 @@ const fair=page(0), farm=page(panel);
 const village=[
   fair(1,'Bread wagon','A wooden cart piled high with loaves beside the mill.',336,399,142,94),
   fair(2,'Red bicycle','Two thin wheels and no rider. Look by the bridge.',554,446,114,86),
-  fair(3,'Balloon seller','Find the bearded man holding a fistful of strings.',690,462,51,126),
+  fair(3,'Balloon seller','Find the man in an orange vest holding a fistful of strings.',690,462,51,126),
   fair(4,'Little angler','A straw hat and a fishing rod at the end of a jetty.',111,670,62,104),
   fair(5,'Violinist','He plays beside an open case, away from the marching band.',989,426,79,129),
   fair(6,'Sleeping pup','A floppy ear rests on a red checked blanket.',813,786,79,43),
@@ -63,7 +63,7 @@ const country=[
 const farmRiddles=[
   farm(9,'Wagon horse','A cart full of hay follows my tail. A train passes my nose.',739,275,99,125),
   farm(10,'Honey house','I have a yellow lid and stand furthest right in the apiary.',1666,496,79,94),
-  farm(11,'Apple twins','We hide beside a grown-up high in the orchard above the sheep show.',180,90,39,43),
+  farm(11,'Apple twins','We peek out together between the apple trees above the sheep show.',180,90,39,43),
   farm(12,'Lost rope','I hang in loops from a post behind the girl fishing on the pier.',1173,692,42,83),
   farm(13,'First prize','I have blue tails and hang below the very first pie judge in a white apron.',1279,626,37,73),
   farm(14,'Shepherd','I have four paws and watch the sheep beside the apple ladders.',173,399,79,54),

@@ -23,6 +23,9 @@ attribute vec4 aState; // id, idle phase (-1 for still things), effect, effect s
 uniform float uTime, uOutline, uMotion;
 varying vec3 vColor; varying vec3 vN; varying float vId;
 varying vec4 vSurface;
+#ifdef PAINT
+varying vec3 localPos;
+#endif
 void main() {
   vec3 p = position; float aPhase = aState.y, mask = oNormal.w; vec2 aFx = aState.zw;
   if (aPhase >= 0.) {
@@ -102,6 +105,9 @@ void main() {
   if(aPhase==-9. && color.r>color.b*1.5 && color.g<.75) vColor=color.gbr;
   if(mask==-6. && aState.z>.5) vColor=vec3(.14,.78,.49);
   if(mask==-8.) vColor=mix(vec3(.52,.35,.25),vec3(1.35,1.12,.34),aState.z);
+  #ifdef PAINT
+  localPos = position;
+  #endif
   vSurface = vec4(normal,mask);
   vN = normalize(mat3(instanceMatrix) * normal);
   vId = aState.x;
@@ -112,8 +118,14 @@ void main() {
 }`;
 const FRAG = `
 uniform float uMode, uSolo, uFlat;
+#ifdef PAINT
+uniform vec4 uDetail;
+#endif
 varying vec3 vColor; varying vec3 vN; varying float vId;
 varying vec4 vSurface;
+#ifdef PAINT
+varying vec3 localPos;
+#endif
 void main() {
   if (uMode > .5) {
     if (uSolo > .5 && abs(vId - uSolo) > .5) discard;
@@ -131,11 +143,172 @@ void main() {
     vec2 face=normalize(vSurface.xyz).xy;
     float blush=1.-smoothstep(.05,.245,length(vec2(abs(face.x)-.56,face.y+.12)));
     base=mix(base,vec3(.94,.30,.21),blush*.48);
-    float smile=1.-smoothstep(.025,.08,abs(face.y+.22-2.1*face.x*face.x));
-    base=mix(base,vec3(.23,.105,.10),smile*(1.-smoothstep(.13,.18,abs(face.x))));
+    // Vary the mouth, never the hats, held items or colours used as clues.
+    float expression=mod(vId,3.);
+    float smile=1.-smoothstep(.025,.08,abs(face.y+.25-(1.+expression)*face.x*face.x));
+    float mouth=expression<.5 ? 1.-smoothstep(.075,.135,length(face-vec2(0.,-.26))) :
+      smile*(1.-smoothstep(.17,.225,abs(face.x)));
+    base=mix(base,vec3(.23,.105,.10),mouth);
   }
   vec3 light=mix(vec3(.69,.68,.78),vec3(1.08,1.045,.98),sun);
   float sheen=pow(max(0.,dot(n,normalize(vec3(-.28,.91,.49)))),18.);
+  #ifdef PAINT
+  vec3 p = localPos;
+  // Paint in model space so marks follow idle poses without changing the ID pass.
+  #ifdef STALL
+    if (p.y > 1.06) {
+      float stripe = abs(fract(p.x/.3+.5)-.5);
+      float hem = smoothstep(.39,.46,stripe);
+      float fold = cos(p.x*20.944);
+      base *= 1. + .085*fold - .15*hem;
+      base = mix(base,vec3(1.,.86,.61),.48*(1.-smoothstep(.009,.019,abs(p.y-1.145))));
+      base *= .81+.19*smoothstep(1.08,1.29,p.y);
+    } else if (p.y < .71) {
+      float plank = fract((p.x+.1375)/.275);
+      float grain = sin(p.y*84.+p.z*62.+2.*sin(p.x*9.));
+      base *= .925+.039*grain+.065*plank;
+      if (p.y<.53) base *= 1.-.14*smoothstep(.91,1.,plank);
+    }
+  #elif defined(SHOP)
+    // Match the six sloping fabric panels on each regional shop.
+    float slope = p.y-uDetail.y+.192*(p.z-uDetail.z);
+    float edge = (p.z-uDetail.z)/uDetail.w;
+    if (abs(slope)<.043 && abs(edge)<.505 && abs(p.x)<uDetail.x*.501) {
+      float panel = fract(p.x*6./uDetail.x);
+      base *= .97-.095*cos(6.28318*panel)-.13*smoothstep(.38,.49,edge);
+      base = mix(base,vec3(1.,.9,.68),.39*(1.-smoothstep(.008,.026,abs(edge-.42))));
+    } else {
+      light *= .81+.19*smoothstep(.0,.75,p.y);
+      if (p.y<uDetail.y && p.z>uDetail.z-.4)
+        light *= 1.-.18*smoothstep(uDetail.y-.66,uDetail.y,p.y);
+    }
+  #elif defined(TIMBER)
+    float grain = sin(p.y*74.+p.z*49.+1.8*sin(p.x*8.));
+    base *= .975+.04*grain;
+    light *= .80+.20*smoothstep(0.,.40,p.y);
+  #elif defined(ANIMAL)
+    light *= .78+.22*smoothstep(.0,.14,p.y);
+    sheen *= 1.4;
+    // Add painted faces only to blank heads. Other animals have modeled features.
+    if (uDetail.w>0.) {
+      vec3 head = (p-uDetail.xyz)/uDetail.w;
+      if (head.z>.32 && dot(head,head)<1.25) {
+        vec2 face = vec2(head.x,head.y-.20);
+        vec2 eye = vec2(abs(face.x)-.42,face.y-.13);
+        float muzzle = 1.-smoothstep(.31,.43,length(vec2(face.x*.76,face.y+.24)));
+        base = mix(base,vec3(1.,.89,.68),muzzle*.94);
+        base = mix(base,vec3(.16,.09,.10),1.-smoothstep(.12,.19,length(eye)));
+        base += vec3(.87,.84,.77)*(1.-smoothstep(.034,.084,length(eye-vec2(-.04,.058))));
+        base = mix(base,vec3(.65,.26,.23),1.-smoothstep(.08,.16,length(vec2(face.x,face.y+.15))));
+      }
+    } else if (uDetail.w<0.) {
+      // Duck and pig already have a bill or snout.
+      vec3 head = (p-uDetail.xyz)/(-uDetail.w);
+      if (head.z>.35 && dot(head,head)<1.2)
+        base=mix(base,vec3(.18,.11,.11),1.-smoothstep(.12,.21,length(vec2(abs(head.x)-.45,head.y-.42))));
+    }
+  #elif defined(HEAD)
+    light *= .88+.12*smoothstep(.50,.68,p.y);
+    sheen *= 1.45;
+    if (uDetail.x>0.) {
+      float band = 1.-smoothstep(.012,.019,abs(p.y-uDetail.x));
+      base *= 1.-.32*band;
+      float thread = smoothstep(.4,.65,fract(atan(p.z,p.x)*6.3662));
+      base = mix(base,vec3(1.,.82,.5),.55*thread*band*(1.-smoothstep(.002,.006,abs(p.y-uDetail.x))));
+    }
+  #elif defined(GLOSS)
+    sheen *= 2.1;
+    light *= .86+.14*smoothstep(.0,.24,p.y);
+  #else
+    // Warm reflected light and soft occlusion below heads and at the feet.
+    float neck = 1.-smoothstep(.01,.14,abs(p.y-.405));
+    light *= (.76+.24*smoothstep(.0,.19,p.y))*(1.-.21*neck);
+    light += vec3(.075,.044,.025)*max(0.,-n.y);
+    sheen *= 1.55;
+    #ifdef CAST
+      // Paint onto the actual head, costume and accessories. The game and
+      // portrait renderer share the same local coordinates for every pose.
+      vec3 cream=vec3(1.,.923,.755);
+      vec3 cocoa=vec3(.21,.10,.092);
+      float x=abs(p.x);
+      if (p.z>.07 && p.y>.48 && p.y<.73 && p.z<.174) {
+        if (uDetail.y==1.) {
+          float blaze=.024+.8*max(0.,.60-p.y);
+          base=mix(base,cream,(1.-smoothstep(blaze,blaze+.009,x))*(1.-smoothstep(.66,.715,p.y)));
+        }
+        if (uDetail.y==3.) {
+          float bib=.55+.032*smoothstep(.06,.127,x);
+          base=mix(base,cream,1.-smoothstep(bib,bib+.01,p.y));
+        }
+        if (uDetail.y==6.) {
+          float rim=abs(length(vec2(x-.065,p.y-.585))-.048);
+          float bridge=max(x-.018,abs(p.y-.588));
+          base=mix(base,cocoa,1.-smoothstep(.004,.009,min(rim,bridge)));
+        }
+        if (uDetail.y==6. || uDetail.y==9.) {
+          float smile=abs(p.y-.516-8.*x*x);
+          base=mix(base,cocoa,(1.-smoothstep(.003,.009,smile))*(1.-smoothstep(.038,.046,x)));
+        }
+      }
+      if (uDetail.y==1. && x>.14 && p.y>.466 && p.y<.67 && p.z<.096 && base.g>.64) {
+        vec2 cell=fract(vec2(p.y*33.,p.x*39.))-.5;
+        base*=1.05-.24*smoothstep(.29,.52,length(cell));
+      }
+      if (uDetail.y==2. && p.y>.61 && base.b>base.r) {
+        float seam=abs(x-.082+(.7-p.y)*.38);
+        base*=1.-.29*(1.-smoothstep(.002,.007,seam));
+        base=mix(base,cream,.85*(1.-smoothstep(.012,.02,length(vec2(p.x,p.y-.654))))*step(.1,p.z));
+      }
+      if (uDetail.y==4. && p.y>.14 && p.y<.30 && x>.106) {
+        float edge=abs(fract((p.y-.16)/.052+.5)-.5);
+        base=mix(base,vec3(.66,.31,.085),.46*smoothstep(.20,.43,edge));
+      }
+      if (uDetail.y==7. && p.y<.38 && p.z>.20) {
+        float lapel=abs(x-.032-.55*(p.y-.26));
+        base=mix(base,cream,.76*(1.-smoothstep(.003,.009,lapel))*smoothstep(.26,.29,p.y));
+      }
+      if (uDetail.y==8. && p.y>.615 && p.z>.075) {
+        float seam=abs(p.y-.646);
+        base=mix(base,vec3(.96,.61,.29),.88*(1.-smoothstep(.004,.009,seam)));
+      }
+      if (uDetail.y==3. && p.z>.16 && p.y<.36) {
+        float rivet=length(vec2(x-.081,p.y-.27));
+        base=mix(base,vec3(1.,.78,.28),1.-smoothstep(.012,.018,rivet));
+      }
+      if (uDetail.y==5. && p.x>.10 && p.z>.19 && p.y<.34) {
+        float hole=length(p.xy-vec2(.18,.26));
+        base=mix(base,cream,1.-smoothstep(.027,.036,hole));
+        base=mix(base,cocoa,1.-smoothstep(.019,.025,hole));
+      }
+      if (uDetail.y==9. && p.z>.23 && p.y<.26 && p.x>.04) {
+        float fold=abs(p.y-.176-.56*abs(p.x-.129));
+        base=mix(base,cream,.74*(1.-smoothstep(.003,.009,fold)));
+      }
+      if (abs(p.z-.18)<.001 && abs(p.y-.60)<.026 && base.r<.26) {
+        vec2 eye = vec2(abs(p.x)-.068,p.y-.60);
+        base += vec3(.81,.78,.71)*(1.-smoothstep(.004,.009,length(eye-vec2(-.005,uDetail.x))));
+      }
+      if (p.z>.08 && p.y>.52 && p.y<.61) {
+        float cheek=1.-smoothstep(.009,.034,length(vec2(abs(p.x)-.105,p.y-.565)));
+        base=mix(base,vec3(1.,.34,.24),.52*cheek*smoothstep(.08,.11,p.z));
+      }
+      // Inset paint follows the splay of the two pointed ears.
+      if (p.y>.72 && p.z>.0 && base.r>base.b*1.8) {
+        float edge = abs(abs(p.x)-.11-.25*(p.y-.76))+.33*(p.y-.72);
+        float ear = (1.-smoothstep(.028,.036,edge))*smoothstep(.72,.74,p.y);
+        base = mix(base,vec3(1.,.54,.38),.83*ear);
+      }
+    #endif
+    #ifdef BODY
+      if (vSurface.w==1. && abs(p.x)<.09 && p.z>.06) {
+        float collar=abs(p.y-.36-.58*abs(p.x));
+        base=mix(base,vec3(1.,.9,.7),.72*(1.-smoothstep(.005,.012,collar)));
+        float button=1.-smoothstep(.008,.014,length(vec2(p.x,abs(p.y-.30)-.034)));
+        base=mix(base,vec3(1.,.87,.6),.79*button);
+      }
+    #endif
+  #endif
+  #endif
   gl_FragColor=vec4(base*light+vec3(.085,.066,.041)*sheen,1.);
 }`;
 const INK_FRAG = 'void main() { gl_FragColor = vec4(.17, .12, .15, 1.); }';
@@ -147,6 +320,45 @@ export function createView(canvas, place, bank) {
   const u = { uTime: { value: 0 }, uOutline: { value: 0 }, uMotion: { value: 1 }, uMode: { value: 0 }, uSolo: { value: 0 }, uFlat: { value: 0 } };
   const outline = { value: .012 };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u });
+  // One material per finish and parameter set, shared across an entire batch.
+  // Dimensions are in kit3d model space, before idle motion or instance scaling.
+  const finishes = new Map();
+  function paint(kind, [x=0,y=0,z=0,w=0] = []) {
+    const key = [kind,x,y,z,w].join(':');
+    if (!finishes.has(key)) finishes.set(key, new THREE.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: FRAG,
+      uniforms: { ...u, uDetail: { value: new THREE.Vector4(x,y,z,w) } },
+      defines: { PAINT: 1, [kind]: 1 }
+    }));
+    return finishes.get(key);
+  }
+  // Head centre and radius. Negative radii request eyes only.
+  const faces = {
+    kitten:[.148,.264,.051,.092], hare:[.18,.31,.06,.11],
+    sheep:[.19,.31,.08,.10], goat:[.19,.31,.08,.10], calf:[.213,.381,.09,.12],
+    hedgehog:[.19,.31,.08,.10], pig:[.18,.31,.06,-.11], duck:[0,.30,.11,-.085]
+  };
+  const bands = { straw:.661, topper:.681, beanie:.588, chef:.665, party:.72 };
+  function finish(key) {
+    const [kind, name] = key.split('/');
+    if (kind==='animal') return paint('ANIMAL',faces[name]);
+    if (kind==='head') return paint('HEAD',[bands[name.split('-')[0]]??0]);
+    if (kind==='cast') return paint('CAST',[['comb','pam','pepper'].includes(name) ? -.009 : .009,
+      ['corgi','honey','foxy','panda','pork','mabel','comb','pepper','pam'].indexOf(name)+1]);
+    if (kind==='body') return paint('BODY');
+    return paint('GLOSS');
+  }
+  // Width, centre height, centre depth and length of the awning in kit3d.
+  const awnings = {
+    shellShop:[2.62,1.49,1.15,.79], chilliStall:[2.27,1.57,.05,1.10],
+    cornerShop:[3.23,1.37,1.22,1.01]
+  };
+  function propFinish(type) {
+    if (awnings[type]) return paint('SHOP',awnings[type]);
+    if (['barrel','crate','bench','fence','ropepost','fishingBoat','beachchair','paradeFloat','gazebo','bandstand'].includes(type)) return paint('TIMBER');
+    if (['lighthouse','beacon','lanternArch','lanternStand','cookpot','mailbox','bike','lamp','bell','tractor','buoy','drum','wheelie'].includes(type)) return paint('GLOSS');
+    return mat;
+  }
   const flat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, uFlat: { value: 1 } } });
   const ink = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: INK_FRAG, uniforms: { ...u, uOutline: outline }, side: THREE.BackSide });
   const shade = new THREE.ShaderMaterial({
@@ -166,7 +378,7 @@ export function createView(canvas, place, bank) {
   // Grand Tours retain stable source indices for picking, portraits and FX.
   // Pack only visible instances into the front of each existing GPU buffer.
   const batches=[];
-  let lastFrame=null;
+  let lastFrame=null, denseCrowd=false;
   function track(mesh,line,group){
     const geo=mesh.geometry;
     const pairs=[mesh.instanceMatrix,...['aState','aShirt','aSkin','aHair','aLegs'].map(k=>geo.attributes[k])]
@@ -176,7 +388,7 @@ export function createView(canvas, place, bank) {
     lastFrame=null;
   }
   function frame(v){
-    if(!place.tour) return;
+    if(!batches.length) return;
     const w=v.w/v.scale,h=v.h/v.scale;
     if(lastFrame && lastFrame.w===w && lastFrame.h===h && Math.abs(lastFrame.x-v.x)<.14 && Math.abs(lastFrame.z-v.z)<.14) return;
     lastFrame={x:v.x,z:v.z,w,h};
@@ -210,7 +422,7 @@ export function createView(canvas, place, bank) {
     items.forEach((it, i) => { mesh.setMatrixAt(i, it.matrix); register?.(it, geo, i); });
     mesh.frustumCulled = false; group.add(mesh);
     if (inked) { const line = new THREE.InstancedMesh(geo, ink, n); line.instanceMatrix = mesh.instanceMatrix; line.frustumCulled = false; line.visible = outlines; group.add(line); inks.push(line); }
-    if(place.tour && group!==portraits && material===mat && (items[0].id??0)<GAG_BASE)
+    if((place.tour || (denseCrowd && group===crowd)) && group!==portraits && material!==flat && (items[0].id??0)<GAG_BASE)
       track(mesh,inked?inks.at(-1):null,group);
     return mesh;
   }
@@ -256,12 +468,12 @@ export function createView(canvas, place, bank) {
       const stock=['fruit','fairStall','honey'];
       stock.forEach((name,index)=>{
         const batch=items.filter((_,i)=>i%stock.length===index);
-        if(batch.length) instanced(KIT.reviewMesh(name),batch,props,{inked:false});
+        if(batch.length) instanced(KIT.reviewMesh(name),batch,props,{material:paint('STALL'),inked:false});
       });
     } else if (place.free && type==='bandstand') {
       instanced(KIT.reviewMesh('fairStage'),items.map(it=>({...it,id:STAGE_ID})),props);
     } else {
-      instanced(propGeometry(type),items,props,{inked:inkedProps.has(type),register:registerLandmark});
+      instanced(propGeometry(type),items,props,{material:propFinish(type),inked:inkedProps.has(type),register:registerLandmark});
       if(place.free && ['cottage','tree','table','tent'].includes(type))
         instanced(KIT.fairTrim(type),items,props,{inked:false,register:registerLandmark});
     }
@@ -270,7 +482,7 @@ export function createView(canvas, place, bank) {
   let sceneParts = null, detailKey = null, triggerId = null;
   place.gags.forEach((g, i) => {
     const [type, x, z, deg, s] = g.prop;
-    const mesh = instanced(propGeometry(type), [{ id: GAG_BASE + i, phase:type==='pinwheel'?-3:-1, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) });
+    const mesh = instanced(propGeometry(type), [{ id: GAG_BASE + i, phase:type==='pinwheel'?-3:-1, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { material:propFinish(type), register: register(gagSlots) });
     originalGags.set(g.id,[mesh,inks.at(-1)]);
   });
   const propInks = inks.length;
@@ -326,6 +538,8 @@ export function createView(canvas, place, bank) {
     activeProp.userData.quest=step.id;
   }
   function setCrowd(figures, discovery = null, windows=[], opened=0, progress=-1) {
+    // Reuse Tour culling for dense Bakery Hills crowds without changing seeds or hit geometry.
+    denseCrowd=place.free && figures.length>=600;
     picnic(null); clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
     for (const [key,meshes] of originalGags) {
       for (const mesh of meshes) mesh.count = discovery?.gag===key ? 0 : 1;
@@ -355,7 +569,7 @@ export function createView(canvas, place, bank) {
     }
     const groups = new Map();
     for (const f of figures) for (const key of meshesOf(f)) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item(f, matrix(f.x, f.y, f.z, f.rot, f.scale))); }
-    for (const [key, items] of groups) instanced(geometry(key), items, crowd, { inked: outlinedParts.has(key.split('/')[0]), register: register(slots) });
+    for (const [key, items] of groups) instanced(geometry(key), items, crowd, { material: finish(key), inked: outlinedParts.has(key.split('/')[0]), register: register(slots) });
     const disc = new THREE.InstancedMesh(new THREE.PlaneGeometry(.75,.53).rotateX(-Math.PI / 2), shade, figures.length);
     figures.forEach((f, i) => disc.setMatrixAt(i, matrix(f.x+.067*f.scale, f.y + .018, f.z-.04*f.scale, 0, f.scale))); disc.frustumCulled = false; disc.renderOrder = 1; crowd.add(disc); shadows.push(disc);
   }
@@ -494,7 +708,7 @@ export function createView(canvas, place, bank) {
   }
   function portrait(f) {
     const size = 128, rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), before = inks.length;
-    for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? -.35 : .15)), phase: -1 }], portraits);
+    for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? -.35 : .15)), phase: -1 }], portraits, { material: finish(key) });
     for (const l of inks.slice(before)) l.visible = true;
     const small = f.kind === 'animal' || f.kind === 'object' || f.kind === 'golden';
     const frame = f.kind==='picnic' || f.kind==='prop' || f.kind==='animal' ? propFrame(portraits.children[0],size) : {x:0,z:small?-.05:-.22,scale:small?200:125};
@@ -511,7 +725,7 @@ export function createView(canvas, place, bank) {
   function setGalleryMesh(key) {
     clear(crowd);
     inks.length=propInks;
-    instanced(geometry(key),[{matrix:matrix(0,0,0,-.2),shirt:'#c9876c',legs:'#576b64',skin:'#d6a57b',hair:'#805a42'}],crowd);
+    instanced(geometry(key),[{matrix:matrix(0,0,0,-.2),shirt:'#c9876c',legs:'#576b64',skin:'#d6a57b',hair:'#805a42'}],crowd,{material:finish(key)});
   }
   function dispose() {
     map.dispose(); floor.material.dispose();
@@ -519,7 +733,7 @@ export function createView(canvas, place, bank) {
     clear(crowd);
     idRT?.dispose();
     frameImage.value?.dispose();
-    for (const material of [mat,flat,ink,shade,loupeMaterial]) material.dispose();
+    for (const material of [mat,flat,ink,shade,loupeMaterial,...finishes.values()]) material.dispose();
     loupeScene.children[0].geometry.dispose();
     renderer.dispose();
   }
