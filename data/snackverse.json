@@ -2840,6 +2840,18 @@
       "villain": true
     },
     {
+      "id": "yeti-moraine",
+      "name": "Moraine",
+      "role": "Old Lift Hollow guard",
+      "place": "frosty-pass",
+      "appearances": [
+        "yeti-set-snow"
+      ],
+      "bio": "A striped trail ribbon still hangs from one enormous paw. Three thumps under the old lift mean this giant mole is digging your way. Cross behind the rising snow.",
+      "kind": "fantasy",
+      "villain": true
+    },
+    {
       "id": "yeti-rime",
       "name": "Rime",
       "role": "Blue Ice Gorge guard",
@@ -3358,6 +3370,7 @@
         "Pine Pass",
         "Lantern Village",
         "Blue Ice Gorge",
+        "Old Lift Hollow",
         "Snow Shelf",
         "Cave Jump",
         "Last Lift"
@@ -4804,9 +4817,11 @@
       ]
     },
     "yeti-set-snow": {
-      "title": "Last Lift · Expansion preview",
-      "text": "At Frosty Pass, Anouk points out two ways down. Ride the Snow Shelf on the left or duck under the beams of Cave Jump on the right. Follow the green arrows to Sabine’s gondola. Miss the gate and there’s another 750 metres to ski. Listen for two radio chirps near the chalet. The expansion is in testing.",
+      "title": "Last Lift and Old Lift Hollow",
+      "text": "At Frosty Pass, Anouk points out two ways down. Ride the Snow Shelf on the left or duck under the beams of Cave Jump on the right. Follow the green arrows to Sabine’s gondola. Miss the gate and there’s another 750 metres to ski. Listen for two radio chirps near the chalet. In Old Lift Hollow, watch for the ridge that marks Moraine’s tunnel. Cross behind it before the giant mole bursts through.",
       "topics": [
+        "Old Lift Hollow",
+        "Moraine",
         "Snow Shelf",
         "Cave Jump",
         "Last Lift",
