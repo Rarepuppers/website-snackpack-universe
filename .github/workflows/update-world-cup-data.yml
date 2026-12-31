@@ -17,6 +17,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/update-world-cup-data.mjs
+            /world-cup/wc-knockout.js
+            /world-cup/third-place-allocation.js
+            /data/world-cup-2026.json
 
       - name: Set up Node
         uses: actions/setup-node@v4

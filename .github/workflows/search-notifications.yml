@@ -17,8 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            scripts
+            /scripts/notify-search-engines.mjs
+            /sitemap.xml
+            /900693c096558a71b548e48b92b33acd.txt
       - uses: actions/setup-node@v4
         with:
           node-version: 22

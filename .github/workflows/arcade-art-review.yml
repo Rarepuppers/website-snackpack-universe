@@ -12,12 +12,44 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /tests/visual/
+            !/tests/visual/__screenshots__/
+            /scripts/serve-static.mjs
+            /assets/
+            /play/*
+            !/play/*/
+            /play/tiles/
+            /play/shared-assets/
+            /play/table-art/
+            /play/brain-games/arcade/
+            /play/brain-games/table-art/
+            /play/brain-games/puzzles/
+            /snackverse/crew/
+            /play/2048/
+            /play/solitaire/
+            /play/freecell/
+            /play/thirteen/
+            /play/together/catalog.js
+            /play/stats/
+            /play/last-bastion/index.html
+            /play/last-bastion/game-assets/*.js
+            /play/last-bastion/game-assets/*.css
+            /play/labs/snack-haul/winter-promo.*
+            /play/labs/snack-haul/assets/art/sky_northpole.webp
+            /apps/*/icon.*
+            /apps/*/assets/game-icons/
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --no-fund --no-audit
+      - run: npx playwright install --with-deps --only-shell chromium
       # These are review candidates only. Never commit or auto-adopt them here.
       - name: Capture six current hub surfaces
         run: npx playwright test tests/visual/arcade.spec.mjs --grep 'hub ·' --update-snapshots=all
