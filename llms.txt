@@ -1,6 +1,6 @@
 # SnackPack Universe
 
-> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 44 mobile apps and games, including 27 on both the App Store and Google Play. 274 free browser games.
+> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 44 mobile apps and games, including 28 on both the App Store and Google Play. 274 free browser games.
 
 - [About the studio](https://www.snackpackuniverse.com/about/) — catalogue and contact. Check individual listings for free content and purchases.
 - [3D games](https://www.snackpackuniverse.com/games/3d/) — Little Jar Worlds, Good Luck Parking, Tabletop Hole, Snack Karts, Neat Pack, Tiny Tracks, Peg Pop Pinball, Brasshawk Skies, Crumble Tumble, Lampwick Lane, Teeter Racers, Tilted Brass, Yeti Set Snow.
@@ -46,7 +46,7 @@
 - [Lampwick Lane](https://www.snackpackuniverse.com/apps/lampwick-lane/) (Google Play and App Store). Move a lamp to meet 32 night visitors and solve 60 shadow puzzles on iPhone, iPad and Android. Meet eight visitors and try 15 gatherings free.
 - [Teeter Racers](https://www.snackpackuniverse.com/apps/teeter-racers/) (Google Play and App Store). Take the bridge or dart through the tunnel on Toy Road. Race three tracks free in Teeter Racers on iPhone, iPad and Android.
 - [Tilted Brass](https://www.snackpackuniverse.com/apps/tilted-brass/) (Google Play and App Store). Tilt or drag to roll a marble through 36 handmade mazes on iPhone, iPad and Android. Play 12 boards and the Daily Board free.
-- [Hamelot](https://www.snackpackuniverse.com/apps/hamelot/) (App Store). A hamster knight, two cheek pouches and a castle that slides with every move. Play five floors and a Daily Tale free on iPhone and iPad.
+- [Hamelot](https://www.snackpackuniverse.com/apps/hamelot/) (Google Play and App Store). A hamster knight, two cheek pouches and a castle that slides with every move. Play five floors and a Daily Tale free on Android, iPhone and iPad.
 - [Backpack Side Quests](https://www.snackpackuniverse.com/apps/backpack-side-quests/) (Google Play). Pack a sword, shield and bell clapper for ten fights on Bell Road. Play this offline inventory RPG free on Android.
 - [Wobbly Forklift](https://www.snackpackuniverse.com/apps/wobbly-forklift/) (Google Play and App Store). Load a truck with a toy forklift and watch the cargo wobble over speed bumps. A 3D puzzle with 12 free jobs on Android, iPhone and iPad.
 - [Tiptoe Topple](https://www.snackpackuniverse.com/apps/tiptoe-topple/) (Google Play and App Store). Fill the gaps in a domino trail and switch off a lamp without waking a sleeping owl. Play 12 free puzzles on Android, iPhone and iPad.

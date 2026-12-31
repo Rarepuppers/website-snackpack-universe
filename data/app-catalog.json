@@ -516,10 +516,10 @@
     "caption": "Turn-based roguelike",
     "name": "Hamelot",
     "category": "Games",
-    "play": null,
+    "play": "hamelot",
     "apple": "https://apps.apple.com/us/app/hamelot-hamster-roguelike/id6852336865",
     "image": "assets/castle.webp",
-    "searchDescription": "A hamster knight, two cheek pouches and a castle that slides with every move. Play five floors and a Daily Tale free on iPhone and iPad.",
+    "searchDescription": "A hamster knight, two cheek pouches and a castle that slides with every move. Play five floors and a Daily Tale free on Android, iPhone and iPad.",
     "pitch": "Step away from a guard and slide him onto spikes. Can a hamster knight get everyone home for supper?",
     "free": "Five floors of the Undercroft, six unlocks and a new Daily Tale each day.",
     "extra": "One Full Game purchase adds ten floors, three more heroes to choose from, 20 more unlocks, five Oaths and both castle endings."
