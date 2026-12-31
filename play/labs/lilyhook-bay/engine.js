@@ -191,6 +191,7 @@
   const TRIP_CASTS=3;
   function remaining(save,key){
     if(typeof key!=="string" || !Object.hasOwn(TRIPS,key) || !(save.casts>=3))return 0;
+    if(save.freeTrip ? save.freeTrip!==key : key==="river")return 0;
     return TRIP_CASTS-(save.tripUses[key]||0);
   }
   function activeTrip(save){
@@ -422,6 +423,7 @@
   function reach(water, up) { var w = typeof water === "string" ? WATER_BY_ID[water] : water; return Math.min(SLICE, lineDepth(up) / w.scale); }
 
   function fishValue(f) {
+    if(!Object.hasOwn(BY_ID,f.sp))return 0;
     var sp = BY_ID[f.sp], size = SIZES[f.size];
     return Math.round(RARITY_PAY[sp.rarity] * WATER_BY_ID[sp.water].pay * size.pay * (f.rare ? 3 : 1));
   }
@@ -435,6 +437,22 @@
 
   /* The Daily Spot: one water, weather and target fish per local day, the
    * same for everyone. dayKey is the player's local YYYY-MM-DD. */
+  function stampDaily(save,g,ds){
+    if(save.daily.last===ds.day || ds.water!==g.water.id ||
+       (!g.water.dark && ds.weather!==g.weather) || !g.caught.some(f=>f.sp===ds.sp))return false;
+    save.daily.last=ds.day;save.daily.stamps++;
+    return true;
+  }
+  function dailyFor(dayKey,full){
+    if(full)return dailySpot(dayKey);
+    const rng=mulberry32(hashSeed("lily-daily:"+dayKey));
+    const weather=WEATHER[Math.floor(rng()*3)].id;
+    const pool=WATER_BY_ID.lily.species.filter(id=>{
+      const s=BY_ID[id];
+      return s.min<=10 && !["legend","rare"].includes(s.rarity) && (!s.only||s.only===weather);
+    });
+    return {day:dayKey,water:"lily",weather,sp:pool[Math.floor(rng()*pool.length)]};
+  }
   function dailySpot(dayKey) {
     var rng = mulberry32(hashSeed("daily:" + dayKey));
     var water = WATERS[Math.floor(rng() * WATERS.length)];
@@ -1157,22 +1175,43 @@
    * build; v3 adds photo frames and the steering, motion, text and tips
    * settings. Migration keeps every fish, pearl and relic and never loses
    * line reach. */
+  const COLLECTIONS=[
+    ["breakfast","Pier Breakfast","perch carp bream","Toasted Sand","dba256 f6cb88 a36132 ffe0a0 bc7b3b"],
+    ["kettle","Copper Kettle","snapper teacarp damsel","Copper","c46a3a e08a50 8f4526 f0b080 a85530"],
+    ["reef","Reef Neighbours","clown tang parrotfish","Coral Pink","ff7282 ef466a ffafaa bf3456 ff9295"],
+    ["river","River Run","sockeye grayling sturgeon","River Slate","344e65 57819b 233c56 7ca3b5 436885"],
+    ["moon","Moonlit Swim","moonwrasse ghostkoi comet","Moonstone","cfd6ff 9aa6e8 f4f2ff 7d86c8 b8c0f4"],
+    ["parade","Lantern Parade","lanterngold lanternfish angler","Lantern Glow","26bba2 63f6c2 21a8af 9affde 20ceb5"],
+    ["legends","Bay Legends","marigold kelpbeard lanternfin grandglow","Legend Gold","ffd820 ffaf00 fff891 df9300 ffef49"]
+  ].map(([id,name,fish,reward,colors])=>({id,name,fish:fish.split(" "),reward,
+    colors:colors.split(" ").map(hex=>"#"+hex),paid:id!=="breakfast"}));
+  function awardGravel(save,full){
+    const earned=COLLECTIONS.filter(c=>!save.gravel[c.id]&&(!c.paid||full)&&c.fish.every(id=>save.guide[id]));
+    for(const c of earned)save.gravel[c.id]=1;
+    return earned;
+  }
   function freshSave() {
     var tanks = {};
     TANKS.forEach(function (t) { var deco = []; for (var i = 0; i < t.spots; i++) deco.push(null); tanks[t.id] = { fish: [], deco: deco }; });
     return {
-      v: 3, savedAt: 0, trip:null, tripUses:{}, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
+      v: 3, savedAt: 0, gravel:{}, pending:null, freeTrip:null, trip:null, tripUses:{}, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
       lures: { plain: 1 }, lure: "plain", water: "lily", spot:null, weather: "clear",
       nextResident:1, guide: {}, relics: {}, furniture: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
       cleanup:{seed:0,wait:0,letters:[],history:{},count:0},
-      journal:{visitors:{},depths:{},returns:0,invited:false,memories:{}},
+      journal:{offers:{},visitors:{},depths:{},returns:0,invited:false,memories:{}},
       casts: 0, settings: { evening: false, sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
     };
   }
   function migrateSave(s) {
     var save=restoreSave(s);
+    if(!save.journal.offers || typeof save.journal.offers!=="object")save.journal.offers={};
+    if(guideCount(save,"lily")===10 && !save.journal.offers.pageDue)save.journal.offers.page=true;
+    if(!save.gravel || typeof save.gravel!=="object" || Array.isArray(save.gravel))save.gravel={};
+    for(const tank of Object.values(save.tanks)){
+      if(!COLLECTIONS.some(c=>c.id===tank.gravel && save.gravel[c.id]))delete tank.gravel;
+    }
     var used=new Set();
     if(!Number.isSafeInteger(save.nextResident)||save.nextResident<1)save.nextResident=1;
     for(var home of TANKS){
@@ -1199,6 +1238,12 @@
     save.tripUses={};
     for(const key of Object.keys(TRIPS)){
       if(Number.isInteger(uses?.[key]))save.tripUses[key]=clamp(uses[key],0,TRIP_CASTS);
+    }
+    if(typeof save.freeTrip!=="string" || !Object.hasOwn(TRIPS,save.freeTrip)){
+      const keys=Object.keys(TRIPS),used=k=>save.tripUses[k]||0;
+      const partial=keys.filter(k=>used(k)>0 && used(k)<TRIP_CASTS);
+      save.freeTrip=partial.includes(save.trip) ? save.trip :
+        partial.sort((a,b)=>used(b)-used(a))[0] || keys.find(k=>used(k)===TRIP_CASTS) || null;
     }
     save.trip=activeTrip(save);
     return save;
@@ -1293,13 +1338,13 @@
     STEP: STEP, RULES_VERSION: RULES_VERSION, HALF: HALF, HOOK_R: HOOK_R, SLICE: SLICE,
     FINDS:FINDS, LETTERS:LETTERS, bankFind:bankFind,
     BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
-    TRIPS, TRIP_CASTS, remaining, activeTrip, tripGear, spotOpen, spotReward, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
+    COLLECTIONS, awardGravel, TRIPS, TRIP_CASTS, remaining, activeTrip, tripGear, spotOpen, spotReward, SPOTS: SPOTS, SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
     LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,
     harmonyState, DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, FRAMES: FRAMES, FRAME_BY_ID: FRAME_BY_ID, DAILY_REWARDS: DAILY_REWARDS,
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,
     castValue: castValue, lineDepth: lineDepth, slots: slots, lanternRadius: lanternRadius, reach: reach,
     upgradeCost: upgradeCost, upgradeNeedsFull: upgradeNeedsFull, matchesOrder: matchesOrder, orderOf: orderOf,
-    FINISHES, finishFor, dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
+    FINISHES, finishFor, stampDaily, dailyFor, dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
     nextResident, completedWaters, largeEarned, capacity, guideCount: guideCount, tankOpen: tankOpen,
     hashSeed: hashSeed, mulberry32: mulberry32
   };
