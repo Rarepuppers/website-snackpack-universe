@@ -42,9 +42,32 @@ for (const [check, inputs] of Object.entries({
 })) {
   for (const input of inputs) assert.ok(integrityChecks([...standalone, input])[check], input);
 }
-for (const input of ['.github/workflows/site-check.yml', 'package-lock.json', 'scripts/visual-scope.mjs']) {
+for (const input of ['.github/workflows/site-check.yml', 'package-lock.json', 'package.json']) {
   assert.ok(Object.values(integrityChecks([input])).every(Boolean), input);
 }
+// PR 321 changed test selection and one game spec. The previous rule
+// ran all nine integrity groups, including book publication and PDF checks.
+const routing = ['scripts/visual-scope.mjs', 'scripts/visual-scope.test.mjs'];
+const gameChecks = [...routing, 'tests/visual/whos-hiding.spec.mjs'];
+for (const path of [...routing, 'scripts/page-scope.mjs']) {
+  assert.deepEqual(integrityChecks([path]), { ...skipped, javascript: true });
+  assert.equal(scope([path]), 'none');
+}
+assert.deepEqual(integrityChecks(gameChecks), { ...skipped, javascript: true });
+assert.equal(scope(gameChecks), 'spec-whos-hiding');
+assert.equal(scope([...gameChecks, 'theme.js']), 'all');
+assert.deepEqual(integrityChecks([...gameChecks, hiding, 'sw.js']), { ...skipped, javascript: true, arcade: true });
+for (const path of ['scripts/lib/play-surface.mjs', 'scripts/lib/arcade-count.mjs',
+  'scripts/build-breadcrumbs.mjs', 'assets/snack-haul-spotlight.css', 'assets/world-cup-2026-trophy.svg']) {
+  assert.equal(integrityChecks([path]).publication, false, path);
+}
+for (const book of ['read/story/index.html', 'read/story/pages/art.webp', 'data/web-books.json',
+  'scripts/test-read-publication.mjs', 'scripts/build-reading-practice.py', 'scripts/lib/read-srcset.mjs',
+  'assets/story-covers/book.webp', 'assets/fonts/fonts.css', 'read/story/story.pdf']) {
+  assert.ok(integrityChecks([...gameChecks, book]).publication, book);
+}
+assert.ok(integrityChecks([...gameChecks, 'read/story/story.pdf']).pdf);
+assert.ok(scope([...routing, 'read/index.html']).includes('reads'));
 assert.equal(integrityChecks(['read/reader.js', 'read/story/pages/1.webp']).pdf, false);
 assert.equal(integrityChecks(['read/reader.js']).publication, true);
 assert.equal(scope(['read/advent.js']), 'christmas');
@@ -81,7 +104,7 @@ assert.equal(scope(['tests/visual/__screenshots__/hub-dark-mobile.png']), 'shot-
 assert.throws(() => selection('spec-.*'));
 assert.throws(() => selection('shot-.*'));
 for (const shared of ['theme.js', 'assets/theme.css', 'tests/visual/__screenshots__/hub.png',
-  'play/unknown/index.html', 'play/store.js', 'play/brain-games/demo/index.html', 'tests/visual/new.spec.mjs', 'scripts/visual-scope.mjs', 'package-lock.json']) {
+  'play/unknown/index.html', 'play/store.js', 'play/brain-games/demo/index.html', 'tests/visual/new.spec.mjs', 'package-lock.json']) {
   assert.equal(scope([...launch, 'read/index.html', shared]), 'all');
 }
 

@@ -90,24 +90,30 @@ export function visualTestsOnly(files) {
 }
 
 // These checks read specific files directly, independently of browser coverage.
-// Keep shared tooling and workflow changes conservative.
+// The changes job already runs the selector tests before classifying the diff.
+// Selectors are CI code, not inputs to every publication and game validator.
+const selector = /^scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs$/;
 const reporting = /^scripts\/(?:read-site-events|event-days|test-event-days|notify-search-engines)\.mjs$/;
 export function integrityChecks(files) {
-  files = files.filter(path => !reporting.test(path));
+  const selectorChanged = files.some(path => selector.test(path));
+  files = files.filter(path => !selector.test(path) && !reporting.test(path));
   const touches = pattern => files.some(file => pattern.test(file));
-  const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml|scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs)$/);
+  const shared = touches(/^(?:package(?:-lock)?\.json|\.github\/workflows\/site-check\.yml)$/);
+  // Arcade helpers do not generate books. Match reading tools on word
+  // boundaries so e.g. build-breadcrumbs does not match "read".
+  const readingTool = /^scripts\/(?:lib\/(?!arcade-count\.mjs$|play-surface\.mjs$)|(?:.*[-/])?(?:read|christmas|alphabet|printable|decodable))/;
   return {
     accounts: shared || touches(/^(?:workers\/(arcade-rooms|game-night)\/|play\/(?:record-summary\.js|account\.js|profile\/|library-data\.js|together\/)|scripts\/check-records)/),
     arcade: shared || touches(/^(?:play\/|sw\.js$|sitemap\.xml$|data\/arcade-|scripts\/(?:lib\/|check-(?:new-game|game-faq)|build-arcade-schema))/),
     contrast: shared || touches(/^(?:site\.css|play\/play\.css|scripts\/check-contrast\.mjs)$/),
     characters: shared || touches(/^(?:animals\/|characters\/|read\/|data\/|assets\/|apps\/|index\.html$|scripts\/)/),
-    javascript: shared || touches(/^(?:sw\.js|(?:read|play|scripts)\/[^/]+\.m?js|play\/last-bastion\/game-assets\/[^/]+\.js)$/),
+    javascript: shared || selectorChanged || touches(/^(?:sw\.js|(?:read|play|scripts)\/[^/]+\.m?js|play\/last-bastion\/game-assets\/[^/]+\.js)$/),
     tripeaks: shared || touches(/^(?:play\/tripeaks\/|scripts\/(?:verify-tripeaks-deals|tripeaks-solver)\.js$)/),
     thirteen: shared || touches(/^(?:play\/thirteen\/(?:index\.html|training\.js)|scripts\/check-thirteen-(?:practice|difficulty)\.mjs)$/),
     // PDF text depends on story HTML and publication evidence. Collection
     // verification also reads the PDFs, collection metadata and its library.
     pdf: shared || touches(/^(?:read\/[^/]+\/index\.html$|.*\.pdf$|data\/read-(?:publication-evidence|collections)\.json$|scripts\/(?:lib\/read-collections\.mjs|.*(?:pdf|printable|read-collection)))/),
-    publication: shared || touches(/^(?:read\/|assets\/(?!keeping-up\/|atlas\/|qrcodes\/)|data\/(?:read-|web-|decodable-|monthly-|colouring-|christmas-|character-)|scripts\/(?:lib\/|.*(?:read|christmas|alphabet|printable|decodable))|.*\.pdf$)/),
+    publication: shared || touches(readingTool) || touches(/^(?:read\/|assets\/(?!keeping-up\/|atlas\/|qrcodes\/|snack-haul-spotlight\.css$|world-cup-)|data\/(?:read-|web-|decodable-|monthly-|colouring-|christmas-|character-)|.*\.pdf$)/),
   };
 }
 
@@ -172,7 +178,7 @@ function runTasks(tasks) {
 export function scope(files, base, head) {
   // A release note alongside a port must not expand a single game into the
   // complete browser suite. These checks have their own integrity steps.
-  files = files.filter(path => path && !reporting.test(path) && !/^(?:docs\/.*|.*\.md|scripts\/check-(?:game-faq|javascript|site)\.mjs)$/.test(path));
+  files = files.filter(path => path && !selector.test(path) && !reporting.test(path) && !/^(?:docs\/.*|.*\.md|scripts\/check-(?:game-faq|javascript|site)\.mjs)$/.test(path));
   const ports = portScope(files);
   if (ports) return ports;
   // The standalone Brain Games release suite exercises these bundles. None
