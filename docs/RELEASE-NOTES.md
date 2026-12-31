@@ -2,6 +2,13 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-31 — Snack Stacker demo in the Arcade
+
+- The Arcade lists [Snack Stacker](../play/labs/snack-drop/), bringing it to 274 games. Play Classic and Arcade in the Pantry Box and solve the first three Orders.
+- A **Get the full game** button appears on the menu, after the third Order and after each run. It opens Google Play, or the app page on iPhone and iPad.
+- This page used to be an unlisted copy of the whole game. Pro, Daily Drop, the other crates and later Orders are now only in the app. Scores already saved in a browser are kept.
+- `?dev=1` still opens every mode for testing. Run `node play/labs/snack-drop/dev/check-demo.mjs` after changing the demo.
+
 ## 2026-12-25 — Christmas greeting on the homepage
 
 - On 25 and 26 December the homepage panel shows a Merry Christmas picture from the SnackPack Studios team and links to the Christmas stories. The New Year panel takes over on 27 December. Dates follow each visitor's own clock.

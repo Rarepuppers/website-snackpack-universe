@@ -1,6 +1,6 @@
 # SnackPack Universe
 
-> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 44 mobile apps and games, including 27 on both the App Store and Google Play. 273 free browser games.
+> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 44 mobile apps and games, including 27 on both the App Store and Google Play. 274 free browser games.
 
 - [About the studio](https://www.snackpackuniverse.com/about/) — catalogue and contact. Check individual listings for free content and purchases.
 - [3D games](https://www.snackpackuniverse.com/games/3d/) — Little Jar Worlds, Good Luck Parking, Tabletop Hole, Snack Karts, Neat Pack, Tiny Tracks, Peg Pop Pinball, Brasshawk Skies, Crumble Tumble, Lampwick Lane, Teeter Racers, Tilted Brass, Yeti Set Snow.
@@ -95,7 +95,7 @@
 
 [Atlas Quest](https://www.snackpackuniverse.com/atlas-quest/) is SnackPack Studios' free, ad-free world geography game. It uses an interactive physical and political globe for country, capital, flag, border, landmark and sourced world-fact challenges. It requires no account, keeps learning progress on the device, supports export and import, and can be installed for offline play. The linked page contains the permanent Atlas Quest FAQ, privacy, support and troubleshooting information; the game itself is at https://atlas.snackpackuniverse.com/.
 
-273 browser games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. Play solo or with friends. Optional player profiles track personal records, with global leaderboards for selected games. Selected highlights:
+274 browser games playable instantly at [SnackPack Arcade](https://www.snackpackuniverse.com/play/) — no ads, no sign-in, no download, and most are installable offline as a PWA. Play solo or with friends. Optional player profiles track personal records, with global leaderboards for selected games. Selected highlights:
 
 - [Play Sudoku](https://www.snackpackuniverse.com/play/sudoku/): Free browser Sudoku with Easy/Medium/Hard/Expert puzzles (unique solutions), pencil notes, hints and mistake checking that never ends your game. Includes rules, strategy, and history.
 - [Play Solitaire](https://www.snackpackuniverse.com/play/solitaire/): Free browser Klondike Solitaire with Draw 1 and Draw 3 modes, click-to-move, undo, timer and move counter. Includes rules, strategy, and history.
