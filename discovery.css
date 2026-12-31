@@ -142,3 +142,14 @@
 @media(max-width:360px) {
  .hub-actions .btn-secondary svg {display:none}
 }
+
+.new-year-2027 [data-home-feature="new-year"] { text-align: center; }
+.new-year-2027 .home-event-copy [role="timer"] {
+  color: #ffd28a;
+  font-family: var(--sans, system-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .05em;
+}
+@media (max-width: 980px) {
+  [data-home-event="new-year"] .new-year-2027 { grid-row: 1; }
+}

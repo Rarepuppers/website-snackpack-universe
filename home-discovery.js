@@ -38,3 +38,45 @@
     }).catch(function () {});
   });
 })();
+
+// All visitors ring in 2027 together at midnight in New York.
+(() => {
+  const card = document.querySelector('[data-home-feature="new-year"]');
+  const midnight = Date.parse("2027-01-01T00:00:00-05:00");
+  if (!card || Date.now() < Date.parse("2026-12-31T00:00:00-05:00") ||
+      Date.now() >= Date.parse("2027-01-08T00:00:00-05:00")) return;
+
+  const art = card.querySelector(".home-event-art");
+  const title = card.querySelector("strong");
+  const caption = title.nextElementSibling;
+  art.style.aspectRatio = "2 / 1";
+  art.setAttribute("role", "img");
+  art.setAttribute("aria-label", "Countdown to 2027. Corgi-on-the-Cob, Panda-Cake and Sub-Zero hold up 3, 2, 1.");
+  art.style.backgroundImage = 'url("/assets/2027-countdown.webp")';
+  card.closest(".hero-card").classList.add("new-year-2027");
+  title.setAttribute("role", "timer");
+  caption.textContent = "Until midnight in New York";
+  const fireworks = new Image();
+  fireworks.src = "/assets/2027-celebration.webp";
+  let timer;
+
+  function update() {
+    clearTimeout(timer);
+    const remaining = midnight - Date.now();
+    if (remaining <= 0) {
+      art.style.backgroundImage = 'url("' + fireworks.src + '")';
+      art.setAttribute("aria-label", "Happy New Year 2027! The friends cheer under fireworks.");
+      title.removeAttribute("role");
+      title.textContent = "New Year around the World";
+      caption.textContent = "Happy 2027 from all of us at SnackPack Studios!";
+      document.removeEventListener("visibilitychange", update);
+      return;
+    }
+    const seconds = Math.ceil(remaining / 1000);
+    title.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+      .map(value => String(value).padStart(2, "0")).join(":");
+    timer = setTimeout(update, remaining % 1000 || 1000);
+  }
+  document.addEventListener("visibilitychange", update);
+  update();
+})();

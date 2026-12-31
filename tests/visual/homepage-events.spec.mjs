@@ -125,3 +125,19 @@ test.describe("with JavaScript disabled", () => {
     await expect(page).toHaveURL(/\/read\/events\/$/);
   });
 });
+
+test.describe("2027 countdown from Sydney", () => {
+  test.use({ timezoneId: "Australia/Sydney" });
+
+  test("an open homepage flips at New York midnight", async ({ page }) => {
+    await page.clock.install({ time: new Date("2027-01-01T04:59:55Z") });
+    await page.clock.pauseAt(new Date("2027-01-01T04:59:59Z"));
+    await page.goto("/");
+    const art = page.locator('[data-home-feature="new-year"] .home-event-art');
+    await expect(page.getByRole("timer")).toHaveText("00:00:01");
+    await expect(art).toHaveCSS("background-image", /2027-countdown.webp/);
+    await page.clock.fastForward(1000);
+    await expect(art).toHaveCSS("background-image", /2027-celebration.webp/);
+    await expect(page.getByRole("timer")).toHaveCount(0);
+  });
+});
