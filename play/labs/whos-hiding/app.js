@@ -30,7 +30,8 @@ import {
 } from './ui.js';
 
 const $ = id => document.getElementById(id), params = new URLSearchParams(location.search);
-const fullPlaceReview=document.body.dataset.edition==='g3a';
+const fullPlaceReview=false;
+if(document.body.dataset.edition==='g3a') location.replace('./');
 const native = document.body.dataset.edition==='native' && window.ReactNativeWebView;
 const postNative = (type, data) => native?.postMessage(JSON.stringify({type,data}));
 let nativePaid = false;
