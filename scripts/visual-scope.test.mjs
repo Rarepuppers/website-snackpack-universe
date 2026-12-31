@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
-import { arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
+import { cacheBumpOnly, arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
+
+const worker = 'const CACHE = "snackpack-arcade-v99";\ninstall();';
+const bumped = worker.replace('v99', 'v100');
+assert.ok(cacheBumpOnly(worker, bumped));
+for (const other of [worker, '', bumped + '\nfetch();', bumped.replace('install', 'skip'), worker.replace('99','98')]) {
+  assert.equal(cacheBumpOnly(worker, other), false);
+}
+const hiding = 'play/labs/whos-hiding/app.js';
+assert.equal(scope([hiding]), 'spec-whos-hiding');
+assert.equal(scope([hiding, 'sw.js']), 'all'); // no history
+assert.equal(scope([hiding, 'theme.js']), 'all');
+assert.deepEqual(selection('spec-arcade-faq,spec-whos-hiding').files.sort(), ['arcade-faq.spec.mjs','whos-hiding.spec.mjs']);
 
 const launch = ['apps/index.html', 'apps/lilyhook-bay/index.html', 'assets/qrcodes/lilyhook-bay-apple.svg',
   'data/app-catalog.json', 'guides/short-break-games/index.html', 'index.html', 'llms.txt', 'sitemap.xml'];
