@@ -72,13 +72,13 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
   await debugPage(page);
   await page.goto("/guides/thirteen-tien-len-rules/");
   await page.waitForFunction(() => window.__spGameEvents === true);
-  await expect(page).toHaveTitle("Thirteen Card Game Rules | How to Play 13 (Tiến Lên)");
+  await expect(page).toHaveTitle("Thirteen Card Game Rules: How to Play 13 (Tiến Lên) + PDF");
   await expect(page.locator("#strategy")).toHaveText("Thirteen strategy practice");
   const rules = page.getByRole("heading", { name: "Thirteen rules at a glance" });
   await expect(rules).toBeInViewport();
   await expect(page.getByRole("heading", { name: "Example opening trick" })).toBeVisible();
   expect(await events(page)).toEqual([]);
-  await page.getByRole("link", { name: "Jump to the combinations" }).click();
+  await page.getByRole("link", { name: "Print the rules (PDF)" }).click();
   expect(await events(page)).toEqual([]);
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
   const play = page.getByRole("link", { name: "Practice solo", exact: true }).first();
