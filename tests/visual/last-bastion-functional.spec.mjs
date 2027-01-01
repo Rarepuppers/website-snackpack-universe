@@ -497,11 +497,19 @@ test("opt-in local QA session exports active frames, excludes pause, stops and r
   await expect(panel).toHaveAttribute("data-state", "recording");
   await page.waitForTimeout(500);
   await page.locator("#game-root canvas").click({ position: { x: 500, y: 300 } });
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(() => window.__combatAccessibilityAudit.paused);
-  await page.waitForTimeout(500);
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !window.__combatAccessibilityAudit.paused);
+  // Phaser samples JustDown on a game frame. A complete key tap can fall
+  // between frames on a busy software renderer.
+  const togglePause = async paused => {
+    await page.keyboard.down("Escape");
+    try {
+      await page.waitForFunction(expected => window.__combatAccessibilityAudit.paused === expected, paused);
+    } finally {
+      await page.keyboard.up("Escape");
+    }
+  };
+  await togglePause(true);
+  await page.waitForTimeout(500); // Sample the excluded interval in the QA report.
+  await togglePause(false);
   await page.waitForTimeout(300);
   await panel.getByRole("button", { name: "Stop QA", exact: true }).click();
   await expect(panel).toHaveAttribute("data-state", "stopped");

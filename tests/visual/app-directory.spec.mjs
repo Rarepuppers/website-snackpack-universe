@@ -2,36 +2,55 @@ import { test, expect } from '@playwright/test';
 
 test('homepage and directory share each weekly feature and trailer', async ({page}) => {
   await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({body:''}));
-  const seen = new Set();
-  let weeks = 1;
-  for (let week = 0; week <= weeks; week++) {
-    await page.clock.setFixedTime(new Date(Date.UTC(2027,0,1 + 7 * week)));
-    await page.setViewportSize({width: week % 2 ? 320 : 1280, height:900});
-    await page.goto('/apps/');
-    const feature = page.locator('.weekly');
-    if (week === 0) {
-      weeks = 1 + await page.locator('.weekly-option').count();
-      expect(weeks).toBeGreaterThanOrEqual(27);
-    }
-    const title = await feature.locator('h2').innerText();
-    if (week === weeks) {
-      expect(title).toBe('Teeter Racers');
-      break;
-    }
-    if (week === 3) await expect(feature.locator('h2 a')).toHaveAttribute('href', '/apps/lilyhook-bay/');
-    expect(seen.has(title)).toBe(false);
-    seen.add(title);
-    const trailer = await feature.locator('.weekly-video').getAttribute('href');
-    const play = await feature.locator('[data-platform=play]').getAttribute('href');
+  // Week zero exposes the first feature and every remaining option in order.
+  const schedule = () => page.evaluate(() => [
+    document.querySelector('.weekly'),
+    ...Array.from(document.querySelectorAll('.weekly-option'), option => option.content)
+  ].map(root => ({
+    title: root.querySelector('h2').textContent.trim(),
+    app: root.querySelector('h2 a').getAttribute('href'),
+    trailer: root.querySelector('.weekly-video').href,
+    poster: root.querySelector('.weekly-video img').src,
+    play: root.querySelector('[data-platform=play]').getAttribute('href'),
+    slug: root.querySelector('[data-platform=apple]').dataset.app,
+    apple: root.querySelector('[data-platform=apple]').href
+  })));
+  const weekStart = week => new Date(Date.UTC(2027, 0, 1 + 7 * week));
+  await page.clock.setFixedTime(weekStart(0));
+  await page.goto('/apps/');
+  const directory = await schedule();
+  expect(directory.length).toBeGreaterThanOrEqual(27);
+  expect(new Set(directory.map(entry => entry.title)).size).toBe(directory.length);
+  expect(directory[3].app).toBe('/apps/lilyhook-bay/');
+  await page.goto('/');
+  const home = await schedule();
+  expect(home).toEqual(directory.map(entry => ({
+    ...entry,
+    play: entry.play.replace('/app-index/apps-index/', '/home/home/'),
+    apple: entry.apple.replace(/ct=[^&]+/, 'ct=' + ('web-home-' + entry.slug).slice(0, 40))
+  })));
+  for (const entry of directory) {
+    expect(new URL(entry.apple).searchParams.get('ct')).toBe(('web-directory-' + entry.slug).slice(0, 40));
+    expect(new URL(entry.trailer).searchParams.get('v')).toMatch(/^[\w-]{11}$/);
+  }
+  // Decode every poster, then exercise the interactive player at both widths.
+  await page.evaluate(urls => Promise.all(urls.map(src => {
+    const image = new Image();
+    image.src = src;
+    return image.decode();
+  })), home.map(entry => entry.poster));
+  const feature = page.locator('.weekly');
+  for (const week of [3, 6, 7, 8, 26, home.length]) {
+    await page.clock.setFixedTime(weekStart(week));
+    await page.setViewportSize({width: week % 2 ? 320 : 1280, height: 900});
     await page.goto('/');
-    await expect(feature.locator('h2')).toHaveText(title);
-    await expect(feature.locator('[data-platform=play]')).toHaveAttribute('href', play.replace('/app-index/apps-index/', '/home/home/'));
-    await expect(feature.locator('[data-platform=apple]')).toHaveAttribute('href', /ct=web-home-/);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-    expect(await feature.locator('.weekly-video img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-    if ([3, 6, 7, 8, 26].includes(week)) await feature.screenshot({path:test.info().outputPath('home-'+week+'.png')});
+    const entry = home[week % home.length];
+    await expect(feature.locator('h2')).toHaveText(entry.title);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    if (week === home.length) break;
+    await feature.screenshot({path: test.info().outputPath('home-'+week+'.png')});
     await feature.locator('.weekly-video').click();
-    await expect(page.locator('dialog iframe')).toHaveAttribute('src', new RegExp('/embed/'+new URL(trailer).searchParams.get('v')+'[?]'));
+    await expect(page.locator('dialog iframe')).toHaveAttribute('src', new RegExp('/embed/'+new URL(entry.trailer).searchParams.get('v')+'[?]'));
   }
 });
 
