@@ -94,6 +94,14 @@ export function visualTestsOnly(files) {
 // Selectors are CI code, not inputs to every publication and game validator.
 const selector = /^scripts\/(?:page-scope|visual-scope(?:\.test)?)\.mjs$/;
 const reporting = /^scripts\/(?:read-site-events|event-days|test-event-days|notify-search-engines)\.mjs$/;
+// Existing app routes can share the HTML-only checkout. New, removed and
+// renamed routes affect generated lists and must retain full coverage.
+export function appPageEdits(files, base, head) {
+  if (!base || !head || !files.length ||
+      !files.every(file => /^(apps|privacy|support)\/(?:[a-z0-9-]+\/)+index\.html$/.test(file))) return false;
+  return spawnSync('git', ['diff', '--quiet', '--no-renames', '--diff-filter=m', base, head, '--']).status === 0;
+}
+
 export function integrityChecks(files) {
   const selectorChanged = files.some(path => selector.test(path));
   files = files.filter(path => !selector.test(path) && !reporting.test(path));
@@ -345,6 +353,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const mode = process.argv[2];
   if (mode === 'integrity') {
     const files = readFileSync(0, 'utf8').split(/\r?\n/);
+    console.log('pages_only=' + appPageEdits(files.filter(Boolean), process.argv[3], process.argv[4]));
     console.log('visual_tests_only=' + visualTestsOnly(files.filter(Boolean)));
     for (const [name, run] of Object.entries({ ...integrityChecks(files), ...bastionChecks(files) })) console.log(name + '=' + run);
   } else if (mode === 'arcade-checkout') {

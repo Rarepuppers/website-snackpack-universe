@@ -25,8 +25,9 @@ Dir['.github/workflows/*.{yml,yaml}'].each do |path|
       abort "#{label}: scope the checkout before running this job" if rules.strip.empty?
       if job == 'integrity'
         condition = /\$\{\{ needs\.changes\.outputs\.pages_only == 'true' && '([^']+)' \|\| '' \}\}/
-        pages = %w[apps/example/index.html play/index.html read/story/index.html play/brain-games/arcade/catalog.js play/funnel.js]
-        media = %w[read/story/story.pdf play/labs/example/image.png]
+        pages = %w[apps/example/index.html privacy/example/data-deletion/index.html support/example/overview/index.html
+                   play/index.html read/story/index.html play/brain-games/arcade/catalog.js play/funnel.js]
+        media = %w[read/story/story.pdf read/story/pages/1.webp play/last-bastion/game-assets/game.js play/labs/example/image.png]
         verify(label + ' pages', rules.gsub(condition) { Regexp.last_match(1) }, pages, media)
         verify(label + ' full', rules.gsub(condition, ''), pages + media, [])
       end

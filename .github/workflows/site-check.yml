@@ -115,11 +115,6 @@ jobs:
           fi
           files=$(git diff --no-renames --name-only "$base" "$head")
           printf '%s\n' "$files"
-          # Only modifications preserve route membership for character pages.
-          if [[ -n "$files" ]] && ! grep -Evq '^(apps|privacy|support)/[a-z0-9-]+/(data-deletion/)?index\.html$' <<< "$files" &&
-             git diff --quiet --no-renames --diff-filter=m "$base" "$head"; then
-            echo "pages_only=true" >> "$GITHUB_OUTPUT"
-          fi
           if ! grep -Eq '^(scripts/(test-)?event-days\.mjs|package(-lock)?\.json|\.github/workflows/site-check\.yml)$' <<< "$files"; then
             echo "events=false" >> "$GITHUB_OUTPUT"
           fi
@@ -150,7 +145,7 @@ jobs:
           echo "tilt=$tilt" >> "$GITHUB_OUTPUT"
           echo "beat=$beat" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
-          node scripts/visual-scope.mjs integrity <<< "$files" >> "$GITHUB_OUTPUT"
+          node scripts/visual-scope.mjs integrity "$base" "$head" <<< "$files" >> "$GITHUB_OUTPUT"
 
   # This check runs the page's actual CPU code without starting Chromium.
   # A sparse, independent job keeps it off the browser critical path.
