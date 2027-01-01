@@ -5,8 +5,6 @@ Use `npm run verify:reads` with companion app sources and `npm run test:reads`
 before publishing a reading change. CI explicitly distinguishes committed
 publication evidence from a fresh comparison against the app checkout.
 
-## Before you push
-
 ## How much to check
 
 Match the checks to what the change can break, and run them once.
@@ -18,6 +16,8 @@ Match the checks to what the change can break, and run them once.
 - **After a push:** wait for the deployment, then open one or two changed pages. The online check carries on by itself and only needs attention if it fails.
 
 The full browser suite also runs every Sunday, which catches anything the narrower rules miss.
+
+## Before you push
 
 | Script | What it does | When to run |
 |---|---|---|
