@@ -463,7 +463,7 @@ opt-outs and delayed store reports make per-source sales estimates unreliable.
 
 Run `node scripts/build-app-catalog.mjs` after changes to the catalogue, home navigation, theme block or studio templates. Verify with `node scripts/check-site.mjs`. The build owns the three studio pages, publisher metadata and the introduction to llms.txt. Run `node scripts/build-game-counts.mjs` after changing the browser arcade.
 
-Every game and learning app also needs an entry in data/app-about.json: two to four plain sentences covering the genre, what you do, what is free and the devices. The build fills the `about-game` markers on its page. Update the entry when free content or store availability changes.
+Every app also needs an entry in data/app-about.json: two to four plain sentences covering the genre, what you do, what is free and the devices. The build fills the `about-game` markers on its page. Update the entry when free content or store availability changes.
 
 For a title with verified art sources, add an `art` entry to data/app-catalog.json. Use `blender` for documented modelling, rendered artwork or development studies. Use `game3d` for 3D gameplay. The two flags are independent. Explain the actual work in `note` and check it against the shipped version. The gallery excludes upcoming titles. Teeter Racers studio views use the hatchback in art/car.py, with matching Blender camera and lighting. Grand Delivery uses the Tiny Tracks hh-12 look development render.
 

@@ -30,12 +30,12 @@ const catalog = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g
   return counts[key];
 }));
 const apps = catalog.filter(a => !a.comingSoon);
-// A plain summary of what each game or learning app is, how it works and what is free.
+// A plain summary of what each app is, how it works and what is free.
 const about = JSON.parse(read('data/app-about.json').replace(/\{(vol\w+)\}/g, (_, key) => {
   if (!counts[key]) throw Error(key);
   return counts[key];
 }));
-for (const app of apps) if (app.category !== 'Everyday' && !about[app.slug]) throw Error('Missing about text for '+app.slug);
+for (const app of apps) if (!about[app.slug]) throw Error('Missing about text for '+app.slug);
 const upcoming = catalog.filter(a => a.comingSoon);
 const esc = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 for (const app of apps) {
