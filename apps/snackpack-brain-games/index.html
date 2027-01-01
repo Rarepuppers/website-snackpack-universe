@@ -21,13 +21,6 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <style>
-  .brain-games-trailer { width: min(100%, 320px); margin: 24px auto 0; }
-  .brain-games-player { position: relative; aspect-ratio: 886 / 1920; width: min(100%, 340px, 40dvh); margin-inline: auto; overflow: hidden; border-radius: 18px; background: #23271f; }
-  .brain-games-player a, .brain-games-player iframe { display: block; width: 100%; height: 100%; border: 0; }
-  .brain-games-player img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .brain-games-player a:focus-visible, .brain-games-player iframe:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
-  .brain-games-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 12px 22px; border-radius: 999px; background: #231a14; color: #fff; font-weight: 700; white-space: nowrap; }
-  .brain-games-trailer figcaption { margin: 12px 0 26px; }
   .brain-games-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
   @media (max-width: 560px) {
     .brain-games-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -59,7 +52,6 @@
     .collection .shop-buttons { gap:6px }
   }
 </style>
-<script defer src="./preview-trailer.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -213,9 +205,23 @@
 <script defer src="/theme.js"></script>
 <!-- /theme:generated -->
 <link rel="stylesheet" href="/apps/catalog.css">
+<link rel="stylesheet" href="/apps/trailer-banner.css">
+<script defer src="/apps/trailer-banner.js"></script>
 <script defer src="/apps/short-player.js"></script>
 <script defer src="/apps/store-events.js"></script>
 <link rel="stylesheet" href="/apps/trio.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Brain Games Vol. 1 | Eight games in 30 seconds",
+  "description": "Move cards in Solitaire, solve a Sudoku row, match pairs and play Minesweeper, Checkers, Connect 4 and pinball.",
+  "thumbnailUrl": "https://www.snackpackuniverse.com/apps/snackpack-brain-games/assets/gameplay-31dec.webp",
+  "uploadDate": "2026-12-31T04:33:43Z",
+  "duration": "PT30S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/BMaMiFgy3nU"
+}
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -260,11 +266,19 @@
 <!-- /store-buttons -->
           <p><a class="text-link" href="#included">What does Pro add?</a></p>
         </div>
-        <div class="deck">
+        <figure class="trailer-banner" id="trailer">
+  <div class="trailer-screen">
+    <a href="https://www.youtube.com/watch?v=BMaMiFgy3nU" data-video="BMaMiFgy3nU" data-title="Brain Games Vol. 1 gameplay trailer" data-tall aria-label="Play the Brain Games Vol. 1 gameplay trailer, 30 seconds, on YouTube" target="_blank" rel="noopener">
+      <span class="deck">
           <img src="./assets/screenshots/phone-sudoku.webp" alt="Sudoku with notes and a number pad">
           <img src="./assets/screenshots/phone-solitaire.webp" alt="A game of Solitaire in progress">
           <img src="./assets/screenshots/phone-mahjong.webp" alt="A Mahjong Solitaire tile layout">
-        </div>
+        </span>
+      <span class="trailer-pill"><svg viewBox="0 0 32 32" aria-hidden="true" width="32" height="32"><circle cx="16" cy="16" r="16" fill="#c9302c"/><path d="M13 9.5 23 16 13 22.5Z" fill="white"/></svg>Play trailer <small>0:30</small></span>
+    </a>
+  </div>
+  <figcaption>YouTube loads when you press play.</figcaption>
+</figure>
       </div>
     </div>
   </section>
@@ -380,15 +394,7 @@
   <section>
     <div class="shell" style="text-align:center;">
       <h2 class="section-title">See Brain Games in action</h2>
-      <figure class="brain-games-trailer">
-        <div class="brain-games-player" data-brain-games-player="BMaMiFgy3nU">
-          <a href="https://www.youtube.com/watch?v=BMaMiFgy3nU" aria-label="Play the 30-second Brain Games Vol. 1 gameplay trailer">
-            <img src="./assets/gameplay-31dec.webp" width="443" height="960" loading="lazy" decoding="async" alt="">
-            <span class="brain-games-play">▶ Play trailer</span>
-          </a>
-        </div>
-        <figcaption><a class="text-link" href="https://www.youtube.com/watch?v=BMaMiFgy3nU" target="_blank" rel="noopener">Watch on YouTube</a> · 30 seconds · <a class="text-link" href="https://www.youtube.com/shorts/1GiupPTv6tE">Earlier iPhone Short</a></figcaption>
-      </figure>
+      <p><a class="text-link" href="https://www.youtube.com/shorts/1GiupPTv6tE">Watch an earlier iPhone Short</a></p>
       <div class="shot-strip">
         <figure>
           <img src="./assets/screenshots/phone-library.webp" width="540" height="960" loading="lazy" decoding="async" alt="The game library showing favourites and recently played games with illustrated icons.">

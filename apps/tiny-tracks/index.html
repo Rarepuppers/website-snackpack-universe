@@ -64,6 +64,8 @@
 </script>
 <!-- /breadcrumbs:generated -->
 <link rel="stylesheet" href="/apps/catalog.css">
+<link rel="stylesheet" href="/apps/trailer-banner.css">
+<script defer src="/apps/trailer-banner.js"></script>
 <!-- store-schema -->
 <script type="application/ld+json">
 {
@@ -105,6 +107,18 @@
   .tracks-gallery img{width:100%;height:auto;display:block;border-radius:14px}
   @media(max-width:900px){.tracks-gallery{grid-template-columns:repeat(5,74%);overflow-x:auto;scroll-snap-type:x mandatory}.tracks-gallery a{scroll-snap-align:start}}
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Tiny Tracks | Can you save the apples at Plank Bridge?",
+  "description": "A missing bridge sends the train into the creek. Watch the repair bring all four baskets home in Honey Harbour.",
+  "thumbnailUrl": "https://www.snackpackuniverse.com/apps/tiny-tracks/assets/apple-crossing.jpg",
+  "uploadDate": "2026-12-31T03:48:22Z",
+  "duration": "PT17S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/KFvsBvIg0BU"
+}
+</script>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="/"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Tiny Tracks</span></span></a><nav aria-label="Primary">
@@ -140,7 +154,15 @@
 </div>
 <!-- /offer -->
         </div>
-        <img class="showcase-feature" src="./assets/apple-crossing.jpg" width="1024" height="500" alt="A toy train carrying apples across Honey Harbour.">
+        <figure class="trailer-banner" id="trailer">
+  <div class="trailer-screen">
+    <a href="https://www.youtube.com/watch?v=KFvsBvIg0BU" data-video="KFvsBvIg0BU" data-title="Tiny Tracks gameplay trailer" data-tall aria-label="Play the Tiny Tracks gameplay trailer, 17 seconds, on YouTube" target="_blank" rel="noopener">
+      <img src="./assets/apple-crossing.jpg" width="1024" height="500" alt="A toy train carrying apples across Honey Harbour.">
+      <span class="trailer-pill"><svg viewBox="0 0 32 32" aria-hidden="true" width="32" height="32"><circle cx="16" cy="16" r="16" fill="#c9302c"/><path d="M13 9.5 23 16 13 22.5Z" fill="white"/></svg>Play trailer <small>0:17</small></span>
+    </a>
+  </div>
+  <figcaption>YouTube loads when you press play.</figcaption>
+</figure>
       </div>
     </div>
   </section>
@@ -165,7 +187,7 @@
         <a href="./assets/04-cross-v2.webp"><img src="./assets/04-cross-v2.webp" width="840" height="1825" loading="lazy" alt="Crossing the repaired bridge"></a>
         <a href="./assets/05-start-v2.webp"><img src="./assets/05-start-v2.webp" width="840" height="1825" loading="lazy" alt="Planning a shorter route in Honey Harbour"></a>
       </div>
-      <p><a class="text-link" href="/play/labs/tiny-tracks/">Play Honey Harbour in your browser →</a> · <a class="text-link" href="https://www.youtube.com/shorts/KFvsBvIg0BU">Watch the apple delivery on YouTube →</a></p>
+      <p><a class="text-link" href="/play/labs/tiny-tracks/">Play Honey Harbour in your browser →</a></p>
     </article>
   </section>
   <section id="support" class="shell">

@@ -1,0 +1,23 @@
+/* Artwork with a play button. YouTube loads only after a press. */
+.trailer-banner { margin: 0; min-width: 0; container-type: inline-size; scroll-margin-top: 100px; }
+.trailer-screen { position: relative; }
+.trailer-screen > a { display: block; color: inherit; border-radius: 20px; }
+.trailer-screen > a > img { display: block; width: 100%; max-width: none; height: auto; margin: 0; border-radius: 20px; }
+.trailer-screen > iframe { display: block; width: 100%; aspect-ratio: 16/9; margin-inline: auto; border: 0; border-radius: 20px; background: #17161b; }
+.trailer-screen > iframe.tall { aspect-ratio: 886/1920; width: min(100%, 360px, 38dvh); }
+.trailer-pill { z-index: 2; display: flex; align-items: center; position: absolute; left: 4%; bottom: 6%; gap: .55em; padding: .35em .9em .35em .4em; color: #10222e; background: #fff3ce; border-radius: 3em; font-size: clamp(.72rem, 3cqw, 1.1rem); font-weight: 800; line-height: 1.2; box-shadow: 0 3px 0 #a76a25, 0 6px 10px #0005; }
+.trailer-pill svg { width: 1.8em; height: 1.8em; }
+.trailer-pill small { font-weight: 650; border-left: 1px solid #8a6a3a88; padding-left: .7em; }
+.trailer-screen > a:is(:hover, :focus-visible) .trailer-pill { background: #ffb849; }
+.trailer-screen > :is(a, iframe):focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.trailer-banner figcaption { margin-top: .7rem; font-size: .85rem; }
+@media (min-width: 791px) {
+  .trailer-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+}
+@media (max-width: 790px) {
+  .trailer-hero .trailer-banner { margin-top: 1.2rem; }
+  /* On phones, show the trailer straight after the title. */
+  .showcase-shell:has(> .trailer-banner) > .showcase-copy { display: contents; }
+  .showcase-shell:has(> .trailer-banner) h1 { order: -2; }
+  .showcase-shell > .trailer-banner { order: -1; }
+}

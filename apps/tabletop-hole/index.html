@@ -21,12 +21,6 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="/site.css">
 <style>
-  .tabletop-feature {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 14px;
-  }
   .tabletop-gallery {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -46,12 +40,6 @@
     .tabletop-gallery { grid-template-columns: minmax(0, 1fr); }
   }
   .tabletop-trailer { max-width: 900px; margin: 0 auto; }
-  .tabletop-trailer-player { position: relative; aspect-ratio: 1920 / 886; overflow: hidden; border-radius: 14px; background: #30251e; }
-  .tabletop-trailer-player > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .tabletop-trailer-player button { border: 0; padding: 0; cursor: pointer; background: transparent; }
-  .tabletop-trailer-player button:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
-  .tabletop-trailer-player img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .tabletop-trailer-player span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 14px; background: #402d20; color: #fff6e8; padding: .7em 1.1em; font: 700 1.25rem system-ui; }
   .tabletop-trailer-links { margin: 12px 0 0; }
 </style>
 <script type="application/ld+json">
@@ -110,6 +98,8 @@
 </script>
 <!-- /breadcrumbs:generated -->
 <link rel="stylesheet" href="/apps/catalog.css">
+<link rel="stylesheet" href="/apps/trailer-banner.css">
+<script defer src="/apps/trailer-banner.js"></script>
 <!-- store-schema -->
 <script type="application/ld+json">
 {
@@ -189,7 +179,15 @@
             <span>Scan to get Tabletop Hole on the App Store</span>
           </div>
         </div>
-        <img class="tabletop-feature" src="./assets/crumbs.jpg" width="1024" height="500" decoding="async" alt="Tabletop Hole: Eat It All. A black hole swallows a toaster beneath a spiral galaxy.">
+        <figure class="trailer-banner" id="trailer">
+  <div class="trailer-screen">
+    <a href="https://www.youtube.com/watch?v=4JpJaVaF2eU" data-video="4JpJaVaF2eU" data-title="Tabletop Hole gameplay trailer" aria-label="Play the Tabletop Hole gameplay trailer, 16 seconds, on YouTube" target="_blank" rel="noopener">
+      <img src="./assets/crumbs.jpg" width="1024" height="500" decoding="async" alt="Tabletop Hole: Eat It All. A black hole swallows a toaster beneath a spiral galaxy.">
+      <span class="trailer-pill"><svg viewBox="0 0 32 32" aria-hidden="true" width="32" height="32"><circle cx="16" cy="16" r="16" fill="#c9302c"/><path d="M13 9.5 23 16 13 22.5Z" fill="white"/></svg>Play trailer <small>0:16</small></span>
+    </a>
+  </div>
+  <figcaption>YouTube loads when you press play.</figcaption>
+</figure>
       </div>
     </div>
   </section>
@@ -246,15 +244,8 @@
   <section>
     <div class="shell">
       <article class="content-card tabletop-trailer">
-        <h2 class="section-title">Watch the trailer</h2>
-        <div class="tabletop-trailer-player" id="tabletop-trailer-player">
-          <button type="button" aria-label="Play the Tabletop Hole trailer">
-            <img src="./assets/breakfast-rush.jpg" width="1280" height="590" alt="" loading="lazy" decoding="async">
-            <span aria-hidden="true">▶ Play</span>
-          </button>
-        </div>
+        <h2 class="section-title">More clips</h2>
         <p class="tabletop-trailer-links stack-inline">
-          <a class="text-link" href="https://www.youtube.com/watch?v=4JpJaVaF2eU">Watch on YouTube</a>
           <a class="text-link" href="https://www.youtube.com/shorts/IMCl7LC1q9g">Watch the three-star Breakfast Rush Short</a>
           <a class="text-link" href="https://www.youtube.com/shorts/NVXc_ej_8VU">Watch From Crumbs to Blitz</a>
         </p>
@@ -322,17 +313,6 @@
     </div>
   </div>
 </footer>
-<script>
-  document.querySelector("#tabletop-trailer-player button").addEventListener("click", function () {
-    const frame = document.createElement("iframe");
-    frame.src = "https://www.youtube-nocookie.com/embed/4JpJaVaF2eU?autoplay=1&rel=0";
-    frame.title = "Tabletop Hole | Breakfast Rush in Bakery Hills";
-    frame.allow = "autoplay; encrypted-media; picture-in-picture";
-    frame.allowFullscreen = true;
-    this.replaceWith(frame);
-    frame.focus();
-  }, { once: true });
-</script>
 <!-- Cloudflare Web Analytics -->
 <script defer src="/cloudflareinsights.js"
         data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
