@@ -1,0 +1,193 @@
+[
+  {
+    "id": "pip-mouse",
+    "name": "Pip the mouse",
+    "setting": "First readers",
+    "bio": "This little orange mouse can turn a bucket of sand into a tower. A red bobble hat can be a bit harder to manage.",
+    "page": 1,
+    "books": [
+      "nan-and-pip",
+      "pat-it-pip",
+      "pip-and-the-red-hat",
+      "sip-pip",
+      "tap-pip",
+      "pip-sits",
+      "bug-in-a-cup"
+    ]
+  },
+  {
+    "id": "nan-mouse",
+    "name": "Nan",
+    "setting": "First readers",
+    "bio": "Look for a grey mouse in a teal cardigan. When the fog gets too thick to see through, Nan knows how to make a sound that carries.",
+    "page": 1,
+    "books": [
+      "nap-nan",
+      "nan-and-pip",
+      "pat-it-pip",
+      "pip-and-the-red-hat",
+      "sip-pip",
+      "tap-pip",
+      "ten-red-hens",
+      "dog-in-the-fog"
+    ]
+  },
+  {
+    "id": "tip-dog",
+    "name": "Tip",
+    "setting": "First readers",
+    "bio": "One dark ear, one light ear and a nose just big enough for an ant to land on. How long can Tip sit still?",
+    "page": 1,
+    "books": [
+      "sit-tip"
+    ]
+  },
+  {
+    "id": "fog-dog",
+    "name": "Drizzle",
+    "storyName": "the dog",
+    "setting": "First readers",
+    "bio": "This little grey dog likes the view from a mossy log. On foggy days, listen for Nan’s spoon on a pot.",
+    "page": 1,
+    "books": [
+      "dog-in-the-fog"
+    ]
+  },
+  {
+    "id": "hat-cat",
+    "name": "Dozy",
+    "storyName": "the cat",
+    "setting": "First readers",
+    "bio": "The ginger cat likes a quiet nap under a straw hat. There’s room for a friend if the drumming stops.",
+    "page": 1,
+    "books": [
+      "the-cat-and-the-rat"
+    ]
+  },
+  {
+    "id": "tin-rat",
+    "name": "Rattle",
+    "storyName": "the rat",
+    "setting": "First readers",
+    "bio": "A tin lid and a wooden spoon are all this little brown rat needs for a concert.",
+    "page": 3,
+    "books": [
+      "the-cat-and-the-rat"
+    ]
+  },
+  {
+    "id": "rosa-macaw",
+    "name": "Rosa the macaw",
+    "setting": "School and home",
+    "bio": "Rosa takes her friend Polly Roger home to Honduras. Back in class, she tells the story of Copán through the scarlet macaws that live there.",
+    "page": 1,
+    "books": [
+      "rosas-copan-report",
+      "polly-roger-and-the-red-wings-of-copan"
+    ]
+  },
+  {
+    "id": "moss-hare",
+    "name": "Moss",
+    "setting": "Snack Village",
+    "bio": "Two long ears spring out when Moss takes off her hood. This young hare brings a tin of biscuits up the snowy steps of the library.",
+    "page": 14,
+    "books": [
+      "the-last-parcel-under-the-tree"
+    ]
+  },
+  {
+    "id": "bridge-dragon",
+    "name": "Sorrel",
+    "storyName": "the dragon",
+    "setting": "Enchanted forest",
+    "bio": "When the green dragon on the bridge feels shy, his claws twist together and a puff of smoke slips out. Lionnaise has a question for him.",
+    "page": 2,
+    "books": [
+      "lionnaise-and-the-dragon"
+    ]
+  },
+  {
+    "id": "bakery-lantern",
+    "name": "Wick",
+    "storyName": "the little lantern",
+    "setting": "Bakery Hills",
+    "bio": "The little red lantern above the bakery door stays up past bedtime to help Hop-Tart find the way home.",
+    "page": 1,
+    "books": [
+      "the-little-lantern-that-stayed-awake"
+    ]
+  },
+  {
+    "id": "fern",
+    "name": "Fern",
+    "setting": "Little Jar Worlds",
+    "bio": "A whole hill is a long way for a snail. Fern the frog brings Christmas closer with moss, a jar and a bridge made from a leaf.",
+    "page": 3,
+    "books": [
+      "the-littlest-christmas-jar"
+    ]
+  },
+  {
+    "id": "jar-snail",
+    "name": "Purlin",
+    "storyName": "Snail",
+    "setting": "Little Jar Worlds",
+    "bio": "Snail can climb straight up a glass wall. Keeping a Christmas parcel balanced on that spiral shell takes a little help from Fern.",
+    "page": 8,
+    "books": [
+      "the-littlest-christmas-jar"
+    ]
+  },
+  {
+    "id": "ada-reed",
+    "name": "Ada Reed",
+    "setting": "East shore",
+    "bio": "This otter rolls up the cuffs of her rust jumper to work in the blue boathouse. She can teach a lantern carrier the procession tune on a little brass bell.",
+    "page": 31,
+    "books": [
+      "captain-beakon-and-the-bell-across-the-bay"
+    ]
+  },
+  {
+    "id": "rowe-rook",
+    "name": "Rowe",
+    "setting": "West quay",
+    "bio": "Rowe has rung the tower bell for twenty-three years. Look for a brown rook in a grey coat, with a silver flask close by.",
+    "page": 27,
+    "books": [
+      "captain-beakon-and-the-bell-across-the-bay"
+    ]
+  },
+  {
+    "id": "marnie-badger",
+    "name": "Marnie the badger",
+    "setting": "Harbour market",
+    "bio": "Follow the striped plum scarf through the stalls. Marnie keeps a path clear for the lantern carriers and gives Polly a turn at the noticeboard.",
+    "page": 22,
+    "books": [
+      "captain-beakon-and-the-bell-across-the-bay"
+    ]
+  },
+  {
+    "id": "len-fox",
+    "name": "Len",
+    "setting": "Harbour market",
+    "bio": "The red fox in the blue work vest carries folding chairs. After a day at the market, even Len has trouble telling one rattling cart from another.",
+    "page": 14,
+    "books": [
+      "captain-beakon-and-the-bell-across-the-bay"
+    ]
+  },
+  {
+    "id": "bay-pilot",
+    "name": "Skerry",
+    "storyName": "the ferry pilot",
+    "setting": "Harbour ferry",
+    "bio": "The gull in the green oilskin knows how far the ferry turns while a bell is ringing. She traces the bend for Polly.",
+    "page": 13,
+    "books": [
+      "captain-beakon-and-the-bell-across-the-bay"
+    ]
+  }
+]

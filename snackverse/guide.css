@@ -101,3 +101,13 @@
   background: linear-gradient(#83ced4, #1a6175);
   border: 3px solid var(--cast-gold);
 }
+
+#reads article img {
+  display: block;
+  width: 100%;
+  height: 13rem;
+  object-fit: contain;
+}
+#reads article h3 { margin-bottom: .25rem; }
+#reads article ul { padding-left: 1.1rem; }
+#reads article:target { outline: 3px solid currentColor; }

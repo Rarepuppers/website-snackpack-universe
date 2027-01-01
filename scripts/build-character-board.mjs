@@ -211,7 +211,7 @@ const options = (entries) => entries.map(([id, label]) => `<option value="${id}"
 const cards = characters.map(record => `<li data-cast-search="${escape([record.name, record.kind, ...(record.aliases ?? [])].join(" "))}" data-cast-group="${escape(record.group ?? "")}" data-cast-stories="${(record.appearances ?? []).map(appearance => escape(appearance.id)).join(" ")}"><a class="cast-card" href="${profileHref(record.id)}">${picture(record)}<span><strong>${escape(record.name)}</strong><small>${escape(record.kind)}</small></span></a></li>`).join("\n");
 output("characters/index.html", page("Meet the Characters", `<section class="cast-welcome">
 <div class="cast-welcome-copy">${heading("SnackPack character board", "Hi! Come meet<br>the SnackPack crew.", "Find the friends from your favourite stories. Then see if you can guess who’s behind the library door.")}
-<div class="cast-actions">${button("#crew", "Meet the crew", true)}${button("/characters/clues/", "Play the clue game")}${button("/snackverse/", "Snackverse Codex")}</div></div>
+<div class="cast-actions">${button("#crew", "Meet the crew", true)}${button("/characters/clues/", "Play the clue game")}${button("/snackverse/", "Snackverse Codex")}${button("/snackverse/#reads", "Friends from Reads")}</div></div>
 <picture class="cast-welcome-art"><source srcset="/characters/media/library-720.webp 720w, /characters/media/library-1200.webp 1200w" sizes="(max-width: 680px) 94vw, 620px"><img src="/characters/media/library-720.webp" alt="Professor Hooten shows Hen-Berry and the twins the library’s five clocks" width="720" height="648" fetchpriority="high"></picture>
 </section>
 <section id="crew" class="cast-section"><div class="cast-section-top"><div><p class="cast-kicker">From the stories and apps</p><h2>Pick a face to say hello</h2></div><p>Find their stories, favourite props and family.</p></div>
@@ -424,7 +424,37 @@ ${voice(host, road.request)}
 }).join("\n");
 // Keep aliases and landmarks tied to their original entry, even when the
 // label a player remembers is different from the one in the directory.
+// The first book and page identify the reference illustration for this appearance.
+const readsCast = JSON.parse(read(local("data/reads-cast.json")));
+const readsIds = new Set();
+const readsCards = readsCast.map(({id, name, storyName, setting, bio, page, books}) => {
+  assert(/^[a-z0-9-]+$/.test(id) && !readsIds.has(id), id);
+  readsIds.add(id);
+  const titles = books.map(slug => {
+    assert(/^[a-z0-9-]+$/.test(slug), slug);
+    const html = read(local(`read/${slug}/index.html`));
+    assert(!/<meta[^>]+name="robots"[^>]+noindex/i.test(html), slug);
+    const title = html.match(/<meta property="og:title" content="([^"]+)"/)?.[1];
+    assert(title, slug);
+    return title.replaceAll("&amp;", "&").replaceAll("&quot;", '"');
+  });
+  const source = read(local(`read/${books[0]}/index.html`)).split(`id="page-${page}"`)[1]?.split("</article>")[0];
+  const image = source?.match(/\.\/pages\/([\w-]+-480w\.webp)/)?.[1];
+  assert(image && fs.existsSync(local(`read/${books[0]}/pages/${image}`)), id);
+  const links = books.map((slug, i) => link(`/read/${slug}/`, titles[i]));
+  const resident = residents.find(person => person.id === id);
+  return {
+    search: ["Reads", name, "#reads-" + id, setting, ...(storyName ? [storyName] : []), ...titles],
+    card: `<article id="reads-${id}">
+<img loading="lazy" src="/read/${books[0]}/pages/${image}" alt="">
+<h3>${escape(name)}</h3><small>${escape(setting)}${storyName ? " · In the book, " + escape(storyName) : ""}</small>
+<p>${escape(bio)}</p>
+<ul>${links.map(item => `<li>${item}</li>`).join("")}</ul>
+${resident ? link("#" + id, "Meet " + name + " in the games") : ""}</article>`
+  };
+});
 const directory = [
+  ...readsCards.map(entry => entry.search),
   ...Object.entries(snackverse.games).map(([id, name]) => {
     const guide = snackverse.visitGuides?.[id];
     return ["Game", name, "#visit-" + id, ...(guide ? [guide.title, ...(guide.topics ?? []), ...(guide.cases ?? [])] : [])];
@@ -436,17 +466,18 @@ const directory = [
     byId.has(c.id) ? profileHref(c.id) : "#" + c.id,
     ...(backpackCast.has(c.id) ? [c.role] : []),
     ...(c.searchTerms ?? []),
+    ...(byId.has(c.id) ? (c.appearances ?? []).map(book => storyTitles.get(book.id)) : []),
     ...new Set([...(c.aliases ?? []), ...(snackverse.alsoKnownAs[c.id] ?? []),
       ...Object.values(snackverse.gameNames?.[c.id] ?? {})])])
 ];
 const codexIntro = "Meet a baker at her counter, spot her on a delivery route and follow a familiar harbour from the railway to the sky.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div id="codex-search" hidden><label for="find-visit">Find a game, character, world or place</label>
+<div id="codex-search" hidden><label for="find-visit">Find a game, character, story, world or place</label>
 <input type="search" id="find-visit" placeholder="Try Captain Gull or Beacon Coast" autocomplete="off">
 <p role="status"></p><ul hidden></ul></div>
 <script type="application/json" id="codex-directory">${JSON.stringify(directory).replaceAll("<", "\u003c")}</script>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#website-play","Website Play")}${button("#places", "Worlds and places")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animals")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#website-play","Website Play")}${button("#places", "Worlds and places")}${button("#people", "Humans")}${button("#locals", "Other locals")}${button("#villains", "Villains")}${button("#animals", "Animals")}${button("#reads", "Reads")}</div></section>
 <section class="cast-section" id="connections"><h2>A walk through Bakery Hills</h2>
 <p>Start at the ovens, cross the square or follow the road up to the windmill.</p>
 <div class="hill-map"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, from the ovens on the left to the windmill on the right" fetchpriority="high">
@@ -521,6 +552,9 @@ ${humans.map(worldCharacter).join("\n")}
 </ul></section>
 <section class="cast-section" id="locals"><h2>Other locals and seasonal guests</h2><ul>${locals.map(worldCharacter).join("\n")}</ul></section>
 <section class="cast-section" id="villains"><h2>Villains</h2><p>Some games need someone to stand up to.</p><ul>${villains.map(worldCharacter).join("\n")}</ul></section>
+<section class="cast-section" id="reads"><h2>Friends from Reads</h2>
+<p>Meet the mouse who lost a hat and the otter who teaches the lantern tune. Some friends have nicknames here. Try a book title in the search box to find its cast.</p>
+<div class="snackverse-places">${readsCards.map(entry => entry.card).join("\n")}</div></section>
 <section class="cast-section" id="animals"><h2>Animal characters</h2>
 <p>${link("/characters/", "Browse the illustrated character profiles")} or ${link("/animals/", "learn about the real animals that inspired them")}.</p>
 <ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(worldAnimal).join("\n")}</ul></section>`, '<link rel="stylesheet" href="/snackverse/guide.css"><script defer src="/snackverse/guide.js"></script>');

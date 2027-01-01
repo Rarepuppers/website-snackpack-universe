@@ -208,6 +208,11 @@
           "kind": "book",
           "id": "twenty-four-letters-before-christmas",
           "role": "cameo"
+        },
+        {
+          "kind": "book",
+          "id": "dough-mino-and-the-last-slice",
+          "role": "cameo"
         }
       ]
     },
@@ -382,6 +387,11 @@
           "kind": "book",
           "id": "dough-mino-and-the-parcel-mix-up",
           "role": "cameo"
+        },
+        {
+          "kind": "book",
+          "id": "dough-mino-and-the-last-slice",
+          "role": "cameo"
         }
       ]
     },
@@ -461,6 +471,11 @@
         {
           "kind": "book",
           "id": "dough-mino-and-the-parcel-mix-up",
+          "role": "cameo"
+        },
+        {
+          "kind": "book",
+          "id": "dough-mino-and-the-last-slice",
           "role": "cameo"
         }
       ]
@@ -557,6 +572,21 @@
           "kind": "book",
           "id": "twenty-four-letters-before-christmas",
           "role": "support"
+        },
+        {
+          "kind": "book",
+          "id": "panda-cake-and-the-christmas-cookie-mix-up",
+          "role": "lead"
+        },
+        {
+          "kind": "book",
+          "id": "the-little-lantern-that-stayed-awake",
+          "role": "support"
+        },
+        {
+          "kind": "book",
+          "id": "rosas-copan-report",
+          "role": "cameo"
         }
       ]
     },
@@ -665,6 +695,11 @@
         {
           "kind": "book",
           "id": "dough-mino-and-the-parcel-mix-up",
+          "role": "cameo"
+        },
+        {
+          "kind": "book",
+          "id": "rosas-copan-report",
           "role": "cameo"
         }
       ]
@@ -861,6 +896,21 @@
         {
           "kind": "book",
           "id": "twenty-four-letters-before-christmas",
+          "role": "cameo"
+        },
+        {
+          "kind": "book",
+          "id": "panda-cake-and-the-christmas-cookie-mix-up",
+          "role": "support"
+        },
+        {
+          "kind": "book",
+          "id": "the-little-lantern-that-stayed-awake",
+          "role": "lead"
+        },
+        {
+          "kind": "book",
+          "id": "rosas-copan-report",
           "role": "cameo"
         }
       ]
@@ -2264,6 +2314,11 @@
           "kind": "book",
           "id": "the-star-that-fell-on-the-longest-night",
           "role": "cameo"
+        },
+        {
+          "kind": "book",
+          "id": "dough-mino-and-the-last-slice",
+          "role": "cameo"
         }
       ]
     },
@@ -2609,6 +2664,11 @@
           "kind": "book",
           "id": "pita-pans-mountain-climb",
           "role": "lead"
+        },
+        {
+          "kind": "book",
+          "id": "dough-mino-and-the-last-slice",
+          "role": "support"
         }
       ]
     },
@@ -2916,6 +2976,11 @@
         {
           "kind": "book",
           "id": "dough-mino-and-the-parcel-mix-up",
+          "role": "lead"
+        },
+        {
+          "kind": "book",
+          "id": "dough-mino-and-the-last-slice",
           "role": "lead"
         }
       ]

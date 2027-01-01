@@ -111,6 +111,11 @@
       "book": "twenty-four-letters-before-christmas",
       "title": "Twenty-Four Letters Before Christmas",
       "role": "cameo"
+    },
+    {
+      "book": "dough-mino-and-the-last-slice",
+      "title": "Dough Mino and the Last Slice",
+      "role": "cameo"
     }
   ],
   "corgi-on-the-cob": [
@@ -200,6 +205,11 @@
       "book": "dough-mino-and-the-parcel-mix-up",
       "title": "Dough Mino and the Parcel Mix-Up",
       "role": "cameo"
+    },
+    {
+      "book": "dough-mino-and-the-last-slice",
+      "title": "Dough Mino and the Last Slice",
+      "role": "cameo"
     }
   ],
   "coop-accino": [
@@ -231,6 +241,11 @@
     {
       "book": "dough-mino-and-the-parcel-mix-up",
       "title": "Dough Mino and the Parcel Mix-Up",
+      "role": "cameo"
+    },
+    {
+      "book": "dough-mino-and-the-last-slice",
+      "title": "Dough Mino and the Last Slice",
       "role": "cameo"
     }
   ],
@@ -289,6 +304,21 @@
       "book": "twenty-four-letters-before-christmas",
       "title": "Twenty-Four Letters Before Christmas",
       "role": "support"
+    },
+    {
+      "book": "panda-cake-and-the-christmas-cookie-mix-up",
+      "title": "Panda-Cake and the Christmas Cookie Mix-Up",
+      "role": "lead"
+    },
+    {
+      "book": "the-little-lantern-that-stayed-awake",
+      "title": "The Little Lantern That Stayed Awake",
+      "role": "support"
+    },
+    {
+      "book": "rosas-copan-report",
+      "title": "Rosa’s Copán Report",
+      "role": "cameo"
     }
   ],
   "ted-e-bear": [
@@ -360,6 +390,11 @@
     {
       "book": "dough-mino-and-the-parcel-mix-up",
       "title": "Dough Mino and the Parcel Mix-Up",
+      "role": "cameo"
+    },
+    {
+      "book": "rosas-copan-report",
+      "title": "Rosa’s Copán Report",
       "role": "cameo"
     }
   ],
@@ -446,6 +481,21 @@
     {
       "book": "twenty-four-letters-before-christmas",
       "title": "Twenty-Four Letters Before Christmas",
+      "role": "cameo"
+    },
+    {
+      "book": "panda-cake-and-the-christmas-cookie-mix-up",
+      "title": "Panda-Cake and the Christmas Cookie Mix-Up",
+      "role": "support"
+    },
+    {
+      "book": "the-little-lantern-that-stayed-awake",
+      "title": "The Little Lantern That Stayed Awake",
+      "role": "lead"
+    },
+    {
+      "book": "rosas-copan-report",
+      "title": "Rosa’s Copán Report",
       "role": "cameo"
     }
   ],
@@ -915,6 +965,11 @@
       "book": "the-star-that-fell-on-the-longest-night",
       "title": "The Star That Fell on the Longest Night",
       "role": "cameo"
+    },
+    {
+      "book": "dough-mino-and-the-last-slice",
+      "title": "Dough Mino and the Last Slice",
+      "role": "cameo"
     }
   ],
   "lionnaise": [
@@ -1014,6 +1069,11 @@
       "book": "pita-pans-mountain-climb",
       "title": "Pita-Pan’s Mountain Climb",
       "role": "lead"
+    },
+    {
+      "book": "dough-mino-and-the-last-slice",
+      "title": "Dough Mino and the Last Slice",
+      "role": "support"
     }
   ],
   "fe-line-mignon": [
@@ -1110,6 +1170,11 @@
     {
       "book": "dough-mino-and-the-parcel-mix-up",
       "title": "Dough Mino and the Parcel Mix-Up",
+      "role": "lead"
+    },
+    {
+      "book": "dough-mino-and-the-last-slice",
+      "title": "Dough Mino and the Last Slice",
       "role": "lead"
     }
   ]
