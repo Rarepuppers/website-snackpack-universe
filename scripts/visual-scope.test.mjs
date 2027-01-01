@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { appPageEdits, cacheBumpOnly, copyOnly, arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
 
 const worker = 'const CACHE = "snackpack-arcade-v99";\ninstall();';
@@ -258,3 +259,33 @@ for (const mode of ['game-typing', 'spec-arcade-snakes-bounce', 'hub,shot-hub', 
 for (const mode of ['all', 'reads', 'game-thirteen,site', 'spec-arcade-cards,spec-site-events', 'spec-unknown']) {
   assert.ok(!arcadeCheckout(mode), mode);
 }
+
+// GUARD: a small edit must never start the full browser suite again. In January
+// 2027 one wording change set off 876 browser tests for no benefit. If this
+// fails, narrow the new rule in visual-scope.mjs; do not delete the example.
+// Shared code (theme.js, site.css, play/store.js) and the Sunday run keep the
+// full suite on purpose. See "How much to check" in scripts/README.md.
+const allSpecs = readdirSync('tests/visual').filter(f => f.endsWith('.spec.mjs') && !f.startsWith('last-bastion-')).length;
+function staysSmall(name, files, base, head) {
+  const mode = scope(files, base, head);
+  const hint = `${name} would run too many browser tests (${mode}). See "How much to check" in scripts/README.md.`;
+  assert.notEqual(mode, 'all', hint);
+  const rest = mode.split(',').filter(part => part !== 'brain' && part !== 'none' && !part.startsWith('ports-'));
+  if (rest.length) assert.ok(selection(rest.join(',')).files.length < allSpecs / 2, hint);
+}
+// Two real pushes: app page wording, and Brain Games pages with their source.
+for (const commit of ['9b26d8e94', 'b0a6a843f']) {
+  const files = execFileSync('git', ['diff', '--no-renames', '--name-only', commit + '^', commit], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  staysSmall('Commit ' + commit, files, commit + '^', commit);
+}
+for (const files of [
+  ['apps/badgify/index.html', 'data/app-about.json', 'scripts/build-app-catalog.mjs', 'scripts/README.md'],
+  ['guides/thirteen-tien-len-rules/index.html', 'sitemap.xml', 'llms.txt'],
+  ['play/brain-games/hus/index.html', 'play/brain-games/mancala/index.html', 'tests/arcade/index.html'],
+  ['play/thirteen/index.html'],
+  ['scripts/check-site.mjs', 'scripts/visual-scope.mjs', '.github/workflows/site-check.yml'],
+]) staysSmall(files[0], files);
+// Only weekly, manual and unknown-base runs may ask for everything directly.
+const workflow = execFileSync('git', ['show', 'HEAD:.github/workflows/site-check.yml'], { encoding: 'utf8' });
+assert.equal(workflow.match(/visual=["']?all/g)?.length, 1, 'site-check.yml has a new route to the full browser suite');
+assert.match(workflow, /visual=\$\(node scripts\/visual-scope\.mjs classify /, 'site-check.yml must pick tests with visual-scope.mjs');

@@ -17,6 +17,8 @@ Match the checks to what the change can break, and run them once.
 
 The full browser suite also runs every Sunday, which catches anything the narrower rules miss.
 
+**Keep it this way.** In January 2027 one wording change set off 876 browser tests. `visual-scope.test.mjs` now fails if a small edit would run the full suite again. If it fails, narrow the rule in `visual-scope.mjs` instead of removing the example. Before adding a browser test, check that an existing one doesn't already cover it, and tie it to the pages it tests.
+
 ## Before you push
 
 | Script | What it does | When to run |
