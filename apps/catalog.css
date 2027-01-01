@@ -149,6 +149,8 @@
 .weekly p { max-width:40ch; margin:10px 0 16px; }
 .weekly-video { position:relative; display:block; border-radius:14px; overflow:hidden; }
 .weekly-video img { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; }
+.weekly-video img.weekly-cover { aspect-ratio:auto 2/1; }
+.weekly h2 { text-wrap:balance; }
 .weekly-video span { position:absolute; bottom:10px; left:10px; padding:9px 16px; background:#ffda79; color:#112838; font-weight:bold; border-radius:30px; }
 .weekly-video:hover span { background:white; }
 .weekly a:focus-visible { outline:3px solid #ffda79; outline-offset:3px; }

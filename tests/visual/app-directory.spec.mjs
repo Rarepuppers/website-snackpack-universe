@@ -2,12 +2,25 @@ import { test, expect } from '@playwright/test';
 
 test('homepage and directory share each weekly feature and trailer', async ({page}) => {
   await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({body:''}));
-  for (let week = 0; week < 6; week++) {
+  const seen = new Set();
+  let weeks = 1;
+  for (let week = 0; week <= weeks; week++) {
     await page.clock.setFixedTime(new Date(Date.UTC(2027,0,1 + 7 * week)));
     await page.setViewportSize({width: week % 2 ? 320 : 1280, height:900});
     await page.goto('/apps/');
     const feature = page.locator('.weekly');
+    if (week === 0) {
+      weeks = 1 + await page.locator('.weekly-option').count();
+      expect(weeks).toBeGreaterThanOrEqual(27);
+    }
     const title = await feature.locator('h2').innerText();
+    if (week === weeks) {
+      expect(title).toBe('Teeter Racers');
+      break;
+    }
+    if (week === 3) await expect(feature.locator('h2 a')).toHaveAttribute('href', '/apps/lilyhook-bay/');
+    expect(seen.has(title)).toBe(false);
+    seen.add(title);
     const trailer = await feature.locator('.weekly-video').getAttribute('href');
     const play = await feature.locator('[data-platform=play]').getAttribute('href');
     await page.goto('/');
@@ -15,7 +28,8 @@ test('homepage and directory share each weekly feature and trailer', async ({pag
     await expect(feature.locator('[data-platform=play]')).toHaveAttribute('href', play.replace('/app-index/apps-index/', '/home/home/'));
     await expect(feature.locator('[data-platform=apple]')).toHaveAttribute('href', /ct=web-home-/);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-    if (week < 2) await feature.screenshot({path:test.info().outputPath('home-'+week+'.png')});
+    expect(await feature.locator('.weekly-video img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    if ([3, 6, 7, 8, 26].includes(week)) await feature.screenshot({path:test.info().outputPath('home-'+week+'.png')});
     await feature.locator('.weekly-video').click();
     await expect(page.locator('dialog iframe')).toHaveAttribute('src', new RegExp('/embed/'+new URL(trailer).searchParams.get('v')+'[?]'));
   }

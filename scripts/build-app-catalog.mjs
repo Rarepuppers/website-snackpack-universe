@@ -108,16 +108,29 @@ const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.c
 ${a.comingSoon?'':'  '+buttons(a,'directory')+'\n'}  <a class="shop-more" href="/apps/${a.slug}/" aria-label="Explore ${esc(a.name)}">What’s included →</a>
 </article>`).join('\n');
 const both = apps.filter(a=>a.play && a.apple);
-// Use the product pages' published videos and local artwork.
-const weekly = where => ['teeter-racers','little-jar-worlds','brasshawk','oven-to-order','neat-pack','lilyhook-bay'].map((slug,index)=>{
-  const a = both.find(app=>app.slug===slug);
-  const page = read('apps/'+slug+'/index.html');
-  const video = page.match(/"embedUrl":\s*"https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})"/)?.[1];
-  const poster = page.match(/"thumbnailUrl":\s*"([^"]+)"/)?.[1]?.replace(origin,'');
-  if (!a || !video || !poster?.startsWith('/apps/'+slug+'/') || !fs.existsSync('.'+poster)) throw Error('Check weekly feature: '+slug);
+// Keep the opening weeks stable, then follow catalogue order.
+const opening = ['teeter-racers','little-jar-worlds','brasshawk','lilyhook-bay','oven-to-order','neat-pack'];
+const rotation = [...opening.map(bySlug), ...both.filter(a=>!opening.includes(a.slug))].flatMap(a=>{
+  if (!both.includes(a)) throw Error('Weekly opening pick must be on both stores: '+a?.slug);
+  const page = read('apps/'+a.slug+'/index.html');
+  // Prefer the trailer over a separate Short. Use trailerId for listings without video schema.
+  const videos = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .map(m=>JSON.parse(m[1])).flatMap(item=>item['@graph'] || item)
+    .filter(item=>item.embedUrl && !item.contentUrl?.includes('/shorts/'));
+  const clip = videos[0];
+  const video = a.trailerId || clip?.embedUrl.match(/^https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})$/)?.[1];
+  if (!video && !clip && !opening.includes(a.slug)) return [];
+  const thumbnail = clip?.thumbnailUrl;
+  const poster = !a.trailerId && a.slug !== 'lilyhook-bay' && typeof thumbnail === 'string' && thumbnail.startsWith(origin+'/apps/'+a.slug+'/')
+    ? thumbnail.slice(origin.length) : img(a);
+  if (!/^[\w-]{11}$/.test(video || '') || !fs.existsSync('.'+poster)) throw Error('Check weekly feature: '+a.slug);
+  return [{a, video, poster}];
+});
+const weekly = where => rotation.map(({a,video,poster},index)=>{
+  const {slug} = a;
   const feature = `<section class="weekly" aria-label="App of the week">
     <a class="weekly-video" href="https://www.youtube.com/watch?v=${video}" data-app-trailer="${esc(a.name)} trailer" aria-label="Watch the ${esc(a.name)} trailer">
-      <img src="${poster}" alt="" width="960" height="540">
+      <img src="${poster}" alt="" width="960" height="540"${poster === img(a) ? ' class="weekly-cover"' : ''}>
       <span>▶ Watch trailer</span>
     </a>
     <div>
