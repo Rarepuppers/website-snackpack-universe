@@ -97,6 +97,8 @@ function about(p){
   const name=escape(p.title),heading=p.also?`${name} <small>(${p.also})</small>`:name
   const [intro,...tips]=p.about
   const more=pages.filter(g=>g.id!==p.id)
+  // Rummy 500 has its own page outside Brain Games, so point its relatives there.
+  const rummy=/^(?:rummy|gin-rummy|canasta|hand-and-foot)$/.test(p.slug||p.id)?'<a href="/play/rummy-500/">Rummy 500</a> · ':''
   const {ways,freeLine}=require('./brain-ports.cjs')
   return `${p.web?'':freeLine+ways(p.slug,require('./web-tables.cjs'))}<section class="about-game" aria-labelledby="about-game">
 <h2 id="about-game">About ${heading}</h2>
@@ -104,7 +106,7 @@ function about(p){
 <h3>Tips</h3>
 <ul>${tips.map(t=>`<li>${escape(t)}</li>`).join('')}</ul>
 <h3>More classic games</h3>
-<p>${more.map(g=>`<a href="../${g.slug}/">${escape(g.title)}</a>`).join(' · ')} · <a href="/play/">All games</a></p>
+<p>${rummy}${more.map(g=>`<a href="../${g.slug}/">${escape(g.title)}</a>`).join(' · ')} · <a href="/play/">All games</a></p>
 ${p.web?'':'<p><a href="/privacy/arcade/">Privacy</a></p>\n'}</section>
 `
 }
