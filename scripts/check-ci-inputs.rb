@@ -23,6 +23,13 @@ Dir['.github/workflows/*.{yml,yaml}'].each do |path|
       options = step.fetch('with', {})
       rules = options['sparse-checkout'].to_s
       abort "#{label}: scope the checkout before running this job" if rules.strip.empty?
+      if job == 'integrity'
+        condition = /\$\{\{ needs\.changes\.outputs\.pages_only == 'true' && '([^']+)' \|\| '' \}\}/
+        pages = %w[apps/example/index.html play/index.html read/story/index.html play/brain-games/arcade/catalog.js play/funnel.js]
+        media = %w[read/story/story.pdf play/labs/example/image.png]
+        verify(label + ' pages', rules.gsub(condition) { Regexp.last_match(1) }, pages, media)
+        verify(label + ' full', rules.gsub(condition, ''), pages + media, [])
+      end
       next unless %w[visual-regression publish].include?(job)
       abort "#{label}: expected non-cone patterns" unless options['sparse-checkout-cone-mode'] == false
       keep = %w[play/index.html play/last-bastion/game-assets/game.js play/last-bastion/game-assets/index.css
@@ -31,7 +38,9 @@ Dir['.github/workflows/*.{yml,yaml}'].each do |path|
                 play/last-bastion/dev/src/main.ts play/last-bastion/desktop/package.json]
       books = %w[read/pip-sits/pip-sits.pdf apps/example/assets/screenshots/preview.png]
       if job == 'publish'
-        verify(label, rules, keep + books, skip + %w[tests/visual/example.spec.mjs workers/example.js])
+        library, rest = (keep + books).partition { |file| file.start_with?('read/') }
+        verify(label, rules, rest, skip + library + %w[tests/visual/example.spec.mjs workers/example.js])
+        verify(label + ' cache miss', rules + "\n/read/\n", keep + books, skip)
       else
         # Evaluate both branches of the conditional negative patterns.
         condition = /\$\{\{ needs\.changes\.outputs\.arcade_only == 'true' && '([^']+)' \|\| '' \}\}/

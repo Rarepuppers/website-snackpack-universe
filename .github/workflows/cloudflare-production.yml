@@ -52,6 +52,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
+            !/read/
             !/play/last-bastion/art/
             !/play/last-bastion/archive/
             !/play/last-bastion/desktop/
@@ -68,6 +69,24 @@ jobs:
             !/workers/
             !/scripts/*
             /scripts/build-cloudflare-pages.mjs
+      # The public reading library is most of the payload. Reuse only its exact
+      # Git tree and verify every tracked byte before staging a cached copy.
+      - id: library
+        run: echo "tree=$(git rev-parse HEAD:read)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: read
+          key: pages-read-v1-${{ steps.library.outputs.tree }}
+      - name: Verify or fetch reading library
+        shell: bash
+        run: |
+          git ls-tree -r --format='%(objectname)' HEAD -- read/ > "$RUNNER_TEMP/read-expected"
+          if [[ -d read ]] && git ls-files -- read/ | git hash-object --no-filters --stdin-paths | cmp - "$RUNNER_TEMP/read-expected"; then
+            echo "Verified reading library"
+          else
+            if [[ -e read ]]; then mv read "$RUNNER_TEMP/rejected-read"; fi
+            git sparse-checkout add '/read/'
+          fi
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'

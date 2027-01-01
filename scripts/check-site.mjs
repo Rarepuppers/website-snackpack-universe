@@ -48,12 +48,19 @@ for (const txt of ["llms.txt"]) {
   for (const m of fs.readFileSync(p, "utf8").matchAll(TRADEMARKED)) errors.push(`${txt}: trademarked game name "${m[0]}"`);
 }
 
+// Page-only CI reads every HTML file but omits game and book media.
+// Use exact Git paths for link targets. Local edits still use the filesystem.
+const tracked = process.argv.includes("--tracked-links")
+  ? new Set(execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean))
+  : null;
+
 // A URL is servable if the exact file exists, or it is a directory with an
 // index.html (which is how every page on this site is addressed).
 function resolves(urlPath) {
   const clean = urlPath.split("#")[0].split("?")[0];
   if (!clean || clean === "/") return fs.existsSync(path.join(ROOT, "index.html"));
   const p = path.join(ROOT, decodeURIComponent(clean));
+  if (tracked) return tracked.has(rel(p)) || tracked.has(rel(path.join(p, "index.html")));
   if (fs.existsSync(p) && fs.statSync(p).isFile()) return true;
   return fs.existsSync(path.join(p, "index.html"));
 }
