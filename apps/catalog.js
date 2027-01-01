@@ -2,18 +2,30 @@
   const form = document.querySelector('.shop-filters');
   const cards = [...document.querySelectorAll('.shop-card')];
   const {platform,category,q} = form.elements;
+  const options = [...document.querySelectorAll('.weekly-option')];
+  const week = Math.max(0, Math.floor((Date.now() - Date.UTC(2027,0,1)) / 604800000));
+  const choice = week % (options.length + 1);
+  if (choice) document.querySelector('.weekly').replaceWith(options[choice-1].content);
+  const feature = document.querySelector('.weekly');
   function render() {
     const words = q.value.trim().toLowerCase().replace(/[’']/g,'').split(/\s+/);
     let count = 0, upcoming = 0;
     for (const card of cards) {
       const name = [...card.querySelector('.shop-detail').children].map(el=>el.textContent+' '+(el.dataset.search || '')).join(' ').toLowerCase().replace(/[’']/g,'');
       const badges = [...card.querySelectorAll('[data-platform]')];
-      for (const badge of badges) badge.hidden = !!platform.value && badge.dataset.platform !== platform.value;
-      card.hidden = (!card.hasAttribute('data-upcoming') && !badges.some(b=>!b.hidden)) || (category.value && category.value!==card.dataset.category) ||
+      const both = platform.value === 'both';
+      for (const badge of badges) badge.hidden = !both && !!platform.value && badge.dataset.platform !== platform.value;
+      card.hidden = (both ? badges.length !== 2 : !card.hasAttribute('data-upcoming') && !badges.some(b=>!b.hidden)) || (category.value && category.value!==card.dataset.category) ||
         !words.every(word=>name.includes(word) || (word.length>3 && word.endsWith('s') && name.includes(word.slice(0,-1))));
       if (!card.hidden) {
         if (card.hasAttribute('data-upcoming')) upcoming++;
         else count++;
+      }
+    }
+    if (feature) {
+      feature.hidden = !!(category.value || q.value.trim());
+      for (const badge of feature.querySelectorAll('[data-platform]')) {
+        badge.hidden = ['apple','play'].includes(platform.value) && badge.dataset.platform !== platform.value;
       }
     }
     form.querySelector('output').textContent = [count && count+(count===1?' app':' apps'), upcoming && upcoming+' coming soon'].filter(Boolean).join(' · ') || 'No matches. Try another device or choose Show all.';

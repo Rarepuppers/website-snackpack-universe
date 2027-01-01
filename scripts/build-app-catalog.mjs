@@ -107,6 +107,27 @@ const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.c
   <div class="shop-terms">${a.comingSoon?'Coming soon':'Free to start · No ads'}</div>
 ${a.comingSoon?'':'  '+buttons(a,'directory')+'\n'}  <a class="shop-more" href="/apps/${a.slug}/" aria-label="Explore ${esc(a.name)}">What’s included →</a>
 </article>`).join('\n');
+const both = apps.filter(a=>a.play && a.apple);
+// Use the product pages' published videos and local artwork.
+const weekly = ['teeter-racers','little-jar-worlds','brasshawk','oven-to-order','neat-pack','lilyhook-bay'].map(slug=>{
+  const a = both.find(app=>app.slug===slug);
+  const page = read('apps/'+slug+'/index.html');
+  const video = page.match(/"embedUrl":\s*"https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})"/)?.[1];
+  const poster = page.match(/"thumbnailUrl":\s*"([^"]+)"/)?.[1]?.replace(origin,'');
+  if (!a || !video || !poster?.startsWith('/apps/'+slug+'/') || !fs.existsSync('.'+poster)) throw Error('Check weekly feature: '+slug);
+  return `<section class="weekly" aria-label="App of the week">
+    <a class="weekly-video" href="https://www.youtube.com/watch?v=${video}" data-app-trailer="${esc(a.name)} trailer" aria-label="Watch the ${esc(a.name)} trailer">
+      <img src="${poster}" alt="" width="960" height="540">
+      <span>▶ Watch trailer</span>
+    </a>
+    <div>
+      <strong>App of the week</strong>
+      <h2><a href="/apps/${slug}/">${esc(a.name)}</a></h2>
+      <p>${esc(a.pitch)}</p>
+      ${buttons(a,'directory')}
+    </div>
+  </section>`;
+});
 const directory = `<div class="shell shop">
   <div class="shop-intro">
     <h1>Great games. Curious minds. <em>Zero ads.</em></h1>
@@ -118,8 +139,10 @@ const directory = `<div class="shell shop">
       <a class="text-link" href="/guides/#picks">Staff picks →</a>
     </div>
   </div>
+  ${weekly[0]}
+  ${weekly.slice(1).map(feature=>'<template class="weekly-option">'+feature+'</template>').join('\n')}
   <form class="shop-filters" hidden>
-    <label>Device<select name="platform"><option value="">All devices</option><option value="play">Android</option><option value="apple">iPhone &amp; iPad</option></select></label>
+    <label>Device<select name="platform"><option value="">All devices</option><option value="play">Android</option><option value="apple">iPhone &amp; iPad</option><option value="both">Both stores (${both.length})</option></select></label>
     <label>Category<select name="category"><option value="">All apps</option>${categories.map(c=>'<option>'+c+'</option>').join('')}</select></label>
     <label>Find an app<input name="q" type="search" placeholder="Name or genre"></label>
     <button type="reset">Show all</button>
