@@ -24,7 +24,7 @@ function load() {
   if (kept && (!local || (kept.savedAt || 0) > (local.savedAt || 0))) return kept;
   return local || {};
 }
-const DEFAULTS = { driver: "corgi", topper: "", coins: 0, stars: {}, best: {}, express: {}, upgrades: {}, trucks: ["pickup"], truck: "pickup", achieved: {}, daily: { last: "", streak: 0 }, tutorial: 0, sound: true, quality: "auto", shake: true, days: [], medal: {}, ghost: {}, long: {}, jobs: { date: "", got: {}, paid: {} }, gifts: {}, challenge: {}, ghostOn: true, music: true, haptics: true, pro: false, v: 1, rival: {}, ghostWins: {}, crumb: {}, sfxVol: 1, musicVol: 1, hornButton: true, bigText: false, lassos: 0, lassoAuto: true, orders: {}, parts: 0, mastery: {}, paint: {}, extras: [], longBest: {}, longMile: {}, cup: { week: "", top: 0, best: {}, paid: {} }, week: { key: "", got: 0, paid: false } };
+const DEFAULTS = { tries: {}, offers: {}, driver: "corgi", topper: "", coins: 0, stars: {}, best: {}, express: {}, upgrades: {}, trucks: ["pickup"], truck: "pickup", achieved: {}, daily: { last: "", streak: 0 }, tutorial: 0, sound: true, quality: "auto", shake: true, days: [], medal: {}, ghost: {}, long: {}, jobs: { date: "", got: {}, paid: {} }, gifts: {}, challenge: {}, ghostOn: true, music: true, haptics: true, pro: false, v: 1, rival: {}, ghostWins: {}, crumb: {}, sfxVol: 1, musicVol: 1, hornButton: true, bigText: false, lassos: 0, lassoAuto: true, orders: {}, parts: 0, mastery: {}, paint: {}, extras: [], longBest: {}, longMile: {}, cup: { week: "", top: 0, best: {}, paid: {} }, week: { key: "", got: 0, paid: false } };
 const save = Object.assign({}, DEFAULTS, load());
 migrateWinterSave(save);
 // 1.0.2 rebuilt the first roads. Stars, medals and challenges stay; best times,
@@ -98,18 +98,19 @@ function localDate(d = new Date()) {
 const params = new URLSearchParams(location.search);
 const previewDate = params.get("date");
 function eventDate() {
-  if ((!nativeApp || window.SNACKHAUL_DEBUG) && /^\d{4}-\d{2}-\d{2}$/.test(previewDate || "")) {
+  if (((!nativeApp && localHost) || window.SNACKHAUL_DEBUG) && /^\d{4}-\d{2}-\d{2}$/.test(previewDate || "")) {
     const value = new Date(previewDate + "T12:00:00");
     if (localDate(value) === previewDate) return value;
   }
   return new Date();
 }
+const winterAccess = () => SH.winterAccess(eventDate(), !paywalled());
 const currentEvent = () => SH.activeEvent(eventDate());
 const decemberDressing = () => eventDate().getMonth() === 11;
 const sleighOwned = () => save.trucks.includes("sleigh");
 function drivingTruck() {
   if (save.truck === "sleigh" && (!sleighOwned() || !currentEvent())) return "pickup";
-  if (save.truck === "rooute" && !ownsTruck("rooute")) return "pickup";
+  if (!ownsTruck(save.truck)) return "pickup";
   return save.truck;
 }
 const menuMusic = () => decemberDressing() ? "music_winter_menu" : "music_menu";
@@ -117,17 +118,13 @@ function weekKey() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() +
 const level = (id) => save.upgrades[id] || 0;
 const totalStars = () => Object.values(save.stars).reduce((n, v) => n + v, 0);
 // ════ The full-game unlock (in the apps only) ═══════════════════════
-// The unlisted web labs page stays fully free. In the app, Bakery Hills, the daily,
-// the Weekly Cup, the Pickup and the Tuk-Tuk are free; one purchase opens the rest.
-const FREE_TRUCKS = ["pickup", "tuktuk"];
-// The website demo has the same free set as the app, with a link to Google Play in
-// place of the purchase. Saves that already went further keep everything. ?full=1 opens the
-// whole game for testing and filming, and only on this computer's own server.
+// Web and mobile share access limits. Only a local filming session can bypass them.
+const FREE_TRUCKS = SH.ACCESS.trucks;
 const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const localFullWeb = !nativeApp && localHost && params.get("full") === "1";
-const fullWeb = !nativeApp && (localFullWeb || SH.DELIVERIES.some((d) => !SH.isFree(d.id) && save.stars[d.id]));
+const fullWeb = localFullWeb;
 const crewPro = () => nativeApp ? !!save.pro : localFullWeb;
-const ownsTruck = (id) => id === "rooute" ? crewPro() : save.trucks.includes(id);
+const ownsTruck = (id) => id === "rooute" ? crewPro() : save.trucks.includes(id) && !truckPaid(id);
 delete save.webFull;
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.snackpackuniverse.snackhaul&referrer=utm_source%3Dwebsite%26utm_medium%3Dweb-demo%26utm_campaign%3Dsnack-haul";
 // iPhone and iPad get the App Store: the website demo links to its listing, and
@@ -158,8 +155,7 @@ function storeLinks(primary = true) {
     `<a class="btn${primary ? " primary" : ""} store-link" href="${url}" target="_blank" rel="noopener">${phone ? "Get the app" : "Get it on " + (name === "App Store" ? "the " : "") + name}</a>`).join("");
 }
 const paywalled = () => !fullWeb && !save.pro;
-// All of Bakery Hills is free (routes, Special Orders, Long Haul, Top-Up); elsewhere only the free routes.
-const routePaid = (d) => paywalled() && d.region > 0 && !d.daily && !d.winter && !d.testDrive && !SH.isFree(d.id);
+const routePaid = (d) => paywalled() && SH.locked(d, save.tries, weekKey());
 // A Test Drive opens at a number of Bakery Hills stars, and is for players without the full game.
 const testOpen = (t) => webTrial || regionStars(0) >= t.at;
 // A region is paid when none of its roads are free.
@@ -172,7 +168,7 @@ const regionOpen = (r) => !regionPaid(r) && regionReached(r);
 const regionFull = (r) => regionOpen(r) && !(r > 0 && paywalled());
 const maxRegion = () => { let m = 0; SH.REGIONS.forEach((_, r) => { if (regionOpen(r)) m = r; }); return m; };
 const canDrive = (d) => !!d && !routePaid(d) && roadOpen(d);
-const routeTitle = (d) => `${d.after ? "Bonus road" : d.side ? d.track === "back" ? "Back Roads" : "Extra Mile" : SH.REGIONS[d.region].name + " " + (d.index + 1)} · ${d.name}`;
+const routeTitle = (d) => `${d.after ? "Bonus road" : d.side ? d.track === "honey" ? "Honey Festival" : d.track === "back" ? "Back Roads" : "Extra Mile" : SH.REGIONS[d.region].name + " " + (d.index + 1)} · ${d.name}`;
 const starsText = (n) => `${n} ${n === 1 ? "star" : "stars"}`;
 const regionRoads = (region) => SH.DELIVERIES.filter((d) => d.region === region);
 const regionRequirement = (region) => region > 0 ? Math.max(0, SH.BALANCE.regionStars - regionStars(region - 1)) : 0;
@@ -192,11 +188,13 @@ function careerAction(preferred, label = "Continue Career") {
   const road = canDrive(preferred) && !save.stars[preferred.id] ? preferred : unfinished.find(first) || unfinished.find(canDrive);
   if (road) return { kind: "drive", label, detail: routeTitle(road), road, region: road.region };
 
-  const paid = paywalled() && SH.DELIVERIES.find((d) => routePaid(d) && !save.stars[d.id]);
-  if (!unfinished.length && paid) {
-    const requirement = regionUnlockText(paid.region);
-    return { kind: "unlock", label: "View Full Game", region: maxRegion(),
-      detail: `Free Career complete · ${routeTitle(paid)} and later Career roads require Full Game${requirement ? " · " + requirement : ""}` };
+  if (paywalled() && !unfinished.length) {
+    const side = ["bonus-bakery-eggs", "back-1"].map(SH.findDelivery).find(d => canDrive(d) && !save.stars[d.id]);
+    const order = SH.ORDERS.find(o => orderOpen(o) && !save.orders[o.id] && (!o.truck || ownsTruck(o.truck)));
+    const daily = save.daily.last !== localDate() && SH.dailyDelivery(localDate());
+    const target = side || order || daily || available.find(d => canDrive(d) && save.stars[d.id] < 3);
+    if (target) return {kind:"drive", label:target.daily ? "Drive today's Daily" : target.order ? "Special Order" : "Next delivery",
+      road:target, detail:target.name || SH.REGIONS[target.region].name, region:maxRegion()};
   }
 
   if (unfinished.length) {
@@ -266,6 +264,7 @@ const GOALS = [
   { id: "softlanding", icon: "🥚", name: "Soft Landing", desc: "Deliver all four eggs on The Egg Run.", coins: 50, test: () => save.stars["bonus-bakery-eggs"] === 3 },
   { id: "detours", icon: "🗺", name: "Three Detours", desc: "Finish the bonus roads in Dairy Dunes, Honey Harbour and Frosty Pass.", coins: 100,
     test: () => ["bonus-dunes-milk", "bonus-harbour-jetty", "bonus-frost-starfall"].every((id) => save.stars[id]) },
+  { id: "honeyfest", icon: "🍯", name: "Festival Favourite", desc: "Finish all four Honey Festival roads.", coins: 120, test: () => SH.sideTrack("honey").every(d => save.stars[d.id] > 0) },
   { id: "nightbaker", icon: "🌙", name: "Night Baker", desc: "Finish all six Back Roads. Unlocks the Moon Pie roof topper.", coins: 120, test: () => SH.sideTrack("back").every((d) => save.stars[d.id] > 0) },
   { id: "done", icon: "🏆", name: "Haulage Legend", desc: "Finish every route.", coins: 300, test: () => SH.DELIVERIES.every((d) => save.stars[d.id] > 0) }
 ];
@@ -436,7 +435,15 @@ function paintHow(p) {
 function jobs() {
   const today = localDate();
   if (save.jobs.date !== today) save.jobs = { date: today, got: {}, paid: {} };
-  return SH.contractsFor(today, maxRegion());
+  if (!save.jobs.ids) {
+    const roads = [...SH.DELIVERIES, ...SH.SIDE].filter(canDrive);
+    const orders = SH.ORDERS.filter(o => orderOpen(o) && (!o.truck || ownsTruck(o.truck)));
+    const possible = SH.contractFilter(roads, orders, save, !paywalled());
+    const prior = SH.CONTRACTS.filter(c => (save.jobs.paid[c.id] || save.jobs.got[c.id]) && (save.jobs.paid[c.id] || possible(c.id)));
+    save.jobs.ids = [...new Set([...prior, ...SH.contractsFor(today, maxRegion(), possible)].map(c => c.id))].slice(0,3);
+    persist();
+  }
+  return save.jobs.ids.map(id => SH.CONTRACTS.find(c => c.id === id));
 }
 function weekJob() {
   const wk = weekKey();
@@ -446,11 +453,17 @@ function weekJob() {
 // The Weekly Cup's legs are fixed for the week from the regions open when it is first seen.
 function cup() {
   const wk = weekKey();
-  if (save.cup.week !== wk) save.cup = { week: wk, top: maxRegion(), free: paywalled(), best: {}, paid: {} };
-  return SH.cupFor(wk, save.cup.top, !!save.cup.free);
+  if (save.cup.week !== wk || (!save.cup.ids && !Object.keys(save.cup.best).length)) {
+    if (SH.DELIVERIES.filter(d => canDrive(d) && save.stars[d.id]).length < 5) return null;
+    const top = maxRegion(), free = paywalled();
+    const ids = SH.cupFor(wk, top, free, null, canDrive).legs.map(d => d.id);
+    save.cup = {week:wk, top, free, ids, best:{}, paid:{}};
+    persist();
+  }
+  return SH.cupFor(wk, save.cup.top, !!save.cup.free, save.cup.ids);
 }
 const CUP_PAY = { bronze: 120, silver: 220, gold: 360 };
-function cupTotal(c) { return c.legs.every((d) => save.cup.best[d.id]) ? Math.round(c.legs.reduce((n, d) => n + save.cup.best[d.id], 0) * 10) / 10 : null; }
+function cupTotal(c) { return c && c.legs.every((d) => save.cup.best[d.id]) ? Math.round(c.legs.reduce((n, d) => n + save.cup.best[d.id], 0) * 10) / 10 : null; }
 function cupTier(c) { const t = cupTotal(c); return t == null ? "" : t <= c.gold ? "gold" : t <= c.silver ? "silver" : t <= c.bronze ? "bronze" : ""; }
 function countJobs(report) {
   const fresh = [];
@@ -677,7 +690,7 @@ window.addEventListener("resize", sizeWorld);
 sizeWorld();
 
 function showcaseRegion() {
-  const event=currentEvent();
+  const event=winterAccess();
   return state.screen==="winter" && event ? event.region : state.screen==="routes" ? state.regionTab : nextRoute().region;
 }
 function refreshShowcase() {
@@ -977,7 +990,7 @@ function makeGhost(delivery) {
   if (save.ghostOn === false || delivery.long || delivery.daily || delivery.garageTrial) return null;
   const rival = SH.rivalFor(delivery.id), saved = save.ghost[delivery.id];
   try {
-    if (rival && save.stars[delivery.id] && !save.rival[delivery.id]) {
+    if (rival && save.stars[delivery.id] && (!save.rival[delivery.id] || delivery.raceDash)) {
       return { kind: "rival", rival, game: SH.createGame({ delivery, upgrades: SH.rivalUpgrades(rival.L), truck: "pickup", legacyDrivePhysics: true, legacyCargoPhysics: true }) };
     }
     if (saved && saved.v === 2 && (saved.rev || 1) === (delivery.rev || 1)) return { kind: "mine", time: saved.time, game: SH.createGame({ delivery, lasso: !!saved.lasso, upgrades: saved.upgrades, truck: saved.truck, drivePhysics: saved.drivePhysics, legacyDrivePhysics: !saved.drivePhysics, legacyCargoPhysics: !saved.cargoPhysics, bonus: !!saved.bonus }), rec: saved.rec, i: 0, k: 0 };
@@ -1000,9 +1013,9 @@ function stepGhost() {
 // ════ Delivery flow ═══════════════════════════════════════════════
 function startDelivery(delivery) {
   if (!delivery) return;
-  const event=currentEvent();
-  if (delivery.after && !roadOpen(delivery)) return toMenu("routes");
-  if (delivery.id === "bonus-frost-starfall") delivery = { ...delivery, festive: !!event };
+  const event=winterAccess();
+
+  if (delivery.id === "bonus-frost-starfall") delivery = { ...delivery, festive: !!currentEvent() };
   if (delivery.winter) {
     const canonical=SH.winterDelivery(delivery.id);
     if (!event || !canStartWinter(event,seasonProgress(save,event.key),canonical,sleighOwned())) return toMenu(event ? "winter" : "home");
@@ -1011,7 +1024,9 @@ function startDelivery(delivery) {
     delivery={...delivery,snowy:true};
   }
   // Paid content never starts without the unlock (Next delivery can point past Bakery Hills).
+  if (delivery.cup && (delivery.cup !== weekKey() || !cup()?.legs.some(d => d.id === delivery.id))) return toMenu("events");
   if (routePaid(delivery)) return showUnlock("route");
+  if (delivery.after && !roadOpen(delivery)) return toMenu("routes");
   if (delivery.truck === "rooute" && !ownsTruck("rooute")) return showUnlock("crew-truck");
   if (delivery.truck && !delivery.loan && truckPaid(delivery.truck) && !ownsTruck(delivery.truck)) return showUnlock("truck");
   if (!delivery.garageTrial) state.garageReturn = null;
@@ -1022,7 +1037,7 @@ function startDelivery(delivery) {
   ensureAudio();
   state.delivery = delivery;
   // A Special Order can name its truck; it must be owned to start.
-  const truckId = delivery.truck || drivingTruck();
+  const truckId = delivery.truck || (delivery.winter && sleighOwned() && state.winterSleigh ? "sleigh" : drivingTruck());
   // The daily is driven in a loaner truck with set upgrades, the same for everyone.
   // The lasso: armed on any run that allows it while one is in the Pantry. Never in the
   // Daily, the Weekly Cup, Test Drives or Winter Haul, where everyone drives the same setup.
@@ -1076,6 +1091,7 @@ function startDelivery(delivery) {
     if (!delivery.winter && !save.days.includes(d)) save.days = save.days.concat(d).slice(-60);
     persist();
   }
+  edge = null;
   state.mode = "drive";
   hud(game);
   kick();
@@ -1206,7 +1222,8 @@ function finishDelivery(g) {
   const dailyDate = d.daily ? d.id.slice("daily-".length) : "";
   if (d.daily && save.daily.last >= dailyDate) d.paid = true;
   const r = SH.report(g);
-  if (d.garageTrial) return finishGarageTrial(g, r);
+  if (paywalled() && !d.cup) SH.recordTry(d, r, save.tries);
+  if (d.garageTrial) { persist(); return finishGarageTrial(g, r); }
   const resultGame = state.game;
   const resultSound = (fn, delay) => setTimeout(() => {
     if (state.game === resultGame && state.mode === "result") fn();
@@ -1294,10 +1311,13 @@ function finishDelivery(g) {
       if (r.medal > (save.medal[d.id] || 0)) save.medal[d.id] = r.medal;
       // Keep the pedals of the fastest run, for the ghost.
       // The ghost replays these pedals through the same physics, so it needs the upgrades too.
-      if (d.cup && d.cup === save.cup.week && r.stars >= 2 && !r.dockHit) {
+      if (d.cup) cup();
+      if (d.cup && d.cup !== weekKey()) cupLine = "That Cup closed at midnight. Your road record still counts.";
+      else if (d.cup && d.cup === save.cup.week && r.stars >= 2 && !r.dockHit) {
         const t = Math.round(r.time * 10) / 10, c = cup();
         if (!save.cup.best[d.id] || t < save.cup.best[d.id]) save.cup.best[d.id] = t;
         const total = cupTotal(c), tier = cupTier(c), got = c.legs.filter((x) => save.cup.best[x.id]).length;
+        if (paywalled()) SH.recordTry(d, r, save.tries, total != null);
         cupLine = "Weekly Cup leg: " + t + "s" + (total != null ? ". Total " + total + "s" : ". " + got + " of 5 legs done");
         ["bronze", "silver", "gold"].forEach((k) => {
           if (tier && ["bronze", "silver", "gold"].indexOf(k) <= ["bronze", "silver", "gold"].indexOf(tier) && !save.cup.paid[k]) {
@@ -1327,7 +1347,8 @@ function finishDelivery(g) {
   if (d.id === "bakery-8" && r.stars === 3) earnLasso("lasso-bigbake", "Three stars on The Big Bake");
   if (d.topup && r.stops >= 10) earnLasso("lasso-topup10", "Top-Up Run stop 10");
   if (d.order && r.stars === 3 && Object.keys(save.orders).length >= 10) earnLasso("lasso-orders10", "Ten Special Orders");
-  if (ch && !save.challenge[d.id] && SH.challengeMet(ch, r)) {
+  r.challengeDone = !!ch && SH.challengeMet(ch, r);
+  if (r.challengeDone && !save.challenge[d.id]) {
     save.challenge[d.id] = true;
     chPay = Math.round(20 * SH.REGIONS[d.region].pay);
     save.coins += chPay; s.earned += chPay;
@@ -1338,10 +1359,11 @@ function finishDelivery(g) {
   if (raced) {
     const gap = Math.abs(r.time - raced.t).toFixed(1);
     if (r.status === "done" && r.stars >= 2 && !r.dockHit && r.time < raced.t) {
+      r.beatRival = true;
+      rivalPay = save.rival[d.id] ? 0 : Math.round(15 * SH.REGIONS[d.region].pay);
       save.rival[d.id] = true;
-      rivalPay = Math.round(15 * SH.REGIONS[d.region].pay);
       save.coins += rivalPay; s.earned += rivalPay;
-      rivalLine = "You beat " + RIVAL + " by " + gap + "s +" + rivalPay;
+      rivalLine = "You beat " + RIVAL + " by " + gap + "s" + (rivalPay ? " +" + rivalPay : "");
     } else if (r.status === "done" && r.time < raced.t) rivalLine = "Faster than " + RIVAL + ", but it only counts with two stars and a clean stop";
     else if (r.status === "done") rivalLine = RIVAL + " was " + gap + "s faster";
   }
@@ -1357,9 +1379,9 @@ function finishDelivery(g) {
   // Fast lane: three stars on the very first try at route 1 offers route 3 straight away.
   const fastLane = d.id === "bakery-1" && r.stars === 3 && !save.stars["bakery-2"] && !save.stars["bakery-3"] && s.deliveries === 1;
   const offer = offerCard(r, d) || trialCard(r, d);
-  askForReview(r, d);
+  if (!offer) askForReview(r, d);
   const stageNow = depotStage(), stageUp = d.order && orderPay && DEPOT_PARTS[stageNow - 1] === save.parts && stageNow > 1 ? stageNow : 0;
-  r.beatRival = rivalPay > 0; r.beatGhost = beatGhost; r.challengeDone = chPay > 0; r.orderDone = !!d.order && r.status === "done" && r.stars >= 2;
+  r.beatGhost = beatGhost; r.orderDone = !!d.order && r.status === "done" && r.stars >= 2;
   const done = countJobs(r);
   s.contracts += done.length;
   const goals = checkGoals(r);
@@ -1388,6 +1410,7 @@ function finishDelivery(g) {
   const tipAfterLoss = r.status !== "done" || loss || (career && r.stars < 3) ? failTip(r, d, loss) : "";
   const stars = "★".repeat(r.stars) + "☆".repeat(3 - r.stars);
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
+    ${offer}
     <h2 tabindex="-1">${d.topup ? "Top-Up Run: stop " + r.stops : d.long ? "Long Haul: " + r.metres + " m" : d.daily && r.status === "done" ? "Daily complete" : r.status === "done" ? "Delivered!" : "Delivery failed"}</h2>
     ${receipt(r, d)}
     ${d.topup ? `<p>Score ${r.score}${longBest ? ". Your best today!" : ", today's best " + ((save.topupBest || {})[d.id] || 0) + "."} Every load on board at a stop scores. Same road all day, a new one tomorrow.</p>` : d.long ? `<p>Score ${r.score}${longBest ? ". New best for this truck!" : ", best " + (save.long[r.truck] || 0) + "."} Best distance in ${esc(SH.REGIONS[d.region].name)}: ${save.longBest[d.region] || 0} m</p>` : `<div class="stars" aria-label="${r.stars} stars">${[...stars].map((c) => `<span>${c === "★" ? ico("star_on", c, "ico star") : ico("star_off", c, "ico star")}</span>`).join("")}</div>`}
@@ -1426,7 +1449,6 @@ function finishDelivery(g) {
     ${lassoLines.map((l) => `<div class="unlocked">${ico("lasso", "🪢")} ${esc(l)}</div>`).join("")}
     ${done.map((c) => `<div class="unlocked">${ico("contracts", "📋")} ${esc(c.text)} +${c.pay}</div>`).join("")}
     ${goals.map((g2) => `<div class="unlocked">${ico("goal_" + g2.id, g2.icon)} ${esc(g2.name)} +${g2.coins}</div>`).join("")}
-    ${d.testDrive && paywalled() ? `<div class="offer"><b>That was the ${esc(SH.truckSpec(d.truck).name)} in ${esc(SH.REGIONS[d.region].name)}.</b>It's waiting in the full game, with ${SH.DELIVERIES.filter((x) => x.region === d.region).length} roads here.<div class="row" style="margin-top:8px"><button class="btn primary" data-act="home">Keep driving</button><button class="btn" data-unlock="testdrive">${nativeApp ? "See the full game" : "Get the app"}</button></div></div>` : offer}
     ${d.daily ? `<p class="nextbest">${ico("daily", "📅")} Tomorrow: ${esc(SH.REGIONS[SH.dailyRegion(localDate(new Date(Date.now() + 864e5)))].name)}.</p>` : ""}
     ${fastLane ? `<div class="unlocked">Three stars first time. You can skip ahead to Egg Farm Drop. <button class="btn" data-act="skip" style="margin-top:6px">Skip ahead</button></div>` : ""}
     ${upcoming ? `<p class="nextbest">${esc(upcoming)}</p>` : ""}
@@ -1442,6 +1464,7 @@ function finishDelivery(g) {
     </div>`;
   veil.classList.add("on");
   focusResult();
+  watchOffer();
   engineLoops(null); roadLoops(null);
   if (r.status === "done" && !d.long) for (let i = 0; i < r.stars; i++) {
     resultSound(() => play("star_" + (i + 1), 0.52) || play("star", 0.6, 1 + i * 0.08), 500 + i * 170);
@@ -1465,7 +1488,7 @@ function finishDelivery(g) {
 }
 // A run can cross midnight. Keep its report and rewards, but retire expired actions.
 function retireWinterActions() {
-  if (!state.delivery?.winter || currentEvent()?.key === state.delivery.eventKey) return;
+  if (!state.delivery?.winter || winterAccess()?.key === state.delivery.eventKey) return;
   $("restart").hidden = true;
   if (state.mode !== "result" && state.mode !== "paused") return;
   sheet.querySelector('[data-act="retry"]')?.remove();
@@ -1484,7 +1507,7 @@ function finishWinterRun(report, delivery) {
   const reason={porches:"No porches received a load. Brake before the doormat and stop until the meter fills.",
     flip:"The truck ended up on its roof.",fuel:"You ran out of fuel."}[report.reason] || "";
   const next=delivery.orderKind==="route" && SH.WINTER_ROUTES[delivery.index+1];
-  const event=currentEvent();
+  const event=winterAccess();
   const canAdvance=done && next && event && canStartWinter(event,seasonProgress(save,event.key),next,sleighOwned());
   const pair = done ? pairedDriver(report.truck) : null;
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
@@ -1537,10 +1560,15 @@ function bestNext() {
 function askForReview(r, d) {
   // Android versions through 1.2.0 marked the request as made without showing it, so Android has its own mark.
   const asked = appleDevice ? "review" : "reviewPlay";
-  if (!nativeApp || save.gifts[asked] || state.offerShown || r.stars < 3) return;
+  if (!nativeApp || save.gifts[asked] || state.priceShown || state.offerShown || r.stars < 3) return;
   if (d.id !== "bakery-5" && d.region !== 1) return;
-  save.gifts[asked] = true;
-  setTimeout(() => tellApp({ type: "review" }), 2600);
+  const game = state.game;
+  setTimeout(() => {
+    if (game !== state.game || state.mode !== "result" || state.priceShown || state.offerShown || document.hidden) return;
+    save.gifts[asked] = true;
+    persist();
+    tellApp({ type: "review" });
+  }, 2600);
 }
 function cheapestUpgrade() {
   return SH.UPGRADES.map((u) => ({ name: u.name, level: level(u.id) + 1, cost: SH.upgradeCost(level(u.id)) })).filter((u) => u.cost != null).sort((a, b) => a.cost - b.cost)[0] || null;
@@ -1594,6 +1622,7 @@ function finishGarageTrial(g, r) {
   const done = r.status === "done";
   const loss = state.losses[0];
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Test drive details">
+    ${offerCard(r, g.delivery)}
     <h2>${done ? "Test drive complete" : "Test drive ended"}</h2>
     ${done ? `<p>${r.kept} of ${r.total} loads delivered · ${r.time.toFixed(1)}s</p>` : ""}
     ${loss ? `<p>${esc(lossSummary(loss))}</p>` : ""}
@@ -1605,6 +1634,7 @@ function finishGarageTrial(g, r) {
   engineLoops(null);
   roadLoops(null);
   veil.classList.add("on");
+  watchOffer();
 }
 function following(d) {
   const list = d.side ? SH.sideTrack(d.track) : SH.DELIVERIES;
@@ -1618,13 +1648,14 @@ function starGuide(total, porches) {
   return `${all} for 3 stars. ${two < total ? `${two}/${total} earns 2. ` : ""}${clear}`;
 }
 function resultAction(context) {
+  if (context && routePaid(context.delivery)) return careerAction();
   if (!context?.cleared) return null;
   const { delivery: d, previousStars, openedRegion } = context;
   if (d.daily) return careerAction();
   if (d.side) {
     const next = following(d);
     if (canDrive(next)) return { kind: "drive", label: "Next delivery", detail: routeTitle(next), road: next };
-    const track = d.after ? "Bonus road" : d.track === "back" ? "Back Roads" : "Extra Mile";
+    const track = d.after ? "Bonus road" : d.track === "honey" ? "Honey Festival" : d.track === "back" ? "Back Roads" : "Extra Mile";
     return { kind: "side", label: `View ${track}`, detail: `See your stars on ${track}`, region: d.region, focus: d };
   }
   if (!isCareer(d)) return null;
@@ -1662,9 +1693,10 @@ function focusRoute() {
   if (card.getBoundingClientRect().top >= panel.bottom) card.scrollIntoView({ block: "nearest" });
 }
 function followAction(action) {
+  if (action.road?.daily) return startDaily();
+  if (action.road?.order && orderOpen(action.road)) return startDelivery(action.road);
   if (action.kind === "drive" && canDrive(action.road)) return startDelivery(action.road);
   if (action.kind === "retry") return retryDelivery(action.road);
-  if (action.kind === "unlock") return showUnlock("map");
   return showRoutes(action.region, action.focus);
 }
 function garageAction() {
@@ -1679,6 +1711,7 @@ function garageAction() {
   return resultAction(context) || careerAction();
 }
 function openGarageFromResult() {
+  sheet.querySelector(".offer")?.remove();
   state.garageReturn = {
     delivery: state.delivery, context: state.resultContext, card: sheet.innerHTML,
     replay: state.game && sheet.querySelector('[data-act="replay"]')
@@ -1724,7 +1757,7 @@ function backToDeliveries() {
   const d = state.delivery;
   if (d.practice) return showRoutes(d.region, d);
   if (d.garageTrial) return toMenu("garage");
-  if (d.winter) return toMenu(currentEvent() ? "winter" : "home");
+  if (d.winter) return toMenu(winterAccess() ? "winter" : "home");
   if (d.long) return toMenu("long");
   if (d.order) return toMenu("orders");
   if (d.daily || d.cup) return toMenu("events");
@@ -1740,9 +1773,9 @@ const MORE_GAMES = [
 // ════ Unlock sheet ════════════════════════════════════════════════
 // The paid set, counted from the game data.
 function paidCounts() {
-  const routes = SH.DELIVERIES.filter((d) => !SH.isFree(d.id)).length + SH.SIDE.filter(d => d.region > 0).length;
-  const customers = new Set(SH.ORDERS.filter(o => o.region > 0).map(o => o.customer)).size;
-  return { routes, customers, regions: SH.REGIONS.length - 1, orders: SH.ORDERS.filter((o) => o.region > 0).length, trucks: SH.TRUCKS.filter((t) => !FREE_TRUCKS.includes(t.id)) };
+  const routes = SH.DELIVERIES.filter((d) => !SH.isFree(d.id)).length + SH.SIDE.filter(d => !SH.isFree(d.id)).length;
+  const customers = new Set(SH.ORDERS.filter(o => !SH.isFree(o.id)).map(o => o.customer)).size;
+  return { routes, customers, regions: SH.REGIONS.length - 1, orders: SH.ORDERS.filter((o) => !SH.isFree(o.id)).length, trucks: SH.TRUCKS.filter((t) => !FREE_TRUCKS.includes(t.id)) };
 }
 // The web trial points to the app twice: after the third delivery, and once Bakery Hills is done.
 function trialCard(r, d) {
@@ -1768,14 +1801,60 @@ function trialWelcome() {
 }
 // A single optional offer after completing every Bakery Hills career route.
 function offerCard(r, d) {
-  if (!nativeApp || !paywalled() || r.status !== "done" || d.region !== 0 ||
-      d.daily || d.order || d.cup || d.long || state.offerShown || save.gifts.bakeryProOffer) return "";
-  if (!SH.DELIVERIES.filter(route => route.region === 0).every(route => save.stars[route.id])) return "";
-  save.gifts.bakeryProOffer = true;
-  state.offerShown = true;
-  const count = paidCounts().routes;
-  return `<div class="offer"><b>Bakery Hills complete!</b> Keep driving for free in Dairy Dunes or explore ${count} more roads with Pro.
-    <button class="btn" data-unlock="results">See what Pro includes</button></div>`;
+  if (!nativeApp || !paywalled()) return "";
+  const key = SH.tryKey(d);
+  const count = paidCounts();
+  let id, title, detail;
+  if (key && save.tries[key] && !d.practice && (!d.cup || d.cup === save.tries.cup)) {
+    id = key;
+    if (d.cup) {
+      title = "Cup complete!";
+      detail = "A new Cup starts every Monday in the Full Game.";
+    } else if (d.long) {
+      title = (d.topup ? r.stops + (r.stops === 1 ? " stop" : " stops") : r.metres + " m") + ". Nice run!";
+      detail = "The Full Game opens this mode in all six regions.";
+    } else {
+      const name = SH.truckSpec(d.truck).name;
+      title = d.garageTrial ? `Like the ${name}?` : `That was the ${name} in ${SH.REGIONS[d.region].name}.`;
+      detail = d.truck === "van" ? "The Full Game parks one in your garage." :
+        FREE_TRUCKS.includes(d.truck) ? "Explore the rest of this region with the Full Game." : "The Full Game lets you buy it with coins.";
+    }
+  } else if (r.status === "done" && !key && !d.daily && !d.order) {
+    if (d.id === "back-1") {
+      id = "duck"; title = "More Back Roads ahead.";
+      detail = "Five more country roads and Old Crust’s orders are in the Full Game.";
+    } else if (d.id === "dunes-2") {
+      id = "dunes"; title = "That’s the free career done.";
+      detail = "Dairy Dunes carries on in the Full Game, with four more regions after it.";
+    } else if (isCareer(d) && !d.region && regionRoads(0).every(x => save.stars[x.id])) {
+      id = "bakery"; title = "Bakery Hills complete!";
+      detail = `Two Dairy Dunes roads are still free. The Full Game opens ${count.routes} more roads, ${count.orders} Special Orders and access to every truck.`;
+    }
+  }
+  if (!id || save.offers[id]) return "";
+  if (key) {
+    save.pendingOffers ||= {};
+    save.pendingOffers[key] ||= {title, detail};
+    persist();
+  }
+  if (state.offerShown) return "";
+  return `<div class="offer" data-offer="${id}"><b>${esc(title)}</b>${esc(detail)}
+    <button class="btn" data-unlock="results">See Full Game</button></div>`;
+}
+let offerObserver;
+function watchOffer() {
+  offerObserver?.disconnect();
+  const card = sheet.querySelector("[data-offer]");
+  if (!card || state.offerShown || !paywalled()) return;
+  offerObserver = new IntersectionObserver(entries => {
+    if (!card.isConnected || !paywalled() || state.offerShown || !entries.some(e => e.intersectionRatio >= .5)) return;
+    save.offers[card.dataset.offer] = true;
+    if (save.pendingOffers) delete save.pendingOffers[card.dataset.offer];
+    state.offerShown = true;
+    offerObserver.disconnect();
+    persist();
+  }, {threshold:.5});
+  offerObserver.observe(card);
 }
 const regionStrip = () => `<div class="strip">${SH.REGIONS.slice(1).map((r) => `<i style="background-image:url('${artUrl("region_" + r.id)}')"><span>${esc(r.name)}</span></i>`).join("")}</div>`;
 function unlockSheet() {
@@ -1800,7 +1879,7 @@ function unlockSheet() {
       <li><span>${c.orders} Special Orders from ${c.customers} customers</span><b>✓</b></li>
       <li><span>${c.trucks.filter((t) => t.id !== "rooute").map((t) => t.name).join(", ")}. The Bread Van is yours straight away</span><b>✓</b></li>
       ${nativeApp && remainingDrivers ? `<li><span>${remainingDrivers === 2 ? "Two" : remainingDrivers} more ${remainingDrivers === 1 ? "driver" : "drivers"} to meet</span><b>✓</b></li>` : ""}
-      <li><span>Long Haul in every region</span><b>✓</b></li>
+      <li><span>Winter Haul all year · Long Haul in every region</span><b>✓</b></li>
       <li><span>Future regions included</span><b>✓</b></li>
     </ul>`;
   if (!nativeApp) {
@@ -1821,7 +1900,7 @@ function unlockSheet() {
       ${hero ? `<div class="${heroClass}" style="background-image:url('${hero}')"></div>` : ""}
       <div><h2>${esc(title)}</h2><strong>${price ? esc(price) + " once" : "One payment"}</strong> · No ads</div>
     </div>
-    <div class="benefits" tabindex="0" role="region" aria-label="Full Game benefits">${list}${regionStrip()}</div>
+    <div class="benefits" tabindex="0" role="region" aria-label="Full Game benefits">${state.pendingCard}${list}${regionStrip()}</div>
     ${billing.note ? `<p class="challenge">${esc(billing.note)}</p>` : unavailable ? `<p class="challenge">The store price isn't available right now. You can keep playing and try again later.</p>` : ""}
     <div class="row purchase-actions">
       <button class="btn primary" ${unavailable ? "data-retry" : "data-buy"}${billing.busy || (!billing.ready && !unavailable) ? " disabled" : ""}>${esc(buy)}</button>
@@ -1829,6 +1908,7 @@ function unlockSheet() {
       <button class="btn" data-act="unlock-close">Back</button>
     </div>`;
   sheet.querySelector(".benefits").scrollTop = scroll;
+  watchOffer();
   if (focus) {
     const target = sheet.querySelector(focus);
     (target?.disabled ? sheet.querySelector("[data-act=unlock-close]") : target)?.focus({ preventScroll: true });
@@ -1841,13 +1921,23 @@ function askForPrice() {
   clearTimeout(state.priceTimer);
   state.priceTimer = setTimeout(() => { if (!billing.ready) { billing.waited = true; if (state.unlockOpen) unlockSheet(); } }, 6000);
 }
-function showUnlock(from) {
+function showUnlock(from, trigger) {
+  if (["drive","paused","replay"].includes(state.mode)) return;
+  state.unlockTarget = trigger?.dataset.target;
+  state.unlockOrigin = {trigger, index:[...ui.querySelectorAll("[data-unlock]")].indexOf(trigger), scroll:ui.querySelector(".panel")?.scrollTop,
+    html:veil.classList.contains("on") && state.mode === "menu" ? sheet.innerHTML : ""};
   if (!paywalled() && (crewPro() || (from !== "crew-driver" && from !== "crew-truck"))) return;
   if (state.mode === "result" && !state.unlockOpen) {
     state.unlockResult = sheet.innerHTML;
     state.unlockResultScroll = sheet.querySelector(".delivery-details")?.scrollTop || 0;
   }
-  state.unlockOpen = true; state.unlockFrom = from; state.offerShown = true;
+  state.unlockOpen = true;
+  state.unlockFrom = from;
+  const key = from === "testdrive" ? "test:" + state.unlockTarget :
+    from === "truck" ? "truck:" + state.unlockTarget : from;
+  const pending = !state.offerShown && save.pendingOffers?.[key];
+  state.pendingCard = pending ? `<div class="offer" data-offer="${key}"><b>${esc(pending.title)}</b>${esc(pending.detail)}</div>` : "";
+  state.priceShown = true;
   billing.note = "";
   tellApp({ type: "unlock-view", from });
   if (nativeApp && !billing.ready) askForPrice();
@@ -1865,10 +1955,45 @@ function closeUnlock() {
     const details = sheet.querySelector(".delivery-details");
     if (details) details.scrollTop = state.unlockResultScroll;
     focusResult();
+    watchOffer();
     return;
   }
   veil.classList.remove("on");
-  if (state.mode === "menu") renderScreen();
+  if (state.mode !== "menu") return;
+  const id = state.unlockTarget, origin = state.unlockOrigin;
+  if (!save.pro) {
+    if (origin.html) {
+      sheet.innerHTML = origin.html;
+      veil.classList.add("on");
+      sheet.querySelector("[data-unlock]")?.focus({preventScroll:true});
+    } else {
+      // Artwork can finish loading and replace the menu behind the sheet.
+      const panel = ui.querySelector(".panel");
+      if (panel) panel.scrollTop = origin.scroll || 0;
+      const matches = el => el?.dataset.unlock === state.unlockFrom && el.dataset.target === id;
+      const locks = [...ui.querySelectorAll("[data-unlock]")];
+      const trigger = origin.trigger?.isConnected ? origin.trigger :
+        matches(locks[origin.index]) ? locks[origin.index] : locks.find(matches);
+      trigger?.focus({preventScroll:true});
+    }
+    return;
+  }
+  if (state.unlockFrom === "winter") { state.winterParent = "routes"; return toMenu("winter"); }
+  renderScreen();
+  const panel = ui.querySelector(".panel");
+  if (panel) panel.scrollTop = origin.scroll || 0;
+  if (!id) return;
+  const road = SH.findDelivery(id), order = SH.findOrder(id);
+  const target = ui.querySelector(`[data-go="${id}"],[data-test="${id}"],[data-order="${id}"],[data-truck="${id}"],[data-compare="${id}"],[data-driver="${id}"]`);
+  target?.scrollIntoView({block:"nearest"});
+  target?.focus({preventScroll:true});
+  if (road && canDrive(road)) routeSheet(road, target);
+  if (order && orderOpen(order) && (!order.truck || ownsTruck(order.truck))) {
+    sheet.innerHTML = `<h2>${esc(order.name)}</h2><p>${esc(SH.orderText(order))}</p>
+      <button class="btn primary" data-act="start-order" data-id="${id}">Drive</button>
+      <button class="btn" data-act="close">Back</button>`;
+    veil.classList.add("on");
+  }
 }
 // The app answers with { ready, price, pro, busy, note }.
 window.SnackHaulBilling = (b) => {
@@ -1879,10 +2004,12 @@ window.SnackHaulBilling = (b) => {
     // The owner's gift: the Bread Van, so the garage changes the moment the game is bought.
     if (b.pro && !save.gifts.van) { save.gifts.van = true; if (!ownsTruck("van")) save.trucks.push("van"); }
     if (!b.pro) {
-      if (save.truck === "rooute") save.truck = "pickup";
+      if (truckPaid(save.truck)) save.truck = "pickup";
       if (DRIVERS.some((d) => d.id === save.driver && d.pro)) save.driver = "corgi";
     }
     persist();
+    if (b.pro) sheet.querySelector(".offer")?.remove();
+    retireWinterActions();
     if (b.pro) { toast("Full game unlocked! The Bread Van, Roo Ute and Sub-Zero Penguin are ready.", 3200); play("unlock", 0.8) || play("goal", 0.7); }
   }
   if (state.unlockOpen) unlockSheet();
@@ -1922,7 +2049,7 @@ sheet.addEventListener("click", (e) => {
   if (e.target.closest("[data-buy]") && !e.target.closest("[data-buy]").disabled) return buyFullGame();
   if (e.target.closest("[data-retry]")) { askForPrice(); return unlockSheet(); }
   if (e.target.closest("[data-restore]") && !e.target.closest("[data-restore]").disabled) return restoreFullGame();
-  if (e.target.closest("[data-unlock]")) return showUnlock(e.target.closest("[data-unlock]").dataset.unlock);
+  if (e.target.closest("[data-unlock]")) return showUnlock(e.target.closest("[data-unlock]").dataset.unlock, e.target.closest("[data-unlock]"));
   const quick = e.target.closest("[data-quick]");
   if (quick) {
     const group = quick.dataset.quick;
@@ -1954,10 +2081,11 @@ sheet.addEventListener("click", (e) => {
     }
     card.remove();
     focusResult();
+    watchOffer();
     return;
   }
   if (a === "trial-start") return startDelivery(SH.findDelivery(TRIAL_START));
-  if (a === "winter") return toMenu(currentEvent() ? "winter" : "home");
+  if (a === "winter") return toMenu(winterAccess() ? "winter" : "home");
   if (a === "winter-next") return startDelivery(SH.WINTER_ROUTES[state.delivery.index+1]);
   if (a === "garage") return openGarageFromResult();
   if (a === "delivery-back") return backToDeliveries();
@@ -1972,6 +2100,7 @@ sheet.addEventListener("click", (e) => {
     const road = SH.TEST_DRIVES.find((d) => d.truck === truck.id && testOpen(d)) || SH.findDelivery("bakery-1");
     return startDelivery({ ...road, truck: truck.id, loan: true, testDrive: true, garageTrial: true });
   }
+  if (a === "start-order") return startDelivery(SH.findOrder(b.dataset.id));
   if (a === "garage-buy") return selectGarageTruck(b.dataset.truck);
   if (a === "home") { state.unlockOpen = false; toMenu("home"); }
   if (a === "play") { state.unlockOpen = false; return location.assign(STORE_URL); }
@@ -2015,9 +2144,9 @@ sheet.addEventListener("click", (e) => {
     b.textContent = lassoLabel();
     return;
   }
-  if (a === "drive") {
+  if (a === "dash" || a === "drive") {
     const road = SH.findDelivery(b.dataset.id);
-    if (canDrive(road)) return startDelivery(road);
+    if (canDrive(road)) return startDelivery(a === "dash" ? {...road, raceDash:true} : road);
     closeSheet();
     if (routePaid(road)) return showUnlock("route");
   }
@@ -2042,8 +2171,9 @@ function refreshCalendar(redraw = true) {
   calendarTimer = setTimeout(refreshCalendar, midnight - now + 100);
   if (today === calendarDay) return;
   calendarDay = today;
+  if (state.mode === "menu") setMusic(menuMusic());
   retireWinterActions();
-  if (redraw && world && state.mode === "menu" && ["home", "winter", "garage", "events"].includes(state.screen)) renderScreen();
+  if (redraw && world && state.mode === "menu" && ["home", "routes", "winter", "garage", "events"].includes(state.screen)) renderScreen();
 }
 refreshCalendar();
 window.addEventListener("pageshow", refreshCalendar);
@@ -2060,6 +2190,25 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // The app calls these for the Android back button and when it goes to the background.
+// Claim only a single horizontal swipe that starts and ends on the same menu.
+let edge;
+window.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  edge = e.touches.length === 1 && t.clientX <= 28 && state.mode === "menu" &&
+    (state.screen !== "home" || veil.classList.contains("on")) &&
+    !e.target.closest(".tabs,.opts,.swatches,input,select,[role=slider]") ?
+    {x:t.clientX,y:t.clientY,screen:state.screen,modal:veil.classList.contains("on")} : null;
+}, {passive:true});
+window.addEventListener("touchcancel", () => { edge = null; });
+window.addEventListener("touchend", e => {
+  const start = edge, t = e.changedTouches[0];
+  edge = null;
+  if (!start || state.mode !== "menu" || state.screen !== start.screen || start.modal !== veil.classList.contains("on")) return;
+  const dx = t.clientX - start.x;
+  if (dx < 64 || dx < 2 * Math.abs(t.clientY - start.y)) return;
+  if (e.cancelable) e.preventDefault();
+  window.SnackHaulBack();
+}, {passive:false});
 window.SnackHaulBack = () => {
   if (state.mode === "drive") return pause();
   if (state.mode === "replay") return endReplay();
@@ -2067,6 +2216,7 @@ window.SnackHaulBack = () => {
   if (state.unlockOpen) return closeUnlock();
   if (state.mode === "result") return backToDeliveries();
   if (veil.classList.contains("on")) return closeSheet();
+  if (state.screen === "winter" && state.winterParent === "routes") return toMenu("routes");
   if (state.screen === "garage") return leaveGarage();
   if (state.screen !== "home") return toMenu("home");
   tellApp({ type: "exit" });
@@ -2174,6 +2324,16 @@ function nextUp() {
     if (next != null) c.push({ text: `${stars(next - have)} in ${SH.REGIONS[r].name} for ${cu.name}'s next order`, left: (next - have) / next });
   });
   Object.entries(SH.SIDE_OPEN || {}).forEach(([track, need]) => {
+    if (paywalled()) return;
+    if (track === "honey") {
+      const left = need - regionStars(2);
+      if (left > 0 && regionFull(2)) c.push({text:stars(left) + " in Honey Harbour open the Honey Festival", left:left/need});
+      else if (left <= 0) {
+        const road = SH.sideTrack(track).find(d => canDrive(d) && !save.stars[d.id]);
+        if (road) c.push({text:"Honey Festival · " + road.name, left:0});
+      }
+      return;
+    }
     if (track === "fair") {
       const left = need - regionStars(1);
       if (left > 0 && regionFull(1)) c.push({ text: stars(left) + " in Dairy Dunes open the Cheese Fair", left: left / need });
@@ -2202,7 +2362,7 @@ function nextUp() {
 function dispatchLabel(action) {
   const d = action.road;
   const detail = `<small>${esc(action.detail)}</small>`;
-  if (!d || d.daily || d.long || d.winter) return detail;
+  if (!d || d.daily || d.long || d.winter || d.order) return detail;
   return detail + `<small class="manifest">${ico("load", "📦")} ${loadSummary(d)} · ${ico("medal_gold", "🥇")} Gold ${SH.medalTimes(d).gold}s</small>`;
 }
 
@@ -2212,8 +2372,10 @@ function homeScreen() {
     <div class="topbar"><div class="brand"><h1>${artUrl("logo") ? `<img class="logo" src="${artUrl("logo")}" alt="Snack Haul">` : "Snack Haul"}</h1><p>${webTrial ? "Web trial · upgrades included" : "Get the load there in one piece."}</p></div>${purse()}</div>
     <div class="menu">
       <button class="btn primary" data-nav="play">${esc(action.label)}${dispatchLabel(action)}</button>
+      <button class="btn dispatch-art" data-nav="daily" style="--scene:url('${artUrl("postcard_"+SH.REGIONS[SH.dailyRegion(today)].id)}')">World Tour Daily<small>${esc(SH.REGIONS[SH.dailyRegion(today)].name)} · ${doneToday ? "Done ✓" : "+" + SH.BALANCE.dailyPay}</small></button>
+      <button class="btn dispatch-art" data-nav="honey" style="--scene:url('${artUrl("tab_honeyfestival") || artUrl("region_harbour")}')">Honey Festival<small>${paywalled() ? "🔒 Full Game" : "Honey Harbour"}</small></button>
       <button class="btn career-progress" data-nav="routes">${ico("routes")} Career progress<small>${esc(SH.REGIONS[action.region].name)} · ${esc(careerProgress(action.region))}</small></button>
-      <button class="btn" data-nav="events">${ico("daily")} Daily and weekly<small>${doneToday ? "Daily done · " + save.daily.streak + "-day streak" : "World Tour: " + esc(SH.REGIONS[SH.dailyRegion(today)].name) + " +" + SH.BALANCE.dailyPay}${cupTier(cup()) ? " · " + cupTier(cup()) + " cup" : ""}</small></button>
+      <button class="btn" data-nav="events">${ico("daily")} Daily and weekly<small>Contracts and Weekly Cup</small></button>
       <button class="btn" data-nav="long">${ico("long_haul")} Long Haul and Top-Up<small>${Object.keys(save.longBest).length ? "Best " + Math.max(...Object.values(save.longBest)) + " m" : "How far can you get?"}</small></button>
       <button class="btn" data-nav="orders">${ico("contracts", "📋")} Special Orders<small>${ordersReady() ? '<i class="dot"></i> ' + esc(SH.CUSTOMERS[SH.ORDERS.find((o) => orderOpen(o) && !save.orders[o.id]).customer].name) + " has an order" : Object.keys(save.orders).length + " of " + SH.ORDERS.length + " done"}</small></button>
       ${currentEvent() ? `<button class="btn winter-entry"${artUrl("event_winter") ? ` style="--winter-art:url('${artUrl("event_winter")}')"` : ""} data-nav="winter">${ico("event_winter","❄")} Winter Haul<small>North Pole · Advent calendar</small></button>` : ""}
@@ -2229,6 +2391,7 @@ function homeScreen() {
 
 // ════ Customers and Special Orders ════════════════════════════════
 function orderOpen(o) {
+  if (routePaid(o)) return false;
   if (o.track === "depot") return regionStars(o.region) >= o.at;
   if (o.track) return !routePaid(o) && SH.sideStars(o.track, save.stars) >= o.at;
   return regionFull(o.region) && SH.repLevel(o.region, save.stars) > o.slot;
@@ -2249,8 +2412,8 @@ function ordersScreen() {
     if (c.track === "depot") return depotCustomer(c, r);
     if (c.track) return sideCustomer(c, r);
     const region = SH.REGIONS[r];
-    if (r > 0 && paywalled()) return `<button class="customer locked" data-unlock="orders"><b>${ico("lock", "🔒")} ${esc(region.name)}</b><small>Unlock the full game to meet ${esc(c.name)} and their 5 Special Orders.</small></button>`;
-    if (!regionOpen(r)) return `<div class="customer locked"><b>${ico("lock", "🔒")} ${esc(region.name)}</b><small>Reach ${esc(region.name)} to meet ${esc(c.name)}.</small></div>`;
+    if (paywalled() && r > 0) return lockedOrders(c, r);
+    if (!regionOpen(r) && SH.findOrder(state.unlockTarget)?.customer !== r) return `<div class="customer locked"><b>${ico("lock", "🔒")} ${esc(region.name)}</b><small>Reach ${esc(region.name)} to meet ${esc(c.name)}.</small></div>`;
     const lvl = SH.repLevel(r, save.stars), stars = regionStars(r), next = SH.REP_STARS[lvl];
     const list = SH.ORDERS.filter((o) => o.customer === r).map((o) => {
       const open = orderOpen(o), done = !!save.orders[o.id], needTruck = o.truck && !save.trucks.includes(o.truck);
@@ -2279,12 +2442,16 @@ function depotCustomer(c, r) {
     <div class="orders">${list}</div></div>`;
 }
 
-// Old Crust: a free customer whose orders open on Back Roads stars.
+function lockedOrders(c, r) {
+  const rows = SH.ORDERS.filter(o => o.customer === r).map(o =>
+    `<button class="order" data-unlock="orders" data-target="${o.id}"><b>${esc(o.name)}</b><small>🔒 Full Game ${save.orders[o.id] ? "· Done ✓" : ""}</small></button>`).join("");
+  return `<div class="customer"><b>${esc(c.name)}</b><div class="orders">${rows}</div></div>`;
+}
 function sideCustomer(c, r) {
   const label = c.track === "fair" ? "Cheese Fair" : "Back Roads";
-  if (routePaid(SH.sideTrack(c.track)[0])) return "";
+  if (paywalled()) return lockedOrders(c, r);
   const total = SH.sideTrack(c.track).length * 3, got = SH.sideStars(c.track, save.stars);
-  if (!roadOpen(SH.sideTrack(c.track)[0])) return `<div class="customer locked"><b>${ico("lock", "🔒")} ${label}</b><small>Earn ${SH.SIDE_OPEN[c.track]} ${SH.REGIONS[c.region].name} stars to open the ${label} and meet ${esc(c.name)}.</small></div>`;
+  if (!roadOpen(SH.sideTrack(c.track)[0]) && SH.findOrder(state.unlockTarget)?.customer !== r) return `<div class="customer locked"><b>${ico("lock", "🔒")} ${label}</b><small>Earn ${SH.SIDE_OPEN[c.track]} ${SH.REGIONS[c.region].name} stars to open the ${label} and meet ${esc(c.name)}.</small></div>`;
   const list = SH.ORDERS.filter((o) => o.customer === r).map((o) => {
     const open = orderOpen(o), done = !!save.orders[o.id];
     const why = !open ? o.at + (o.track === "extra" ? " Extra Mile stars" : ` ${label} stars`) : done ? "Done ✓" : SH.orderText(o);
@@ -2300,19 +2467,19 @@ function sideCustomer(c, r) {
 function longScreen() {
   const today = localDate();
   const tops = SH.REGIONS.map((r, i) => {
-    if (i > 0 && paywalled()) return `<button class="order" data-unlock="long"><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${ico("lock", "🔒")} Full game</small></button>`;
+    if (paywalled() && (i > 0 || save.tries.topup)) return `<button class="order" data-unlock="topup"><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${ico("lock", "🔒")} Full game</small></button>`;
     const best = (save.topupBest || {})[SH.topUpRun(i, today).id] || 0;
     return `<button class="order" data-topup="${i}"${regionFull(i) || i === 0 ? "" : " disabled"}><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${best ? "Today's best " + best : "Start with 2 crates"}</small></button>`;
   }).join("");
   const rows = SH.REGIONS.map((r, i) => {
     const open = regionFull(i), best = save.longBest[i] || 0, mile = save.longMile[i] || 0;
-    if (i > 0 && paywalled()) return `<button class="order" data-unlock="long"><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${ico("lock", "🔒")} Full game</small></button>`;
+    if (paywalled() && (i > 0 || save.tries.long)) return `<button class="order" data-unlock="long"><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${ico("lock", "🔒")} Full game</small></button>`;
     return `<button class="order" data-long="${i}"${open ? "" : " disabled"}><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${open ? (best ? "Best " + best + " m. " : "") + "Next milestone " + (mile + 1) * 250 + " m, +" + Math.round(20 * (mile + 1) * r.pay) : "Not reached yet"}</small></button>`;
   }).join("");
   const banner = artUrl("topup");
   ui.innerHTML = `<section class="panel">${panelHead("Long Haul")}<h3 class="small">Top-Up Run</h3>
-    ${banner ? `<div class="banner open-road-banner" style="background-image:url('${banner}')"></div>` : ""}<p class="sub">Start with two crates. Every stop on the way adds one more, and the road keeps climbing. Three loads lost ends the run.</p><div class="customer"><div class="orders">${tops}</div></div>
-    <h3 class="small">Long Haul</h3><p class="sub">One long road that keeps getting steeper. Go as far as you can. Every 250 m pays a bonus the first time you pass it in a region.</p><div class="customer"><div class="orders">${rows}</div></div></section>`;
+    ${banner ? `<div class="banner open-road-banner" style="background-image:url('${banner}')"></div>` : ""}<p class="sub">${paywalled() ? "One Bakery try through your first stop. " : ""}Start with two crates. Every stop on the way adds one more, and the road keeps climbing. Three loads lost ends the run.</p><div class="customer"><div class="orders">${tops}</div></div>
+    <h3 class="small">Long Haul</h3><p class="sub">${paywalled() ? "One Bakery try of 300 m or more. " : ""}One long road that keeps getting steeper. Go as far as you can. Every 250 m pays a bonus the first time you pass it in a region.</p><div class="customer"><div class="orders">${rows}</div></div></section>`;
 }
 
 // ════ Daily and weekly: the daily delivery, the Weekly Cup, contracts ═
@@ -2324,7 +2491,7 @@ function eventsScreen() {
   const filled = live ? (live - 1) % 7 + 1 : 0;
   const cal = Array.from({ length: 7 }, (_, i) => `<i class="day${i < filled ? " on" : ""}${i === 6 ? " big" : ""}">${i === 6 ? "+150" : i + 1}</i>`).join("");
   const c = cup(), total = cupTotal(c), tier = cupTier(c);
-  const legs = c.legs.map((d, i) => `<button class="order" data-cup="${d.id}"><b>${i + 1}. ${esc(d.name)}</b><small>${esc(SH.REGIONS[d.region].name)} · ${save.cup.best[d.id] ? "Best " + save.cup.best[d.id] + "s" : "Not driven"} · gold ${SH.medalTimes(d).gold}s</small></button>`).join("");
+  const legs = !c ? "" : paywalled() && save.tries.cup && save.tries.cup !== weekKey() ? '<button class="order" data-unlock="cup">🔒 Weekly Cup · Full Game</button>' : c.legs.map((d, i) => `<button class="order" data-cup="${d.id}"><b>${i + 1}. ${esc(d.name)}</b><small>${esc(SH.REGIONS[d.region].name)} · ${save.cup.best[d.id] ? "Best " + save.cup.best[d.id] + "s" : "Not driven"} · gold ${SH.medalTimes(d).gold}s</small></button>`).join("");
   const job = (c2, got, paid, when) => `<div class="goal${paid ? " done" : ""}"><span class="ic">${ico("contracts", "📋", "ico badge")}</span><b>${esc(c2.text)}${paid ? " ✓" : ""}</b><small>${Math.min(c2.goal, Math.floor(got))} of ${c2.goal} ${when}</small><em>+${c2.pay}</em></div>`;
   const w = weekJob();
   ui.innerHTML = `<section class="panel">${panelHead("Daily and weekly")}
@@ -2333,9 +2500,9 @@ function eventsScreen() {
     <p class="sub" data-daily-load>${ico("load", "📦")} ${esc(loadSummary(tour))}</p>
     <div class="cal">${cal}</div>
     <button class="btn${doneToday ? "" : " primary"}" data-nav="daily">${doneToday ? "Drive it again" : "Drive today's delivery +" + SH.BALANCE.dailyPay}</button>
-    <h3 class="small">${ico("medal_gold", "🏆")} Weekly Cup</h3>
-    <p class="sub">Five routes this week. Your best time on each, with two stars and a clean stop, adds up. Bronze ${c.bronze}s, silver ${c.silver}s, gold ${c.gold}s. ${total != null ? "Your total: " + total + "s" + (tier ? ", " + tier + " cup." : ".") : ""}</p>
-    <div class="customer"><div class="orders">${legs}</div></div>
+    ${c ? `<h3 class="small">${ico("medal_gold", "🏆")} Weekly Cup</h3>
+    <p class="sub">${paywalled() ? "One free Cup. Improve your times until Sunday. " : ""}Five routes this week. Your best time on each, with two stars and a clean stop, adds up. Bronze ${c.bronze}s, silver ${c.silver}s, gold ${c.gold}s. ${total != null ? "Your total: " + total + "s" + (tier ? ", " + tier + " cup." : ".") : ""}</p>
+    <div class="customer"><div class="orders">${legs}</div></div>` : '<p class="sub">Clear five career roads to enter the Weekly Cup.</p>'}
     <h3 class="small">${ico("contracts", "📋")} Contracts</h3>
     ${jobs().map((c2) => job(c2, save.jobs.got[c2.id] || 0, save.jobs.paid[c2.id], "today")).join("")}
     ${job(w, save.week.got, save.week.paid, "this week")}
@@ -2381,10 +2548,10 @@ function routesScreen() {
       || (st === 3 ? "3 stars" : st ? `Cleared · ${starsText(st)}` : "Ready");
     const highlight = state.routeFocus === d.id;
     return `<button class="route${exp ? " express" : ""}${highlight ? " route-focus" : ""}${paid ? " paid" : ""}"
-      ${paid ? 'data-unlock="routes"' : `data-go="${d.id}"`}${open || paid ? "" : " disabled"}
+      ${paid ? `data-unlock="routes" data-target="${d.id}"` : `data-go="${d.id}"`}${open || paid ? "" : " disabled"}
       aria-label="${esc(d.name)}, ${esc(status)}${ch ? ", challenge " + (chDone ? "done" : "not done") : ""}">
       <b>${d.index + 1}</b><i class="rname">${esc(d.name)}</i><strong class="route-status">${esc(status)}</strong>
-      <small aria-hidden="true">${paid || !open ? ico("lock", "🔒") + (st ? " " + "★".repeat(st) : "") : "★".repeat(st) + "☆".repeat(3 - st)}</small>
+      <small aria-hidden="true">${paid || !open ? ico("lock", "🔒") + (st ? " " + "★".repeat(st) : "") + medalLabel(d) : "★".repeat(st) + "☆".repeat(3 - st)}</small>
       ${!paid && open && ch ? `<span class="ch${chDone ? " on" : ""}" title="${esc(SH.challengeText(ch))}">${ico("challenge", "🎯")}${chDone ? " ✓" : ""}</span>` : ""}
       ${!paid && open ? `<em>${crumb ? ico("medal_crumb", "✨") + " Golden crumb" : md ? ico("medal_" + ["", "bronze", "silver", "gold"][md]) + " " + ["", "Bronze", "Silver", "Gold"][md] + " medal" : d.load.length + " loads · " + d.len + "m" + (d.pickup ? " · pickup" : "")}</em>` : ""}</button>`;
   }).join("");
@@ -2396,22 +2563,26 @@ function routesScreen() {
     ${gate && !webTrial ? `<p class="sub">${esc(gate)}</p>` : ""}<p class="sub">${esc(region.blurb)} One star clears a road. ${webTrial ? "Every free road is open in this web trial." : "Clear either of the two previous roads to open a locked road."}</p><div class="routes">${cells}</div>
     ${postcard ? `<figure class="region-postcard"><img src="${postcard}" alt=""><figcaption>${esc(region.name)} postcard · all ${routes.length * 3} stars</figcaption></figure>` : ""}
     ${bonusSection(state.regionTab)}
-    ${state.regionTab === 0 ? sideSection("back", "Back Roads", "Six free country roads at different times of day, for Old Crust the miller. Ducks, hay and a seesaw bridge.") : ""}
+    ${state.regionTab === 0 ? sideSection("back", "Back Roads", "Six country roads at different times of day, for Old Crust the miller. Ducks, hay and a seesaw bridge.") : ""}
     ${state.regionTab === 0 ? sideSection("extra", "The Extra Mile: the Village Fair", "Four more roads to the harvest fair, with baguettes and the windmill's sails. These stars count in your total, not towards new regions.") : ""}
     ${state.regionTab === 1 ? sideSection("fair", "The Extra Mile · Cheese Fair", "Bring Brie Fromage’s wheels through the dunes. Ease off before the flat tops.") : ""}
+    ${state.regionTab === 2 ? sideSection("honey", "Honey Festival", "Opens at 18 Honey Harbour stars. Try level 2 Straps and slow down for soda crates.") : ""}
     ${paywalled() ? testDriveCards() : ""}
-    ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the app."}</p>` : ""}</section>`;
+    ${paywalled() ? `<p class="note">Free career: Bakery Hills and two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the app."}</p>` : ""}
+    <button class="btn winter-entry" ${winterAccess() ? 'data-nav="winter"' : 'data-unlock="winter"'}>Winter Haul
+      <small>${winterAccess() ? "North Pole, 24 calendar drives and more" : "🔒 Free in December, or any time with the Full Game"}</small></button></section>`;
 }
 
 function testDriveCards() {
   if (!SH.TEST_DRIVES.length) return "";
   const cards = SH.TEST_DRIVES.map((d) => {
     const region = SH.REGIONS[d.region], image = artUrl("testdrive_" + region.id);
+    if (routePaid(d)) return `<button class="order" data-unlock="testdrive" data-target="${d.id}">🔒 ${esc(d.name)} · Full Game</button>`;
     const stars = save.testDrives?.[d.id], unlocked = testOpen(d);
     const status = unlocked ? (stars ? "★".repeat(stars) : "Ready") : d.at + " Bakery stars";
     return `<button class="order${image ? " test-drive-art" : ""}"${image ? ` style="--test-drive-image:url('${image}')"` : ""} data-test="${d.id}"${unlocked ? "" : " disabled"}><b>${esc(d.name)}</b><small>${esc(region.name)} · ${esc(SH.truckSpec(d.truck).name)} · ${status}</small></button>`;
   }).join("");
-  return `<h3 class="small">Test Drives</h3><p class="sub">A free taste of four regions in upgraded trucks. ${webTrial ? "All four are open in this web trial." : "One opens every 6 Bakery Hills stars."}</p><div class="customer"><div class="orders">${cards}</div></div>`;
+  return `<h3 class="small">Test Drives</h3><p class="sub">One finished drive per region in upgraded trucks. ${webTrial ? "All four are open in this web trial." : "One opens every 6 Bakery Hills stars."}</p><div class="customer"><div class="orders">${cards}</div></div>`;
 }
 
 // ════ Route sheet (Q2): what's ahead, the targets, and your times, then Drive ═
@@ -2442,6 +2613,8 @@ function routeSheet(d, trigger) {
     ${p.pickup && !d.long && !d.dropoffs ? `<p class="sub">${ico("cargo_" + SH.bonusCargoFor(d), CARGO_EMOJI[SH.bonusCargoFor(d)] || "📦")} ${esc(SH.stopName(d))}: up to ${SH.bonusCapFor(d)} bonus loads</p>` : ""}
     ${ch ? `<p class="challenge">${ico("challenge", "🎯")} ${esc(SH.challengeText(ch))}${save.challenge[d.id] ? " ✓" : ""}</p>` : ""}
     <p class="sub">${best ? "Your best " + best + "s" : "Not driven yet"}${rival ? " · Dash Dalloway " + rival.t + "s" : ""}</p>
+    ${d.id === "harbour-7" ? "<p>Try the Pickup with level 3 Engine and Tyres. Ease off at the crest.</p>" : ""}
+    ${rival && save.rival[d.id] && save.ghostOn !== false ? `<button class="tab" data-act="dash" data-id="${d.id}">Race Dash again</button>` : ""}
     ${d.ramps?.length ? `<button class="tab" data-act="practice" data-id="${d.id}">Practise with landing flags · no rewards</button>` : ""}
     ${lassoAllowed(d) && save.lassos > 0 ? `<button class="tab" data-act="route-lasso" aria-pressed="${save.lassoAuto !== false}">${lassoLabel()}</button>` : ""}
     ${trucks ? `<p class="sub">By truck: ${trucks}</p>` : ""}
@@ -2449,8 +2622,9 @@ function routeSheet(d, trigger) {
   veil.classList.add("on");
 }
 
-// Back Roads and the Extra Mile: free side tracks on the Bakery Hills tab. Their stars
+// Back Roads and the Extra Mile: side tracks on the Bakery Hills tab. Their stars
 // count in the total, never towards opening regions.
+function medalLabel(d) { return ["", " · Bronze", " · Silver", " · Gold"][save.medal[d.id] || 0]; }
 function bonusSection(region) {
   const d = SH.SIDE.find((road) => road.after && road.region === region);
   if (!d) return "";
@@ -2460,29 +2634,30 @@ function bonusSection(region) {
   const paid = routePaid(d), open = roadOpen(d);
   const status = [paid && "Full Game", !open && "Finish " + prerequisite.name].filter(Boolean).join(" · ");
   return `<h3 class="small">Bonus road</h3><p class="sub">${tip}</p><div class="routes">
-    <button class="route${paid ? " paid" : ""}" ${paid ? 'data-unlock="routes"' : `data-go="${d.id}"`} ${paid || open ? "" : "disabled"}>
+    <button class="route${paid ? " paid" : ""}" ${paid ? `data-unlock="routes" data-target="${d.id}"` : `data-go="${d.id}"`} ${paid || open ? "" : "disabled"}>
       <b>+</b><i class="rname">${esc(d.name)}</i><strong class="route-status">${esc(status || "Ready")}</strong>
-      <small>${starsText(save.stars[d.id] || 0)}</small></button></div>`;
+      <small>${starsText(save.stars[d.id] || 0)}${medalLabel(d)}</small></button></div>`;
 }
 
 function sideSection(track, title, blurb) {
   const list = SH.sideTrack(track);
   if (!list.length) return "";
   const need = SH.SIDE_OPEN[track], have = regionStars(list[0].region);
-  const head = `<h3 class="small">${esc(title)}</h3>`;
-  if (routePaid(list[0])) return head + '<p class="sub">Full Game · ' + need + ' Dairy Dunes stars</p>';
-  if (have < need && !webTrial) return `${head}<p class="sub">${esc(blurb)} Opens at ${need} ${esc(SH.REGIONS[list[0].region].name)} stars: ${have} of ${need}.</p>`;
+  const head = `<h3 class="small" id="${track}" tabindex="-1">${esc(title)}</h3>`;
+
+  if (track !== "honey" && have < need && !webTrial && !paywalled() && !list.some(d => d.id === state.unlockTarget)) return `${head}<p class="sub">${esc(blurb)} Opens at ${need} ${esc(SH.REGIONS[list[0].region].name)} stars: ${have} of ${need}.</p>`;
   const cells = list.map((d, k) => {
     const open = roadOpen(d), st = save.stars[d.id] || 0, exp = (save.medal[d.id] || 0) === 3;
-    const status = !open ? "Clear an earlier road" : st === 3 ? "3 stars" : st ? `Cleared · ${starsText(st)}` : "Ready";
+    if (routePaid(d)) return `<button class="route paid" data-unlock="routes" data-target="${d.id}"><b>🔒</b><i class="rname">${esc(d.name)}</i><strong class="route-status">Full Game</strong><small>${starsText(st)}${medalLabel(d)}</small></button>`;
+    const status = !open ? have < need ? need + " region stars needed" : "Clear an earlier road" : st === 3 ? "3 stars" : st ? `Cleared · ${starsText(st)}` : "Ready";
     return `<button class="route${exp ? " express" : ""}${state.routeFocus === d.id ? " route-focus" : ""}" data-go="${d.id}"${open ? "" : " disabled"} aria-label="${esc(title)} ${k + 1}, ${esc(d.name)}, ${esc(status)}"><b>${k + 1}</b><i class="rname">${esc(d.name)}</i><strong class="route-status">${esc(status)}</strong><small>${"★".repeat(st)}${"☆".repeat(3 - st)}</small></button>`;
   }).join("");
-  const art = track === "back" && artUrl("tab_backroads");
+  const art = track === "honey" ? (artUrl("tab_honeyfestival") || artUrl("region_harbour")) : track === "back" && artUrl("tab_backroads");
   return `${head}${art ? `<div class="banner open-road-banner" style="background-image:url('${art}')"></div>` : ""}<p class="sub">${esc(blurb)} ${SH.sideStars(track, save.stars)} of ${list.length * 3} stars.</p><div class="routes">${cells}</div>`;
 }
 
 function winterScreen() {
-  const event=currentEvent();
+  const event=winterAccess();
   if (!event) { state.screen="home"; return homeScreen(); }
   const progress=seasonProgress(save,event.key);
   const tile=(d, label, detail, rating) => {
@@ -2500,14 +2675,15 @@ function winterScreen() {
     return `<div class="customer"><h4>${image?`<img class="ico" src="${image}" alt="">`:""}${customer}</h4><div class="orders">${cards}</div></div>`;
   }).join("");
   const goals=winterGoals(progress).map(([id,name,desc,done])=>`<div class="goal${done?" done":""}"><span class="ic">${ico("goal_"+id,"❄")}</span><b>${esc(name)}${done?" ✓":""}</b><small>${esc(desc)}</small></div>`).join("");
-  ui.innerHTML=`<section class="panel winter-panel">${panelHead("Winter Haul")}
+  ui.innerHTML=`<section class="panel winter-panel">${panelHead("Winter Haul", state.winterParent === "routes" ? "routes" : "home")}
     ${artUrl("region_northpole") ? `<div class="banner winter-banner" style="background-image:url('${artUrl("region_northpole")}')"><span>${["present","sack","pudding"].map((k) => ico("cargo_" + k)).join("")}${ico("truck_sleigh")}</span></div>` : ""}
-    <div class="winter-heading"><h3>North Pole</h3><p>Stop on each doormat to deliver a load, then return to the depot.</p><small>${seasonStars(progress)} of 24 North Pole stars</small></div>
+    <div class="winter-heading"><h3>North Pole</h3><p>Stop on each doormat to deliver a load, then return to the depot. Winter drives have their own goals and don’t count towards contracts, weekly jobs or lifetime totals.</p><small>${seasonStars(progress)} of 24 North Pole stars</small></div>
+    ${!currentEvent() && sleighOwned() ? `<button class="tab" data-act="winter-sleigh" aria-pressed="${!!state.winterSleigh}">Jingle Sleigh · ${state.winterSleigh ? "On" : "Off"}</button>` : ""}
     <div class="routes">${routes}</div>
     <h3 class="small">Free bonus road</h3>
     <p class="sub">${save.winterRewards.star_parcel ? "Star Parcel unlocked · Equip it in the Garage." : "Light all four houses in one run to earn the Star Parcel roof topper."}</p>
     <div class="routes">${tile(SH.WINTER_BONUS, SH.WINTER_BONUS.name, "4 porches", progress.lights || 0)}</div>
-    <h3 class="small">${ico("advent")} Advent calendar</h3><p class="sub">Missed days stay open through 6 January.</p>
+    <h3 class="small">${ico("advent")} Advent calendar</h3><p class="sub">${paywalled() ? "Missed days stay open through 6 January." : "Missed days stay open until the next December."}</p>
     <div class="winter-doors${artUrl("advent_bg") ? " with-art" : ""}"${artUrl("advent_bg") ? ` style="background-image:url('${artUrl("advent_bg")}')"` : ""}>${doors}</div>
     <h3 class="small">Workshop Orders</h3>${orders}
     <h3 class="small">Winter goals</h3>${goals}</section>`;
@@ -2519,7 +2695,7 @@ function garageScreen() {
   const trucks = fleet.map((t) => {
     if (t.id === "rooute" && !hasModel("trucks/truck_rooute")) return "";
     const owned = ownsTruck(t.id), selected = owned && save.truck === t.id;
-    if (t.id==="sleigh" && (!owned || !event)) return `<button class="truck" disabled><b>Jingle Sleigh</b><small>${owned?"Back next winter":"Earn it at Advent door 3"}</small></button>`;
+    if (t.id==="sleigh" && (!owned || !event)) return `<button class="truck" disabled><b>Jingle Sleigh</b><small>${owned?(winterAccess()?"Drive it in Winter Haul":"Back next winter"):"Earn it at Advent door 3"}</small></button>`;
     const action = owned ? `data-truck="${t.id}" aria-pressed="${selected}"` : `data-compare="${t.id}"`;
     const price = selected ? "✓ Driving" : owned ? "Owned" : truckPaid(t.id) ? ico("lock", "🔒") + (t.id === "rooute" && !nativeApp ? (CREW_IN_APPS ? " In the app" : " Coming soon") : " Full game") : ico("coin", "🪙") + " " + t.cost;
     return `<button class="truck" ${action}>
@@ -2558,7 +2734,7 @@ function garageScreen() {
     const action = unlocked ? `data-look="driver" data-val="${d.id}" aria-pressed="${selected}"`
       : paid ? 'data-unlock="crew-driver"' : "disabled";
     const portrait = driverArt(d);
-    return `<button class="crew-driver" ${action}>
+    return `<button class="crew-driver" data-target="${d.id}" data-driver="${d.id}" ${action}>
       ${portrait ? `<img src="${portrait}" alt="">` : ""}
       <b>${d.name}</b><small>${unlocked ? "" : ico("lock", "🔒")} ${status}</small>
     </button>`;
@@ -2594,12 +2770,12 @@ function compareGarageTruck(id) {
     return `<li><span>${label}</span><b>${difference === 0 ? "Same" : difference > 0 ? "+" + difference : difference}</b></li>`;
   }).join("");
   const lockedCrewTruck = id === "rooute" && !ownsTruck(id);
-  const buy = lockedCrewTruck ? `<button class="btn primary" data-unlock="crew-truck">${nativeApp ? "See Full Game" : CREW_IN_APPS ? "Crew in the app" : "Coming soon"}</button>`
-    : truckPaid(id) ? '<button class="btn" data-unlock="truck">See Full Game</button>'
+  const buy = lockedCrewTruck ? `<button class="btn primary" data-unlock="crew-truck" data-target="${id}">${nativeApp ? "See Full Game" : CREW_IN_APPS ? "Crew in the app" : "Coming soon"}</button>`
+    : truckPaid(id) ? `<button class="btn" data-unlock="truck" data-target="${id}">See Full Game</button>`
     : `<button class="btn" data-act="garage-buy" data-truck="${id}"${save.coins < truck.cost ? " disabled" : ""}>Buy for ${truck.cost} coins</button>`;
   sheet.innerHTML = `<h2>${esc(truck.name)}</h2><p>${esc(truck.desc)}</p>
     <p class="sub">Ratings compared with your ${esc(current.name)}</p><ul class="lines">${stats}</ul>
-    <div class="row">${lockedCrewTruck ? "" : `<button class="btn primary" data-act="garage-try" data-truck="${id}">Try it</button>`}
+    <div class="row">${lockedCrewTruck || (truckPaid(id) && save.tries["truck:" + id]) ? "" : `<button class="btn primary" data-act="garage-try" data-truck="${id}">${truckPaid(id) ? "Try once" : "Try it"}</button>`}
     ${buy}<button class="btn" data-act="close">Close</button></div>`;
   veil.classList.add("on");
 }
@@ -2632,7 +2808,7 @@ function goalsScreen() {
   const s = save.stats;
   const stats = [[s.deliveries, "Deliveries"], [s.crates, "Loads delivered"], [(s.metres / 1000).toFixed(1) + " km", "Distance"], [s.bestAir.toFixed(1) + "s", "Best air"], [(s.topSpeed * 3.6).toFixed(0) + " km/h", "Top speed"], [s.earned, "Coins earned"]]
     .map(([v, l]) => `<div><b>${v}</b><span>${esc(l)}</span></div>`).join("");
-  const list = GOALS.map((g) => `<div class="goal${save.achieved[g.id] ? " done" : ""}"><span class="ic">${ico("goal_" + g.id, g.icon, "ico badge")}</span><b>${esc(g.name)}${save.achieved[g.id] ? " ✓" : ""}</b><small>${esc(g.desc)}</small><em>+${g.coins}</em></div>`).join("");
+  const list = GOALS.map((g) => `<div class="goal${save.achieved[g.id] ? " done" : ""}"><span class="ic">${ico("goal_" + g.id, g.icon, "ico badge")}</span><b>${esc(g.name)}${save.achieved[g.id] ? " ✓" : ""}</b><small>${esc(g.desc)}${paywalled() && !save.achieved[g.id] && ["dunes","chilli","harbour","market","frost","stars","monster","orders10","orders30","detours","nightbaker","done","honeyfest"].includes(g.id) ? " 🔒 Full Game" : ""}</small><em>+${g.coins}</em></div>`).join("");
   ui.innerHTML = `<section class="panel">${panelHead("Goals")}<div class="stats">${stats}</div><h3 class="small">Goals</h3>${list}</section>`;
 }
 
@@ -2711,7 +2887,7 @@ ui.addEventListener("click", (e) => {
       : b.matches("[data-nav]") ? "open" : "tick";
     play(sound, 0.35) || play("button", 0.45);
   }
-  if ((b = t("[data-unlock]"))) return showUnlock(b.dataset.unlock);
+  if ((b = t("[data-unlock]"))) return showUnlock(b.dataset.unlock, b);
   if ((b = t("[data-restore]"))) return restoreFullGame();
   if ((b = t("[data-look]")) && !b.disabled) {
     const { look: kind, val } = b.dataset;
@@ -2720,8 +2896,18 @@ ui.addEventListener("click", (e) => {
     persist();
     return renderScreen();
   }
+  if ((b = t("[data-act=winter-sleigh]"))) { state.winterSleigh = !state.winterSleigh; return renderScreen(); }
   if ((b = t("[data-nav]"))) {
     const nav = b.dataset.nav;
+    if (nav === "winter") state.winterParent = state.screen;
+    if (nav === "routes" && state.screen === "winter") return toMenu("routes");
+    if (nav === "honey") {
+      showRoutes(2, SH.sideTrack("honey")[0]);
+      const banner = ui.querySelector("#honey");
+      banner.scrollIntoView({block:"start"});
+      banner.focus({preventScroll:true});
+      return;
+    }
     if (nav === "play") return followAction(careerAction());
     if (nav === "daily") return startDaily();
     if (nav === "routes") {
@@ -2863,7 +3049,7 @@ ui.addEventListener("change", (e) => { if (e.target.closest('[data-vol="sfxVol"]
 if (!world) {
   ui.innerHTML = '<div class="veil on"><div class="sheet"><h2>3D is not available</h2><p>Snack Haul needs WebGL, which this browser has turned off.</p></div></div>';
 } else {
-  if (params.get("winter")==="1" && currentEvent()) state.screen="winter";
+  if (params.get("winter")==="1" && winterAccess()) state.screen="winter";
   renderScreen();
   kick();
   // Authored models and sounds arrive in the background. The menu truck is

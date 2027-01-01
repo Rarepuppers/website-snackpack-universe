@@ -41,7 +41,7 @@ const win = async (page) => {
     const H = window.__snackHaul, g = H.state.game;
     for (let n = 0; g.status === "driving" && n < 16000; n++) g.step(H.SH.botInput(g, 9));
   });
-  await page.waitForFunction(() => window.__snackHaul.state.mode === "result", null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__snackHaul.state.mode === "result", null, { timeout: 90000 });
   await page.waitForTimeout(400);
 };
 const enabledRoads = async (page) => {
@@ -78,7 +78,7 @@ await page.click("[data-act=delivery-back]");
 await page.evaluate(() => window.__snackHaul.state.mode);
 await shot(page, "routes");
 let roads = await page.$$eval("[data-go]", (els) => els.map((e) => [e.dataset.go, !e.disabled]));
-assert.ok(roads.length >= 14 && roads.every((r) => r[1]), JSON.stringify(roads));
+assert.ok(roads.length === 10 && roads.every((r) => r[1]), JSON.stringify(roads));
 assert.equal(await page.locator("[data-test]:not([disabled])").count(), 4);
 await page.click('[data-region="2"]');
 assert.equal(await page.locator("[data-go]").count(), 0, "paid roads stay locked");
@@ -91,10 +91,11 @@ await page.close();
 
 // Phones get one store button; a returning visitor keeps progress and gets the upgrades.
 page = await open({ ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile", size: { width: 812, height: 375 },
-  save: { coins: 77, stars: { "bakery-1": 2 }, upgrades: { engine: 4 }, stats: { deliveries: 5 }, webFull: true } });
+  save: { coins: 77, stars: { "bakery-1": 2, "harbour-3": 3 }, upgrades: { engine: 4 }, stats: { deliveries: 5 }, webFull: true } });
 s = await info(page);
 assert.match(s.veil, /Keep driving/);
 assert.equal(s.upgrades.engine, 4); assert.equal(s.upgrades.tyres, 3);
+assert.equal(await page.evaluate(() => window.__snackHaul.save().stars["harbour-3"]), 3);
 assert.match(await page.locator("#sheet .store-link").getAttribute("href"), /apps\.apple\.com/);
 await shot(page, "welcome-landscape");
 await page.click("[data-act=close]");

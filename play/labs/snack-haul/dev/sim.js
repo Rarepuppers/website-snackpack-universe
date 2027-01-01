@@ -163,7 +163,7 @@ function trace() {
 // No-brake only works where the road climbs into the depot: coasting barely slows
 // the truck on the flat, so it stays on Frosty Pass 3 alone.
 // Side roads name their own challenge kind.
-const SIDE_PLAN = { "dunes-9": "air", "dunes-10": "flat", "dunes-11": "coins", "dunes-12": "fuel", "back-1": "coins", "back-2": "calm:hay", "back-3": "calm:seesaw", "back-4": "flat", "back-5": "coins", "back-6": "fuel" };
+const SIDE_PLAN = { "harbour-9":"calm:seesaw", "harbour-10":"calm:ford", "harbour-11":"coins", "harbour-12":"fuel", "dunes-9": "air", "dunes-10": "flat", "dunes-11": "coins", "dunes-12": "fuel", "back-1": "coins", "back-2": "calm:hay", "back-3": "calm:seesaw", "back-4": "flat", "back-5": "coins", "back-6": "fuel" };
 const CHALLENGE_PLAN = {
   bakery: ["coins", "speed", "fuel", "air", "truck:tuktuk", "flat", "fuel", "coins"],
   dunes: ["speed", "coins", "flat", "truck:buggy", "flat", "air", "fuel", "coins"],

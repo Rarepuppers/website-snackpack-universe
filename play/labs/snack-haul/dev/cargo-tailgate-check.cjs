@@ -84,12 +84,13 @@ const legacy = game("pickup", { legacyCargoPhysics: true });
 assert.deepEqual(impacts(legacy, 14), [[], [], [], []]);
 assert.equal(blocksRearCargo(legacy), true);
 
-// The level-one pickup flips here. Exercise both a crash and a completed ghost.
+// Both setups now finish Bakery 5 with all six loads.
 for (const level of [1, 2]) for (const legacyCargoPhysics of [false, true]) {
   const opts = { id: "bakery-5", truck: "pickup", upgrades: SH.rivalUpgrades(level), legacyCargoPhysics };
   const g = SH.createGame(opts);
   while (g.status === "driving" && g.clock < 180) g.step(SH.botInput(g, 6));
-  assert.equal(g.status, level === 1 ? "failed" : "done");
+  assert.equal(g.status, "done");
+  assert.equal(SH.report(g).kept, 6);
   assert.deepEqual(SH.ghostPath(opts, g.rec).report, SH.report(g));
 }
 console.log("Deck bounce, tailgate wear, cargo escape, fresh gate, legacy mode and ghost replays passed.");
