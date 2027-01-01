@@ -2,7 +2,7 @@ name: Check website
 
 on:
   pull_request:
-    paths:
+    paths: &site_paths
       - "**/*.html"
       - "**/*.css"
       - "**/*.js"
@@ -32,34 +32,7 @@ on:
       - ".github/workflows/site-check.yml"
   push:
     branches: [main]
-    paths:
-      - "**/*.html"
-      - "**/*.css"
-      - "**/*.js"
-      - "**/*.mjs"
-      - "workers/arcade-rooms/migrations/**"
-      - "scripts/**/*.cjs"
-      - "snackverse/**"
-      - "keeping-up-with-the-joneses/**"
-      - "atlas-quest/**"
-      - "**/*.json"
-      - "**/*.xml"
-      - "**/*.pdf"
-      - "characters/**"
-      - "animals/**"
-      - "guides/**"
-      - "for-teachers/**"
-      - "read/**"
-      - "scripts/**/*.py"
-      - "assets/**"
-      - "apps/**"
-      - "play/**"
-      # The visual baselines gate this workflow, so a change to them has to be
-      # able to run it. Without this a wrong or stale snapshot could be
-      # committed and the suite would stay green until some unrelated HTML
-      # change happened to trigger a run.
-      - "tests/**"
-      - ".github/workflows/site-check.yml"
+    paths: *site_paths
   workflow_dispatch:
   schedule:
     - cron: '17 16 * * 0'
@@ -79,6 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      pages_only: ${{ steps.filter.outputs.pages_only }}
+      events: ${{ steps.filter.outputs.events }}
       accounts: ${{ steps.filter.outputs.accounts }}
       visual_tests_only: ${{ steps.filter.outputs.visual_tests_only }}
       arcade_only: ${{ steps.filter.outputs.arcade_only }}
@@ -114,8 +89,6 @@ jobs:
             /play/brain-games/ports/
             /play/brain-games/*/index.html
             /tests/arcade/rules/
-      - name: Check browser test selection
-        run: node scripts/visual-scope.test.mjs
       - name: Classify changed files
         id: filter
         env:
@@ -137,10 +110,19 @@ jobs:
             echo "visual=all" >> "$GITHUB_OUTPUT"
             echo "tilt=true" >> "$GITHUB_OUTPUT"
             echo "beat=true" >> "$GITHUB_OUTPUT"
+            node scripts/visual-scope.test.mjs
             exit 0
           fi
           files=$(git diff --no-renames --name-only "$base" "$head")
           printf '%s\n' "$files"
+          # Only modifications preserve route membership for character pages.
+          if [[ -n "$files" ]] && ! grep -Evq '^(apps|privacy|support)/[a-z0-9-]+/(data-deletion/)?index\.html$' <<< "$files" &&
+             git diff --quiet --no-renames --diff-filter=m "$base" "$head"; then
+            echo "pages_only=true" >> "$GITHUB_OUTPUT"
+          fi
+          if ! grep -Eq '^(scripts/(test-)?event-days\.mjs|package(-lock)?\.json|\.github/workflows/site-check\.yml)$' <<< "$files"; then
+            echo "events=false" >> "$GITHUB_OUTPUT"
+          fi
           # Weekly/manual runs and edits to the simulations or their engines keep full coverage.
           if ! grep -Eq '^(play/(brain-games|thirteen|rummy-500)/|tests/arcade/|workers/arcade-rooms/src/(thirteen|room-logic)\.js|tests/visual/(arcade-rules|thirteen-practice)\.spec\.mjs|scripts/(more-games|classic-games|build-brain-arcade)\.)' <<< "$files"; then
             echo "routine=true" >> "$GITHUB_OUTPUT"
@@ -153,6 +135,9 @@ jobs:
           fi
           if grep -Eq '^play/labs/tilt-survivors/(engine\.js|dev/)' <<< "$files"; then
             tilt=true
+          fi
+          if grep -Eq '^(scripts/(visual-scope(\.test)?|page-scope|more-games|classic-games)\.|tests/visual/|play/brain-games/|\.github/workflows/site-check\.yml)' <<< "$files"; then
+            node scripts/visual-scope.test.mjs
           fi
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
           node scripts/visual-scope.mjs arcade-checkout "$visual" >> "$GITHUB_OUTPUT"
@@ -200,6 +185,11 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
+            ${{ needs.changes.outputs.pages_only == 'true' && '!/play/**' || '' }}
+            ${{ needs.changes.outputs.pages_only == 'true' && '!/read/**' || '' }}
+            **/*.html
+            /play/brain-games/arcade/catalog.js
+            /play/funnel.js
             !/play/last-bastion/art/
             !/play/last-bastion/playtest-evidence/
 
@@ -212,7 +202,8 @@ jobs:
         if: needs.changes.outputs.thirteen != 'false'
         run: node scripts/check-thirteen-practice.mjs
 
-      - run: node --test scripts/test-event-days.mjs
+      - if: needs.changes.outputs.events != 'false'
+        run: node --test scripts/test-event-days.mjs
       - name: Account privacy, multiplayer outcomes and leaderboard storage
         if: needs.changes.outputs.accounts != 'false'
         run: node --test workers/arcade-rooms/test/*.test.mjs
@@ -257,10 +248,11 @@ jobs:
         run: node scripts/verify-tripeaks-deals.js
 
       - name: Check website delivery contract
+        if: needs.changes.outputs.pages_only != 'true'
         run: node scripts/check-website-delivery.mjs
 
       - name: Check site integrity including generated app listings and campaign links
-        run: node scripts/check-site.mjs
+        run: node scripts/check-site.mjs ${{ needs.changes.outputs.pages_only == 'true' && '--tracked-links' || '' }}
 
       # Catches the drift that hit three times in a week: a volume gains a game
       # in the companion monorepo and the ~30 places the site states a count go
@@ -274,22 +266,11 @@ jobs:
         if: needs.changes.outputs.arcade != 'false'
         run: node scripts/build-arcade-schema.mjs --check
 
-      # Every outbound Play link must carry a referrer, or the install it drives
-      # is filed as organic Play search and the web funnel goes dark. 136 of 137
-      # links were untagged until 2026-08-15; this is what stops that returning.
-      - name: Check Play link attribution
-        run: node scripts/build-play-links.mjs --check
-
-      # A new app page ships with a direct Play badge and its download clicks
-      # are invisible again. Cheap to regenerate, silent to lose, so assert it.
-      - name: Check download-click interstitials
-        run: node scripts/build-go-links.mjs --check
-
-      # The app pages are where referral traffic lands and they had no email
-      # capture at all. A new app page shipping without it loses those readers
-      # silently, so assert the block is present and current.
-      - name: Check newsletter CTA
-        run: node scripts/build-newsletter-cta.mjs --check
+      - name: Check store attribution, download redirects and newsletter invitations
+        run: |
+          node scripts/build-play-links.mjs --check
+          node scripts/build-go-links.mjs --check
+          node scripts/build-newsletter-cta.mjs --check
 
       # The /read/ hub groups, the "Next story" chain and the ItemList schema are
       # all generated from one ordered shelf. A book added by hand would break
@@ -299,11 +280,11 @@ jobs:
         run: node scripts/build-read-shelf.mjs --check
 
       - name: Check generated character board
-        if: needs.changes.outputs.characters != 'false'
+        if: needs.changes.outputs.characters != 'false' && needs.changes.outputs.pages_only != 'true'
         run: node scripts/build-character-board.mjs --check
 
       - name: Check reviewed book appearances
-        if: needs.changes.outputs.characters != 'false'
+        if: needs.changes.outputs.characters != 'false' && needs.changes.outputs.pages_only != 'true'
         run: node scripts/build-character-appearances.mjs --check
 
       - name: Check generated breadcrumbs
