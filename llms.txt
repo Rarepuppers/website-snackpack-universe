@@ -1,6 +1,6 @@
 # SnackPack Universe
 
-> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 44 mobile apps and games, including 28 on both the App Store and Google Play. 274 free browser games.
+> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 48 mobile apps and games, including 30 on both the App Store and Google Play. 274 free browser games.
 
 - [About the studio](https://www.snackpackuniverse.com/about/) — catalogue and contact. Check individual listings for free content and purchases.
 - [3D games](https://www.snackpackuniverse.com/games/3d/) — Little Jar Worlds, Good Luck Parking, Tabletop Hole, Snack Karts, Neat Pack, Tiny Tracks, Peg Pop Pinball, Brasshawk Skies, Crumble Tumble, Lampwick Lane, Teeter Racers, Tilted Brass, Yeti Set Snow.
@@ -47,19 +47,22 @@
 - [Teeter Racers](https://www.snackpackuniverse.com/apps/teeter-racers/) (Google Play and App Store). Take the bridge or dart through the tunnel on Toy Road. Race three tracks free in Teeter Racers on iPhone, iPad and Android.
 - [Tilted Brass](https://www.snackpackuniverse.com/apps/tilted-brass/) (Google Play and App Store). Tilt or drag to roll a marble through 36 handmade mazes on iPhone, iPad and Android. Play 12 boards and the Daily Board free.
 - [Hamelot](https://www.snackpackuniverse.com/apps/hamelot/) (Google Play and App Store). A hamster knight, two cheek pouches and a castle that slides with every move. Play five floors and a Daily Tale free on Android, iPhone and iPad.
-- [Backpack Side Quests](https://www.snackpackuniverse.com/apps/backpack-side-quests/) (Google Play). Pack a sword, shield and bell clapper for ten fights on Bell Road. Play this offline inventory RPG free on Android.
+- [Backpack Side Quests](https://www.snackpackuniverse.com/apps/backpack-side-quests/) (Google Play and App Store). Pack a sword, shield and bell clapper for ten fights on Bell Road. Play this offline inventory RPG free on Android, iPhone and iPad.
 - [Wobbly Forklift](https://www.snackpackuniverse.com/apps/wobbly-forklift/) (Google Play and App Store). Load a truck with a toy forklift and watch the cargo wobble over speed bumps. A 3D puzzle with 12 free jobs on Android, iPhone and iPad.
 - [Tiptoe Topple](https://www.snackpackuniverse.com/apps/tiptoe-topple/) (Google Play and App Store). Fill the gaps in a domino trail and switch off a lamp without waking a sleeping owl. Play 12 free puzzles on Android, iPhone and iPad.
 - [Useful Rubble](https://www.snackpackuniverse.com/apps/useful-rubble/) (Google Play). Tip a chimney across a brook and lead five hens home. Try 12 free physics puzzles and three Playground layouts on Android.
 - [Yeti Set Snow](https://www.snackpackuniverse.com/apps/yeti-set-snow/) (Google Play). Race to the lift, land tricks and outrun a hungry yeti on Android. Ski Escape, Endless and a daily course on Pine Pass for free.
 - [Crumb Gambit](https://www.snackpackuniverse.com/apps/crumb-gambit/) (Coming soon). Cut the cake and let your rival pick first. Challenge Minh or share a phone with up to four players.
-- [Beneath Bellcut](https://www.snackpackuniverse.com/apps/dig-deep/) (Coming soon). Dig for fossils beneath Bellcut Yard, fill a railway museum and plan excavator routes in Ridge Works.
+- [Beneath Bellcut](https://www.snackpackuniverse.com/apps/dig-deep/) (Google Play and App Store). Dig for fossils beneath Bellcut Yard, fill a railway museum and plan excavator routes in Ridge Works.
+- [Home on a Hook](https://www.snackpackuniverse.com/apps/home-on-a-hook/) (App Store). Carry a cottage across a river with a crane. Secure the furniture and land ten homes free on iPhone and iPad.
+- [The Lost Property Office](https://www.snackpackuniverse.com/apps/the-lost-property-office/) (App Store). Examine lost belongings and match them to their owners in a railway mystery. Play the first three cases free on iPhone and iPad.
+- [Harbour Havoc](https://www.snackpackuniverse.com/apps/harbour-havoc/) (Google Play). Draw routes for ships, time bridge crossings and rescue stranded crews on Android. Play the first 12 Honey Harbour levels free.
 
 ## SnackPack staff picks
 
-- [Cargo hauling or kart racing?](https://www.snackpackuniverse.com/guides/cargo-hauling-and-racing-games/) — Snack Haul, Wobbly Forklift, Snack Karts, Teeter Racers, Good Luck Parking, Four Seats Left, Yeti Set Snow
-- [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Crumble Tumble, Snack Stacker, Neat Pack, Peg Pop Pinball, Tilted Brass
-- [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors, Atlas Quest Offline, Little Jar Worlds, Lilyhook Bay: Cozy Fishing, Tiny Tracks, Brasshawk Skies, Lampwick Lane, Hamelot, Backpack Side Quests, Scribble Parade, Tiptoe Topple, Wonky Windups, Useful Rubble
+- [Cargo hauling or kart racing?](https://www.snackpackuniverse.com/guides/cargo-hauling-and-racing-games/) — Snack Haul, Wobbly Forklift, Snack Karts, Teeter Racers, Good Luck Parking, Four Seats Left, Yeti Set Snow, Harbour Havoc
+- [Hole games and physics puzzles](https://www.snackpackuniverse.com/guides/hole-and-physics-games/) — Tabletop Hole, Crumble Tumble, Snack Stacker, Neat Pack, Peg Pop Pinball, Tilted Brass, Home on a Hook, Beneath Bellcut
+- [Games for a short break](https://www.snackpackuniverse.com/guides/short-break-games/) — Who’s Hiding?, Oven to Order, Pantry Ramparts, Tilt Survivors, Atlas Quest Offline, Little Jar Worlds, Lilyhook Bay: Cozy Fishing, Tiny Tracks, Brasshawk Skies, Lampwick Lane, Hamelot, Backpack Side Quests, The Lost Property Office, Scribble Parade, Tiptoe Topple, Wonky Windups, Useful Rubble
 - [Which offline Brain Games volume should I try?](https://www.snackpackuniverse.com/guides/offline-brain-games/) — Brain Games Vol 1, Brain Games Vol 2, Brain Games Vol 3
 - [Alphabet and counting apps for early learners](https://www.snackpackuniverse.com/guides/alphabet-and-counting-apps/) — SnackPack ABC, SnackPack 123, Sentences & Spelling
 - [Maths apps by skill and school level](https://www.snackpackuniverse.com/guides/maths-practice-apps/) — Basic Math, Mathematics, Space Math

@@ -262,5 +262,29 @@
     "Inventory management",
     "Why carry the bell clapper?",
     "Deliver it to Kingsbridge to change the fight against the clockwork rook. Leave a space for it before you buy more gear."
+  ],
+  "dig-deep": [
+    "Excavation puzzles",
+    "Fossil hunting",
+    "How do I uncover a skeleton?",
+    "Switch from digging to brushing when you spot a bone. Follow its curve to find the next piece."
+  ],
+  "home-on-a-hook": [
+    "Physics puzzles",
+    "Crane operation",
+    "How do I calm a swinging house?",
+    "Ease off the brass handle before the pier. Try Steady crane for a gentler landing."
+  ],
+  "the-lost-property-office": [
+    "Mystery games",
+    "Deduction puzzles",
+    "Can I look back at earlier cases?",
+    "Open the Casebook to revisit the three weeks at the station. The Journal keeps your receipts and keepsakes."
+  ],
+  "harbour-havoc": [
+    "Traffic puzzles",
+    "Route planning",
+    "How do I avoid a collision?",
+    "Tap a vessel to hold it. Let the stern of the other ship pass before you draw a route across its wake."
   ]
 }

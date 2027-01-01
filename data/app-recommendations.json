@@ -174,5 +174,21 @@
   "backpack-side-quests": [
     "Inventory strategy",
     "for players who like planning a fight before it starts. Make room for the delivery and a shield."
+  ],
+  "dig-deep": [
+    "Fossil hunting",
+    "for collectors who like tracing clues from one dig to the next."
+  ],
+  "home-on-a-hook": [
+    "Crane puzzles",
+    "for players who like to experiment with balance and timing."
+  ],
+  "the-lost-property-office": [
+    "Railway mysteries",
+    "for detectives who like comparing stories and spotting tiny details."
+  ],
+  "harbour-havoc": [
+    "Traffic control",
+    "for route planners who can spot a gap between two ferries."
   ]
 }

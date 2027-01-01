@@ -266,6 +266,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://www.snackpackuniverse.com/apps/harbour-havoc/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/home-on-a-hook/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://www.snackpackuniverse.com/apps/lampwick-lane/</loc>
     <lastmod>2026-12-31</lastmod>
     <priority>0.8</priority>
@@ -398,6 +408,11 @@
   <url>
     <loc>https://www.snackpackuniverse.com/apps/teeter-racers/</loc>
     <lastmod>2026-12-30</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/the-lost-property-office/</loc>
+    <lastmod>2027-01-01</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
