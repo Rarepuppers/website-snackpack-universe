@@ -34,7 +34,7 @@ test('the compact directory filters by device, keeps the chosen app on Back and 
   await page.goto('/apps/');
   const cards=page.locator('.shop-card:visible');
   await expect(cards).toHaveCount(catalog.length);
-  await expect(cards.first().locator('.shop-button').first()).toBeInViewport();
+  await expect(page.locator('.weekly .shop-button').first()).toBeInViewport();
   const device=page.locator('[name=platform]');
   await device.selectOption('apple');
   await expect(cards).toHaveCount(visibleCount('apple'));
@@ -65,7 +65,8 @@ test('all app cards and direct downloads work without scripts', async ({browser}
   await expect(page.locator('.shop-card[data-upcoming]')).toHaveCount(previews.length);
   await expect(page.locator('.shop-card[data-upcoming] .shop-button')).toHaveCount(0);
   for (const platform of ['apple', 'play']) {
-    await expect(page.locator(`.shop-button[data-platform="${platform}"]`)).toHaveCount(available(platform));
+    await expect(page.locator(`.shop-card .shop-button[data-platform="${platform}"]`)).toHaveCount(available(platform));
+    await expect(page.locator(`.weekly .shop-button[data-platform="${platform}"]`)).toBeVisible();
   }
   await expect(page.locator('.shop-filters')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

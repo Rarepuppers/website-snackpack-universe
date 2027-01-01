@@ -34,7 +34,7 @@ export function pageChecks(path) {
     return matching((source, name) => /(?:goto|navigate)\(['"`]\/(?:['"`?#])/.test(source) ||
       /^(homepage-.*|discovery|character-board|keeping-up-art|reads-discovery|reads-polish|snack-haul-spotlight|site-events)$/.test(name));
   if (/^(apps\/index\.html|data\/app-.*\.json|scripts\/build-app-catalog\.mjs)$/.test(path))
-    return ['homepage-events', 'snack-haul-spotlight', 'go-links-beacon'];
+    return ['app-directory', 'homepage-events', 'snack-haul-spotlight', 'go-links-beacon'];
   const product = path.match(/^apps\/([a-z0-9-]+)\/(?:index\.html|assets\/.*)$/);
   if (product) {
     const checks = matching(source => source.includes('/apps/' + product[1] + '/'));
