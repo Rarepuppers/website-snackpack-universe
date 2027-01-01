@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { cacheBumpOnly, arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
+import { execFileSync } from 'node:child_process';
+import { appPageEdits, cacheBumpOnly, arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
 
 const worker = 'const CACHE = "snackpack-arcade-v99";\ninstall();';
 const bumped = worker.replace('v99', 'v100');
@@ -17,6 +18,16 @@ const launch = ['apps/index.html', 'apps/lilyhook-bay/index.html', 'assets/qrcod
   'data/app-catalog.json', 'guides/short-break-games/index.html', 'index.html', 'llms.txt', 'sitemap.xml'];
 const standalone = ['support/scribble-parade/index.html', 'privacy/hamelot/index.html',
   'privacy/hamelot/data-deletion/index.html'];
+// The index includes all portfolio routes even on sparse CI runners.
+const routes = execFileSync('git', ['ls-files', '-z', 'apps/', 'support/', 'privacy/'], { encoding: 'utf8' })
+  .split('\0').filter(file => /^(apps|privacy|support)\/.+\/index\.html$/.test(file));
+assert.ok(routes.length && appPageEdits(routes, 'HEAD', 'HEAD'));
+for (const file of ['apps/index.html', 'support/index.html', 'site.css', 'apps/demo/assets/cover.jpg', 'read/demo/index.html'])
+  assert.equal(appPageEdits([...standalone, file], 'HEAD', 'HEAD'), false, file);
+assert.equal(appPageEdits(standalone), false);
+const emptyTree = execFileSync('git', ['hash-object', '-t', 'tree', '--stdin'], { input: '', encoding: 'utf8' }).trim();
+assert.equal(appPageEdits(routes, emptyTree, 'HEAD'), false);
+assert.equal(appPageEdits(routes, 'HEAD', emptyTree), false);
 assert.equal(scope([]), 'none');
 assert.equal(scope(standalone), 'none');
 assert.equal(scope([...standalone, 'theme.js']), 'all');
