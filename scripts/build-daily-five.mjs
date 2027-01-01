@@ -78,7 +78,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
     <details id="rules"><summary>How to play</summary><p>${rules}</p><p>${tip}</p></details>
   </div>
 </section>
-<p id="save">Progress saves in this browser. The daily puzzle changes at midnight UTC.</p>
+<p id="save">Free to play. No ads or sign-up. Progress saves in this browser. The daily puzzle changes at midnight UTC.</p>
 <!-- related-games:generated -->
 <h2>More daily puzzles</h2>
 <nav>${games.slice(games.findIndex(g=>g[0]===id)+1).concat(games).slice(0,4).map(([slug,label])=>`<a href="../${slug}/"><img src="../tiles/${slug}.webp" width="52" height="52" alt="">${label}</a>`).join('')}</nav>

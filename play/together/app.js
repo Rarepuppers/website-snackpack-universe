@@ -355,8 +355,8 @@ function intro() {
     esc(has ? names[g] : 'Game Night') +
     '</h1><p>' +
     (has
-      ? headline(g) + ' ' + details(g)
-      : 'Pass one device, share a live room or take turns across days.') +
+      ? headline(g) + ' ' + details(g) + ' · Free · No ads or sign-up'
+      : 'Pass one device, share a live room or take turns across days. Free, with no ads or sign-up.') +
     '</p>' +
     row(
       btn('Create a room', 'host', '', 'primary') +

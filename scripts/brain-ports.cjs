@@ -16,6 +16,8 @@ const ports=[
 }))
 const {about}=require('./classic-pages.cjs')
 // Other ways to play the same game, on both the parent page and each mode.
+// Shown under every game.
+const freeLine=`<p class="free-line" style="text-align:center;font-size:14px;margin:12px 0">Free to play · No ads · No sign-up</p>\n`
 function ways(id,web){
   const parent=web.find(g=>g.id===id)?.of||id
   const links=web.filter(g=>g.of===parent&&g.id!==id).map(g=>[g.id,g.name])
@@ -52,8 +54,8 @@ ${g.web?'<link rel="stylesheet" href="../ports/web-tables.css">':''}${g.modes?'<
 <div id="status" role="status">Loading game…</div><div id="moves"></div>
 </section>
 <dialog><form method="dialog"><h2>New ${g.name} game</h2><label>Mode <select id="mode"></select></label><p id="notice"></p><div><button value="cancel">Cancel</button> <button class="primary" value="start">Start game</button></div></form></dialog>
-${ways(g.id,web)}${g.about?about({...g,title:g.name}):''}<footer>${related}<a href="/privacy/arcade/">Privacy</a></footer>
+${freeLine}${ways(g.id,web)}${g.about?about({...g,title:g.name}):''}<footer>${related}<a href="/privacy/arcade/">Privacy</a></footer>
 </main><script type="module" src="../ports/game.js"></script></body></html>
 `
 }
-module.exports={ports,page,ways}
+module.exports={ports,page,ways,freeLine}
