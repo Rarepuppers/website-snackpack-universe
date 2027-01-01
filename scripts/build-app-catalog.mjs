@@ -30,6 +30,12 @@ const catalog = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g
   return counts[key];
 }));
 const apps = catalog.filter(a => !a.comingSoon);
+// A plain summary of what each game is, how it plays and what is free.
+const about = JSON.parse(read('data/app-about.json').replace(/\{(vol\w+)\}/g, (_, key) => {
+  if (!counts[key]) throw Error(key);
+  return counts[key];
+}));
+for (const app of apps) if (['Games','Brain Games'].includes(app.category) && !about[app.slug]) throw Error('Missing about text for '+app.slug);
 const upcoming = catalog.filter(a => a.comingSoon);
 const esc = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 for (const app of apps) {
@@ -246,6 +252,7 @@ for (const a of apps) {
   html = html.includes('<!-- store-buttons -->')
     ? insert(html,'store-buttons',buttons(a,'product'))
     : insert(html,'offer',offer.replace(/ +$/gm,''));
+  if (about[a.slug]) html = insert(html,'about-game',`<h2>About ${esc(a.name)}</h2>\n<p>${esc(about[a.slug])}</p>`);
   const [genre,subgenre,question,answer]=genres[a.slug];
   const [guide,[title,,,,...members]]=Object.entries(groups).find(([,group])=>group.slice(4).includes(a.slug));
   const peers=members.map(bySlug).filter(b=>b!==a && ((b.play&&a.play)||(b.apple&&a.apple)));
