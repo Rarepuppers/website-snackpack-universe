@@ -1,5 +1,26 @@
 import { test, expect } from '@playwright/test';
 
+test('homepage and directory share each weekly feature and trailer', async ({page}) => {
+  await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({body:''}));
+  for (let week = 0; week < 6; week++) {
+    await page.clock.setFixedTime(new Date(Date.UTC(2027,0,1 + 7 * week)));
+    await page.setViewportSize({width: week % 2 ? 320 : 1280, height:900});
+    await page.goto('/apps/');
+    const feature = page.locator('.weekly');
+    const title = await feature.locator('h2').innerText();
+    const trailer = await feature.locator('.weekly-video').getAttribute('href');
+    const play = await feature.locator('[data-platform=play]').getAttribute('href');
+    await page.goto('/');
+    await expect(feature.locator('h2')).toHaveText(title);
+    await expect(feature.locator('[data-platform=play]')).toHaveAttribute('href', play.replace('/app-index/apps-index/', '/home/home/'));
+    await expect(feature.locator('[data-platform=apple]')).toHaveAttribute('href', /ct=web-home-/);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    if (week < 2) await feature.screenshot({path:test.info().outputPath('home-'+week+'.png')});
+    await feature.locator('.weekly-video').click();
+    await expect(page.locator('dialog iframe')).toHaveAttribute('src', new RegExp('/embed/'+new URL(trailer).searchParams.get('v')+'[?]'));
+  }
+});
+
 test('weekly trailer, rotation and both-store discovery', async ({ page }) => {
   await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({body: ''}));
   await page.clock.setFixedTime(new Date('2027-01-07T23:59:59Z'));

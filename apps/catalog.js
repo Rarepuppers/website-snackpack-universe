@@ -2,10 +2,6 @@
   const form = document.querySelector('.shop-filters');
   const cards = [...document.querySelectorAll('.shop-card')];
   const {platform,category,q} = form.elements;
-  const options = [...document.querySelectorAll('.weekly-option')];
-  const week = Math.max(0, Math.floor((Date.now() - Date.UTC(2027,0,1)) / 604800000));
-  const choice = week % (options.length + 1);
-  if (choice) document.querySelector('.weekly').replaceWith(options[choice-1].content);
   const feature = document.querySelector('.weekly');
   function render() {
     const words = q.value.trim().toLowerCase().replace(/[’']/g,'').split(/\s+/);

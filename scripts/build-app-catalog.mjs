@@ -83,16 +83,16 @@ function save(file,html) {
   if (check) { console.error('Stale: '+file); process.exitCode = 1; }
   else fs.writeFileSync(file,html);
 }
-function badge(a,store,where) {
+function badge(a,store,where,style = where==='home'?'home-ios-store':'shop-button') {
   const apple = store === 'apple';
   const surface = {directory:'app-index/apps-index',home:'home/home',product:'app-page/'+a.slug}[where];
   const href = apple ? a.apple : '/go/'+surface+'/'+a.play+'/';
   const label = apple ? 'Download '+a.name+' on the App Store' : 'Get '+a.name+' on Google Play';
   const sponsor = where==='product' && ['snack-haul','tabletop-hole'].includes(a.slug) ?
     ' data-sponsor-store="'+(apple?'app-store':'google-play')+'"' : '';
-  return `<a class="${where==='home'?'home-ios-store':'shop-button'}" data-platform="${store}" data-app="${a.slug}" href="${href}"${sponsor} aria-label="${esc(label)}"><img src="/assets/${apple?'app-store-badge.svg':'google-play-badge.png'}" width="${apple?120:646}" height="${apple?40:250}" alt="${apple?'Download on the App Store':'Get it on Google Play'}"></a>`;
+  return `<a class="${style}" data-platform="${store}" data-app="${a.slug}" href="${href}"${sponsor} aria-label="${esc(label)}"><img src="/assets/${apple?'app-store-badge.svg':'google-play-badge.png'}" width="${apple?120:646}" height="${apple?40:250}" alt="${apple?'Download on the App Store':'Get it on Google Play'}"></a>`;
 }
-const buttons = (a,where) => `<div class="shop-buttons">${['apple','play'].filter(key=>a[key]).map(key=>badge(a,key,where)).join('\n')}</div>`;
+const buttons = (a,where) => `<div class="shop-buttons">${['apple','play'].filter(key=>a[key]).map(key=>badge(a,key,where,'shop-button')).join('\n')}</div>`;
 const promise = `<section class="shell studio-promise">
   <h2>The SnackPack promise</h2>
   <p><strong>No ads, even in the free version.</strong> No banner ads or videos to watch between levels. Keep enjoying the free activities for as long as you like. One optional purchase per app unlocks more and supports our independent studio. No subscriptions.</p>
@@ -109,13 +109,13 @@ ${a.comingSoon?'':'  '+buttons(a,'directory')+'\n'}  <a class="shop-more" href="
 </article>`).join('\n');
 const both = apps.filter(a=>a.play && a.apple);
 // Use the product pages' published videos and local artwork.
-const weekly = ['teeter-racers','little-jar-worlds','brasshawk','oven-to-order','neat-pack','lilyhook-bay'].map(slug=>{
+const weekly = where => ['teeter-racers','little-jar-worlds','brasshawk','oven-to-order','neat-pack','lilyhook-bay'].map((slug,index)=>{
   const a = both.find(app=>app.slug===slug);
   const page = read('apps/'+slug+'/index.html');
   const video = page.match(/"embedUrl":\s*"https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})"/)?.[1];
   const poster = page.match(/"thumbnailUrl":\s*"([^"]+)"/)?.[1]?.replace(origin,'');
   if (!a || !video || !poster?.startsWith('/apps/'+slug+'/') || !fs.existsSync('.'+poster)) throw Error('Check weekly feature: '+slug);
-  return `<section class="weekly" aria-label="App of the week">
+  const feature = `<section class="weekly" aria-label="App of the week">
     <a class="weekly-video" href="https://www.youtube.com/watch?v=${video}" data-app-trailer="${esc(a.name)} trailer" aria-label="Watch the ${esc(a.name)} trailer">
       <img src="${poster}" alt="" width="960" height="540">
       <span>▶ Watch trailer</span>
@@ -124,10 +124,11 @@ const weekly = ['teeter-racers','little-jar-worlds','brasshawk','oven-to-order',
       <strong>App of the week</strong>
       <h2><a href="/apps/${slug}/">${esc(a.name)}</a></h2>
       <p>${esc(a.pitch)}</p>
-      ${buttons(a,'directory')}
+      ${buttons(a,where)}
     </div>
   </section>`;
-});
+  return index ? '<template class="weekly-option">'+feature+'</template>' : feature;
+}).join('\n');
 const directory = `<div class="shell shop">
   <div class="shop-intro">
     <h1>Great games. Curious minds. <em>Zero ads.</em></h1>
@@ -139,8 +140,7 @@ const directory = `<div class="shell shop">
       <a class="text-link" href="/guides/#picks">Staff picks →</a>
     </div>
   </div>
-  ${weekly[0]}
-  ${weekly.slice(1).map(feature=>'<template class="weekly-option">'+feature+'</template>').join('\n')}
+  ${weekly('directory')}
   <form class="shop-filters" hidden>
     <label>Device<select name="platform"><option value="">All devices</option><option value="play">Android</option><option value="apple">iPhone &amp; iPad</option><option value="both">Both stores (${both.length})</option></select></label>
     <label>Category<select name="category"><option value="">All apps</option>${categories.map(c=>'<option>'+c+'</option>').join('')}</select></label>
@@ -154,6 +154,7 @@ const directory = `<div class="shell shop">
 ${promise}`;
 save('apps/index.html',insert(read('apps/index.html'),'directory',directory.replace(/ +$/gm,'')));
 let home = insert(read('index.html'),'promise',promise);
+home = insert(home,'weekly',weekly('home'));
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on the App Store)/, apps.filter(a=>a.apple).length);
 // Keep the hand-written cards below the generated section. Include every
