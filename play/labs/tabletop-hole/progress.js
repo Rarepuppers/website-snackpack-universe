@@ -54,7 +54,7 @@ export const tasterOpen = save => save.stars[TASTER.after] >= 1;
 export const EXTRA_TIME = 30, LOSSES_FOR_HELP = 3;
 
 // A plate needs a Zen clear as well as all three campaign stars.
-export function replayGoal(save, level) {
+export function replayGoal(save, level, allowZen = true) {
   const bits = save.earned[level.id] || 0;
   if (!(bits & GOAL)) return null;
   const gap = save.times[level.id] - level.par;
@@ -64,7 +64,7 @@ export function replayGoal(save, level) {
     const hint = shown > 0 ? " · " + shown.toFixed(1) + " s to go" : gap > 0 ? " · Just missed" : "";
     return { label:"Beat " + level.par + " s" + hint };
   }
-  if (!save.zen[level.id]) return { label:"Zen for the gold plate", mode:"zen" };
+  if (allowZen && !save.zen[level.id]) return { label:"Zen for the gold plate", mode:"zen" };
   return null;
 }
 

@@ -22,9 +22,15 @@ import { createTilt, TILT } from "./tilt.js";
 const TH = window.TabletopHole;
 const $ = (id) => document.getElementById(id);
 const host = window.TabletopHoleHost;
-const Q = new URLSearchParams(host ? "" : location.search);
+const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const demo = !host && !local;
+const Q = new URLSearchParams(local && !host ? location.search : "");
+const mobile = () => location.assign("/apps/tabletop-hole/");
+const zenFree = level => !demo || level.id === "counter-1";
+const blitzUsed = () => demo && (save.blitzTried || save.blitzBest > 0);
+const paidRoute = route => demo && route.id !== "bakery-tray-v1";
 let fullGame = host?.fullGame === true;
-const accessible = world => !host || !world || world === "bakery" || fullGame;
+const accessible = world => (!demo && !host) || !world || world === "bakery" || fullGame;
 const canPlay = level => accessible(level.world) || (level.id === TASTER.id && tasterOpen(save));
 const openFullGame = () => host?.send("full-game");
 const SAVE_KEY = study?.preview ? "journey_study_v2" : "th_proto_v1";
@@ -721,7 +727,10 @@ function home() {
   const blitz = TH.BLITZ[campaignWorld];
   const gold = blitzMedal(blitz,bestBlitz(blitz)) === "Gold";
   const percent = worldPercent(save,levels,gold);
-  const action = locked ? null : nextAction(save,levels,unlocked,gold);
+  const suggested = locked ? null : nextAction(save,levels,unlocked,gold);
+  const action = !demo || !suggested ? suggested :
+    suggested.mode && !zenFree(levels[suggested.index]) || suggested.index === "blitz" && blitzUsed()
+      ? {index:0,label:"Replay Breakfast Rush",detail:"Bakery Hills"} : suggested;
   const blitzHint = gold ? "Replay " + blitz.name : blitz.name + " · " + medalsFor(blitz).gold.toLocaleString() + " points";
   const taster = locked && campaignWorld === TASTER.world ? levels.find(level => level.id === TASTER.id) : null;
   const worldStars = levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0);
@@ -733,7 +742,7 @@ function home() {
     const time = save.times[L.id];
     const route = open && zen && TH.REMIXES.find(r => r.parent === L.id);
     const record = route && routeBest(save,route);
-    const hint = open && replayGoal(save,L);
+    const hint = open && replayGoal(save,L,zenFree(L));
     const detail = !canPlay(L) ? "Clear Bakery Hills to play this one free" : !open ? "Complete the earlier levels to open"
       : L.goal === "order" ? L.world ? "Order" : "Bakery order" : L.goal === "chain" ? "Soda chain reaction" : L.town ? "Town finale" : L.time + " s";
     const best = time == null ? "" : ` · Best ${time.toFixed(1)} s`;
@@ -744,12 +753,12 @@ function home() {
         ${open ? `<span class="stars" role="img" aria-label="${earned} of 3 stars${hasPlate(save,L.id) ? ", gold plate" : ""}">${stars(earned)}</span>` :
                   '<img class="glyph" src="assets/ui/lock.webp" alt="">'}
       </button>
-      <button type="button" class="zen-entry" data-zen="${i}" ${zen ? "" : "disabled"}
-        aria-label="Zen · ${L.name}${zen ? save.zen[L.id] ? " · Cleared" : "" : " · Earn a star to unlock"}">
-        <img class="glyph" src="assets/ui/${zen ? "zen" : "lock"}.webp" alt="">
+      <button type="button" class="zen-entry" data-zen="${i}" ${zen || !zenFree(L) ? "" : "disabled"}
+        aria-label="Zen · ${L.name}${!zenFree(L) ? " · Full Game" : zen ? save.zen[L.id] ? " · Cleared" : "" : " · Earn a star to unlock"}">
+        <img class="glyph" src="assets/ui/${zen && zenFree(L) ? "zen" : "lock"}.webp" alt="">
         <span>${save.zen[L.id] ? "Cleared" : "Zen"}</span>
       </button>
-      ${route ? `<button class="btn tray-entry" ${route.tray ? 'id="tray"' : ""} data-route="${route.id}">${route.name} · ${record ? "Best " + record.toFixed(1) + " s" : "Bonus route"}</button>` : ""}
+      ${route ? `<button class="btn tray-entry" ${route.tray ? 'id="tray"' : ""} data-route="${route.id}">${route.name}${paidRoute(route) ? " · Full Game" : ""} · ${record ? "Best " + record.toFixed(1) + " s" : "Bonus route"}</button>` : ""}
     </div>`;
   };
   const cards = locked ? "" : levels.map(card).join("");
@@ -762,9 +771,9 @@ function home() {
         <span class="level-copy"><strong>${TH.CHRISTMAS.name}</strong><small>${christmas.cleared
           ? `Cleared${bestChristmas}${christmas.fast ? "" : ` · Elf rim at ${TH.CHRISTMAS.par} s`}`
           : "Free Christmas table · Three rims to earn"}</small></span></button>
-      <button type="button" class="zen-entry" id="christmas-zen" ${christmas.cleared ? "" : "disabled"}
-        aria-label="Zen · ${TH.CHRISTMAS.name}${christmas.cleared ? "" : " · Clear it to unlock"}">
-        <img class="glyph" src="assets/ui/${christmas.cleared ? "zen" : "lock"}.webp" alt="">
+      <button type="button" class="zen-entry" id="christmas-zen" ${demo || christmas.cleared ? "" : "disabled"}
+        aria-label="Zen · ${TH.CHRISTMAS.name}${demo ? " · Full Game" : christmas.cleared ? "" : " · Clear it to unlock"}">
+        <img class="glyph" src="assets/ui/${!demo && christmas.cleared ? "zen" : "lock"}.webp" alt="">
         <span>${save.zen.christmas ? "Cleared" : "Zen"}</span></button>
     </div>` : "";
   show(`<div class="home-screen campaign-home">
@@ -780,7 +789,7 @@ function home() {
       <div class="campaign-world-summary">
       <div class="world-title">
         <img class="world-symbol" src="assets/ui/${worldIcons[campaignWorld]}.webp" alt="">
-        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} cleared · ${worldStars}/${levels.length * 3} stars · ${percent}%`}</small></div>
+        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} cleared · ${worldStars}/${levels.length * 3} stars${demo ? "" : ` · ${percent}%`}`}</small></div>
       </div>
       ${locked ? '<button type="button" class="btn primary continue" id="full-game">See the Full Game</button>' : ""}
       ${!action ? "" : `<button type="button" class="btn primary continue" id="continue"><span>${action.label || (completed ? "Continue" : "Play")}<small>${action.detail || blitzHint}</small></span><img class="glyph" src="assets/ui/next.webp" alt=""></button>`}
@@ -791,7 +800,7 @@ function home() {
       </div>
       ${locked ? `<p class="level-note">${worldHighlights[campaignWorld]}</p>` : `
       <div class="world-actions">
-        <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
+        <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}${demo ? blitzUsed() ? " · Full Game" : " · 1 free run" : ""}${demo && save.blitzBest ? ` · Best ${save.blitzBest}` : ""}</button>
         ${dailyPreview && campaignWorld === "bakery" ? '<button class="btn" id="daily"><img class="glyph" src="assets/ui/clock.webp" alt="">Daily Plate</button>' : ""}
         <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
         <button class="btn" id="stickers">Snack-opedia</button>
@@ -799,10 +808,10 @@ function home() {
       </div>
       ${taster ? `<div class="campaign-levels"><p class="level-note">Your free taste of Honey Harbour</p><div class="level-list">${card(taster,0)}</div></div>` : ""}
       ${locked ? "" : `<div class="campaign-levels">
-        <p class="level-note">Earn one star on a level to unlock its untimed Zen clear.</p>
+        <p class="level-note">${demo ? "Earn a star on Breakfast Rush for free Zen. Full Game opens Zen everywhere in the app." : "Earn one star on a level to unlock its untimed Zen clear."}</p>
         <div class="level-list">${cards}</div>
         ${campaignWorld === "bakery" && (worldMap || hasStar(levels.at(-1))) ? `<button class="bonus-card level" id="eat-it-all"
-          ${bonusUnlocked() ? "" : "disabled"}><img src="assets/art/eat_it_all.webp" alt="">
+          ${demo || bonusUnlocked() ? "" : "disabled"}><img src="assets/art/eat_it_all.webp" alt="">
           <span><strong>Eat It All</strong><small>${bonusUnlocked() ? "Four places · Patchwork rim" : "Full Game · Clear Bakery Hills first"}</small></span></button>` : ""}
       </div>`}
     </section>
@@ -929,6 +938,7 @@ function showWorldTests() {
   $("sheet-title").focus({preventScroll:true});
 }
 
+const demoRim = id => demo && !rimUnlocked(id) && (id === "golden" || id === "patchwork" || SKIN_STARS[id] > 36);
 function showSkins(tab = "rim") {
   const total = totalStars();
   const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > total);
@@ -936,9 +946,9 @@ function showSkins(tab = "rim") {
   const currentFace = selectedFace();
   const rimTiles = () => [...Object.keys(CHRISTMAS_RIMS).filter(id => christmasOpen() || rimUnlocked(id)).map(id => [id,0]),
     ...Object.entries(SKIN_STARS),["golden",0],["patchwork",0],...(journey ? Object.keys(JOURNEY_RIMS).map(id=>[id,0]) : [])].map(([id,need]) =>
-    `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${rimUnlocked(id) ? "" : "disabled"}>
+    `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${rimUnlocked(id) || demoRim(id) ? "" : "disabled"}>
       <img src="${(JOURNEY_RIMS[id] || CHRISTMAS_RIMS[id]) && !view.manifest?.skins[id] ? rimIcon(id) : `assets/ui/skin_${id}.webp`}" width="64" height="64" alt=""><strong>${JOURNEY_RIMS[id]?.name || CHRISTMAS_RIMS[id]?.name || skinName(id)}</strong>
-      ${rimUnlocked(id) ? "" : `<small>${JOURNEY_RIMS[id] ? (!ownsJourney() && JOURNEY_RIMS[id].area>SAMPLE_AREAS ? "Full Game" : JOURNEY_RIMS[id].hint) : CHRISTMAS_RIMS[id] ? CHRISTMAS_RIMS[id].hint : id === "golden" ? "Full Game" : id === "patchwork" ? "Clear Eat It All" : need + " stars"}</small>`}
+      ${rimUnlocked(id) ? "" : `<small>${demoRim(id) ? "Full Game" : JOURNEY_RIMS[id] ? (!ownsJourney() && JOURNEY_RIMS[id].area>SAMPLE_AREAS ? "Full Game" : JOURNEY_RIMS[id].hint) : CHRISTMAS_RIMS[id] ? CHRISTMAS_RIMS[id].hint : id === "golden" ? "Full Game" : id === "patchwork" ? "Clear Eat It All" : need + " stars"}</small>`}
     </button>`).join("");
   const faceTiles = () => Object.entries(FACES).map(([id,face]) => {
     const owned = faceUnlocked(id);
@@ -947,6 +957,7 @@ function showSkins(tab = "rim") {
       <strong>${face.name}</strong>
       ${owned ? `<button type="button" class="btn" data-face="${id}" aria-pressed="${id === currentFace}"
         aria-label="${id === currentFace ? "Equipped" : "Equip"} ${face.name}">${id === currentFace ? "Equipped" : "Equip"}</button>`
+        : demo && (face.paid || id === "bobble" && blitzUsed()) ? `<a class="btn" href="/apps/tabletop-hole/">Full Game · ${face.hint}</a>`
         : `<small>${face.paid && !faceAccess() ? "Full Game · " : ""}${face.hint}</small>`}
     </li>`;
   }).join("");
@@ -981,6 +992,7 @@ function showSkins(tab = "rim") {
     });
   }));
   sheet.querySelectorAll("[data-skin]:enabled").forEach(button => button.addEventListener("click", () => {
+    if (demoRim(button.dataset.skin)) return mobile();
     save.settings.skin = button.dataset.skin;
     view.setSkin(save.settings.skin);
     store();
@@ -1127,6 +1139,10 @@ function start(i, mode, helped = false, checkpoint = null, back = home) {
   const route = TH.REMIXES.find(r => r.id === i);
   if (route && (mode || !save.stars[route.parent] || (route.world || "bakery") !== campaignWorld)) return;
   if (host && !route && !inJourney && typeof i !== "number" && !["blitz","daily","eat-it-all","christmas"].includes(i)) return;
+  if (demo) {
+    if ((route && paidRoute(route)) || (i === "blitz" && blitzUsed()) || (mode === "zen" && i !== 0) || i === "eat-it-all") return mobile();
+    if (!route && !["christmas","blitz"].includes(i) && !(Number.isInteger(i) && TH.LEVELS[i] && unlocked(i))) return;
+  }
   if (i === "christmas" && !(mode === "zen" ? save.christmas.cleared : christmasOpen())) return;
   if (i === "eat-it-all" && !bonusUnlocked()) return;
   const level = inJourney || (route ? route : i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "christmas" ? TH.CHRISTMAS : i === "blitz" ? TH.BLITZ[campaignWorld]
@@ -1480,7 +1496,7 @@ function finishMode(r) {
   if (level.daily) save.dailyBests[level.id] = Math.max(previous,r.score);
   else if (zen) save.zen[level.id] = true;
   else if (level.world) save.paidBlitz[level.world] = Math.max(previous,r.score);
-  else save.blitzBest = Math.max(previous,r.score);
+  else { save.blitzTried = true; save.blitzBest = Math.max(previous,r.score); }
   const reward = faceReward(before);
   store();
   sound.select("menu");
@@ -1505,6 +1521,7 @@ function finishMode(r) {
         <button class="btn" id="menu">Levels</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
+    if (level.id === "bakery-blitz" && blitzUsed()) $("again").textContent = "Unlimited Blitz in Full Game";
     $("again").addEventListener("click",() => start(levelIndex,level.mode));
     $("menu").addEventListener("click",home);
     $("reward-skins")?.addEventListener("click",() => showSkins("face"));
@@ -1570,7 +1587,7 @@ function finish(r) {
       return `${left} ${orderName(type,left).toLowerCase()}`;
     }) : [];
   if (L.clearHoney && (r.goal.spills || 0) < L.clearHoney) missing.push("clear the remaining honey");
-  const replay = r.stars ? replayGoal(save,L) : null;
+  const replay = r.stars ? replayGoal(save,L,zenFree(L)) : null;
   const resultTip = r.stars === 0 ? missing.length ? `Still needed · ${missing.join(", ")}`
     : L.goal === "chain" ? !r.goal.toppled ? "Grow until the soda fits, then pop it by the stack." : "Grow a little more to swallow the loose pieces."
     : L.town ? "Grow on the table to reach the final delivery." : "Start with crumbs, then swallow bigger bites to fill the goal bar."
@@ -1602,7 +1619,7 @@ function finish(r) {
         ${L.layers ? `<span>Reached <b>${r.place}</b></span>` : `<span><b>${r.frenzies}</b> frenz${r.frenzies === 1 ? "y" : "ies"}</span>`}
       </div>
       ${L.world ? "" : '<figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>'}
-      ${r.stars && !prev && !replay?.mode ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
+      ${r.stars && !prev && zenFree(L) && !replay?.mode ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
       </div></div>
       <div class="campaign-result-actions${nextTable || help || showOffer || nextWorld ? " opening-next" : ""}">
         ${showNext ? `<button class="btn primary" id="next">${nextTable ? `<span>Next<small>${nextTable}</small></span>` : "Next level"}<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
