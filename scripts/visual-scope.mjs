@@ -52,6 +52,46 @@ function cacheBump(base, head) {
   } catch { return false; }
 }
 
+// Wording only: every original tag, script and style stays in order, and the
+// only new tags are plain prose. Static checks cover these pages. A page whose
+// lost wording is quoted in a browser test keeps its normal browser checks.
+const prose = /^<\/?(?:p|small|h2|h3|ul|li|strong|em|br)(?:\s+(?:class|style)="[^"]*")*\s*\/?>$/i;
+const listing = /^<meta (?:name|property)="(?:description|apple-itunes-app|(?:twitter|og):(?:title|description))"/i;
+function pageParts(html) {
+  const tags = [], text = [];
+  const source = html.replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, '');
+  let end = 0;
+  for (const match of source.matchAll(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]+>/gi)) {
+    text.push(source.slice(end, match.index));
+    end = match.index + match[0].length;
+    if (listing.test(match[0])) text.push(match[0].match(/content="([^"]*)"/)?.[1] ?? '');
+    else tags.push(match[0].replace(/\s+/g, ' '));
+  }
+  text.push(source.slice(end));
+  const clean = text.map(t => t.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return { tags, text: clean };
+}
+let quoted;
+export function copyOnly(before, after) {
+  const old = pageParts(before), next = pageParts(after);
+  let at = 0;
+  for (const tag of next.tags) {
+    if (tag === old.tags[at]) at++;
+    else if (!prose.test(tag)) return false;
+  }
+  if (at !== old.tags.length) return false;
+  const now = next.text.join('\n');
+  const lost = old.text.filter(t => !now.includes(t)).join('\n');
+  if (!lost) return true;
+  quoted ??= [...new Set(readdirSync('tests/visual').filter(f => f.endsWith('.spec.mjs')).flatMap(f =>
+    [...readFileSync('tests/visual/' + f, 'utf8').matchAll(/(['"`])((?:(?!\1)[^\\\n]){4,})\1/g)].map(m => m[2])))];
+  return !quoted.some(words => lost.includes(words) && !now.includes(words));
+}
+
+// Hubs and stories have journeys that read their wording, so leave them out.
+const copyPage = /^(?:play\/[a-z0-9-]+\/(?:[a-z0-9-]+\/)?|apps\/[a-z0-9-]+\/|guides\/[a-z0-9-]+\/)index\.html$/;
+
 function htmlChange(path, base, head) {
   if (!base || !head || !/^[a-z0-9/-]+\.html$/.test(path)) return false;
   try {
@@ -59,6 +99,7 @@ function htmlChange(path, base, head) {
     const after = html(head);
     const before = html(base);
     if (path === 'play/index.html' && tileCopyOnly(before, after)) return 'tiles';
+    if (copyPage.test(path) && copyOnly(before, after)) return 'copy';
     if (metadataOnly(before, after)) return 'seo';
     if (/^read\/[^/]+\/index\.html$/.test(path) && after.includes('story-reader-page')) return 'book';
   } catch { return false; } // New, removed or unavailable files need normal coverage.
@@ -67,7 +108,7 @@ function htmlChange(path, base, head) {
 // Browser harnesses exercise the committed bundle. Editing a journey alone
 // needs neither a desktop build nor the game's TypeScript and Vitest suites.
 export function bastionChecks(files) {
-  const relevant = files.filter(path => /^(play\/last-bastion\/|privacy\/last-bastion\/|playwright\.last-bastion|tests\/visual\/last-bastion|tests\/visual\/helpers\/paint\.mjs$|package(-lock)?\.json$|scripts\/serve-static\.mjs$|\.github\/workflows\/site-check\.yml$)/.test(path));
+  const relevant = files.filter(path => /^(play\/last-bastion\/|privacy\/last-bastion\/|playwright\.last-bastion|tests\/visual\/last-bastion|tests\/visual\/helpers\/paint\.mjs$|package(-lock)?\.json$|scripts\/serve-static\.mjs$)/.test(path));
   const runtime = relevant.filter(path => !/^(tests\/visual\/last-bastion|playwright\.last-bastion)/.test(path));
   const browser = relevant.filter(path => !/^play\/last-bastion\/(desktop\/.*|dev\/.*\.test\.ts|.*\.md)$/.test(path));
   return {
@@ -207,6 +248,22 @@ export function scope(files, base, head) {
       selected.add('game-lilyhook-bay');
       continue;
     }
+    // The quick Brain Games job rebuilds these pages and plays each game.
+    if (/^(?:play\/brain-games\/|tests\/(?:arcade|table-art)\/|scripts\/(?:brain-ports|classic-pages|build-brain-arcade|more-games|classic-games)\.cjs$)/.test(path)) {
+      selected.add('brain');
+      continue;
+    }
+    // Generated pages are in the same change and select their own checks.
+    if (/^scripts\/build-(?:game-guides|daily-five|breadcrumbs|play-library|studio)\.mjs$/.test(path)) continue;
+    // One journey proves the browser job still starts. Weekly runs cover the rest.
+    if (path === '.github/workflows/site-check.yml') {
+      selected.add('spec-site-events');
+      continue;
+    }
+    // Checking tools and other workflows never reach a page.
+    if (/^(?:scripts\/(?:check|test)-[a-z0-9-]+\.(?:mjs|js|py|rb)|\.github\/workflows\/[a-z0-9-]+\.yml)$/.test(path)) continue;
+    const wording = copyPage.test(path) && htmlChange(path, base, head);
+    if (wording === 'copy') continue;
     if (!path || /^(privacy\/last-bastion\/|play\/(last-bastion|labs)\/|tests\/visual\/last-bastion-)/.test(path)) continue;
     // No general browser journey visits these standalone pages. The privacy
     // hub has a real opt-out journey, and arcade privacy accompanies analytics.
@@ -231,7 +288,7 @@ export function scope(files, base, head) {
       for (const name of ['profile-career','arcade-funnel','site-events','arcade-record','football']) selected.add('spec-' + name);
       continue;
     }
-    if (path === 'play/football/club.js' || path === 'play/kickabout/game.js' || path === 'play/kickabout/index.html') {
+    if (path === 'play/football/club.js' || path === 'play/kickabout/game.js' || path === 'play/kickabout/index.html' || path === 'play/football/index.html') {
       if (path === 'play/football/club.js') for (const slug of football) selected.add('game-' + slug);
       selected.add('spec-football');
       selected.add('spec-football-live');
@@ -262,7 +319,7 @@ export function scope(files, base, head) {
       for (const name of checks) selected.add('spec-' + name);
       continue;
     }
-    const change = files.length <= 20 && htmlChange(path, base, head);
+    const change = files.length <= 400 && htmlChange(path, base, head);
     if (change) selected.add(change);
     else if (games.has(game)) selected.add('game-' + game);
     else if (path === 'read/advent.js') selected.add('christmas');
@@ -294,7 +351,8 @@ const owners = {
 };
 
 export function selection(mode) {
-  const groups = mode.split(',');
+  // The Brain Games suite runs in its own job.
+  const groups = mode.split(',').filter(group => group !== 'brain');
   const slugs = groups.filter(g => g.startsWith('game-')).map(g => g.slice(5));
   const specs = readdirSync('tests/visual').filter(f => f.endsWith('.spec.mjs') && !f.startsWith('last-bastion-'));
   const shots = groups.filter(g => g.startsWith('shot-')).map(g => g.slice(5));
@@ -376,13 +434,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       runPorts(target, process.argv.slice(3));
       process.exit(0);
     }
-    if (target === 'brain') {
+    if (target.split(',').includes('brain')) {
       const tasks = [['scripts/build-brain-arcade.cjs', '--check'],
         ...['release.cjs', 'unified.cjs', 'ports.cjs', 'expansion.cjs', 'classic-pages.cjs',
           'president.cjs', 'more-games-rules.mjs', 'more-games.cjs'].map(file => ['tests/arcade/' + file])];
       if (process.argv.includes('--list')) console.log(tasks.map(args => args.join(' ')).join('\n'));
       else runTasks(tasks);
-      process.exit(0);
+      if (target === 'brain') process.exit(0);
     }
     // The hub has its own generated tile check and end-to-end search journey.
     if (target.split(',').includes('hub')) {

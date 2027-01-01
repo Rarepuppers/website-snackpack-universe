@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appPageEdits, cacheBumpOnly, arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
+import { appPageEdits, cacheBumpOnly, copyOnly, arcadeCheckout, visualTestsOnly, bastionChecks, tileCopyOnly, integrityChecks, metadataOnly, scope, selection } from './visual-scope.mjs';
 
 const worker = 'const CACHE = "snackpack-arcade-v99";\ninstall();';
 const bumped = worker.replace('v99', 'v100');
@@ -115,7 +115,7 @@ assert.equal(scope(['tests/visual/__screenshots__/hub-dark-mobile.png']), 'shot-
 assert.throws(() => selection('spec-.*'));
 assert.throws(() => selection('shot-.*'));
 for (const shared of ['theme.js', 'assets/theme.css', 'tests/visual/__screenshots__/hub.png',
-  'play/unknown/index.html', 'play/store.js', 'play/brain-games/demo/index.html', 'tests/visual/new.spec.mjs', 'package-lock.json']) {
+  'play/unknown/index.html', 'play/store.js', 'tests/visual/new.spec.mjs', 'package-lock.json']) {
   assert.equal(scope([...launch, 'read/index.html', shared]), 'all');
 }
 
@@ -139,9 +139,25 @@ assert.equal(scope(['tests/table-art/hus.png', 'play/brain-games/table-art/hus.p
 for (const shared of [port('kit'), port('unknown'), 'tests/arcade/more-games-rules.mjs', 'tests/arcade/more-games.cjs']) {
   assert.equal(scope([port('hus'), shared]), 'brain', shared);
 }
-for (const shared of ['scripts/more-games.cjs', 'theme.js']) {
-  assert.equal(scope([port('hus'), shared]), 'all', shared);
-}
+assert.equal(scope([port('hus'), 'scripts/more-games.cjs']), 'brain');
+assert.equal(scope([port('hus'), 'theme.js']), 'all');
+// Brain Games files no longer pull in every other browser test.
+assert.equal(scope([port('hus'), 'scripts/build-game-guides.mjs', 'play/football/index.html']), 'brain,spec-football,spec-football-live');
+assert.deepEqual(selection('brain,spec-football').files, ['football.spec.mjs']);
+assert.equal(scope(['.github/workflows/site-check.yml', 'docs/notes.md']), 'spec-site-events');
+assert.equal(scope(['.github/workflows/cloudflare-production.yml', 'scripts/check-ci-inputs.rb', 'scripts/test-read-publication.mjs']), 'none');
+checkPages(['play/together/app.js'], ['tip-line', 'site-events'], ['arcade', 'reads']);
+checkPages(['assets/2027-countdown.webp'], ['homepage-events'], ['arcade', 'reads']);
+
+const sample = '<title>Demo</title><main id="game"><script>play()</script><button>Start</button><p>Old words here</p></main>';
+assert.ok(copyOnly(sample, sample.replace('Old words here', 'New words').replace('Demo', 'Demo, No Ads')));
+assert.ok(copyOnly(sample, sample.replace('</main>', '<p class="free-line" style="margin:0">No ads</p></main>')));
+for (const [from, to] of [['play()', 'stop()'], ['id="game"', 'id="other"'], ['<button>', '<button hidden>'],
+  ['<p>Old words here</p>', ''], ['</main>', '<div></div></main>'], ['</main>', '<p id="x">Hi</p></main>'], ['</main>', '<script>a()</script></main>']])
+  assert.equal(copyOnly(sample, sample.replace(from, to)), false, to);
+// Wording that a browser test looks for keeps that page's checks.
+const expectedText = '<h1>Teeter Racers</h1>';
+assert.equal(copyOnly(expectedText, expectedText.replace('Teeter Racers', 'Another')), false);
 
 const game = 'play/thirteen/index.html';
 assert.equal(scope([game]), 'game-thirteen');

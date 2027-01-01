@@ -41,6 +41,11 @@ export function pageChecks(path) {
     if (/^apps\/(teeter-racers\/assets\/maps\/|tabletop-hole\/assets\/bakery-hills-map)/.test(path)) checks.push('character-board');
     return checks;
   }
+  // Site pictures: the homepage shows most of them, plus any test that names one.
+  if (path === 'manifest.webmanifest') return ['homepage-events', 'arcade-faq'];
+  const picture = path.match(/^assets\/([^/]+\.(?:webp|png|jpe?g|svg))$/);
+  if (picture) return [...new Set(['homepage-events', ...matching(source => source.includes(picture[1]))])];
+  if (path.startsWith('play/together/')) return matching(source => source.includes('/play/together'));
   if (path.startsWith('assets/story-covers/')) return ['reads', 'reads-discovery', 'character-board'];
   const guide = path.match(/^guides\/([a-z0-9-]+)\//);
   if (guide) return matching(source => source.includes('/guides/' + guide[1] + '/'));

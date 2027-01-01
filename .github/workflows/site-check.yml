@@ -63,6 +63,7 @@ jobs:
       last_bastion_browser: ${{ steps.filter.outputs.last_bastion_browser }}
       last_bastion: ${{ steps.filter.outputs.last_bastion }}
       visual: ${{ steps.filter.outputs.visual }}
+      brain: ${{ steps.filter.outputs.brain }}
       thirteen: ${{ steps.filter.outputs.thirteen }}
       tripeaks: ${{ steps.filter.outputs.tripeaks }}
       javascript: ${{ steps.filter.outputs.javascript }}
@@ -135,13 +136,22 @@ jobs:
             node scripts/visual-scope.test.mjs
           fi
           visual=$(node scripts/visual-scope.mjs classify "$base" "$head" <<< "$files")
+          # Brain Games run in their own job, beside any other selected checks.
+          brain=false
+          if [[ ",$visual," == *,brain,* ]]; then
+            brain=true
+            visual=$(tr ',' '\n' <<< "$visual" | grep -vx brain | paste -sd, - || true)
+            visual=${visual:-none}
+          fi
           node scripts/visual-scope.mjs arcade-checkout "$visual" >> "$GITHUB_OUTPUT"
           # A merged pull request has already passed the screenshots. A direct
           # push to main still runs them.
           if [ "$EVENT" = push ] && git rev-parse -q --verify "$SHA^2" >/dev/null; then
             visual=none
+            brain=false
           fi
-          echo "visual=$visual tilt=$tilt"
+          echo "brain=$brain" >> "$GITHUB_OUTPUT"
+          echo "visual=$visual brain=$brain tilt=$tilt"
           echo "tilt=$tilt" >> "$GITHUB_OUTPUT"
           echo "beat=$beat" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
@@ -414,7 +424,7 @@ jobs:
     needs: changes
     env:
       SP_ROUTINE_CHECKS: ${{ needs.changes.outputs.routine }}
-    if: needs.changes.outputs.visual == 'all' || needs.changes.outputs.visual == 'brain' || startsWith(needs.changes.outputs.visual, 'ports-')
+    if: needs.changes.outputs.visual == 'all' || needs.changes.outputs.brain == 'true' || startsWith(needs.changes.outputs.visual, 'ports-')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -466,7 +476,7 @@ jobs:
         if: needs.changes.outputs.visual == 'all'
         run: node scripts/check-game-scopes.mjs
       - name: Check Brain Games release files and offline completion events
-        if: needs.changes.outputs.visual == 'all' || needs.changes.outputs.visual == 'brain'
+        if: needs.changes.outputs.visual == 'all' || needs.changes.outputs.brain == 'true'
         run: node scripts/visual-scope.mjs brain
       - name: Upload visual diff on failure
         if: failure()
@@ -481,7 +491,7 @@ jobs:
     needs: changes
     env:
       SP_ROUTINE_CHECKS: ${{ needs.changes.outputs.routine }}
-    if: needs.changes.outputs.visual != 'none' && needs.changes.outputs.visual != 'brain' && !startsWith(needs.changes.outputs.visual, 'ports-')
+    if: needs.changes.outputs.visual != 'none' && !startsWith(needs.changes.outputs.visual, 'ports-')
     strategy:
       fail-fast: false
       matrix:

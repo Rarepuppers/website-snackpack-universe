@@ -7,6 +7,18 @@ publication evidence from a fresh comparison against the app checkout.
 
 ## Before you push
 
+## How much to check
+
+Match the checks to what the change can break, and run them once.
+
+- **Wording, titles and descriptions:** rerun the page's generator, then `check-site.mjs`. Look at one page of each layout on a phone size. No browser tests.
+- **One game or page:** `npm run test:changed` picks its tests.
+- **Shared code such as `theme.js`, `site.css` or `play/store.js`:** push and let the online check run everything.
+- **After a fix:** rerun only the check that failed.
+- **After a push:** wait for the deployment, then open one or two changed pages. The online check carries on by itself and only needs attention if it fails.
+
+The full browser suite also runs every Sunday, which catches anything the narrower rules miss.
+
 | Script | What it does | When to run |
 |---|---|---|
 | `check-site.mjs` | Read-only integrity check across every page: dead internal links, missing images/scripts/styles, unparseable JSON-LD, sitemap drift, missing title/canonical/description/beacon, and **`<head>` integrity** (a tag that never closes, or stray text that ends the head early) | **Before every push.** Exits non-zero on errors; `--warn` to report without failing |
