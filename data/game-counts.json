@@ -15,8 +15,8 @@
     "mismatch, so a stale entry cannot survive a run on a dev machine."
   ],
   "brainGames": {
-    "vol1": 26,
-    "vol1Ios": 26,
+    "vol1": 27,
+    "vol1Ios": 27,
     "vol2": 24,
     "vol3": 24
   }
