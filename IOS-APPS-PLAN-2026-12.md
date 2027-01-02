@@ -6,7 +6,11 @@ the [release notes](docs/RELEASE-NOTES.md). The
 [25 December audit](docs/archive/APP-PAGES-2026-12-25.md) keeps the accepted and
 rejected ideas, the Vol 2 launch steps and the Arcade section design.
 
-## Where things stand
+## Zoo World · 2 January 2027
+
+Play 1.21.0 is live. The app and privacy pages reflect the new purchase flow and earlier library access. Add the Apple link after the first listing is public in Australia and the US.
+
+## December snapshot
 
 Live on the App Store (US and Australian lookups, 25 December 2026): **17 apps**.
 

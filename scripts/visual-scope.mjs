@@ -443,7 +443,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (target === 'brain') process.exit(0);
     }
     // The hub has its own generated tile check and end-to-end search journey.
-    if (target.split(',').includes('hub')) {
+    const groups = target.split(',');
+    if (groups.includes('hub') && !groups.includes('brain') && process.env.SP_SEPARATE_BRAIN_JOB !== 'true') {
       if (process.argv.includes('--list')) console.log('Also checking generated tiles and the unified arcade hub');
       else runTasks([['scripts/build-brain-arcade.cjs', '--check'], ['tests/arcade/unified.cjs']]);
     }

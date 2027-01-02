@@ -7,6 +7,8 @@ on:
       - "**/*.css"
       - "**/*.js"
       - "**/*.mjs"
+      # Staging runs in the publishing job and its checkout guard.
+      - "!scripts/build-cloudflare-pages.mjs"
       - "workers/arcade-rooms/migrations/**"
       - "scripts/**/*.cjs"
       - "snackverse/**"
@@ -543,6 +545,7 @@ jobs:
           node -e "require('playwright').chromium.launch().then(browser => browser.close())" || npx playwright install-deps chromium
       - name: Run affected browser checks
         env:
+          SP_SEPARATE_BRAIN_JOB: ${{ needs.changes.outputs.brain }}
           SCOPE: ${{ needs.changes.outputs.visual }}
         # Full runs use three workers on four-core public runners. Keep
         # Playwright's defaults and a single job for focused pushes.

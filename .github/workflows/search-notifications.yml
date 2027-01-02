@@ -4,7 +4,6 @@ on:
     branches: [main]
     paths:
       - '**/index.html'
-      - 'index.html'
       - 'read/**/*.pdf'
       - 'sitemap.xml'
 permissions:
@@ -16,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/notify-search-engines.mjs
@@ -28,4 +27,10 @@ jobs:
       - name: Check production files and submit changed public URLs
         env:
           PREVIOUS_SHA: ${{ github.event.before }}
-        run: node scripts/notify-search-engines.mjs --deployed
+        run: |
+          # Multi-commit pushes may start before the shallow checkout.
+          [[ "$PREVIOUS_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if ! git cat-file -e "$PREVIOUS_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$PREVIOUS_SHA"
+          fi
+          node scripts/notify-search-engines.mjs --deployed

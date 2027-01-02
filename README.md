@@ -8,7 +8,9 @@
 
 ## Publishing the website
 
-Push or merge public changes to `main` from either computer. [Publish Cloudflare Pages](https://github.com/Rarepuppers/website-snackpack-universe/actions/workflows/cloudflare-production.yml) stages the tracked site, uploads it with Wrangler and checks the live homepage, Arcade and sitemap. Check the changed URL on [the live site](https://www.snackpackuniverse.com/) as well. The separate GitHub Pages job handles the bare-domain redirect.
+Push or merge public changes to `main` from either computer. [Publish Cloudflare Pages](https://github.com/Rarepuppers/website-snackpack-universe/actions/workflows/cloudflare-production.yml) stages the tracked site, uploads it with Wrangler and checks the live homepage, Arcade and sitemap. Check the changed URL on [the live site](https://www.snackpackuniverse.com/) as well. GitHub Pages serves the bare-domain redirect from the pinned `pages-redirect` branch. Keep its CNAME and snapshot intact. After hosting changes check that a deep link with a query redirects once to the same path and query on www.
+
+Root Markdown and documentation Markdown stay in Git. Keep the publish paths and staging exclusions aligned. Queued pushes verify an already live revision without uploading it twice. Search notifications compare just the two push endpoints. Keep the completed 2026 World Cup updater off unless deliberately running a correction.
 
 To retry, select **Run workflow** on `main`. Each run publishes the latest `main`. For an urgent rollback, restore a known good production deployment in Cloudflare Pages and revert the faulty site change in Git before publishing again.
 

@@ -29,6 +29,9 @@ on:
       - '!package.json'
       - '!package-lock.json'
       - '!CNAME'
+      - '!*.md'
+      - '!docs/**/*.md'
+      - '!_config.yml'
 permissions:
   contents: read
 jobs:
@@ -113,6 +116,22 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: f58a3b6775dbe9c7cad11ec9ed6cfc80
           WRANGLER_SEND_METRICS: 'false'
         run: |
+          # Two queued pushes can resolve to the same main after checkout.
+          # Manual recovery always uploads. Unknown production state also uploads.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if live=$(curl -fsS --max-time 12 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/snackpack-universe" |
+              jq -er 'select(.success == true) | .result.canonical_deployment |
+                select(.environment == "production" and .latest_stage.status == "success") |
+                .deployment_trigger.metadata.commit_hash'); then
+              if [[ "$live" == "$PUBLISH_SHA" ]]; then
+                echo "Already live at $live. Verifying production."
+                exit 0
+              fi
+            else
+              echo "::warning::Could not confirm live revision. Continuing upload."
+            fi
+          fi
           cd "$RUNNER_TEMP/pages-cli"
           ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.wrangler/pages" \
             --project-name snackpack-universe --branch main --commit-hash "$PUBLISH_SHA" \
@@ -139,4 +158,4 @@ jobs:
           failed=0
           for pid in "${checks[@]}"; do wait "$pid" || failed=1; done
           test "$failed" = 0
-          echo "Published $PUBLISH_SHA to https://www.snackpackuniverse.com/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Verified $PUBLISH_SHA to https://www.snackpackuniverse.com/" >> "$GITHUB_STEP_SUMMARY"

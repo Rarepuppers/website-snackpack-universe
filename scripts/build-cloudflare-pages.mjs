@@ -31,6 +31,7 @@ const publicFiles = trackedFiles.split("\0").filter((file) => file
   // and its source images are already compiled into game-assets/.
   && (!file.startsWith("play/last-bastion/dev/") || file === "play/last-bastion/dev/README.md")
   && !file.startsWith("playwright.")
+  && !/^(?:[^/]+|docs\/.*)\.md$/.test(file)
   && !excludedFiles.has(file)
   && !excludedDirectories.some((dir) => file.startsWith(`${dir}/`)));
 
