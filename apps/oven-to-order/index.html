@@ -133,6 +133,13 @@ dialog.app-trailer { width: min(94vw, 390px); }
 }
 </script>
 <!-- /app-trailer -->
+<style>
+.bakery-film {position:relative;display:block;align-self:center}
+.bakery-film img {display:block;width:100%;border-radius:20px}
+.bakery-film span {position:absolute;bottom:8%;left:5%;padding:.55em .9em;background:#741e16;color:white;border:2px solid #ffe7ad;border-radius:2em;font-weight:800}
+.bakery-film:hover span {background:#462015}
+@media(max-width:850px){.showcase-shell .showcase-copy{display:contents}.showcase-shell h1{order:-2}.bakery-film{order:-1}}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="/"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Oven to Order</span></span></a><nav aria-label="Primary">
@@ -167,9 +174,9 @@ dialog.app-trailer { width: min(94vw, 390px); }
 
 </div>
 <!-- /offer -->
-          <p><a id="trailer" data-app-trailer="Oven to Order | Six Loaves at Mabel’s Bakery · Gameplay trailer" class="btn btn-secondary" href="https://www.youtube.com/watch?v=JAh_KIuw1b8" rel="noreferrer"><span aria-hidden="true">▶&nbsp;</span>Watch trailer · 0:26</a></p>
+
         </div>
-        <img class="showcase-feature" style="height:auto;align-self:center" src="./assets/bakery.jpg" width="1796" height="876" alt="A bakery manager balances bread, a croissant and a strawberry cake in front of a busy bakery.">
+        <a id="trailer" data-app-trailer="Oven to Order | Six Loaves at Mabel’s Bakery · Gameplay trailer" class="bakery-film" href="https://www.youtube.com/watch?v=JAh_KIuw1b8" rel="noreferrer"><img class="showcase-feature" style="height:auto;align-self:center" src="./assets/bakery.jpg" width="1796" height="876" alt="A bakery manager balances bread, a croissant and a strawberry cake in front of a busy bakery."><span>▶ Play trailer · 0:26</span></a>
       </div>
     </div>
   </section>
