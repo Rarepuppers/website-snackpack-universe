@@ -271,9 +271,6 @@ export function aquarium(low){
         const gravel=shape.gravel;
         gravel.scale.setScalar(.82);
         gravel.position.y=-.30;
-        const tones=[0xc4af8c,0xeddbbd,0xaa9478,0x827865,0xf6ebd1].map(c=>new T.Color(c));
-        for(let i=0;i<gravel.count;i++)gravel.setColorAt(i,tones[i%5]);
-        gravel.instanceColor.needsUpdate=true;
       }
       if(id==="zen"||id==="galleon"||id==="panorama"){
         // A translucent frosted back pane keeps the window from competing with fish.

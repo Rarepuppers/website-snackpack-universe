@@ -959,7 +959,7 @@ export function createRenderer(canvas, opts = {}) {
     abyss: cylShape
   };
   const gravelGeo = new THREE.IcosahedronGeometry(0.12, 0);
-  const GRAVEL = { panorama:["#e2b781","#aa906d","#ffdc95","#a1d4c4","#ffe6bf"], bowl: ["#f2b6c6", "#a9d8e8", "#f6e3a1", "#bfe3b0", "#fff4e8"], galleon: ["#e0c890", "#d8b878", "#f0dca8", "#c8a868", "#fff0c8"], zen: ["#e8e4d8", "#d8d4c8", "#c8c4b8", "#f4f0e4", "#a8a49a"], abyss: ["#3a3456", "#2a2440", "#5a4a8a", "#8fe0ff", "#ff6aa8"] };
+  const GRAVEL = { panorama:["#e2b781","#aa906d","#ffdc95","#a1d4c4","#ffe6bf"], bowl: ["#c4af8c","#eddbbd","#aa9478","#827865","#f6ebd1"], galleon: ["#e0c890", "#d8b878", "#f0dca8", "#c8a868", "#fff0c8"], zen: ["#e8e4d8", "#d8d4c8", "#c8c4b8", "#f4f0e4", "#a8a49a"], abyss: ["#3a3456", "#2a2440", "#5a4a8a", "#8fe0ff", "#ff6aa8"] };
   const tankFish = [];
   const FLAKES = 40, flakePos = new Float32Array(FLAKES * 3), flakeVel = new Float32Array(FLAKES);
   for (let i = 0; i < FLAKES; i++) flakePos[i * 3 + 1] = -99;
@@ -1049,7 +1049,13 @@ export function createRenderer(canvas, opts = {}) {
     picked=found;found.spin=1;found.gesture="hello";
     return pan;
   }
-  function setTank(id, fishList, decoList, evening=false, furniture={},expanded=false) {
+  function setGravel(key){
+    const mesh=shape.gravel;
+    const tones=(BB.COLLECTIONS.find(c=>c.id===key)?.colors||GRAVEL[tankId]).map(col);
+    for(let i=0;i<mesh.count;i++)mesh.setColorAt(i,tones[i%5]);
+    mesh.instanceColor.needsUpdate=true;
+  }
+  function setTank(id, fishList, decoList, evening=false, furniture={},expanded=false,gravelKey) {
     prepareGlass=false;
     if(id!==tankId){tankId=id;navigate(0,false);}
     large=expanded;
@@ -1132,6 +1138,7 @@ export function createRenderer(canvas, opts = {}) {
       visibleOrder.push(tankFish.at(-1));
     });
     rooms.setup({id,room,shape,old:[wall,win,winFrames,desk,scenery],sun:rsun,water:waterInMat,top:waterTopMat},evening,furniture);
+    setGravel(gravelKey);
     return { harmony };
   }
   // Every fish darts from the tap. Returns whether the glass was hit and
@@ -1796,7 +1803,7 @@ export function createRenderer(canvas, opts = {}) {
   return {
     navigate,locate,get pan(){return pan;},get zoomed(){return closeUp;},
     get visibleResidents(){return tankFish.filter(f=>f.m.visible).length;},
-    renderer, resize, pxPerMetre, previewSchool, setCast, setWater, setBobber, setTank, primeTank(id,evening){
+    renderer, resize, pxPerMetre, previewSchool, setCast, setWater, setBobber, setTank, setGravel, primeTank(id,evening){
       rooms.prime(id,evening).ready.then(map=>{
         if(map && !renderer.getRenderTarget())renderer.initTexture(map);
       });

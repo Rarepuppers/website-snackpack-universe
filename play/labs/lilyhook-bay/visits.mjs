@@ -18,7 +18,7 @@ export function visits(save){
 }
 export function offer(save,roll,place=save.water){
   const q=visits(save);
-  if(save.casts<5 || q.active || q.cards[place] || save.casts<q.next)return false;
+  if(!Object.hasOwn(requests,place) || save.casts<5 || q.active || q.cards[place] || save.casts<q.next)return false;
   q.wait++;
   if(q.wait<12 && roll>=.125)return false;
   q.wait=0;
