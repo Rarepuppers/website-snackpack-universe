@@ -551,10 +551,10 @@
     "play": "wobblyforklift",
     "apple": "https://apps.apple.com/us/app/wobbly-forklift-stack-haul/id6852670328",
     "image": "assets/feature.png",
-    "searchDescription": "Load a truck with a toy forklift and watch the cargo wobble over speed bumps. A 3D puzzle with 12 free jobs on Android, iPhone and iPad.",
+    "searchDescription": "Load a truck with a toy forklift and watch the cargo wobble over speed bumps. Try 12 free jobs and a daily delivery on Android, iPhone and iPad.",
     "pitch": "Can you get a wedding cake over a speed bump in one piece?",
-    "free": "Load 12 trucks in Bakery Hills, try the rough roads and earn new paint for Zip.",
-    "extra": "One Full Game purchase adds 24 jobs, two more forklifts, icy floors and high racks."
+    "free": "Play 12 jobs in Bakery Hills, try rough roads and get a free daily load after job 1-03.",
+    "extra": "One Full Game purchase adds 30 jobs, two more forklifts, icy floors and high racks."
   },
   {
     "slug": "tiptoe-topple",
