@@ -112,7 +112,6 @@ for (const [device,store] of [["iPhone","apple"],["Android","play"]]) {
     const page = await browser.newPage({userAgent: device, viewport: {width: 375, height: 830}});
     await page.clock.setFixedTime(new Date("2026-12-13T18:00:00"));
     await page.addInitScript(() => document.addEventListener("click", e => e.preventDefault(), true));
-    await page.addInitScript(()=>localStorage.setItem("sp_arcade_visit",JSON.stringify({back:true})));
     await page.goto("/play/thirteen/");
     const card = page.locator(".brain-offer");
     await expect(card).toBeVisible();
@@ -120,8 +119,6 @@ for (const [device,store] of [["iPhone","apple"],["Android","play"]]) {
     await expect(card.locator("p:visible").filter({hasText: "Brain Games Vol 2 includes Standard Thirteen"})).toHaveCount(1);
     await page.evaluate(async () => {
       document.querySelector("#after-game").hidden = false;
-      await window.SnackPack.roundComplete();
-      window.SnackPack.resetOffer();
       await window.SnackPack.roundComplete();
     });
     const reminder = page.locator("#t-app-reminder");
@@ -131,6 +128,35 @@ for (const [device,store] of [["iPhone","apple"],["Android","play"]]) {
     await page.close();
   });
 }
+
+test("only Thirteen suggests its app after a first finished game", { tag: ["@game-thirteen", "@game-2048"] }, async ({browser}) => {
+  for (const game of ["thirteen", "2048"]) {
+    const context = await browser.newContext({userAgent: "Android", viewport: {width: 375, height: 830}});
+    const page = await context.newPage();
+    const finish = () => page.evaluate(async () => {
+      document.querySelector("#after-game").hidden = false;
+      window.SnackPack.resetOffer();
+      await window.SnackPack.roundComplete();
+    });
+    const prompt = page.locator(".sp-suggestion");
+    await page.clock.setFixedTime(new Date("2026-12-13T18:00:00"));
+    await page.goto("/play/" + game + "/");
+    await finish();
+    await expect(prompt).toBeVisible({visible: game === "thirteen"});
+    if (game === "thirteen") {
+      await finish();
+      await expect(prompt).toBeHidden();
+      await page.clock.setFixedTime(new Date("2026-12-21T18:00:00"));
+      await finish();
+      await expect(prompt).toBeVisible();
+      await prompt.locator("[data-hide]").click();
+      await page.clock.setFixedTime(new Date("2027-03-21T18:00:00"));
+      await finish();
+      await expect(prompt).toBeHidden();
+    }
+    await context.close();
+  }
+});
 
 test("suggestion counts require a visible tab and ignore non-play keys", { tag: "@game-2048" }, async ({browser}) => {
   const page = await browser.newPage({userAgent:"Android", viewport:{width:390,height:844}});

@@ -22,7 +22,8 @@
     document.querySelector('main h1')?.after(back);
   }
   const key = 'sp_arcade_offers_v1';
-  // The first visit stays quiet across games and tabs. A visit ends after
+  // The first visit stays quiet across games and tabs, except that Thirteen
+  // offers its app after the first finished game. A visit ends after
   // 30 minutes without a page load or a completed game. No IDs or history.
   function returning() {
     try {
@@ -276,7 +277,8 @@
       if (state.hide || localStorage.getItem('sp_donate_shown_on') === today) return;
       if (source === 'thirteen' && String(window.SnackPackStore?.get('thirteen', 'app_reminder_deals')) === '3') return;
       state[source] = Math.min(2, (state[source] || 0) + 1);
-      if (!returning() || state[source] < 2 || state.until > now || panel.hidden || !completed || document.hidden) return;
+      const due = returning() && state[source] >= 2;
+      if (!(due || source === 'thirteen') || state.until > now || panel.hidden || !completed || document.hidden) return;
       // Take turns with the tip line, and never sit beside it.
       if ((line && !line.hidden) || (state.last === 'app' && tipAllowed(state, now))) return;
       state.until = now + 7 * day;

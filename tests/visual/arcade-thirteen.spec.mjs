@@ -101,7 +101,7 @@ test("cards picked while a computer is thinking stay picked for your turn", asyn
   await expect(page.locator("#t-play")).toBeEnabled();
 });
 
-test("Thirteen offers the Android app once, after two completed solo deals", async ({ page }) => {
+test("Thirteen offers the Android app once, after the first completed solo deal", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
   await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", {value:"Android"}));
   await page.setViewportSize({ width: 375, height: 812 });
@@ -122,7 +122,6 @@ test("Thirteen offers the Android app once, after two completed solo deals", asy
       },
     }));
   });
-  await page.addInitScript(() => localStorage.setItem('sp_arcade_visit','{"back":true}'));
   const reminder = page.locator(".sp-suggestion");
   await page.goto("/play/thirteen/?fresh");
   await page.getByRole("button", { name: "New game" }).click();
@@ -147,9 +146,9 @@ test("Thirteen offers the Android app once, after two completed solo deals", asy
     }
     await expect(page).toHaveURL(/\/play\/thirteen\//);
     expect(page.context().pages()).toHaveLength(1);
-    if (deal === 2) await expect(reminder).toBeVisible();
-    expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 2 ? 1 : 0);
-    if (deal === 2) {
+    if (deal === 1) await expect(reminder).toBeVisible();
+    expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 1 ? 1 : 0);
+    if (deal === 1) {
       const link = reminder.getByRole("link", { name: "Get it on Google Play" });
       await expect(link).toHaveAttribute("href", /play\.google\.com.*braingames2.*thirteen-reminder/);
       await expect(link).toHaveAttribute("target", "_blank");
