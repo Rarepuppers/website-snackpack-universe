@@ -107,6 +107,11 @@
     var year = date.getFullYear() - (event.start > event.end && key <= event.end ? 1 : 0);
     return Object.assign({}, event, { key: event.id + year, openDoors: month === 12 ? Math.min(day,24) : 24 });
   }
+  function winterAccess(date, owner) {
+    var season = activeEvent(date);
+    if (season || !owner) return season;
+    return Object.assign({}, EVENTS[0], {key:"winter" + (date.getFullYear()-1), openDoors:24});
+  }
   function regionFor(index) { return index === EVENTS[0].region ? NORTH_POLE : REGIONS[index]; }
 
   var CARGO_TYPES = ["crate", "eggs", "milk", "jelly", "melon", "cake", "popcorn", "icecream"];
@@ -602,7 +607,20 @@
   ].forEach(function (road) {
     SIDE_ROADS.push(Object.assign({ track: road.id, index: 2, rev: 1, seed: road.id + "-A1", feat: 0 }, road));
   });
-  var SIDE_OPEN = { back: 8, extra: 18, fair: 18 };
+  // Append after detours to preserve all legacy terrain indices.
+  [
+    {id:"harbour-9", name:"Seesaw Slip", len:240, light:"morning", load:"ccacc",
+      feats:[{type:"seesaw",at:50},{type:"bridge",at:104,len:22},{type:"seesaw",at:160}]},
+    {id:"harbour-10", name:"Low Tide Lane", len:260, light:"midday", load:"ccscs",
+      shapes:[{type:"hill",at:36,w:50,h:5}], feats:[{type:"ford",at:104,len:22},{type:"ford",at:170,len:26}]},
+    {id:"harbour-11", name:"Fizzy Crossing", len:300, light:"golden", load:"cscsc",
+      shapes:[{type:"rollers",at:200,w:46,n:3,h:.8}], feats:[{type:"bridge",at:56,len:22},{type:"bridge",at:120,len:26}]},
+    {id:"harbour-12", name:"The Honey Festival", len:400, light:"dusk", load:"ccsacsaa", pickup:2, pickupAt:150,
+      shapes:[{type:"hill",at:270,w:70,h:7}], feats:[{type:"seesaw",at:52},{type:"bridge",at:100,len:22},{type:"ford",at:200,len:24}]}
+  ].forEach(function(road,i) {
+    SIDE_ROADS.push(Object.assign({region:2, index:i+3, track:"honey", rev:1, seed:road.id+"-A1", heat:.46, feat:0},road));
+  });
+  var SIDE_OPEN = { back: 8, extra: 18, fair: 18, honey: 18 };
   var SIDE = SIDE_ROADS.map(function (s, i) {
     var region = REGIONS[s.region || 0], d = Object.assign({ region: 0, index: 1 + i % 6, pickup: 0, side: true }, s);
     d.trackIndex = SIDE_ROADS.filter(function (x, k) { return k < i && x.track === s.track; }).length;
@@ -621,7 +639,32 @@
   // ════ Deliveries ═════════════════════════════════════════════════
   // The free game: all of Bakery Hills and the first roads of Dairy Dunes.
   var FREE_ROUTES = DELIVERIES.filter(function (d) { return d.region === 0 || d.id === "dunes-1" || d.id === "dunes-2"; }).map(function (d) { return d.id; });
-  function isFree(id) { return FREE_ROUTES.indexOf(id) >= 0; }
+  var ACCESS = {
+    career: FREE_ROUTES, side: ["back-1", "bonus-bakery-eggs"],
+    orders: ["bakery-order-1", "bakery-order-2", "bakery-order-3", "bakery-order-4", "bakery-order-5", "depot-order-1"],
+    trucks: ["pickup", "tuktuk"]
+  };
+  function isFree(id) { return ACCESS.career.includes(id) || ACCESS.side.includes(id) || ACCESS.orders.includes(id); }
+  function tryKey(d) {
+    if (d.practice) return "";
+    if (d.garageTrial) return ACCESS.trucks.includes(d.truck) || d.truck === "rooute" ? "" : "truck:" + d.truck;
+    if (d.testDrive) return "test:" + d.id;
+    return d.cup ? "cup" : d.topup ? "topup" : d.long ? "long" : "";
+  }
+  function locked(d, tries, week) {
+    if (d.daily || d.winter || d.practice) return false;
+    var key = tryKey(d);
+    if (d.cup) return !isFree(d.id) || !!tries.cup && tries.cup !== week;
+    if (d.garageTrial && !key) return d.truck === "rooute";
+    if (key) return !!tries[key] || !!(d.long && d.region) || !!(d.testDrive && !d.garageTrial && !findTestDrive(d.id));
+    return !isFree(d.id);
+  }
+  function recordTry(d, result, tries, completeCup) {
+    var key = tryKey(d);
+    if (!key || tries[key]) return;
+    if (key === "cup" ? completeCup : key === "long" ? result.metres >= 300 :
+        key === "topup" ? result.stops >= 1 : result.status === "done") tries[key] = d.cup || true;
+  }
   function findDelivery(id) {
     return DELIVERIES.filter(function (x) { return x.id === id; })[0] || SIDE.filter(function (x) { return x.id === id; })[0] || null;
   }
@@ -709,6 +752,8 @@
     seed: "depot-order-1-A7" });
   // Eggs that arrived whole on an order counted in eggs.
   function eggCount(d, kept) { return d.eggs ? kept * d.eggs : 0; }
+  // The Buggy flipped on the steep ridge in 23 of 24 runs.
+  Object.assign(ORDERS.find(function(o) { return o.id === "chilli-order-4"; }), {heat:0.88, rev:2});
   function findOrder(id) { return ORDERS.filter(function (o) { return o.id === id; })[0] || null; }
   function repLevel(r, stars) { var n = regionStars(r, stars); return REP_STARS.filter(function (x) { return n >= x; }).length; }
   function orderText(o) {
@@ -829,7 +874,7 @@
   // clean bot run at the upgrade level expected there, and never looser than the old
   // time. A route missing here keeps the length-based time.
   // MEDALS-BEGIN
-  var MEDALS = {"bakery-1": 23, "bakery-2": 29, "bakery-3": 33, "bakery-4": 37, "bakery-5": 47, "bakery-6": 48, "bakery-7": 66, "dunes-1": 26, "dunes-2": 31, "dunes-3": 35, "harbour-1": 21, "harbour-2": 33, "harbour-3": 28, "harbour-5": 54, "frost-1": 24, "frost-2": 23, "frost-3": 28, "frost-4": 38, "frost-5": 56, "chilli-1": 22, "chilli-2": 33, "market-1": 23, "market-2": 32, "market-3": 37, "market-4": 50, "market-7": 79, "back-1": 26, "back-2": 27, "back-3": 30, "back-4": 33, "back-5": 34, "bakery-9": 32, "bakery-10": 33, "bakery-11": 43, "bakery-12": 59, "dunes-9": 36, "dunes-10": 50, "dunes-11": 63};
+  var MEDALS = {"harbour-9": 39, "harbour-10": 42, "harbour-11": 54, "harbour-12": 85,"bakery-1": 23, "bakery-2": 29, "bakery-3": 33, "bakery-4": 37, "bakery-5": 47, "bakery-6": 48, "bakery-7": 66, "dunes-1": 26, "dunes-2": 31, "dunes-3": 35, "harbour-1": 21, "harbour-2": 33, "harbour-3": 28, "harbour-5": 54, "frost-1": 24, "frost-2": 23, "frost-3": 28, "frost-4": 38, "frost-5": 56, "chilli-1": 22, "chilli-2": 33, "market-1": 23, "market-2": 32, "market-3": 37, "market-4": 50, "market-7": 79, "back-1": 26, "back-2": 27, "back-3": 30, "back-4": 33, "back-5": 34, "bakery-9": 32, "bakery-10": 33, "bakery-11": 43, "bakery-12": 59, "dunes-9": 36, "dunes-10": 50, "dunes-11": 63};
   // MEDALS-END
   // What the route sheet shows before a drive: the features in road order (each
   // kind once), the authored shapes, and the medal times.
@@ -1617,6 +1662,10 @@
   // route, written by `node dev/sim.js rivals --write`. t is Dash's time.
   // RIVALS-BEGIN
   var RIVALS = {
+    "harbour-9": {"v":10,"L":3,"t":42.7},
+    "harbour-10": {"v":8,"L":3,"t":51.2},
+    "harbour-11": {"v":7.5,"L":3,"t":60.8},
+    "harbour-12": {"v":6.5,"L":3,"t":96.3},
     "bakery-1": {"v":9,"L":1,"t":25.3},
     "bakery-2": {"v":8,"L":1,"t":32.4},
     "bakery-3": {"v":8,"L":1,"t":38.1},
@@ -1731,6 +1780,10 @@
   var FEATURE_NAMES = { bridge: "the bridges", ford: "the fords", slick: "the ice", bump: "the speed bumps", wind: "the windy stretch", ramp: "the ramps", hay: "the hay", seesaw: "the seesaw bridges", ducks: "the duck crossings", sails: "the windmill sails" };
   // CHALLENGES-BEGIN
   var CHALLENGES = {
+    "harbour-9": {"kind":"calm","feature":"seesaw","n":4.5},
+    "harbour-10": {"kind":"calm","feature":"ford","n":4},
+    "harbour-11": {"kind":"coins","n":27},
+    "harbour-12": {"kind":"fuel","n":0.8},
     "bakery-1": {"kind":"coins","n":9},
     "bakery-2": {"kind":"speed","n":12},
     "bakery-3": {"kind":"fuel","n":0.8},
@@ -1861,17 +1914,35 @@
   // ════ Weekly Cup: five career routes a week, best times added up ═══
   // The legs come from the week and the regions a player has reached, so
   // everyone at the same point gets the same cup.
-  function cupFor(week, maxRegion, freeOnly) {
+  function cupFor(week, maxRegion, freeOnly, ids, open) {
     var r = rng(hash("cup" + week + ":" + maxRegion)), legs = [];
     var pool = DELIVERIES.filter(function (d) { return d.region <= maxRegion && d.index !== 6 && (!freeOnly || isFree(d.id)); });
+    if (ids) legs = ids.map(findDelivery);
+    else if (open) {
+      pool = DELIVERIES.filter(function(d) { return open(d) && (!freeOnly || isFree(d.id)); });
+    }
     while (legs.length < 5 && pool.length) legs.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
     legs.sort(function (a, b) { return a.region - b.region || a.index - b.index; });
     var sum = function (k) { return legs.reduce(function (n, d) { return n + medalTimes(d)[k]; }, 0); };
     return { week: week, legs: legs, gold: sum("gold"), silver: sum("silver"), bronze: sum("bronze") };
   }
-  function contractsFor(date, maxRegion) {
+  function contractFilter(roads, orders, save, owner) {
+    const cargo = new Set([...roads, ...orders].flatMap(d => d.load));
+    // A single free try may end between 300 and 400 m. Never strand a daily job.
+    return id => {
+      if (["eggs","milk","melon","cake","icecream","popcorn"].includes(id)) return cargo.has(id);
+      if (id === "long") return owner;
+      if (id === "order") return orders.length > 0;
+      if (id === "rival") return roads.some(d => save.stars[d.id] && rivalFor(d.id));
+      if (id === "ghost") return roads.some(d => save.ghost[d.id]?.v === 2 && save.rival[d.id]);
+      if (id === "challenge") return roads.some(d => challengeFor(d.id));
+      if (["air","landings","speed"].includes(id)) return roads.some(d => d.ramps?.length);
+      return true;
+    };
+  }
+  function contractsFor(date, maxRegion, possible) {
     var top = maxRegion == null ? REGIONS.length : maxRegion;
-    var r = rng(hash("contracts" + date)), pool = CONTRACTS.filter(function (c) { return (c.region || 0) <= top; }), out = [];
+    var r = rng(hash("contracts" + date)), pool = CONTRACTS.filter(function (c) { return (c.region || 0) <= top && (!possible || possible(c.id)); }), out = [];
     while (out.length < 3) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
     return out;
   }
@@ -1898,11 +1969,11 @@
 
   return {
     START_FLAT: START_FLAT, STEP: STEP, BALANCE: BALANCE, REGIONS: REGIONS, ROUTES: ROUTES, DELIVERIES: DELIVERIES, UPGRADES: UPGRADES, MAX_LEVEL: MAX_LEVEL,
-    EVENTS: EVENTS, activeEvent: activeEvent, regionFor: regionFor, WINTER_ROUTES: WINTER_ROUTES, WINTER_BONUS: WINTER_BONUS, WINTER_DOORS: WINTER_DOORS, WINTER_ORDERS: WINTER_ORDERS, winterDelivery: winterDelivery,
-    TRUCKS: TRUCKS, EVENT_TRUCKS: EVENT_TRUCKS, bonusCargoFor: bonusCargoFor, bonusCapFor: bonusCapFor, stopName: stopName, stopKey: stopKey, CARGO_TYPES: CARGO_TYPES, CONTRACTS: CONTRACTS, truckSpec: truckSpec, dimsFor: dimsFor, DIM: DIM, SAMPLE: SAMPLE,
+    EVENTS: EVENTS, activeEvent: activeEvent, winterAccess: winterAccess, regionFor: regionFor, WINTER_ROUTES: WINTER_ROUTES, WINTER_BONUS: WINTER_BONUS, WINTER_DOORS: WINTER_DOORS, WINTER_ORDERS: WINTER_ORDERS, winterDelivery: winterDelivery,
+    TRUCKS: TRUCKS, EVENT_TRUCKS: EVENT_TRUCKS, bonusCargoFor: bonusCargoFor, bonusCapFor: bonusCapFor, stopName: stopName, stopKey: stopKey, CARGO_TYPES: CARGO_TYPES, contractFilter: contractFilter, CONTRACTS: CONTRACTS, truckSpec: truckSpec, dimsFor: dimsFor, DIM: DIM, SAMPLE: SAMPLE,
     cargoSize: cargoSize, NEW_CARGO: NEW_CARGO, createGame: createGame, report: report, upgradeCost: upgradeCost, isOpen: isOpen, regionStars: regionStars,
-    findDelivery: findDelivery, dailyDelivery: dailyDelivery, dailyPilot: dailyPilot, topUpRun: topUpRun, dailyRoad: dailyRoad, TEST_DRIVES: TEST_DRIVES, findTestDrive: findTestDrive, loadFor: loadFor, dailyRegion: dailyRegion, DAILY_TRUCK: DAILY_TRUCK, DAILY_POOL: DAILY_POOL, DAILY_LEVEL: DAILY_LEVEL, isFree: isFree, FREE_ROUTES: FREE_ROUTES, longHaul: longHaul, parTime: parTime, medalTimes: medalTimes,
-    contractsFor: contractsFor, weeklyFor: weeklyFor, cupFor: cupFor, WEEKLY: WEEKLY, ghostPath: ghostPath, ghostGap: ghostGap, featureAt: featureAt,
+    findDelivery: findDelivery, dailyDelivery: dailyDelivery, dailyPilot: dailyPilot, topUpRun: topUpRun, dailyRoad: dailyRoad, TEST_DRIVES: TEST_DRIVES, findTestDrive: findTestDrive, loadFor: loadFor, dailyRegion: dailyRegion, DAILY_TRUCK: DAILY_TRUCK, DAILY_POOL: DAILY_POOL, DAILY_LEVEL: DAILY_LEVEL, ACCESS: ACCESS, locked: locked, recordTry: recordTry, tryKey: tryKey, isFree: isFree, FREE_ROUTES: FREE_ROUTES, longHaul: longHaul, parTime: parTime, medalTimes: medalTimes,
+    contractFilter: contractFilter, CONTRACTS: CONTRACTS, contractsFor: contractsFor, weeklyFor: weeklyFor, cupFor: cupFor, WEEKLY: WEEKLY, ghostPath: ghostPath, ghostGap: ghostGap, featureAt: featureAt,
     CUSTOMERS: CUSTOMERS, ORDERS: ORDERS, REP_STARS: REP_STARS, findOrder: findOrder, eggCount: eggCount, repLevel: repLevel, orderText: orderText,
     botInput: botInput, rivalFor: rivalFor, rivalUpgrades: rivalUpgrades, RIVALS: RIVALS, MEDALS: MEDALS, ROADS: ROADS, challengeFor: challengeFor, challengeText: challengeText, challengeMet: challengeMet, CHALLENGES: CHALLENGES,
     heightAt: heightAt, normalAngle: normalAngle, hash: hash, rng: rng,

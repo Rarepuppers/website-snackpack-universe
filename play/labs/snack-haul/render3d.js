@@ -2194,7 +2194,9 @@ export class World3D {
     }
     // The candy-cane arch is modelled across X, so it turns to span the road.
     const caneArch = theme.id === "northpole" && place("winter/cane_arch", t.zoneStart, zy, 0, Math.PI / 2);
-    const fairArch = game.delivery.id === "bakery-12" && place("road/fair_gate", t.zoneStart, zy, 0, Math.PI / 2);
+    // Frame the unloading bay along the far curb so no foreground post hides the truck.
+    const honeyArch = game.delivery.id === "harbour-12" && place("road/honey_gate", t.zoneStart, zy, -2.45, 0);
+    const fairArch = honeyArch || (game.delivery.id === "bakery-12" && place("road/fair_gate", t.zoneStart, zy, 0, Math.PI / 2));
     if (!fairArch && !caneArch && !place("road/zone_gate", t.zoneStart, zy, 0)) {
       depot.add(box(0.26, 11, 0.26), "#d8d2c6", m(t.zoneStart, zy + 5.5, -3.2));
       depot.add(box(0.26, 11, 0.26), "#d8d2c6", m(t.zoneStart, zy + 5.5, 3.2));
@@ -2234,7 +2236,8 @@ export class World3D {
       x.fillStyle = "#e0483c"; x.fillRect(0, 0, w, h);
       x.fillStyle = "#fff"; x.font = "800 62px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("UNLOAD HERE", w / 2, h / 2 + 4);
     }) }));
-    sign.position.set(t.zoneStart, zy + (fairArch ? 4.6 : 10.6), fairArch ? 4.04 : 3.3);
+    if (honeyArch) sign.scale.setScalar(.66);
+    sign.position.set(t.zoneStart, zy + (honeyArch ? 4.36 : fairArch ? 4.6 : 10.6), honeyArch ? -1.82 : fairArch ? 4.04 : 3.3);
     scene.add(sign);
     this.buildSpots(game);
 

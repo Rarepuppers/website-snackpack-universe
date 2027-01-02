@@ -1,5 +1,5 @@
 {
- "version": "164750b102",
+ "version": "1a460a2885",
  "files": [
   "art/advent_bg.webp",
   "art/crew_barkbq.webp",
@@ -211,6 +211,7 @@
   "art/sky_market.webp",
   "art/sky_northpole.webp",
   "art/tab_backroads.webp",
+  "art/tab_honeyfestival.webp",
   "art/testdrive_chilli.webp",
   "art/testdrive_frost.webp",
   "art/testdrive_harbour.webp",
@@ -497,6 +498,7 @@
   "models/road/fuel_can.glb",
   "models/road/hay_stack_broken.glb",
   "models/road/hay_stack.glb",
+  "models/road/honey_gate.glb",
   "models/road/ice_marker.glb",
   "models/road/log.glb",
   "models/road/mill_wheel.glb",
@@ -644,6 +646,7 @@
   "ui/goal_frost.webp",
   "ui/goal_gold.webp",
   "ui/goal_harbour.webp",
+  "ui/goal_honeyfest.webp",
   "ui/goal_icecream.webp",
   "ui/goal_intact.webp",
   "ui/goal_longhaul.webp",

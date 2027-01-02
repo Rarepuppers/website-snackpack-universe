@@ -526,3 +526,23 @@ button:focus-visible { outline: 3px solid #fff4ce; outline-offset: -4px; }
   .sheet:has(.purchase-actions) .showroom { font-size: .9rem; }
   .sheet:has(.purchase-actions) .showroom h2 { font-size: 1.12rem; }
 }
+
+/* Keep scrollable dispatches inside the space between the title and dock. */
+.home .menu { min-height: 0; align-content: start; overscroll-behavior: contain; scroll-padding-bottom: 8px; }
+.home .menu > * { flex-shrink: 0; }
+.sheet .row.delivery-actions .btn, .sheet .row.pause-actions .btn { min-height: 48px; }
+@media (max-height: 390px) {
+  .delivery-actions { gap: 4px; margin-top: 4px; padding-top: 4px; }
+  .delivery-actions .btn { padding: 5px 9px; }
+  .delivery-details > .offer { margin-top: 0; padding: 6px 9px; font-size: .88rem; }
+  .delivery-details > .offer .btn { margin: 3px 0 0 6px; }
+}
+.veil.on .sheet:has(.delivery-actions) { animation: none; }
+.home .menu .dispatch-art {
+  background: linear-gradient(90deg,#231810f2 0%,#231810bb 40%,transparent 95%), var(--scene) center/cover;
+  text-align: left; padding-inline: 12px; text-shadow: 0 1px 3px #211406;
+}
+.home .dispatch-art small { color: #fff1c6; }
+.home .menu > [data-nav=play] { grid-column: 1/-1; }
+.home .menu > [data-nav=honey] { border-color: #ffc762; }
+.panel > .winter-entry { margin-block: 14px; }

@@ -78,3 +78,22 @@ assert.equal(skipped.reason,"porches");
 assert.equal(skipped.kept,0);
 assert.equal(skipped.stars,0);
 console.log("Calendar, migration, single rewards, Christmas Eve gold-star goal and missed porches pass");
+
+const savedZone = process.env.TZ;
+for (const zone of ["Pacific/Auckland","Pacific/Honolulu","Asia/Kolkata"]) {
+  process.env.TZ = zone;
+  for (const [stamp,season,year,doors] of [
+    ["2027-01-06T23:59",true,2026,24],["2027-01-07T00:00",false,2026,24],
+    ["2027-06-30T12:00",false,2026,24],["2027-11-30T23:59",false,2026,24],
+    ["2027-12-01T00:00",true,2027,1]]) {
+    for (const owner of [false,true,false]) {
+      const access=SH.winterAccess(new Date(stamp),owner);
+      assert.equal(access?.key,owner||season?"winter"+year:undefined);
+      if (access) assert.equal(access.openDoors,doors);
+      assert(save.winterRewards.sleigh);
+    }
+  }
+}
+if (savedZone) process.env.TZ=savedZone;
+else delete process.env.TZ;
+console.log("Winter entitlement, reward persistence and calendar boundaries passed in three zones");

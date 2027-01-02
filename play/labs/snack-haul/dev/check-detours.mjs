@@ -4,7 +4,7 @@ import { canStartWinter, finishWinter, seasonProgress, seasonStars, migrateWinte
 const SH = createRequire(import.meta.url)("../engine.js");
 const roads = SH.SIDE.filter(d => d.after);
 assert.equal(roads.length, 4);
-assert.equal(SH.SIDE.length, 18);
+assert.equal(SH.SIDE.length, 22);
 for (const d of roads) {
   assert(!SH.isOpen(d.id, {}));
   assert(SH.isOpen(d.id, { [d.after]: 1 }));

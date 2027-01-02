@@ -21,7 +21,7 @@ const game = path.resolve(here, "..");
 const repo = path.resolve(game, "../../../..");
 const SH = createRequire(import.meta.url)("../engine.js");
 const A = path.join(game, "assets");
-const APP = process.env.SNACKHAUL_APP ? path.resolve(process.env.SNACKHAUL_APP) : path.join(repo, "apps", "snackpack-snack-haul");
+const APP = process.env.SNACKHAUL_APP ? path.resolve(process.env.SNACKHAUL_APP) : fs.existsSync(path.resolve(game, "../../../../../app.json")) ? path.resolve(game, "../../../../..") : path.join(repo, "apps", "snackpack-snack-haul");
 const WINTER = process.argv.includes("--winter");
 const CREW = process.argv.includes("--crew");
 const limitArg = process.argv.indexOf("--upto");
@@ -392,7 +392,7 @@ if (!WINTER && !CREW) {
   for (const [name, budget, nodes] of [
     ["seesaw_plank", 200, []], ["seesaw_base", 300, []], ["awning", 300, []],
     ["mill_wheel", 600, ["wheel"]], ["windmill_sails", 500, ["sails"]],
-    ["tray_gate", 400, ["arm"]], ["fair_gate", 1200, []],
+    ["tray_gate", 400, ["arm"]], ["fair_gate", 1200, []], ["honey_gate", 1200, []],
   ]) f2Model("road", name, budget, { nodes });
   f2Model("toppers", "topper_moonpie", 300, { maxKB: 40, check: grounded });
   const plinth = (m, bad) => { if (!near(m.min[1], -1, 0.12)) bad("expected a one-metre ground plinth"); };
@@ -424,6 +424,8 @@ if (!WINTER && !CREW) {
   for (const id of ["dawn", "gold", "night"]) art("sky_backroads_" + id, 2048, 1024, 350);
   for (const id of ["harbour", "frost", "chilli", "market"]) art("testdrive_" + id, 1280, 720, 220);
   for (const id of ["tab_backroads", "topup"]) art(id, 1280, 400, 150);
+  art("tab_honeyfestival", 1280, 400, 100);
+  image(path.join(A, "ui", "goal_honeyfest.webp"), 128, 128, 10);
   for (const { id } of SH.REGIONS) {
     art("ridge_" + id + "_near", 2048, 512, 250);
     art("postcard_" + id, 800, 500, 90);
