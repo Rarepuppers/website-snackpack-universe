@@ -642,10 +642,10 @@
     "caption": "Detective puzzle",
     "name": "The Lost Property Office",
     "category": "Games",
-    "play": null,
+    "play": "lostpropertyoffice",
     "apple": "https://apps.apple.com/us/app/the-lost-property-office/id6853647355",
     "image": "assets/feature.webp",
-    "searchDescription": "Examine lost belongings and match them to their owners in a railway mystery. Play the first three cases free on iPhone and iPad.",
+    "searchDescription": "Examine lost belongings and match them to their owners in a railway mystery. Play the first three cases free on Android, iPhone and iPad.",
     "pitch": "Three passengers claim the same suitcase. Who knows what’s holding the handle together?",
     "free": "Solve the first three cases for free.",
     "extra": "The Full Story purchase opens the remaining twelve cases."

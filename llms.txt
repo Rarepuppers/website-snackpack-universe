@@ -1,6 +1,6 @@
 # SnackPack Universe
 
-> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 48 mobile apps and games, including 31 on both the App Store and Google Play. 274 free browser games.
+> SnackPack Universe is the online home of SnackPack Studios, an independent Australian studio making free browser games, mobile games, learning apps and illustrated stories. 48 mobile apps and games, including 32 on both the App Store and Google Play. 274 free browser games.
 
 - [About the studio](https://www.snackpackuniverse.com/about/) — catalogue and contact. Check individual listings for free content and purchases.
 - [3D games](https://www.snackpackuniverse.com/games/3d/) — Little Jar Worlds, Good Luck Parking, Tabletop Hole, Snack Karts, Neat Pack, Tiny Tracks, Peg Pop Pinball, Brasshawk Skies, Crumble Tumble, Lampwick Lane, Teeter Racers, Tilted Brass, Yeti Set Snow.
@@ -55,7 +55,7 @@
 - [Crumb Gambit](https://www.snackpackuniverse.com/apps/crumb-gambit/) (Coming soon). Cut the cake and let your rival pick first. Challenge Minh or share a phone with up to four players.
 - [Beneath Bellcut](https://www.snackpackuniverse.com/apps/dig-deep/) (Google Play and App Store). Dig for fossils beneath Bellcut Yard, fill a railway museum and plan excavator routes in Ridge Works.
 - [Home on a Hook](https://www.snackpackuniverse.com/apps/home-on-a-hook/) (Google Play and App Store). Carry a cottage across a river with a crane. Secure the furniture and land ten homes free on Android, iPhone and iPad.
-- [The Lost Property Office](https://www.snackpackuniverse.com/apps/the-lost-property-office/) (App Store). Examine lost belongings and match them to their owners in a railway mystery. Play the first three cases free on iPhone and iPad.
+- [The Lost Property Office](https://www.snackpackuniverse.com/apps/the-lost-property-office/) (Google Play and App Store). Examine lost belongings and match them to their owners in a railway mystery. Play the first three cases free on Android, iPhone and iPad.
 - [Harbour Havoc](https://www.snackpackuniverse.com/apps/harbour-havoc/) (Google Play). Draw routes for ships, time bridge crossings and rescue stranded crews on Android. Play the first 12 Honey Harbour levels free.
 
 ## SnackPack staff picks
