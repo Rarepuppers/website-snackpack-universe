@@ -424,10 +424,10 @@ ${voice(host, road.request)}
 }).join("\n");
 // Keep aliases and landmarks tied to their original entry, even when the
 // label a player remembers is different from the one in the directory.
-// The first book and page identify the reference illustration for this appearance.
+// Use a standalone portrait or the first published book and page.
 const readsCast = JSON.parse(read(local("data/reads-cast.json")));
 const readsIds = new Set();
-const readsCards = readsCast.map(({id, name, storyName, setting, bio, page, books}) => {
+const readsCards = readsCast.map(({id, name, storyName, setting, bio, page, books, portrait}) => {
   assert(/^[a-z0-9-]+$/.test(id) && !readsIds.has(id), id);
   readsIds.add(id);
   const titles = books.map(slug => {
@@ -438,18 +438,26 @@ const readsCards = readsCast.map(({id, name, storyName, setting, bio, page, book
     assert(title, slug);
     return title.replaceAll("&amp;", "&").replaceAll("&quot;", '"');
   });
-  const source = read(local(`read/${books[0]}/index.html`)).split(`id="page-${page}"`)[1]?.split("</article>")[0];
-  const image = source?.match(/\.\/pages\/([\w-]+-480w\.webp)/)?.[1];
-  assert(image && fs.existsSync(local(`read/${books[0]}/pages/${image}`)), id);
+  let image;
+  if (portrait) {
+    image = `snackverse/reads/${id}.webp`;
+  } else {
+    assert(books.length && Number.isInteger(page), id);
+    const source = read(local(`read/${books[0]}/index.html`)).split(`id="page-${page}"`)[1]?.split("</article>")[0];
+    const file = source?.match(/\.\/pages\/([\w-]+-480w\.webp)/)?.[1];
+    assert(file, id);
+    image = `read/${books[0]}/pages/${file}`;
+  }
+  assert(fs.existsSync(local(image)), id);
   const links = books.map((slug, i) => link(`/read/${slug}/`, titles[i]));
   const resident = residents.find(person => person.id === id);
   return {
     search: ["Reads", name, "#reads-" + id, setting, ...(storyName ? [storyName] : []), ...titles],
     card: `<article id="reads-${id}">
-<img loading="lazy" src="/read/${books[0]}/pages/${image}" alt="">
+<img loading="lazy" src="/${image}" alt="">
 <h3>${escape(name)}</h3><small>${escape(setting)}${storyName ? " · In the book, " + escape(storyName) : ""}</small>
 <p>${escape(bio)}</p>
-<ul>${links.map(item => `<li>${item}</li>`).join("")}</ul>
+${links.length ? `<ul>${links.map(item => `<li>${item}</li>`).join("")}</ul>` : ""}
 ${resident ? link("#" + id, "Meet " + name + " in the games") : ""}</article>`
   };
 });

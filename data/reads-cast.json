@@ -189,5 +189,61 @@
     "books": [
       "captain-beakon-and-the-bell-across-the-bay"
     ]
+  },
+  {
+    "id": "tet-linh",
+    "name": "Linh",
+    "setting": "Tết at Grandma’s · Golden cats",
+    "bio": "Look for the pink peach blossom in her hair. Linh likes to work things out with her paws. Give her a handful of leaves and she’ll wrap a rice cake with a little porch.",
+    "portrait": true,
+    "books": []
+  },
+  {
+    "id": "tet-ti",
+    "name": "Tí",
+    "setting": "Tết at Grandma’s · Golden cats",
+    "bio": "Three stripes, a curl and a pair of green overalls. Linh’s little brother can turn a wooden spoon into a drumstick.",
+    "portrait": true,
+    "books": []
+  },
+  {
+    "id": "tet-grandma",
+    "name": "Grandma",
+    "setting": "Tết at Grandma’s · Golden cats",
+    "bio": "Linh and Tí’s grandma can tie a square bánh chưng with both paws and a little help from her teeth.",
+    "portrait": true,
+    "books": []
+  },
+  {
+    "id": "tet-binh",
+    "name": "Uncle Bình",
+    "setting": "Tết at Grandma’s · Golden cats",
+    "bio": "Listen for a tune on the front door. Even after a long train ride, Uncle Bình usually knocks a whole one.",
+    "portrait": true,
+    "books": []
+  },
+  {
+    "id": "mei-otter",
+    "name": "Mei",
+    "setting": "New Year on the hill path · Otters",
+    "bio": "Mei rolls up her yellow sleeves when there’s work to do. She likes helping her friend Pita-Pan figure out when he’s done enough.",
+    "portrait": true,
+    "books": []
+  },
+  {
+    "id": "nai-nai-otter",
+    "name": "Nai Nai",
+    "setting": "New Year on the hill path · Otters",
+    "bio": "Mei’s grandmother wears round glasses and a plum cardigan. She can spot a dumpling made by a friend, however wobbly the folds.",
+    "portrait": true,
+    "books": []
+  },
+  {
+    "id": "wen-otter",
+    "name": "Uncle Wen",
+    "setting": "New Year on the hill path · Otters",
+    "bio": "It takes two trains to get Uncle Wen to Mei’s house for supper. Look for his long green coat and the teal jumper underneath.",
+    "portrait": true,
+    "books": []
   }
 ]
